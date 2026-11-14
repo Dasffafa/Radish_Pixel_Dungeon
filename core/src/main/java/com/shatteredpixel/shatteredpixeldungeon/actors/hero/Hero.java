@@ -3303,6 +3303,9 @@ public class Hero extends Char {
 		//匿踪斗篷方法
 		if (buff(CloakOfConcealment.Disposed.class)!=null)
 			stealth-=4f;
+		for (Buff b : buffs()) {
+			stealth += b.stealthBonus();
+		}
 		return stealth;
 	}
 
