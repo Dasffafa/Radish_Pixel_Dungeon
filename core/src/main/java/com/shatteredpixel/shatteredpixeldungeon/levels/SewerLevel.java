@@ -205,7 +205,8 @@ public class SewerLevel extends RegularLevel {
 		}
 
 		//一楼游商（仿暗黑地牢 BarterMan）：名字/台词/货单全在 PeddlerCatalog 里
-		if(Dungeon.depth == 1 && Dungeon.branchId.equals(Branches.MAIN)){
+		//本测试包临时禁用游商：把 PEDDLERS_ENABLED 改回 true 即可恢复
+		if(PEDDLERS_ENABLED && Dungeon.depth == 1 && Dungeon.branchId.equals(Branches.MAIN)){
 			spawnPeddlers();
 		}
 
@@ -238,6 +239,9 @@ public class SewerLevel extends RegularLevel {
 	}
 
 	/** 游商之间至少隔开的格数（按真实地图距离，不是格子编号差）。 */
+	/** 一楼游商总开关：false = 不再生成游商，改回 true 即可恢复。 */
+	private static final boolean PEDDLERS_ENABLED = false;
+
 	private static final int PEDDLER_SPACING = 5;
 
 	/**
