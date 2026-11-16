@@ -8,6 +8,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
+import com.watabou.gltextures.TextureCache;
+import com.watabou.utils.RectF;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
@@ -105,6 +108,9 @@ public class FirstPersonView extends Group {
 		int heroX = heroPos % width;
 		int heroY = heroPos / width;
 
+		SmartTexture tileTexture = TextureCache.get(Dungeon.level.tilesTex());
+		boolean hasTileTexture = tileTexture != null && tileTexture.bitmap != null;
+
 		// ceiling / floor
 		for (int y = 0; y < H; y++) {
 			boolean ceiling = y < H / 2;
@@ -179,27 +185,39 @@ public class FirstPersonView extends Group {
 				shade *= 0.72f;
 			}
 
-			int r = 120, g = 112, b = 96;
-			if (tile == Terrain.WATER) {
-				r = 50; g = 92; b = 122;
+			double wallX = side == 0 ? heroY + perp * rayY : heroX + perp * rayX;
+			wallX -= Math.floor(wallX);
+			int texX = Math.min(15, Math.max(0, (int) (wallX * 16)));
+			int tileIndex = DungeonTileSheet.FLAT_WALL;
+			if (tile == Terrain.WALL_DECO) {
+				tileIndex = DungeonTileSheet.FLAT_WALL_DECO;
 			} else if (tile == Terrain.DOOR || tile == Terrain.OPEN_DOOR) {
-				r = 128; g = 82; b = 48;
-			} else if (tile == Terrain.WALL_DECO) {
-				r = 138; g = 128; b = 108;
-			} else if (tile == Terrain.GRASS || tile == Terrain.HIGH_GRASS) {
-				r = 60; g = 100; b = 52;
+				tileIndex = DungeonTileSheet.FLAT_DOOR;
 			}
 
-			pixmap.setColor(Color.rgba8888(
-					r / 255f * shade, g / 255f * shade, b / 255f * shade, 1f));
-			pixmap.fillRectangle(x, drawStart, 1, Math.max(1, drawEnd - drawStart));
-
-			// simple brick line to make wall depth readable
-			if (lineHeight > 8 && side == 0) {
-				pixmap.setColor(Color.rgba8888(r / 255f * shade * 1.15f,
-						g / 255f * shade * 1.15f, b / 255f * shade * 1.15f, 1f));
-				pixmap.drawLine(x, drawStart + lineHeight / 2,
-						x, drawStart + lineHeight / 2);
+			if (hasTileTexture) {
+				int baseX = (tileIndex % 16) * 16;
+				int baseY = (tileIndex / 16) * 16;
+				for (int y = drawStart; y < drawEnd; y++) {
+					int texY = Math.min(15, Math.max(0,
+							(y - drawStart) * 16 / Math.max(1, drawEnd - drawStart)));
+					int color = tileTexture.bitmap.getPixel(baseX + texX, baseY + texY);
+					if ((color & 0xff) == 0) {
+						color = 0x787060ff;
+					}
+					pixmap.setColor(shaded(color, shade));
+					pixmap.fillRectangle(x, y, 1, 1);
+				}
+			} else {
+				int r = 120, g = 112, b = 96;
+				if (tile == Terrain.DOOR || tile == Terrain.OPEN_DOOR) {
+					r = 128; g = 82; b = 48;
+				} else if (tile == Terrain.WALL_DECO) {
+					r = 138; g = 128; b = 108;
+				}
+				pixmap.setColor(Color.rgba8888(
+						r / 255f * shade, g / 255f * shade, b / 255f * shade, 1f));
+				pixmap.fillRectangle(x, drawStart, 1, Math.max(1, drawEnd - drawStart));
 			}
 		}
 
@@ -226,10 +244,34 @@ public class FirstPersonView extends Group {
 			int sw = Math.min(20, Math.max(3, size / 3));
 			int top = Math.max(0, H / 2 - size / 2);
 			int bottom = Math.min(H, H / 2 + size / 2);
-			int color = mob.alignment == com.shatteredpixel.shatteredpixeldungeon.actors.Char.Alignment.ENEMY
-					? 0xB43A46FF : 0x6FA8DCFF;
-			pixmap.setColor(color);
-			pixmap.fillRectangle(Math.max(0, sx - sw / 2), top, sw, Math.max(1, bottom - top));
+			boolean drewSprite = false;
+			if (mob.sprite != null && mob.sprite.texture != null
+					&& mob.sprite.texture.bitmap != null) {
+				SmartTexture mobTex = mob.sprite.texture;
+				RectF f = mob.sprite.frame();
+				int left = Math.max(0, sx - sw / 2);
+				int drawW = Math.min(W - left, sw);
+				int drawH = Math.max(1, bottom - top);
+				for (int py = 0; py < drawH; py++) {
+					int srcY = (int) ((f.top + f.height() * py / drawH) * mobTex.height);
+					for (int px = 0; px < drawW; px++) {
+						int srcX = (int) ((f.left + f.width() * px / drawW) * mobTex.width);
+						int color = mobTex.bitmap.getPixel(srcX, srcY);
+						if ((color & 0xff) == 0) {
+							continue;
+						}
+						pixmap.setColor(shaded(color, Math.max(0.35f, 1f / (1f + (float) ty * 0.12f))));
+						pixmap.fillRectangle(left + px, top + py, 1, 1);
+					}
+				}
+				drewSprite = true;
+			}
+			if (!drewSprite) {
+				int color = mob.alignment == com.shatteredpixel.shatteredpixeldungeon.actors.Char.Alignment.ENEMY
+						? 0xB43A46FF : 0x6FA8DCFF;
+				pixmap.setColor(color);
+				pixmap.fillRectangle(Math.max(0, sx - sw / 2), top, sw, Math.max(1, bottom - top));
+			}
 		}
 
 		// crosshair
@@ -238,6 +280,13 @@ public class FirstPersonView extends Group {
 		pixmap.drawLine(W / 2, H / 2 - 3, W / 2, H / 2 + 3);
 
 		texture.bitmap(pixmap);
+	}
+
+	private static int shaded(int color, float shade) {
+		int r = (int) (((color >>> 24) & 0xff) * shade);
+		int g = (int) (((color >>> 16) & 0xff) * shade);
+		int b = (int) (((color >>> 8) & 0xff) * shade);
+		return (r << 24) | (g << 16) | (b << 8) | (color & 0xff);
 	}
 
 	private void move(boolean forward) {
