@@ -18,6 +18,7 @@ import com.watabou.gltextures.TextureCache;
 import com.watabou.utils.RectF;
 import com.watabou.utils.Signal;
 import com.watabou.gltextures.SmartTexture;
+import com.watabou.glwrap.Texture;
 import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -75,7 +76,7 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 
 	public FirstPersonView() {
 		pixmap = new Pixmap(W, H, Pixmap.Format.RGBA8888);
-		texture = new SmartTexture(pixmap);
+		texture = new SmartTexture(pixmap, Texture.LINEAR, Texture.CLAMP, false);
 
 		screen = new Image(texture);
 		screen.camera = PixelScene.uiCamera;
