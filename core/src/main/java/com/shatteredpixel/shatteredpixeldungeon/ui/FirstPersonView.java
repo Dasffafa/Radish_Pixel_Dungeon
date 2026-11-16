@@ -12,6 +12,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.utils.RectF;
@@ -53,6 +54,12 @@ public class FirstPersonView extends Group {
 	private RenderedTextBlock compass;
 	private int lastLookX = Integer.MIN_VALUE;
 	private boolean skipLookFrame = false;
+	private float viewX, viewY;
+	private boolean viewInitialized = false;
+	private float bobPhase = 0f;
+	private float bump = 0f;
+	private float bumpCooldown = 0f;
+	private int bobOffset = 0;
 
 	private SmartTexture shopkeeper8;
 	private SmartTexture blacksmith8;
@@ -181,6 +188,35 @@ public class FirstPersonView extends Group {
 		if (Dungeon.hero == null || Dungeon.level == null) {
 			return;
 		}
+
+		if (!viewInitialized) {
+			viewX = Dungeon.hero.pos % Dungeon.level.width();
+			viewY = Dungeon.hero.pos / Dungeon.level.width();
+			viewInitialized = true;
+		}
+		float targetX = Dungeon.hero.pos % Dungeon.level.width();
+		float targetY = Dungeon.hero.pos / Dungeon.level.width();
+		float moveX = targetX - viewX;
+		float moveY = targetY - viewY;
+		if (Math.abs(moveX) > 0.01f || Math.abs(moveY) > 0.01f) {
+			float step = Math.min(1f, Game.elapsed * 9f);
+			viewX += moveX * step;
+			viewY += moveY * step;
+			bobPhase += Game.elapsed * 11f;
+			dirty = true;
+		} else {
+			viewX = targetX;
+			viewY = targetY;
+			bobPhase = 0f;
+		}
+		if (bump > 0f) {
+			bump = Math.max(0f, bump - Game.elapsed);
+		}
+		if (bumpCooldown > 0f) {
+			bumpCooldown = Math.max(0f, bumpCooldown - Game.elapsed);
+		}
+		bobOffset = (int) (Math.sin(bobPhase) * 2f + Math.sin(bump * 38f) * 4f);
+
 		if (Dungeon.hero.pos != lastPos || dirty) {
 			lastPos = Dungeon.hero.pos;
 			dirty = false;
@@ -192,12 +228,16 @@ public class FirstPersonView extends Group {
 		int width = Dungeon.level.width();
 		int height = Dungeon.level.height();
 		int heroPos = Dungeon.hero.pos;
-		int heroX = heroPos % width;
-		int heroY = heroPos / width;
+		double heroX = viewX;
+		double heroY = viewY;
+		int mapStartX = (int) Math.floor(heroX);
+		int mapStartY = (int) Math.floor(heroY);
+		double fracX = heroX - mapStartX;
+		double fracY = heroY - mapStartY;
 
 		SmartTexture tileTexture = TextureCache.get(Dungeon.level.tilesTex());
 		boolean hasTileTexture = tileTexture != null && tileTexture.bitmap != null;
-		drawBackground(tileTexture, hasTileTexture, heroX, heroY);
+		drawBackground(tileTexture, hasTileTexture, (float) heroX, (float) heroY);
 
 		double dirX = Math.cos(yaw);
 		double dirY = Math.sin(yaw);
@@ -210,8 +250,8 @@ public class FirstPersonView extends Group {
 			double rayX = dirX + planeX * cameraX;
 			double rayY = dirY + planeY * cameraX;
 
-			int mapX = heroX;
-			int mapY = heroY;
+			int mapX = mapStartX;
+			int mapY = mapStartY;
 
 			double deltaX = rayX == 0 ? Double.MAX_VALUE : Math.abs(1.0 / rayX);
 			double deltaY = rayY == 0 ? Double.MAX_VALUE : Math.abs(1.0 / rayY);
@@ -219,8 +259,8 @@ public class FirstPersonView extends Group {
 			int stepX = rayX < 0 ? -1 : 1;
 			int stepY = rayY < 0 ? -1 : 1;
 
-			double sideX = rayX < 0 ? (heroX - mapX) * deltaX : (mapX + 1.0 - heroX) * deltaX;
-			double sideY = rayY < 0 ? (heroY - mapY) * deltaY : (mapY + 1.0 - heroY) * deltaY;
+			double sideX = rayX < 0 ? fracX * deltaX : (1.0 - fracX) * deltaX;
+			double sideY = rayY < 0 ? fracY * deltaY : (1.0 - fracY) * deltaY;
 
 			boolean hit = false;
 			int side = 0;
@@ -254,8 +294,9 @@ public class FirstPersonView extends Group {
 			perp = Math.max(0.05, perp);
 			wallDist[x] = perp;
 			int lineHeight = (int) (H / perp * WALL_HEIGHT);
-			int drawStart = Math.max(0, H / 2 - lineHeight / 2);
-			int drawEnd = Math.min(H, H / 2 + lineHeight / 2);
+			int horizon = H / 2 + bobOffset;
+			int drawStart = Math.max(0, horizon - lineHeight / 2);
+			int drawEnd = Math.min(H, horizon + lineHeight / 2);
 
 			float shade = Math.max(0.18f, 1f / (1f + (float) perp * 0.14f));
 			if (side == 1) {
@@ -379,9 +420,10 @@ public class FirstPersonView extends Group {
 		texture.bitmap(pixmap);
 	}
 
-	private void drawBackground(SmartTexture tex, boolean hasTexture, int heroX, int heroY) {
+	private void drawBackground(SmartTexture tex, boolean hasTexture, float heroX, float heroY) {
 		int width = Dungeon.level.width();
 		int height = Dungeon.level.height();
+		int horizon = H / 2 + bobOffset;
 		double dirX = Math.cos(yaw);
 		double dirY = Math.sin(yaw);
 		double planeX = -dirY * FOV;
@@ -405,8 +447,8 @@ public class FirstPersonView extends Group {
 		}
 
 		for (int y = 1; y < H; y++) {
-			boolean ceiling = y < H / 2;
-			int distanceFromHorizon = ceiling ? H / 2 - y : y - H / 2;
+			boolean ceiling = y < horizon;
+			int distanceFromHorizon = ceiling ? horizon - y : y - horizon;
 			if (distanceFromHorizon <= 0) {
 				continue;
 			}
@@ -533,7 +575,7 @@ public class FirstPersonView extends Group {
 			}
 			int dx = Gdx.input.getDeltaX();
 			if (dx != 0) {
-				yaw -= dx * 0.003f;
+				yaw += dx * 0.003f;
 				normalizeYaw();
 				dirty = true;
 			}
@@ -552,7 +594,7 @@ public class FirstPersonView extends Group {
 		if (lastLookX != Integer.MIN_VALUE) {
 			float dx = x - lastLookX;
 			if (dx != 0f) {
-				yaw -= dx * 0.0045f;
+				yaw += dx * 0.0045f;
 				normalizeYaw();
 				dirty = true;
 			}
@@ -574,8 +616,15 @@ public class FirstPersonView extends Group {
 		if (target < 0 || target >= Dungeon.level.length()) {
 			return;
 		}
+		int before = Dungeon.hero.pos;
 		if (Dungeon.hero.handle(target)) {
 			dirty = true;
+		} else if (Dungeon.hero.pos == before) {
+			bump = 0.45f;
+			if (bumpCooldown <= 0f) {
+				bumpCooldown = 0.9f;
+				GLog.i("前面被挡住了。");
+			}
 		}
 		Dungeon.observe();
 		GameScene.updateFog();
