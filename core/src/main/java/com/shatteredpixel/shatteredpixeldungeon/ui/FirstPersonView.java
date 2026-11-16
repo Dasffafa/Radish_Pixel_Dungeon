@@ -761,12 +761,22 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 			return;
 		}
 		int before = Dungeon.hero.pos;
-		boolean handled = Dungeon.hero.handle(target);
-		com.badlogic.gdx.Gdx.app.log("FPMove", "before=" + before + " target=" + target
-				+ " dx=" + dx + " dy=" + dy + " handled=" + handled
-				+ " after=" + Dungeon.hero.pos + " ready=" + Dungeon.hero.ready
-				+ " solid=" + Dungeon.level.solid[target]);
-		if (handled) {
+		boolean plainFloor = Dungeon.level.passable[target]
+				&& Dungeon.hero.pos != target
+				&& com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar(target) == null
+				&& Dungeon.level.heaps.get(target) == null
+				&& Dungeon.level.getTransition(target) == null
+				&& Dungeon.level.map[target] != Terrain.DOOR
+				&& Dungeon.level.map[target] != Terrain.OPEN_DOOR
+				&& Dungeon.level.map[target] != Terrain.LOCKED_DOOR
+				&& Dungeon.level.map[target] != Terrain.CRYSTAL_DOOR
+				&& Dungeon.level.map[target] != Terrain.LOCKED_EXIT;
+		if (plainFloor) {
+			// 第一人称移动直接落到相邻格，避免 HeroAction 被战斗/交互队列卡住
+			Dungeon.hero.move(target, false);
+			Dungeon.hero.spend(1f);
+			dirty = true;
+		} else if (Dungeon.hero.handle(target)) {
 			dirty = true;
 		} else if (Dungeon.hero.pos == before && dx != 0 && dy != 0) {
 			int slideX = Dungeon.hero.pos + dx;
