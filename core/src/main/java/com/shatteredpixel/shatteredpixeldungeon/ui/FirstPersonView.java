@@ -58,6 +58,7 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 	private float turnHeldTime = 0f;
 	private RenderedTextBlock compass;
 	private int lastLookX = Integer.MIN_VALUE;
+	private int lastLookY = Integer.MIN_VALUE;
 	private boolean skipLookFrame = false;
 	private float viewX, viewY;
 	private boolean viewInitialized = false;
@@ -65,6 +66,8 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 	private float bump = 0f;
 	private float bumpCooldown = 0f;
 	private int bobOffset = 0;
+	private float pitch = 0f;
+	private int pitchOffset = 0;
 
 	private SmartTexture shopkeeper8;
 	private SmartTexture blacksmith8;
@@ -283,6 +286,7 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 			bumpCooldown = Math.max(0f, bumpCooldown - Game.elapsed);
 		}
 		bobOffset = (int) (Math.sin(bobPhase) * 0.8f + Math.sin(bump * 38f) * 1.5f);
+		pitchOffset = (int) (pitch * H * 0.85f);
 
 		float yawDelta = targetYaw - yaw;
 		while (yawDelta > Math.PI) yawDelta -= Math.PI * 2;
@@ -370,7 +374,7 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 			perp = Math.max(0.05, perp);
 			wallDist[x] = perp;
 			int lineHeight = (int) (H / perp * WALL_HEIGHT);
-			int horizon = H / 2 + bobOffset;
+			int horizon = H / 2 + bobOffset - pitchOffset;
 			int drawStart = Math.max(0, horizon - lineHeight / 2);
 			int drawEnd = Math.min(H, horizon + lineHeight / 2);
 
@@ -499,7 +503,7 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 	private void drawBackground(SmartTexture tex, boolean hasTexture, float heroX, float heroY) {
 		int width = Dungeon.level.width();
 		int height = Dungeon.level.height();
-		int horizon = H / 2 + bobOffset;
+		int horizon = H / 2 + bobOffset - pitchOffset;
 		double dirX = Math.cos(yaw);
 		double dirY = Math.sin(yaw);
 		double planeX = -dirY * FOV;
@@ -545,7 +549,9 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 				if (cellX >= 0 && cellX < width && cellY >= 0 && cellY < height) {
 					int tile = Dungeon.level.map[cellX + cellY * width];
 					int index = DungeonTileSheet.FLOOR;
-					if (!ceiling) {
+					if (!ceiling && Dungeon.level.pit[cellX + cellY * width]) {
+						color = 0x050505ff;
+					} else if (!ceiling) {
 						if (tile == Terrain.WATER) {
 							color = 0x4A6C82ff;
 						} else if (tile == Terrain.GRASS || tile == Terrain.HIGH_GRASS
@@ -577,7 +583,8 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 
 	private void drawBillboard(SmartTexture tex, RectF f, int sx, double ty, int maxH, int maxW, int dir, boolean prebaked) {
 		int size = Math.min(maxH, Math.max(4, (int) (H / ty * 0.7)));
-		int feet = H / 2 + Math.min(H / 2, (int) (H / (2f * ty)));
+		int horizon = H / 2 + bobOffset - pitchOffset;
+		int feet = horizon + Math.min(H / 2, (int) (H / (2f * ty)));
 		int top = Math.max(0, feet - size);
 		int bottom = Math.min(H, feet);
 		float aspect = (f.width() * tex.width) / Math.max(1f, f.height() * tex.height);
@@ -650,9 +657,14 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 				return;
 			}
 			int dx = Gdx.input.getDeltaX();
+			int dy = Gdx.input.getDeltaY();
 			if (dx != 0) {
 				targetYaw += dx * 0.002f;
 				normalizeTargetYaw();
+				dirty = true;
+			}
+			if (dy != 0) {
+				pitch = Math.max(-0.55f, Math.min(0.55f, pitch + dy * 0.0015f));
 				dirty = true;
 			}
 			return;
@@ -665,6 +677,7 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		boolean inView = y > 36 && y < screenH - 110;
 		if (!inView) {
 			lastLookX = Integer.MIN_VALUE;
+			lastLookY = Integer.MIN_VALUE;
 			return;
 		}
 		if (lastLookX != Integer.MIN_VALUE) {
@@ -674,8 +687,14 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 				normalizeTargetYaw();
 				dirty = true;
 			}
+			int dy = y - lastLookY;
+			if (dy != 0) {
+				pitch = Math.max(-0.55f, Math.min(0.55f, pitch + dy * 0.002f));
+				dirty = true;
+			}
 		}
 		lastLookX = x;
+		lastLookY = y;
 	}
 
 	private void move(boolean forward) {
