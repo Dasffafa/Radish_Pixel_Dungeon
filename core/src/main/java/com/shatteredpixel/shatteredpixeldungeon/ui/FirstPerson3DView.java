@@ -174,6 +174,16 @@ public class FirstPerson3DView extends Group {
 			}
 		}
 
+		// 地图外圈补一圈墙，防止边缘漏出虚空
+		for (int x = 0; x < width; x++) {
+			addWall(vertices, indices, x, 0, 0, DungeonTileSheet.FLAT_WALL);
+			addWall(vertices, indices, x, height - 1, 1, DungeonTileSheet.FLAT_WALL);
+		}
+		for (int z = 0; z < height; z++) {
+			addWall(vertices, indices, 0, z, 2, DungeonTileSheet.FLAT_WALL);
+			addWall(vertices, indices, width - 1, z, 3, DungeonTileSheet.FLAT_WALL);
+		}
+
 		Mesh mesh = new Mesh(true, vertices.size / 8, indices.size,
 				new VertexAttribute(VertexAttributes.Usage.Position, 3, "a_position"),
 				new VertexAttribute(VertexAttributes.Usage.Normal, 3, "a_normal"),
