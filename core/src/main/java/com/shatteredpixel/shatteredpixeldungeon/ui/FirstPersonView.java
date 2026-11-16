@@ -306,10 +306,9 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		float moveX = targetX - viewX;
 		float moveY = targetY - viewY;
 		if (Math.abs(moveX) > 0.01f || Math.abs(moveY) > 0.01f) {
-			float step = Math.min(1f, Game.elapsed * 9f);
-			viewX += moveX * step;
-			viewY += moveY * step;
-			bobPhase += Game.elapsed * 11f;
+			// 相机直接跟到英雄格，避免平滑插值穿墙时看到建筑外面
+			viewX = targetX;
+			viewY = targetY;
 			dirty = true;
 		} else {
 			viewX = targetX;

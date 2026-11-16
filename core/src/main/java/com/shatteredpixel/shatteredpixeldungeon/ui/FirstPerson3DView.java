@@ -17,6 +17,7 @@ import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.graphics.g3d.model.NodePart;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.IntAttribute;
+import com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
 import com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder;
@@ -84,8 +85,11 @@ public class FirstPerson3DView extends Group {
 			Gdx.gl.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 			Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
 			Gdx.gl.glDepthMask(true);
+			Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
+			Gdx.gl.glClearDepthf(1f);
 			Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);
-			Gdx.gl.glDisable(GL20.GL_BLEND);
+			Gdx.gl.glEnable(GL20.GL_BLEND);
+			Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 			batch.begin(camera);
 			batch.render(instance, environment);
 			batch.end();
@@ -140,6 +144,11 @@ public class FirstPerson3DView extends Group {
 					int floorTile = DungeonTileSheet.FLOOR;
 					if (Dungeon.level.map[cell] == Terrain.GRASS) {
 						floorTile = DungeonTileSheet.GRASS;
+					} else if (Dungeon.level.map[cell] == Terrain.ENTRANCE
+							|| Dungeon.level.map[cell] == Terrain.ENTRANCE_SP) {
+						floorTile = DungeonTileSheet.ENTRANCE;
+					} else if (Dungeon.level.map[cell] == Terrain.EXIT) {
+						floorTile = DungeonTileSheet.EXIT;
 					}
 					if (Dungeon.level.pit[cell]) {
 						floorTile = DungeonTileSheet.CHASM;
@@ -153,10 +162,14 @@ public class FirstPerson3DView extends Group {
 					int tile = Dungeon.level.map[cell];
 					if (tile == Terrain.WALL_DECO) {
 						wallTile = DungeonTileSheet.FLAT_WALL_DECO;
-					} else if (tile == Terrain.DOOR || tile == Terrain.OPEN_DOOR) {
-						// 门在 tileset 中是带透明通道的叠加图，直接当墙用会变黑；
-						// 先用不透明墙面，门后续用独立 billboard 画。
-						wallTile = DungeonTileSheet.FLAT_WALL;
+					} else if (tile == Terrain.DOOR || tile == Terrain.OPEN_DOOR
+							|| tile == Terrain.LOCKED_DOOR || tile == Terrain.CRYSTAL_DOOR) {
+						// 门使用门图块，配合 3D 材质的 alpha 混合显示
+						wallTile = DungeonTileSheet.FLAT_DOOR;
+					} else if (tile == Terrain.LOCKED_EXIT) {
+						wallTile = DungeonTileSheet.LOCKED_EXIT;
+					} else if (tile == Terrain.UNLOCKED_EXIT) {
+						wallTile = DungeonTileSheet.UNLOCKED_EXIT;
 					}
 					if (z > 0 && !Dungeon.level.solid[cell - width]) {
 						addWall(vertices, indices, x, z, 0, wallTile);
@@ -194,6 +207,7 @@ public class FirstPerson3DView extends Group {
 		Material material = new Material(
 				texture == null ? ColorAttribute.createDiffuse(Color.GRAY) : TextureAttribute.createDiffuse(texture),
 				ColorAttribute.createDiffuse(Color.WHITE),
+				new BlendingAttribute(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA),
 				IntAttribute.createCullFace(GL20.GL_NONE));
 
 		Model model = new Model();
