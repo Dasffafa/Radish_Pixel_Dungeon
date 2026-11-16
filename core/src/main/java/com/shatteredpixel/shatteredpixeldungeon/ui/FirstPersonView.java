@@ -2,14 +2,13 @@ package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.Texture.TextureFilter;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.watabou.gltextures.SmartTexture;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
 
@@ -24,7 +23,7 @@ public class FirstPersonView extends Group {
 	private static final float FOV = 0.66f;
 
 	private final Pixmap pixmap;
-	private final Texture texture;
+	private final SmartTexture texture;
 	private final Image screen;
 
 	private StyledButton forward;
@@ -38,8 +37,7 @@ public class FirstPersonView extends Group {
 
 	public FirstPersonView() {
 		pixmap = new Pixmap(W, H, Pixmap.Format.RGBA8888);
-		texture = new Texture(pixmap);
-		texture.setFilter(TextureFilter.Nearest, TextureFilter.Nearest);
+		texture = new SmartTexture(pixmap);
 
 		screen = new Image(texture);
 		screen.camera = PixelScene.uiCamera;
@@ -238,7 +236,7 @@ public class FirstPersonView extends Group {
 		pixmap.drawLine(W / 2 - 3, H / 2, W / 2 + 3, H / 2);
 		pixmap.drawLine(W / 2, H / 2 - 3, W / 2, H / 2 + 3);
 
-		texture.draw(pixmap, 0, 0);
+		texture.bitmap(pixmap);
 	}
 
 	private void move(boolean forward) {
@@ -277,10 +275,7 @@ public class FirstPersonView extends Group {
 	public void destroy() {
 		super.destroy();
 		if (texture != null) {
-			texture.dispose();
-		}
-		if (pixmap != null) {
-			pixmap.dispose();
+			texture.delete();
 		}
 	}
 }
