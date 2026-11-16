@@ -95,10 +95,15 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		}
 
 
-		forward = makeMoveButton("前", 1);
-		backward = makeMoveButton("后", -1);
-		turnLeft = makeTurnButton("左", -1);
-		turnRight = makeTurnButton("右", 1);
+		forward = makeMoveButton("", 1);
+		backward = makeMoveButton("", -1);
+		turnLeft = makeTurnButton("", -1);
+		turnRight = makeTurnButton("", 1);
+
+		forward.icon(arrowIcon(-90));
+		backward.icon(arrowIcon(90));
+		turnLeft.icon(arrowIcon(180));
+		turnRight.icon(arrowIcon(0));
 
 		compass = PixelScene.renderTextBlock(9);
 		compass.camera = PixelScene.uiCamera;
@@ -113,6 +118,17 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 			lastLookX = Integer.MIN_VALUE;
 			skipLookFrame = true;
 		}
+	}
+
+	private Image arrowIcon(float angle) {
+		Pixmap arrow = new Pixmap(13, 13, Pixmap.Format.RGBA8888);
+		arrow.setColor(1f, 1f, 1f, 1f);
+		arrow.fillTriangle(2, 2, 2, 10, 11, 6);
+		SmartTexture texture = new SmartTexture(arrow);
+		Image icon = new Image(texture);
+		icon.origin.set(icon.width() / 2f, icon.height() / 2f);
+		icon.angle = angle;
+		return icon;
 	}
 
 	private StyledButton makeButton(String label, final Runnable action) {
@@ -240,12 +256,13 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		updateLook();
 
 		float bw = 34, bh = 26;
-		// 右下角十字键，避开左下角日志和底部物品栏
-		float cx = cw - 68;
-		forward.setRect(cx, ch - 112, bw, bh);
-		backward.setRect(cx, ch - 82, bw, bh);
-		turnLeft.setRect(cx - 38, ch - 82, bw, bh);
-		turnRight.setRect(cx + 38, ch - 82, bw, bh);
+		// 右下角十字键：上下左右均匀分布在中心周围
+		float cx = cw - 100;
+		float cy = ch - 98;
+		forward.setRect(cx, cy - 30, bw, bh);
+		backward.setRect(cx, cy, bw, bh);
+		turnLeft.setRect(cx - 38, cy, bw, bh);
+		turnRight.setRect(cx + 38, cy, bw, bh);
 
 		int frameForward = (keyForward ? 1 : 0) - (keyBack ? 1 : 0);
 		int frameStrafe = (keyRight ? 1 : 0) - (keyLeft ? 1 : 0);
