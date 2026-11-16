@@ -92,6 +92,7 @@ public class FirstPerson3DView extends Group {
 			Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
 			Gdx.gl.glEnable(GL20.GL_BLEND);
 			Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
+			com.watabou.glwrap.Texture.clear();
 			Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 			Gdx.gl.glDisable(GL20.GL_CULL_FACE);
 			Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
@@ -153,7 +154,9 @@ public class FirstPerson3DView extends Group {
 					if (tile == Terrain.WALL_DECO) {
 						wallTile = DungeonTileSheet.FLAT_WALL_DECO;
 					} else if (tile == Terrain.DOOR || tile == Terrain.OPEN_DOOR) {
-						wallTile = DungeonTileSheet.FLAT_DOOR;
+						// 门在 tileset 中是带透明通道的叠加图，直接当墙用会变黑；
+						// 先用不透明墙面，门后续用独立 billboard 画。
+						wallTile = DungeonTileSheet.FLAT_WALL;
 					}
 					if (z > 0 && !Dungeon.level.solid[cell - width]) {
 						addWall(vertices, indices, x, z, 0, wallTile);

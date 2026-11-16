@@ -354,6 +354,7 @@ public class GameScene extends PixelScene {
 			firstPerson = new com.shatteredpixel.shatteredpixeldungeon.ui.FirstPersonView();
 			add(firstPerson);
 
+			((com.watabou.noosa.Gizmo)fog).visible = false;
 			terrain.visible = false;
 			levelVisuals.visible = false;
 			raisedTerrain.visible = false;
@@ -383,6 +384,7 @@ public class GameScene extends PixelScene {
 		add( cellSelector = new CellSelector( tiles ) );
 		if (firstPerson != null) {
 			cellSelector.visible = false;
+			cellSelector.active = false;
 			cellSelector.keyboardEnabled = false;
 		}
 
