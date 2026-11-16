@@ -32,10 +32,10 @@ import com.watabou.noosa.Image;
  */
 public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> {
 
-	private static final int W = 960;
-	private static final int H = 540;
-	private static final float FOV = 0.60f;
-	private static final float WALL_HEIGHT = 2.0f;
+	private static final int W = 800;
+	private static final int H = 450;
+	private static final float FOV = 0.68f;
+	private static final float WALL_HEIGHT = 1.6f;
 
 	private final Pixmap pixmap;
 	private final SmartTexture texture;
@@ -285,7 +285,7 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		if (bumpCooldown > 0f) {
 			bumpCooldown = Math.max(0f, bumpCooldown - Game.elapsed);
 		}
-		bobOffset = (int) (Math.sin(bobPhase) * 0.8f + Math.sin(bump * 38f) * 1.5f);
+		bobOffset = 0;
 		pitchOffset = (int) (pitch * H * 0.85f);
 
 		float yawDelta = targetYaw - yaw;
@@ -659,12 +659,12 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 			int dx = Gdx.input.getDeltaX();
 			int dy = Gdx.input.getDeltaY();
 			if (dx != 0) {
-				targetYaw += dx * 0.002f;
+				targetYaw += dx * 0.0015f;
 				normalizeTargetYaw();
 				dirty = true;
 			}
 			if (dy != 0) {
-				pitch = Math.max(-0.55f, Math.min(0.55f, pitch + dy * 0.0015f));
+				pitch = Math.max(-0.5f, Math.min(0.5f, pitch + dy * 0.0011f));
 				dirty = true;
 			}
 			return;
@@ -683,13 +683,13 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		if (lastLookX != Integer.MIN_VALUE) {
 			float dx = x - lastLookX;
 			if (dx != 0f) {
-				targetYaw += dx * 0.003f;
+				targetYaw += dx * 0.0025f;
 				normalizeTargetYaw();
 				dirty = true;
 			}
 			int dy = y - lastLookY;
 			if (dy != 0) {
-				pitch = Math.max(-0.55f, Math.min(0.55f, pitch + dy * 0.002f));
+				pitch = Math.max(-0.5f, Math.min(0.5f, pitch + dy * 0.0018f));
 				dirty = true;
 			}
 		}
