@@ -18,6 +18,8 @@ import com.watabou.utils.RectF;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
+import com.watabou.noosa.PointerArea;
+import com.watabou.input.PointerEvent;
 import com.watabou.noosa.Image;
 
 /**
@@ -48,6 +50,7 @@ public class FirstPersonView extends Group {
 	private float moveTimer = 0f;
 	private float turnHeldTime = 0f;
 	private RenderedTextBlock compass;
+	private PointerArea lookArea;
 
 	private SmartTexture shopkeeper8;
 	private SmartTexture blacksmith8;
@@ -60,6 +63,22 @@ public class FirstPersonView extends Group {
 		screen = new Image(texture);
 		screen.camera = PixelScene.uiCamera;
 		add(screen);
+
+		lookArea = new PointerArea(0, 0, PixelScene.uiCamera.width, PixelScene.uiCamera.height - 100) {
+			@Override
+			protected void onPointerUp(PointerEvent event) {
+				float dx = event.current.x - event.start.x;
+				if (Math.abs(dx) > 16) {
+					yaw -= dx * 0.012f;
+					normalizeYaw();
+					dirty = true;
+				}
+			}
+		};
+		lookArea.camera = PixelScene.uiCamera;
+		lookArea.blockLevel = PointerArea.NEVER_BLOCK;
+		lookArea.visible = true;
+		add(lookArea);
 
 		forward = makeMoveButton("↑", 1);
 		backward = makeMoveButton("↓", -1);
@@ -111,13 +130,12 @@ public class FirstPersonView extends Group {
 			protected void onPointerDown() {
 				turnHeld = direction;
 				turnHeldTime = 0f;
+				// 点击立即转 45°，长按继续平滑转
+				turn(direction);
 			}
 
 			@Override
 			protected void onPointerUp() {
-				if (turnHeldTime < 0.18f) {
-					turn(direction);
-				}
 				if (turnHeld == direction) {
 					turnHeld = 0;
 				}
@@ -139,6 +157,10 @@ public class FirstPersonView extends Group {
 		screen.x = 0;
 		screen.y = 0;
 		screen.scale.set(cw / W, ch / H);
+		lookArea.x = 0;
+		lookArea.y = 0;
+		lookArea.width = cw;
+		lookArea.height = Math.max(1, ch - 100);
 
 		float bw = 26, bh = 22;
 		// UI 相机 y 轴向下，按钮放在屏幕底部
