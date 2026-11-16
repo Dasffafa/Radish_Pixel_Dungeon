@@ -87,7 +87,6 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 
 		try {
 			world3d = new FirstPerson3DView();
-			add(world3d);
 		} catch (Throwable t) {
 			t.printStackTrace();
 			Gdx.app.error("FirstPerson3D", "3D init failed, fallback to raycaster", t);
