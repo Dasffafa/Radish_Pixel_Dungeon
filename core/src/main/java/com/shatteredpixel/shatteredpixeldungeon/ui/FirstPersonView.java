@@ -16,6 +16,7 @@ import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.utils.RectF;
 import com.watabou.gltextures.SmartTexture;
+import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
 
@@ -42,6 +43,11 @@ public class FirstPersonView extends Group {
 	private float yaw = 0f;
 	private int lastPos = -1;
 	private boolean dirty = true;
+	private int turnHeld = 0;
+	private int moveHeld = 0;
+	private float moveTimer = 0f;
+	private float turnHeldTime = 0f;
+	private RenderedTextBlock compass;
 
 	private SmartTexture shopkeeper8;
 	private SmartTexture blacksmith8;
@@ -55,18 +61,15 @@ public class FirstPersonView extends Group {
 		screen.camera = PixelScene.uiCamera;
 		add(screen);
 
-		forward = makeButton("↑", new Runnable() {
-			@Override public void run() { move(true); }
-		});
-		backward = makeButton("↓", new Runnable() {
-			@Override public void run() { move(false); }
-		});
-		turnLeft = makeButton("←", new Runnable() {
-			@Override public void run() { turn(-1); }
-		});
-		turnRight = makeButton("→", new Runnable() {
-			@Override public void run() { turn(1); }
-		});
+		forward = makeMoveButton("↑", 1);
+		backward = makeMoveButton("↓", -1);
+		turnLeft = makeTurnButton("←", -1);
+		turnRight = makeTurnButton("→", 1);
+
+		compass = PixelScene.renderTextBlock(9);
+		compass.camera = PixelScene.uiCamera;
+		compass.hardlight(0xF2E8D0);
+		add(compass);
 	}
 
 	private StyledButton makeButton(String label, final Runnable action) {
@@ -74,6 +77,50 @@ public class FirstPersonView extends Group {
 			@Override
 			protected void onClick() {
 				action.run();
+			}
+		};
+		button.camera = PixelScene.uiCamera;
+		add(button);
+		return button;
+	}
+
+	private StyledButton makeMoveButton(String label, final int direction) {
+		StyledButton button = new StyledButton(Chrome.Type.GREY_BUTTON_TR, label, 12) {
+			@Override
+			protected void onPointerDown() {
+				moveHeld = direction;
+				moveTimer = 0.3f;
+				move(direction > 0);
+			}
+
+			@Override
+			protected void onPointerUp() {
+				if (moveHeld == direction) {
+					moveHeld = 0;
+				}
+			}
+		};
+		button.camera = PixelScene.uiCamera;
+		add(button);
+		return button;
+	}
+
+	private StyledButton makeTurnButton(String label, final int direction) {
+		StyledButton button = new StyledButton(Chrome.Type.GREY_BUTTON_TR, label, 12) {
+			@Override
+			protected void onPointerDown() {
+				turnHeld = direction;
+				turnHeldTime = 0f;
+			}
+
+			@Override
+			protected void onPointerUp() {
+				if (turnHeldTime < 0.18f) {
+					turn(direction);
+				}
+				if (turnHeld == direction) {
+					turnHeld = 0;
+				}
 			}
 		};
 		button.camera = PixelScene.uiCamera;
@@ -99,6 +146,24 @@ public class FirstPersonView extends Group {
 		backward.setRect(cw / 2 - bw / 2, ch - 62, bw, bh);
 		turnLeft.setRect(cw / 2 - 76, ch - 62, bw, bh);
 		turnRight.setRect(cw / 2 + 50, ch - 62, bw, bh);
+
+		if (moveHeld != 0) {
+			moveTimer -= Game.elapsed;
+			if (moveTimer <= 0f) {
+				move(moveHeld > 0);
+				moveTimer = 0.24f;
+			}
+		}
+		if (turnHeld != 0) {
+			turnHeldTime += Game.elapsed;
+			yaw += turnHeld * 2.4f * Game.elapsed;
+			normalizeYaw();
+			dirty = true;
+		}
+		if (compass != null) {
+			compass.text(compassText());
+			compass.setPos(cw / 2 - compass.width() / 2, 10);
+		}
 
 		if (Dungeon.hero == null || Dungeon.level == null) {
 			return;
@@ -449,14 +514,24 @@ public class FirstPersonView extends Group {
 	}
 
 	private void turn(int direction) {
-		yaw += direction * (float) Math.PI / 2f;
-		if (yaw > Math.PI * 2) {
+		yaw += direction * (float) Math.PI / 4f;
+		normalizeYaw();
+		dirty = true;
+	}
+
+	private void normalizeYaw() {
+		while (yaw >= Math.PI * 2) {
 			yaw -= (float) Math.PI * 2;
 		}
-		if (yaw < 0) {
+		while (yaw < 0) {
 			yaw += (float) Math.PI * 2;
 		}
-		dirty = true;
+	}
+
+	private String compassText() {
+		int dir = ((int) Math.round(yaw / (Math.PI / 4)) + 8) & 7;
+		String[] names = {"E", "SE", "S", "SW", "W", "NW", "N", "NE"};
+		return names[dir];
 	}
 
 	@Override
