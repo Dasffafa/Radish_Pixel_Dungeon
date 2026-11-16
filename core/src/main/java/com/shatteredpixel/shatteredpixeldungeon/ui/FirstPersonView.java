@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -230,44 +231,42 @@ public class FirstPersonView extends Group {
 			if (sx < 0 || sx >= W || ty >= wallDist[sx]) {
 				continue;
 			}
-			int size = Math.min((int) (H * 0.45f), Math.max(5, (int) (H / ty * 0.7)));
-			int feet = H / 2 + Math.min(H / 2, (int) (H / (2f * ty)));
-			int top = Math.max(0, feet - size);
-			int bottom = Math.min(H, feet);
-			int sw = Math.min(20, Math.max(3, size / 3));
-			int left = Math.max(0, sx - sw / 2);
-			int drawW = Math.min(W - left, sw);
-			int drawH = Math.max(1, bottom - top);
-			boolean drewSprite = false;
 			if (mob.sprite != null && mob.sprite.texture != null
 					&& mob.sprite.texture.bitmap != null) {
-				SmartTexture mobTex = mob.sprite.texture;
-				RectF f = mob.sprite.frame();
-				float aspect = (f.width() * mobTex.width) / Math.max(1f, f.height() * mobTex.height);
-				sw = Math.max(3, Math.min(28, Math.round(size * aspect)));
-				left = Math.max(0, sx - sw / 2);
-				drawW = Math.min(W - left, sw);
-				drawH = Math.max(1, bottom - top);
-				for (int py = 0; py < drawH; py++) {
-					int srcY = (int) ((f.top + f.height() * py / drawH) * mobTex.height);
-					for (int px = 0; px < drawW; px++) {
-						int srcX = (int) ((f.left + f.width() * px / drawW) * mobTex.width);
-						int color = mobTex.bitmap.getPixel(srcX, srcY);
-						if ((color & 0xff) == 0) {
-							continue;
-						}
-						pixmap.setColor(shaded(color, Math.max(0.35f, 1f / (1f + (float) ty * 0.12f))));
-						pixmap.fillRectangle(left + px, top + py, 1, 1);
-					}
-				}
-				drewSprite = true;
-			}
-			if (!drewSprite) {
+				drawBillboard(mob.sprite.texture, mob.sprite.frame(), sx, ty,
+						(int) (H * 0.34f), 18);
+			} else {
+				int size = Math.min((int) (H * 0.3f), Math.max(5, (int) (H / ty * 0.7)));
 				int color = mob.alignment == com.shatteredpixel.shatteredpixeldungeon.actors.Char.Alignment.ENEMY
 						? 0xB43A46FF : 0x6FA8DCFF;
 				pixmap.setColor(color);
-				pixmap.fillRectangle(Math.max(0, sx - sw / 2), top, sw, Math.max(1, bottom - top));
+				pixmap.fillRectangle(Math.max(0, sx - size / 6), H / 2 - size / 2, Math.max(3, size / 3), size);
 			}
+		}
+
+		// items and other visible heaps
+		for (Heap heap : Dungeon.level.heaps.valueList()) {
+			if (heap.pos == heroPos || !Dungeon.level.heroFOV[heap.pos]
+					|| heap.sprite == null || heap.sprite.texture == null
+					|| heap.sprite.texture.bitmap == null) {
+				continue;
+			}
+			int mx = heap.pos % width;
+			int my = heap.pos / width;
+			double rx = mx - heroX;
+			double ry = my - heroY;
+			double invDet = 1.0 / (planeX * dirY - dirX * planeY);
+			double tx = invDet * (dirY * rx - dirX * ry);
+			double ty = invDet * (-planeY * rx + planeX * ry);
+			if (ty <= 0.2) {
+				continue;
+			}
+			int sx = (int) ((W / 2.0) * (1.0 + tx / ty));
+			if (sx < 0 || sx >= W || ty >= wallDist[sx]) {
+				continue;
+			}
+			drawBillboard(heap.sprite.texture, heap.sprite.frame(), sx, ty,
+					(int) (H * 0.22f), 10);
 		}
 
 		// crosshair
@@ -354,6 +353,35 @@ public class FirstPersonView extends Group {
 		int tx = (int) ((index % 16) * 16 + Math.min(15, Math.max(0, (int) (u * 16))));
 		int ty = (int) ((index / 16) * 16 + Math.min(15, Math.max(0, (int) (v * 16))));
 		return tex.bitmap.getPixel(tx, ty);
+	}
+
+	private void drawBillboard(SmartTexture tex, RectF f, int sx, double ty, int maxH, int maxW) {
+		int size = Math.min(maxH, Math.max(4, (int) (H / ty * 0.7)));
+		int feet = H / 2 + Math.min(H / 2, (int) (H / (2f * ty)));
+		int top = Math.max(0, feet - size);
+		int bottom = Math.min(H, feet);
+		float aspect = (f.width() * tex.width) / Math.max(1f, f.height() * tex.height);
+		int sw = Math.max(3, Math.min(maxW, Math.round(size * aspect)));
+		int left = Math.max(0, sx - sw / 2);
+		int drawW = Math.min(W - left, sw);
+		int drawH = Math.max(1, bottom - top);
+
+		pixmap.setColor(0x00000050);
+		pixmap.fillRectangle(left, Math.max(0, bottom - 2), drawW, 2);
+
+		float shade = Math.max(0.35f, 1f / (1f + (float) ty * 0.12f));
+		for (int py = 0; py < drawH; py++) {
+			int srcY = (int) ((f.top + f.height() * py / drawH) * tex.height);
+			for (int px = 0; px < drawW; px++) {
+				int srcX = (int) ((f.left + f.width() * px / drawW) * tex.width);
+				int color = tex.bitmap.getPixel(srcX, srcY);
+				if ((color & 0xff) == 0) {
+					continue;
+				}
+				pixmap.setColor(shaded(color, shade));
+				pixmap.fillRectangle(left + px, top + py, 1, 1);
+			}
+		}
 	}
 
 	private static int shaded(int color, float shade) {
