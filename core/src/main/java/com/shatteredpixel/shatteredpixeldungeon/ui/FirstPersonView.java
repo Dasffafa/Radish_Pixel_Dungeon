@@ -100,10 +100,10 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		turnLeft = makeTurnButton("", -1);
 		turnRight = makeTurnButton("", 1);
 
-		forward.icon(arrowIcon(-90));
-		backward.icon(arrowIcon(90));
-		turnLeft.icon(arrowIcon(180));
-		turnRight.icon(arrowIcon(0));
+		transparentArrow(forward, -90);
+		transparentArrow(backward, 90);
+		transparentArrow(turnLeft, 180);
+		transparentArrow(turnRight, 0);
 
 		compass = PixelScene.renderTextBlock(9);
 		compass.camera = PixelScene.uiCamera;
@@ -118,6 +118,13 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 			lastLookX = Integer.MIN_VALUE;
 			skipLookFrame = true;
 		}
+	}
+
+	private void transparentArrow(StyledButton button, float angle) {
+		button.skin.alpha(0f);
+		Image arrow = arrowIcon(angle);
+		arrow.alpha(0.65f);
+		button.icon(arrow);
 	}
 
 	private Image arrowIcon(float angle) {
@@ -255,14 +262,14 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		screen.scale.set(cw / W, ch / H);
 		updateLook();
 
-		float bw = 34, bh = 26;
-		// 右下角十字键：上下左右均匀分布在中心周围
-		float cx = cw - 100;
-		float cy = ch - 98;
-		forward.setRect(cx, cy - 30, bw, bh);
+		float bw = 24, bh = 20;
+		// 上下箭头在中心上下，左右箭头在屏幕左右下角
+		float cx = cw / 2 - bw / 2;
+		float cy = ch - 100;
+		forward.setRect(cx, cy - 28, bw, bh);
 		backward.setRect(cx, cy, bw, bh);
-		turnLeft.setRect(cx - 38, cy, bw, bh);
-		turnRight.setRect(cx + 38, cy, bw, bh);
+		turnLeft.setRect(16, cy, bw, bh);
+		turnRight.setRect(cw - 16 - bw, cy, bw, bh);
 
 		int frameForward = (keyForward ? 1 : 0) - (keyBack ? 1 : 0);
 		int frameStrafe = (keyRight ? 1 : 0) - (keyLeft ? 1 : 0);
