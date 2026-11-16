@@ -82,10 +82,11 @@ public class FirstPersonView extends Group {
 		screen.scale.set(cw / W, ch / H);
 
 		float bw = 26, bh = 22;
-		forward.setRect(cw / 2 - bw / 2, 50, bw, bh);
-		backward.setRect(cw / 2 - bw / 2, 24, bw, bh);
-		turnLeft.setRect(cw / 2 - 76, 24, bw, bh);
-		turnRight.setRect(cw / 2 + 50, 24, bw, bh);
+		// UI 相机 y 轴向下，按钮放在屏幕底部
+		forward.setRect(cw / 2 - bw / 2, ch - 88, bw, bh);
+		backward.setRect(cw / 2 - bw / 2, ch - 62, bw, bh);
+		turnLeft.setRect(cw / 2 - 76, ch - 62, bw, bh);
+		turnRight.setRect(cw / 2 + 50, ch - 62, bw, bh);
 
 		if (Dungeon.hero == null || Dungeon.level == null) {
 			return;
@@ -221,8 +222,8 @@ public class FirstPersonView extends Group {
 			if (sx < 0 || sx >= W || ty >= wallDist[sx]) {
 				continue;
 			}
-			int size = Math.max(5, (int) (H / ty * 0.7));
-			int sw = Math.max(3, size / 2);
+			int size = Math.min((int) (H * 0.45f), Math.max(5, (int) (H / ty * 0.7)));
+			int sw = Math.min(20, Math.max(3, size / 3));
 			int top = Math.max(0, H / 2 - size / 2);
 			int bottom = Math.min(H, H / 2 + size / 2);
 			int color = mob.alignment == com.shatteredpixel.shatteredpixeldungeon.actors.Char.Alignment.ENEMY
