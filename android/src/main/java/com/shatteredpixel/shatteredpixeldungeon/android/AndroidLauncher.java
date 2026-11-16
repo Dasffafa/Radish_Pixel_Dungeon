@@ -119,7 +119,7 @@ public class AndroidLauncher extends AndroidApplication {
 		}
 		
 		AndroidApplicationConfiguration config = new AndroidApplicationConfiguration();
-		config.depth = 0;
+		config.depth = 16; // 3D 第一人称需要深度缓冲
 		if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.ICE_CREAM_SANDWICH_MR1) {
 			//use rgb565 on ICS devices for better performance
 			config.r = 5;
