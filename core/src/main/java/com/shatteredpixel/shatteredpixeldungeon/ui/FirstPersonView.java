@@ -16,10 +16,9 @@ import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.utils.RectF;
 import com.watabou.gltextures.SmartTexture;
+import com.badlogic.gdx.Gdx;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
-import com.watabou.noosa.PointerArea;
-import com.watabou.input.PointerEvent;
 import com.watabou.noosa.Image;
 
 /**
@@ -50,7 +49,7 @@ public class FirstPersonView extends Group {
 	private float moveTimer = 0f;
 	private float turnHeldTime = 0f;
 	private RenderedTextBlock compass;
-	private PointerArea lookArea;
+	private int lastLookX = Integer.MIN_VALUE;
 
 	private SmartTexture shopkeeper8;
 	private SmartTexture blacksmith8;
@@ -64,21 +63,6 @@ public class FirstPersonView extends Group {
 		screen.camera = PixelScene.uiCamera;
 		add(screen);
 
-		lookArea = new PointerArea(0, 0, PixelScene.uiCamera.width, PixelScene.uiCamera.height - 100) {
-			@Override
-			protected void onPointerUp(PointerEvent event) {
-				float dx = event.current.x - event.start.x;
-				if (Math.abs(dx) > 16) {
-					yaw -= dx * 0.012f;
-					normalizeYaw();
-					dirty = true;
-				}
-			}
-		};
-		lookArea.camera = PixelScene.uiCamera;
-		lookArea.blockLevel = PointerArea.NEVER_BLOCK;
-		lookArea.visible = true;
-		add(lookArea);
 
 		forward = makeMoveButton("↑", 1);
 		backward = makeMoveButton("↓", -1);
@@ -157,10 +141,7 @@ public class FirstPersonView extends Group {
 		screen.x = 0;
 		screen.y = 0;
 		screen.scale.set(cw / W, ch / H);
-		lookArea.x = 0;
-		lookArea.y = 0;
-		lookArea.width = cw;
-		lookArea.height = Math.max(1, ch - 100);
+		updateLook();
 
 		float bw = 26, bh = 22;
 		// UI 相机 y 轴向下，按钮放在屏幕底部
@@ -512,6 +493,27 @@ public class FirstPersonView extends Group {
 		int g = (int) (((color >>> 16) & 0xff) * shade);
 		int b = (int) (((color >>> 8) & 0xff) * shade);
 		return (r << 24) | (g << 16) | (b << 8) | (color & 0xff);
+	}
+
+	private void updateLook() {
+		int screenH = Gdx.graphics.getHeight();
+		int x = Gdx.input.getX();
+		int y = Gdx.input.getY();
+		// 只在中部视野区域自由转向，避免点 HUD/底部按钮时误转
+		boolean inView = y > 36 && y < screenH - 110;
+		if (!inView) {
+			lastLookX = Integer.MIN_VALUE;
+			return;
+		}
+		if (lastLookX != Integer.MIN_VALUE) {
+			float dx = x - lastLookX;
+			if (dx != 0f) {
+				yaw -= dx * 0.0045f;
+				normalizeYaw();
+				dirty = true;
+			}
+		}
+		lastLookX = x;
 	}
 
 	private void move(boolean forward) {
