@@ -22,9 +22,10 @@ import com.watabou.noosa.Image;
  */
 public class FirstPersonView extends Group {
 
-	private static final int W = 640;
-	private static final int H = 360;
+	private static final int W = 960;
+	private static final int H = 540;
 	private static final float FOV = 0.66f;
+	private static final float WALL_HEIGHT = 1.5f;
 
 	private final Pixmap pixmap;
 	private final SmartTexture texture;
@@ -167,7 +168,7 @@ public class FirstPersonView extends Group {
 			double perp = side == 0 ? sideX - deltaX : sideY - deltaY;
 			perp = Math.max(0.05, perp);
 			wallDist[x] = perp;
-			int lineHeight = (int) (H / perp);
+			int lineHeight = (int) (H / perp * WALL_HEIGHT);
 			int drawStart = Math.max(0, H / 2 - lineHeight / 2);
 			int drawEnd = Math.min(H, H / 2 + lineHeight / 2);
 
@@ -234,7 +235,7 @@ public class FirstPersonView extends Group {
 			if (mob.sprite != null && mob.sprite.texture != null
 					&& mob.sprite.texture.bitmap != null) {
 				drawBillboard(mob.sprite.texture, mob.sprite.frame(), sx, ty,
-						(int) (H * 0.34f), 18);
+						(int) (H * 0.34f), 30);
 			} else {
 				int size = Math.min((int) (H * 0.3f), Math.max(5, (int) (H / ty * 0.7)));
 				int color = mob.alignment == com.shatteredpixel.shatteredpixeldungeon.actors.Char.Alignment.ENEMY
