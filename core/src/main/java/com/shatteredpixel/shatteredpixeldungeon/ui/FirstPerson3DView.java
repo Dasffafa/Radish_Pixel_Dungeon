@@ -31,6 +31,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.NoosaScript;
+import com.watabou.glscripts.Script;
 import com.watabou.glwrap.Quad;
 
 /**
@@ -104,6 +105,7 @@ public class FirstPerson3DView extends Group {
 				Gdx.gl.glDisableVertexAttribArray(i);
 			}
 			Quad.bindIndices();
+			Script.unuse();
 			NoosaScript.get().use();
 		} catch (Throwable t) {
 			failed = true;
