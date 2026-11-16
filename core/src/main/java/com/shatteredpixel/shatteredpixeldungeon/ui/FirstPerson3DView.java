@@ -159,11 +159,14 @@ public class FirstPerson3DView extends Group {
 						floorTile = DungeonTileSheet.CHASM;
 					}
 					int terrain = Dungeon.level.map[cell];
-					boolean stair = terrain == Terrain.ENTRANCE || terrain == Terrain.ENTRANCE_SP
-							|| terrain == Terrain.EXIT;
-					if (stair) {
-						// 楼梯格不再铺平地板，改成向下凹的 3D 阶梯
-						addStair(vertices, indices, x, z, floorTile);
+					boolean upStair = terrain == Terrain.ENTRANCE || terrain == Terrain.ENTRANCE_SP;
+					boolean downStair = terrain == Terrain.EXIT;
+					if (upStair || downStair) {
+						// 上楼梯向上、下楼梯向下，分别生成真正的台阶
+						addStair(vertices, indices, x, z, floorTile, upStair);
+					} else if (Dungeon.level.pit[cell]) {
+						// 虚空/深坑：不再铺平地，挖出可见的坑壁和坑底
+						addPit(vertices, indices, x, z);
 					} else {
 						addFloor(vertices, indices, x, z, floorTile);
 					}
@@ -266,14 +269,14 @@ public class FirstPerson3DView extends Group {
 		i.add(base); i.add(base + 2); i.add(base + 3);
 	}
 
-	private void addStair(FloatArray v, IntArray i, int x, int z, int tile) {
+	private void addStair(FloatArray v, IntArray i, int x, int z, int tile, boolean up) {
 		float u0 = (tile % ATLAS_COLS) / (float) ATLAS_COLS;
 		float v0 = (tile / ATLAS_COLS) / (float) ATLAS_ROWS;
 		float u1 = u0 + 1f / ATLAS_COLS;
 		float v1 = v0 + 1f / ATLAS_ROWS;
-		// 从地面向下挖 5 级台阶
+		float dir = up ? 1f : -1f;
 		for (int k = 0; k < 5; k++) {
-			float y = -0.16f * k;
+			float y = dir * 0.16f * (k + 1);
 			float z0 = z + 0.10f + k * 0.16f;
 			float z1 = z0 + 0.16f;
 			float x0 = x + 0.08f, x1 = x + 0.92f;
@@ -285,15 +288,66 @@ public class FirstPerson3DView extends Group {
 			addVertex(v, x0, y, z1, 0, 1, 0, u0, v1);
 			i.add(base); i.add(base + 1); i.add(base + 2);
 			i.add(base); i.add(base + 2); i.add(base + 3);
-			// 前立面
+			// 立面
 			base = v.size / 8;
-			addVertex(v, x0, y - 0.16f, z1, 0, 0, 1, u0, v1);
-			addVertex(v, x1, y - 0.16f, z1, 0, 0, 1, u1, v1);
+			addVertex(v, x0, y - dir * 0.16f, z1, 0, 0, 1, u0, v1);
+			addVertex(v, x1, y - dir * 0.16f, z1, 0, 0, 1, u1, v1);
 			addVertex(v, x1, y, z1, 0, 0, 1, u1, v0);
 			addVertex(v, x0, y, z1, 0, 0, 1, u0, v0);
 			i.add(base); i.add(base + 1); i.add(base + 2);
 			i.add(base); i.add(base + 2); i.add(base + 3);
 		}
+	}
+
+	private void addPit(FloatArray v, IntArray i, int x, int z) {
+		float depth = -1.2f;
+		int top = DungeonTileSheet.FLAT_WALL;
+		float u0 = (top % ATLAS_COLS) / (float) ATLAS_COLS;
+		float v0 = (top / ATLAS_COLS) / (float) ATLAS_ROWS;
+		float u1 = u0 + 1f / ATLAS_COLS;
+		float v1 = v0 + 1f / ATLAS_ROWS;
+		float x0 = x, x1 = x + 1, z0 = z, z1 = z + 1;
+		// 坑底
+		int base = v.size / 8;
+		addVertex(v, x0, depth, z0, 0, 1, 0, u0, v0);
+		addVertex(v, x1, depth, z0, 0, 1, 0, u1, v0);
+		addVertex(v, x1, depth, z1, 0, 1, 0, u1, v1);
+		addVertex(v, x0, depth, z1, 0, 1, 0, u0, v1);
+		i.add(base); i.add(base + 1); i.add(base + 2);
+		i.add(base); i.add(base + 2); i.add(base + 3);
+		// 四面坑壁
+		base = v.size / 8;
+		addVertex(v, x0, depth, z0, 0, 0, -1, u0, v1);
+		addVertex(v, x1, depth, z0, 0, 0, -1, u1, v1);
+		addVertex(v, x1, 0, z0, 0, 0, -1, u1, v0);
+		addVertex(v, x0, 0, z0, 0, 0, -1, u0, v0);
+		i.add(base); i.add(base + 1); i.add(base + 2);
+		i.add(base); i.add(base + 2); i.add(base + 3);
+
+		// 南壁
+		base = v.size / 8;
+		addVertex(v, x0, depth, z1, 0, 0, 1, u0, v1);
+		addVertex(v, x0, 0, z1, 0, 0, 1, u0, v0);
+		addVertex(v, x1, 0, z1, 0, 0, 1, u1, v0);
+		addVertex(v, x1, depth, z1, 0, 0, 1, u1, v1);
+		i.add(base); i.add(base + 1); i.add(base + 2);
+		i.add(base); i.add(base + 2); i.add(base + 3);
+		// 西壁
+		base = v.size / 8;
+		addVertex(v, x0, depth, z0, -1, 0, 0, u0, v1);
+		addVertex(v, x0, 0, z0, -1, 0, 0, u0, v0);
+		addVertex(v, x0, 0, z1, -1, 0, 0, u1, v0);
+		addVertex(v, x0, depth, z1, -1, 0, 0, u1, v1);
+		i.add(base); i.add(base + 1); i.add(base + 2);
+		i.add(base); i.add(base + 2); i.add(base + 3);
+		// 东壁
+		base = v.size / 8;
+		addVertex(v, x1, depth, z0, 1, 0, 0, u0, v1);
+		addVertex(v, x1, depth, z1, 1, 0, 0, u1, v1);
+		addVertex(v, x1, 0, z1, 1, 0, 0, u1, v0);
+		addVertex(v, x1, 0, z0, 1, 0, 0, u0, v0);
+		i.add(base); i.add(base + 1); i.add(base + 2);
+		i.add(base); i.add(base + 2); i.add(base + 3);
 	}
 
 	private void addWall(FloatArray v, IntArray i, int x, int z, int side, int tile) {

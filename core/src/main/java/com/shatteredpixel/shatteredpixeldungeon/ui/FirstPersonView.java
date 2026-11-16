@@ -783,6 +783,11 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 			return;
 		}
 		int before = Dungeon.hero.pos;
+		if (Dungeon.level.pit[target]) {
+			GLog.w("下面是虚空，无法直接过去。");
+			bump = 0.45f;
+			return;
+		}
 		if (Dungeon.level.map[target] == Terrain.DOOR) {
 			// 普通门：直接打开并走进去，同时重建 3D 网格让门洞出现
 			Dungeon.level.map[target] = Terrain.OPEN_DOOR;
