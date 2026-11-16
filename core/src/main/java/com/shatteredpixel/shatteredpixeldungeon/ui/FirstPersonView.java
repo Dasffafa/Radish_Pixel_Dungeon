@@ -70,6 +70,7 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 	private float pitch = 0f;
 	private int pitchOffset = 0;
 
+	private FirstPerson3DView world3d;
 	private SmartTexture shopkeeper8;
 	private SmartTexture blacksmith8;
 	private SmartTexture ghost8;
@@ -80,7 +81,11 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 
 		screen = new Image(texture);
 		screen.camera = PixelScene.uiCamera;
+		screen.visible = false;
 		add(screen);
+
+		world3d = new FirstPerson3DView();
+		add(world3d);
 
 
 		forward = makeMoveButton("↑", 1);
@@ -298,10 +303,10 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 			dirty = true;
 		}
 
+		world3d.updateView(viewX, viewY, yaw, pitch);
 		if (Dungeon.hero.pos != lastPos || dirty) {
 			lastPos = Dungeon.hero.pos;
 			dirty = false;
-			render();
 		}
 	}
 
