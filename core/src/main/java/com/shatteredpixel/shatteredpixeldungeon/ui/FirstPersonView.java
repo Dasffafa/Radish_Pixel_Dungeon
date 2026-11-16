@@ -263,13 +263,12 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		updateLook();
 
 		float bw = 24, bh = 20;
-		// 上下箭头在中心上下，左右箭头在屏幕左右下角
+		// 四个箭头放在对称的四个位置：上、左下、右下、下
 		float cx = cw / 2 - bw / 2;
-		float cy = ch - 100;
-		forward.setRect(cx, cy - 28, bw, bh);
-		backward.setRect(cx, cy, bw, bh);
-		turnLeft.setRect(16, cy, bw, bh);
-		turnRight.setRect(cw - 16 - bw, cy, bw, bh);
+		forward.setRect(cx, ch * 0.18f, bw, bh);
+		turnLeft.setRect(cw * 0.06f, ch * 0.60f, bw, bh);
+		turnRight.setRect(cw * 0.94f - bw, ch * 0.60f, bw, bh);
+		backward.setRect(cx, ch * 0.82f, bw, bh);
 
 		int frameForward = (keyForward ? 1 : 0) - (keyBack ? 1 : 0);
 		int frameStrafe = (keyRight ? 1 : 0) - (keyLeft ? 1 : 0);
