@@ -4,6 +4,9 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Ghost;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -39,6 +42,10 @@ public class FirstPersonView extends Group {
 	private float yaw = 0f;
 	private int lastPos = -1;
 	private boolean dirty = true;
+
+	private SmartTexture shopkeeper8;
+	private SmartTexture blacksmith8;
+	private SmartTexture ghost8;
 
 	public FirstPersonView() {
 		pixmap = new Pixmap(W, H, Pixmap.Format.RGBA8888);
@@ -232,12 +239,26 @@ public class FirstPersonView extends Group {
 			if (sx < 0 || sx >= W || ty >= wallDist[sx]) {
 				continue;
 			}
-			if (mob.sprite != null && mob.sprite.texture != null
+			double viewAngle = Math.atan2(heroY - my, heroX - mx);
+			int dir = ((int) Math.round(viewAngle / (Math.PI / 4)) + 8) & 7;
+			SmartTexture custom = null;
+			if (mob instanceof Shopkeeper) {
+				if (shopkeeper8 == null) shopkeeper8 = TextureCache.get("sprites/fp/shopkeeper8.png");
+				custom = shopkeeper8;
+			} else if (mob instanceof Blacksmith) {
+				if (blacksmith8 == null) blacksmith8 = TextureCache.get("sprites/fp/blacksmith8.png");
+				custom = blacksmith8;
+			} else if (mob instanceof Ghost) {
+				if (ghost8 == null) ghost8 = TextureCache.get("sprites/fp/ghost8.png");
+				custom = ghost8;
+			}
+			if (custom != null && custom.bitmap != null) {
+				RectF frame = new RectF(dir / 8f, 0, (dir + 1) / 8f, 1);
+				drawBillboard(custom, frame, sx, ty, (int) (H * 0.36f), 32, dir, true);
+			} else if (mob.sprite != null && mob.sprite.texture != null
 					&& mob.sprite.texture.bitmap != null) {
-				double viewAngle = Math.atan2(heroY - my, heroX - mx);
-				int dir = ((int) Math.round(viewAngle / (Math.PI / 4)) + 8) & 7;
 				drawBillboard(mob.sprite.texture, mob.sprite.frame(), sx, ty,
-						(int) (H * 0.34f), 30, dir);
+						(int) (H * 0.34f), 30, dir, false);
 			} else {
 				int size = Math.min((int) (H * 0.3f), Math.max(5, (int) (H / ty * 0.7)));
 				int color = mob.alignment == com.shatteredpixel.shatteredpixeldungeon.actors.Char.Alignment.ENEMY
@@ -269,7 +290,7 @@ public class FirstPersonView extends Group {
 				continue;
 			}
 			drawBillboard(heap.sprite.texture, heap.sprite.frame(), sx, ty,
-					(int) (H * 0.22f), 10, 2);
+					(int) (H * 0.22f), 10, 2, false);
 		}
 
 		// crosshair
@@ -358,17 +379,18 @@ public class FirstPersonView extends Group {
 		return tex.bitmap.getPixel(tx, ty);
 	}
 
-	private void drawBillboard(SmartTexture tex, RectF f, int sx, double ty, int maxH, int maxW, int dir) {
+	private void drawBillboard(SmartTexture tex, RectF f, int sx, double ty, int maxH, int maxW, int dir, boolean prebaked) {
 		int size = Math.min(maxH, Math.max(4, (int) (H / ty * 0.7)));
 		int feet = H / 2 + Math.min(H / 2, (int) (H / (2f * ty)));
 		int top = Math.max(0, feet - size);
 		int bottom = Math.min(H, feet);
 		float aspect = (f.width() * tex.width) / Math.max(1f, f.height() * tex.height);
 		// 8 方向：正面/背面保持宽度，侧面压窄，斜侧取中间
-		float widthFactor = (dir % 2 == 0) ? (dir % 4 == 2 ? 1f : 0.55f) : 0.75f;
+		float widthFactor = prebaked ? 1f
+				: (dir % 2 == 0) ? (dir % 4 == 2 ? 1f : 0.55f) : 0.75f;
 		int sw = Math.max(3, Math.min(maxW, Math.round(size * aspect * widthFactor)));
-		boolean flip = dir == 0 || dir == 1 || dir == 7;
-		boolean back = dir == 5 || dir == 6 || dir == 7;
+		boolean flip = !prebaked && (dir == 0 || dir == 1 || dir == 7);
+		boolean back = !prebaked && (dir == 5 || dir == 6 || dir == 7);
 		int left = Math.max(0, sx - sw / 2);
 		int drawW = Math.min(W - left, sw);
 		int drawH = Math.max(1, bottom - top);
