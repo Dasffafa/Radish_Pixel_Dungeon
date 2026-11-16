@@ -85,6 +85,7 @@ public class FirstPerson3DView extends Group {
 		batch.render(instance, environment);
 		batch.end();
 		Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
+		Gdx.gl.glEnable(GL20.GL_BLEND);
 	}
 
 	private Model buildLevelModel() {
