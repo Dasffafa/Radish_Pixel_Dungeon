@@ -110,17 +110,7 @@ public class FirstPersonView extends Group {
 
 		SmartTexture tileTexture = TextureCache.get(Dungeon.level.tilesTex());
 		boolean hasTileTexture = tileTexture != null && tileTexture.bitmap != null;
-
-		// ceiling / floor
-		for (int y = 0; y < H; y++) {
-			boolean ceiling = y < H / 2;
-			float t = ceiling ? y / (float) (H / 2) : (y - H / 2) / (float) (H / 2);
-			int r = ceiling ? (int) (28 + 12 * t) : (int) (42 + 30 * (1 - t));
-			int g = ceiling ? (int) (25 + 10 * t) : (int) (36 + 24 * (1 - t));
-			int b = ceiling ? (int) (22 + 8 * t) : (int) (30 + 20 * (1 - t));
-			pixmap.setColor(Color.rgba8888(r / 255f, g / 255f, b / 255f, 1f));
-			pixmap.fillRectangle(0, y, W, 1);
-		}
+		drawBackground(tileTexture, hasTileTexture, heroX, heroY);
 
 		double dirX = Math.cos(yaw);
 		double dirY = Math.sin(yaw);
@@ -241,17 +231,23 @@ public class FirstPersonView extends Group {
 				continue;
 			}
 			int size = Math.min((int) (H * 0.45f), Math.max(5, (int) (H / ty * 0.7)));
+			int feet = H / 2 + Math.min(H / 2, (int) (H / (2f * ty)));
+			int top = Math.max(0, feet - size);
+			int bottom = Math.min(H, feet);
 			int sw = Math.min(20, Math.max(3, size / 3));
-			int top = Math.max(0, H / 2 - size / 2);
-			int bottom = Math.min(H, H / 2 + size / 2);
+			int left = Math.max(0, sx - sw / 2);
+			int drawW = Math.min(W - left, sw);
+			int drawH = Math.max(1, bottom - top);
 			boolean drewSprite = false;
 			if (mob.sprite != null && mob.sprite.texture != null
 					&& mob.sprite.texture.bitmap != null) {
 				SmartTexture mobTex = mob.sprite.texture;
 				RectF f = mob.sprite.frame();
-				int left = Math.max(0, sx - sw / 2);
-				int drawW = Math.min(W - left, sw);
-				int drawH = Math.max(1, bottom - top);
+				float aspect = (f.width() * mobTex.width) / Math.max(1f, f.height() * mobTex.height);
+				sw = Math.max(3, Math.min(28, Math.round(size * aspect)));
+				left = Math.max(0, sx - sw / 2);
+				drawW = Math.min(W - left, sw);
+				drawH = Math.max(1, bottom - top);
 				for (int py = 0; py < drawH; py++) {
 					int srcY = (int) ((f.top + f.height() * py / drawH) * mobTex.height);
 					for (int px = 0; px < drawW; px++) {
@@ -280,6 +276,84 @@ public class FirstPersonView extends Group {
 		pixmap.drawLine(W / 2, H / 2 - 3, W / 2, H / 2 + 3);
 
 		texture.bitmap(pixmap);
+	}
+
+	private void drawBackground(SmartTexture tex, boolean hasTexture, int heroX, int heroY) {
+		int width = Dungeon.level.width();
+		int height = Dungeon.level.height();
+		double dirX = Math.cos(yaw);
+		double dirY = Math.sin(yaw);
+		double planeX = -dirY * FOV;
+		double planeY = dirX * FOV;
+		double rayX0 = dirX - planeX;
+		double rayY0 = dirY - planeY;
+		double rayX1 = dirX + planeX;
+		double rayY1 = dirY + planeY;
+
+		if (!hasTexture) {
+			for (int y = 0; y < H; y++) {
+				boolean ceiling = y < H / 2;
+				float t = ceiling ? y / (float) (H / 2) : (y - H / 2) / (float) (H / 2);
+				int r = ceiling ? (int) (28 + 12 * t) : (int) (42 + 30 * (1 - t));
+				int g = ceiling ? (int) (25 + 10 * t) : (int) (36 + 24 * (1 - t));
+				int b = ceiling ? (int) (22 + 8 * t) : (int) (30 + 20 * (1 - t));
+				pixmap.setColor(Color.rgba8888(r / 255f, g / 255f, b / 255f, 1f));
+				pixmap.fillRectangle(0, y, W, 1);
+			}
+			return;
+		}
+
+		for (int y = 1; y < H; y++) {
+			boolean ceiling = y < H / 2;
+			int distanceFromHorizon = ceiling ? H / 2 - y : y - H / 2;
+			if (distanceFromHorizon <= 0) {
+				continue;
+			}
+			double rowDistance = (H * 0.5) / distanceFromHorizon;
+			double stepX = rowDistance * (rayX1 - rayX0) / W;
+			double stepY = rowDistance * (rayY1 - rayY0) / W;
+			double floorX = heroX + rowDistance * rayX0;
+			double floorY = heroY + rowDistance * rayY0;
+			float shade = Math.max(0.18f, 1f / (1f + (float) rowDistance * 0.16f));
+			if (ceiling) {
+				shade *= 0.65f;
+			}
+
+			for (int x = 0; x < W; x++) {
+				int cellX = (int) Math.floor(floorX);
+				int cellY = (int) Math.floor(floorY);
+				int color = 0x2A2520ff;
+				if (cellX >= 0 && cellX < width && cellY >= 0 && cellY < height) {
+					int tile = Dungeon.level.map[cellX + cellY * width];
+					int index = DungeonTileSheet.FLOOR;
+					if (!ceiling) {
+						if (tile == Terrain.WATER) {
+							color = 0x4A6C82ff;
+						} else if (tile == Terrain.GRASS || tile == Terrain.HIGH_GRASS
+								|| tile == Terrain.FURROWED_GRASS) {
+							index = DungeonTileSheet.GRASS;
+						}
+					} else {
+						index = DungeonTileSheet.FLAT_WALL;
+					}
+					if (color != 0x4A6C82ff) {
+						float u = (float) (floorX - Math.floor(floorX));
+						float v = (float) (floorY - Math.floor(floorY));
+						color = sampleTile(tex, index, u, v);
+					}
+				}
+				pixmap.setColor(shaded(color, shade));
+				pixmap.fillRectangle(x, y, 1, 1);
+				floorX += stepX;
+				floorY += stepY;
+			}
+		}
+	}
+
+	private static int sampleTile(SmartTexture tex, int index, float u, float v) {
+		int tx = (int) ((index % 16) * 16 + Math.min(15, Math.max(0, (int) (u * 16))));
+		int ty = (int) ((index / 16) * 16 + Math.min(15, Math.max(0, (int) (v * 16))));
+		return tex.bitmap.getPixel(tx, ty);
 	}
 
 	private static int shaded(int color, float shade) {
