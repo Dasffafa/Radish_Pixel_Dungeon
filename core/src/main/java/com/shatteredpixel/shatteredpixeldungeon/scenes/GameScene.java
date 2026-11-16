@@ -822,6 +822,14 @@ public class GameScene extends PixelScene {
 	public static boolean updateTags = false;
 	
 	@Override
+	public void draw() {
+		if (firstPerson != null) {
+			firstPerson.render3D();
+		}
+		super.draw();
+	}
+
+	@Override
 	public synchronized void update() {
 		lastOffset = null;
 

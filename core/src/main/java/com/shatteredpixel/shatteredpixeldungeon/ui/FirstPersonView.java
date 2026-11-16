@@ -220,6 +220,12 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		return button;
 	}
 
+	public void render3D() {
+		if (world3d != null && !world3d.failed()) {
+			world3d.renderWorld();
+		}
+	}
+
 	@Override
 	public void update() {
 		super.update();

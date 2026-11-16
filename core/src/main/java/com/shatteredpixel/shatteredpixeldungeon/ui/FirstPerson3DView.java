@@ -30,6 +30,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
 import com.watabou.noosa.Group;
+import com.watabou.noosa.NoosaScript;
+import com.watabou.glwrap.Quad;
 
 /**
  * 真正的 3D 地牢网格渲染：地板/天花板/墙体都是带 UV 的三角面。
@@ -73,8 +75,7 @@ public class FirstPerson3DView extends Group {
 		camera.update();
 	}
 
-	@Override
-	public void draw() {
+	public void renderWorld() {
 		if (Gdx.gl == null || failed) {
 			return;
 		}
@@ -82,12 +83,28 @@ public class FirstPerson3DView extends Group {
 			Gdx.gl.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 			Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
 			Gdx.gl.glDepthMask(true);
+			Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);
 			Gdx.gl.glDisable(GL20.GL_BLEND);
 			batch.begin(camera);
 			batch.render(instance, environment);
 			batch.end();
 			Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
 			Gdx.gl.glEnable(GL20.GL_BLEND);
+			Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
+			Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+			Gdx.gl.glDisable(GL20.GL_CULL_FACE);
+			Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
+
+			// ModelBatch leaves its VBO/element buffer and shader bound. Noosa's 2D
+			// renderer uses client-side vertex arrays plus its own index buffer and
+			// shader, so restore that state before the HUD is drawn.
+			Gdx.gl.glBindBuffer(GL20.GL_ARRAY_BUFFER, 0);
+			Gdx.gl.glBindBuffer(GL20.GL_ELEMENT_ARRAY_BUFFER, 0);
+			for (int i = 0; i < 16; i++) {
+				Gdx.gl.glDisableVertexAttribArray(i);
+			}
+			Quad.bindIndices();
+			NoosaScript.get().use();
 		} catch (Throwable t) {
 			failed = true;
 			t.printStackTrace();
@@ -109,7 +126,7 @@ public class FirstPerson3DView extends Group {
 		String tex = Dungeon.level.tilesTex();
 		if (tex != null) {
 			texture = new Texture(Gdx.files.internal(tex));
-			texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+			texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
 		}
 
 		for (int z = 0; z < height; z++) {
