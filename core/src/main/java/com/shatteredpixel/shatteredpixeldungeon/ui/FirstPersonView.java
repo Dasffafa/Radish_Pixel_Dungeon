@@ -22,8 +22,8 @@ import com.watabou.noosa.Image;
  */
 public class FirstPersonView extends Group {
 
-	private static final int W = 160;
-	private static final int H = 120;
+	private static final int W = 640;
+	private static final int H = 360;
 	private static final float FOV = 0.66f;
 
 	private final Pixmap pixmap;
