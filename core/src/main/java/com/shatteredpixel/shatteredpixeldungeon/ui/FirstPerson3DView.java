@@ -158,13 +158,16 @@ public class FirstPerson3DView extends Group {
 					if (Dungeon.level.pit[cell]) {
 						floorTile = DungeonTileSheet.CHASM;
 					}
-					addFloor(vertices, indices, x, z, floorTile);
-					addCeiling(vertices, indices, x, z, DungeonTileSheet.FLAT_WALL);
 					int terrain = Dungeon.level.map[cell];
-					if (terrain == Terrain.ENTRANCE || terrain == Terrain.ENTRANCE_SP
-							|| terrain == Terrain.EXIT) {
+					boolean stair = terrain == Terrain.ENTRANCE || terrain == Terrain.ENTRANCE_SP
+							|| terrain == Terrain.EXIT;
+					if (stair) {
+						// 楼梯格不再铺平地板，改成向下凹的 3D 阶梯
 						addStair(vertices, indices, x, z, floorTile);
+					} else {
+						addFloor(vertices, indices, x, z, floorTile);
 					}
+					addCeiling(vertices, indices, x, z, DungeonTileSheet.FLAT_WALL);
 				}
 				// wall faces where a solid tile touches empty space
 				if (solid) {
@@ -268,25 +271,26 @@ public class FirstPerson3DView extends Group {
 		float v0 = (tile / ATLAS_COLS) / (float) ATLAS_ROWS;
 		float u1 = u0 + 1f / ATLAS_COLS;
 		float v1 = v0 + 1f / ATLAS_ROWS;
-		for (int k = 0; k < 3; k++) {
-			float y = 0.10f * (k + 1);
-			float z0 = z + 0.12f + k * 0.24f;
-			float z1 = z0 + 0.24f;
-			float x0 = x + 0.18f, x1 = x + 0.82f;
+		// 从地面向下挖 5 级台阶
+		for (int k = 0; k < 5; k++) {
+			float y = -0.16f * k;
+			float z0 = z + 0.10f + k * 0.16f;
+			float z1 = z0 + 0.16f;
+			float x0 = x + 0.08f, x1 = x + 0.92f;
 			int base = v.size / 8;
-			// 台阶顶面
+			// 踏面
 			addVertex(v, x0, y, z0, 0, 1, 0, u0, v0);
 			addVertex(v, x1, y, z0, 0, 1, 0, u1, v0);
 			addVertex(v, x1, y, z1, 0, 1, 0, u1, v1);
 			addVertex(v, x0, y, z1, 0, 1, 0, u0, v1);
 			i.add(base); i.add(base + 1); i.add(base + 2);
 			i.add(base); i.add(base + 2); i.add(base + 3);
-			// 台阶立面
+			// 前立面
 			base = v.size / 8;
-			addVertex(v, x0, y - 0.10f, z0, 0, 0, -1, u0, v1);
-			addVertex(v, x1, y - 0.10f, z0, 0, 0, -1, u1, v1);
-			addVertex(v, x1, y, z0, 0, 0, -1, u1, v0);
-			addVertex(v, x0, y, z0, 0, 0, -1, u0, v0);
+			addVertex(v, x0, y - 0.16f, z1, 0, 0, 1, u0, v1);
+			addVertex(v, x1, y - 0.16f, z1, 0, 0, 1, u1, v1);
+			addVertex(v, x1, y, z1, 0, 0, 1, u1, v0);
+			addVertex(v, x0, y, z1, 0, 0, 1, u0, v0);
 			i.add(base); i.add(base + 1); i.add(base + 2);
 			i.add(base); i.add(base + 2); i.add(base + 3);
 		}
