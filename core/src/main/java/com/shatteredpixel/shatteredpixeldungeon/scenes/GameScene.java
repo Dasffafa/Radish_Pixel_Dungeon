@@ -383,6 +383,7 @@ public class GameScene extends PixelScene {
 		add( cellSelector = new CellSelector( tiles ) );
 		if (firstPerson != null) {
 			cellSelector.visible = false;
+			cellSelector.keyboardEnabled = false;
 		}
 
 

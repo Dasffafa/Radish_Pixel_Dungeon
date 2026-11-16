@@ -16,10 +16,12 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.utils.RectF;
+import com.watabou.utils.Signal;
 import com.watabou.gltextures.SmartTexture;
 import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.watabou.input.KeyEvent;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
@@ -28,7 +30,7 @@ import com.watabou.noosa.Image;
  * 极简第一人称射线渲染器。
  * 用现有地牢网格生成墙壁/地面/天花板的伪 3D 画面，并提供移动/转向按钮。
  */
-public class FirstPersonView extends Group {
+public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> {
 
 	private static final int W = 960;
 	private static final int H = 540;
@@ -50,6 +52,8 @@ public class FirstPersonView extends Group {
 	private boolean dirty = true;
 	private int turnHeld = 0;
 	private int moveHeld = 0;
+	private int strafeHeld = 0;
+	private boolean keyForward, keyBack, keyLeft, keyRight;
 	private float moveTimer = 0f;
 	private float turnHeldTime = 0f;
 	private RenderedTextBlock compass;
@@ -77,13 +81,15 @@ public class FirstPersonView extends Group {
 
 		forward = makeMoveButton("↑", 1);
 		backward = makeMoveButton("↓", -1);
-		turnLeft = makeTurnButton("←", -1);
-		turnRight = makeTurnButton("→", 1);
+		turnLeft = makeStrafeButton("←", -1);
+		turnRight = makeStrafeButton("→", 1);
 
 		compass = PixelScene.renderTextBlock(9);
 		compass.camera = PixelScene.uiCamera;
 		compass.hardlight(0xF2E8D0);
 		add(compass);
+
+		KeyEvent.addKeyListener(this);
 
 		if (Gdx.app.getType() == Application.ApplicationType.Desktop) {
 			Gdx.input.setCursorCatched(true);
@@ -124,6 +130,56 @@ public class FirstPersonView extends Group {
 		button.camera = PixelScene.uiCamera;
 		add(button);
 		return button;
+	}
+
+	private StyledButton makeStrafeButton(String label, final int direction) {
+		StyledButton button = new StyledButton(Chrome.Type.GREY_BUTTON_TR, label, 12) {
+			@Override
+			protected void onPointerDown() {
+				strafeHeld = direction;
+				moveTimer = 0.25f;
+				strafe(direction);
+			}
+
+			@Override
+			protected void onPointerUp() {
+				if (strafeHeld == direction) {
+					strafeHeld = 0;
+				}
+			}
+		};
+		button.camera = PixelScene.uiCamera;
+		add(button);
+		return button;
+	}
+
+	@Override
+	public boolean onSignal(KeyEvent event) {
+		if (!visible) {
+			return false;
+		}
+		boolean handled = true;
+		switch (event.code) {
+			case Input.Keys.W:
+			case Input.Keys.UP:
+				keyForward = event.pressed;
+				break;
+			case Input.Keys.S:
+			case Input.Keys.DOWN:
+				keyBack = event.pressed;
+				break;
+			case Input.Keys.A:
+			case Input.Keys.LEFT:
+				keyLeft = event.pressed;
+				break;
+			case Input.Keys.D:
+			case Input.Keys.RIGHT:
+				keyRight = event.pressed;
+				break;
+			default:
+				handled = false;
+		}
+		return handled;
 	}
 
 	private StyledButton makeTurnButton(String label, final int direction) {
@@ -168,17 +224,27 @@ public class FirstPersonView extends Group {
 		turnLeft.setRect(cw / 2 - 76, ch - 62, bw, bh);
 		turnRight.setRect(cw / 2 + 50, ch - 62, bw, bh);
 
+		int frameForward = (keyForward ? 1 : 0) - (keyBack ? 1 : 0);
+		int frameStrafe = (keyRight ? 1 : 0) - (keyLeft ? 1 : 0);
 		if (moveHeld != 0) {
+			frameForward = moveHeld;
+		}
+		if (strafeHeld != 0) {
+			frameStrafe = strafeHeld;
+		}
+		if (frameForward != 0 || frameStrafe != 0) {
 			moveTimer -= Game.elapsed;
 			if (moveTimer <= 0f) {
-				move(moveHeld > 0);
+				move(frameForward, frameStrafe);
 				moveTimer = 0.24f;
 			}
+		} else {
+			moveTimer = 0f;
 		}
 		if (turnHeld != 0) {
 			turnHeldTime += Game.elapsed;
 			targetYaw += turnHeld * 2.4f * Game.elapsed;
-			normalizeYaw();
+			normalizeTargetYaw();
 			dirty = true;
 		}
 		if (compass != null) {
@@ -613,14 +679,23 @@ public class FirstPersonView extends Group {
 	}
 
 	private void move(boolean forward) {
+		move(forward ? 1 : -1, 0);
+	}
+
+	private void strafe(int direction) {
+		move(0, direction);
+	}
+
+	private void move(int forward, int strafe) {
 		if (Dungeon.hero == null || Dungeon.level == null) {
 			return;
 		}
-		int dx = Math.round((float) Math.cos(yaw));
-		int dy = Math.round((float) Math.sin(yaw));
-		if (!forward) {
-			dx = -dx;
-			dy = -dy;
+		double fx = Math.cos(yaw), fy = Math.sin(yaw);
+		double rx = -fy, ry = fx;
+		int dx = Math.round((float) (fx * forward + rx * strafe));
+		int dy = Math.round((float) (fy * forward + ry * strafe));
+		if (dx == 0 && dy == 0) {
+			return;
 		}
 		int target = Dungeon.hero.pos + dx + dy * Dungeon.level.width();
 		if (target < 0 || target >= Dungeon.level.length()) {
@@ -679,6 +754,7 @@ public class FirstPersonView extends Group {
 
 	@Override
 	public void destroy() {
+		KeyEvent.removeKeyListener(this);
 		if (Gdx.app.getType() == Application.ApplicationType.Desktop && Gdx.input.isCursorCatched()) {
 			Gdx.input.setCursorCatched(false);
 		}

@@ -46,6 +46,8 @@ import com.watabou.utils.Signal;
 
 public class CellSelector extends ScrollArea {
 
+	public boolean keyboardEnabled = true;
+
 	private static final float LONG_PRESS_TIME = 0.55f;
 
 	public Listener listener = null;
