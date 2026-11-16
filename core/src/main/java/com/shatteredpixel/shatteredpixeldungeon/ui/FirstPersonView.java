@@ -783,6 +783,21 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 			return;
 		}
 		int before = Dungeon.hero.pos;
+		if (Dungeon.level.map[target] == Terrain.DOOR) {
+			// 普通门：直接打开并走进去，同时重建 3D 网格让门洞出现
+			Dungeon.level.map[target] = Terrain.OPEN_DOOR;
+			GameScene.updateMap(target);
+			if (world3d != null) {
+				world3d.rebuild();
+			}
+			Dungeon.hero.move(target, false);
+			Dungeon.hero.spend(1f);
+			dirty = true;
+			Dungeon.observe();
+			GameScene.updateFog();
+			return;
+		}
+
 		boolean plainFloor = Dungeon.level.passable[target]
 				&& Dungeon.hero.pos != target
 				&& com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar(target) == null

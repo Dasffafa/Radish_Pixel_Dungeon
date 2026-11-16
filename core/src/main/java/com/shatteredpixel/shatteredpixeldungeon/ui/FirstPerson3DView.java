@@ -17,7 +17,6 @@ import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.graphics.g3d.model.NodePart;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.IntAttribute;
-import com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
 import com.badlogic.gdx.graphics.g3d.utils.MeshPartBuilder;
@@ -48,7 +47,7 @@ public class FirstPerson3DView extends Group {
 	private final ModelBatch batch;
 	private final Environment environment;
 	private final PerspectiveCamera camera;
-	private final ModelInstance instance;
+	private ModelInstance instance;
 	private boolean failed;
 
 	public FirstPerson3DView() {
@@ -61,6 +60,13 @@ public class FirstPerson3DView extends Group {
 		environment.set(new ColorAttribute(ColorAttribute.AmbientLight, 0.55f, 0.55f, 0.55f, 1f));
 		environment.add(new DirectionalLight().set(0.55f, 0.55f, 0.55f, -0.4f, -1f, -0.25f));
 
+		rebuild();
+	}
+
+	public void rebuild() {
+		if (instance != null) {
+			instance.model.dispose();
+		}
 		instance = new ModelInstance(buildLevelModel());
 	}
 
@@ -88,8 +94,7 @@ public class FirstPerson3DView extends Group {
 			Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
 			Gdx.gl.glClearDepthf(1f);
 			Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);
-			Gdx.gl.glEnable(GL20.GL_BLEND);
-			Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+			Gdx.gl.glDisable(GL20.GL_BLEND);
 			batch.begin(camera);
 			batch.render(instance, environment);
 			batch.end();
@@ -155,6 +160,11 @@ public class FirstPerson3DView extends Group {
 					}
 					addFloor(vertices, indices, x, z, floorTile);
 					addCeiling(vertices, indices, x, z, DungeonTileSheet.FLAT_WALL);
+					int terrain = Dungeon.level.map[cell];
+					if (terrain == Terrain.ENTRANCE || terrain == Terrain.ENTRANCE_SP
+							|| terrain == Terrain.EXIT) {
+						addStair(vertices, indices, x, z, floorTile);
+					}
 				}
 				// wall faces where a solid tile touches empty space
 				if (solid) {
@@ -207,7 +217,6 @@ public class FirstPerson3DView extends Group {
 		Material material = new Material(
 				texture == null ? ColorAttribute.createDiffuse(Color.GRAY) : TextureAttribute.createDiffuse(texture),
 				ColorAttribute.createDiffuse(Color.WHITE),
-				new BlendingAttribute(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA),
 				IntAttribute.createCullFace(GL20.GL_NONE));
 
 		Model model = new Model();
@@ -252,6 +261,35 @@ public class FirstPerson3DView extends Group {
 		addVertex(v, x, WALL_HEIGHT, z + 1, 0, -1, 0, u0, v1);
 		i.add(base); i.add(base + 1); i.add(base + 2);
 		i.add(base); i.add(base + 2); i.add(base + 3);
+	}
+
+	private void addStair(FloatArray v, IntArray i, int x, int z, int tile) {
+		float u0 = (tile % ATLAS_COLS) / (float) ATLAS_COLS;
+		float v0 = (tile / ATLAS_COLS) / (float) ATLAS_ROWS;
+		float u1 = u0 + 1f / ATLAS_COLS;
+		float v1 = v0 + 1f / ATLAS_ROWS;
+		for (int k = 0; k < 3; k++) {
+			float y = 0.10f * (k + 1);
+			float z0 = z + 0.12f + k * 0.24f;
+			float z1 = z0 + 0.24f;
+			float x0 = x + 0.18f, x1 = x + 0.82f;
+			int base = v.size / 8;
+			// 台阶顶面
+			addVertex(v, x0, y, z0, 0, 1, 0, u0, v0);
+			addVertex(v, x1, y, z0, 0, 1, 0, u1, v0);
+			addVertex(v, x1, y, z1, 0, 1, 0, u1, v1);
+			addVertex(v, x0, y, z1, 0, 1, 0, u0, v1);
+			i.add(base); i.add(base + 1); i.add(base + 2);
+			i.add(base); i.add(base + 2); i.add(base + 3);
+			// 台阶立面
+			base = v.size / 8;
+			addVertex(v, x0, y - 0.10f, z0, 0, 0, -1, u0, v1);
+			addVertex(v, x1, y - 0.10f, z0, 0, 0, -1, u1, v1);
+			addVertex(v, x1, y, z0, 0, 0, -1, u1, v0);
+			addVertex(v, x0, y, z0, 0, 0, -1, u0, v0);
+			i.add(base); i.add(base + 1); i.add(base + 2);
+			i.add(base); i.add(base + 2); i.add(base + 3);
+		}
 	}
 
 	private void addWall(FloatArray v, IntArray i, int x, int z, int side, int tile) {
