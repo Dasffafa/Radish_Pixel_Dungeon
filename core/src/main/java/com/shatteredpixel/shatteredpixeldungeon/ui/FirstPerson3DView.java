@@ -45,6 +45,7 @@ public class FirstPerson3DView extends Group {
 	private final Environment environment;
 	private final PerspectiveCamera camera;
 	private final ModelInstance instance;
+	private boolean failed;
 
 	public FirstPerson3DView() {
 		batch = new ModelBatch();
@@ -74,18 +75,28 @@ public class FirstPerson3DView extends Group {
 
 	@Override
 	public void draw() {
-		if (Gdx.gl == null) {
+		if (Gdx.gl == null || failed) {
 			return;
 		}
-		Gdx.gl.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-		Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
-		Gdx.gl.glDepthMask(true);
-		Gdx.gl.glDisable(GL20.GL_BLEND);
-		batch.begin(camera);
-		batch.render(instance, environment);
-		batch.end();
-		Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
-		Gdx.gl.glEnable(GL20.GL_BLEND);
+		try {
+			Gdx.gl.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+			Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
+			Gdx.gl.glDepthMask(true);
+			Gdx.gl.glDisable(GL20.GL_BLEND);
+			batch.begin(camera);
+			batch.render(instance, environment);
+			batch.end();
+			Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
+			Gdx.gl.glEnable(GL20.GL_BLEND);
+		} catch (Throwable t) {
+			failed = true;
+			t.printStackTrace();
+			Gdx.app.error("FirstPerson3D", "3D draw failed", t);
+		}
+	}
+
+	public boolean failed() {
+		return failed;
 	}
 
 	private Model buildLevelModel() {

@@ -84,8 +84,15 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		screen.visible = false;
 		add(screen);
 
-		world3d = new FirstPerson3DView();
-		add(world3d);
+		try {
+			world3d = new FirstPerson3DView();
+			add(world3d);
+		} catch (Throwable t) {
+			t.printStackTrace();
+			Gdx.app.error("FirstPerson3D", "3D init failed, fallback to raycaster", t);
+			world3d = null;
+			screen.visible = true;
+		}
 
 
 		forward = makeMoveButton("↑", 1);
@@ -303,10 +310,21 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 			dirty = true;
 		}
 
-		world3d.updateView(viewX, viewY, yaw, pitch);
+		if (world3d != null && world3d.failed()) {
+			world3d.visible = false;
+			world3d = null;
+			screen.visible = true;
+			dirty = true;
+		}
+		if (world3d != null) {
+			world3d.updateView(viewX, viewY, yaw, pitch);
+		}
 		if (Dungeon.hero.pos != lastPos || dirty) {
 			lastPos = Dungeon.hero.pos;
 			dirty = false;
+			if (world3d == null) {
+				render();
+			}
 		}
 	}
 
