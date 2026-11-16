@@ -234,8 +234,10 @@ public class FirstPersonView extends Group {
 			}
 			if (mob.sprite != null && mob.sprite.texture != null
 					&& mob.sprite.texture.bitmap != null) {
+				double viewAngle = Math.atan2(heroY - my, heroX - mx);
+				int dir = ((int) Math.round(viewAngle / (Math.PI / 4)) + 8) & 7;
 				drawBillboard(mob.sprite.texture, mob.sprite.frame(), sx, ty,
-						(int) (H * 0.34f), 30);
+						(int) (H * 0.34f), 30, dir);
 			} else {
 				int size = Math.min((int) (H * 0.3f), Math.max(5, (int) (H / ty * 0.7)));
 				int color = mob.alignment == com.shatteredpixel.shatteredpixeldungeon.actors.Char.Alignment.ENEMY
@@ -267,7 +269,7 @@ public class FirstPersonView extends Group {
 				continue;
 			}
 			drawBillboard(heap.sprite.texture, heap.sprite.frame(), sx, ty,
-					(int) (H * 0.22f), 10);
+					(int) (H * 0.22f), 10, 2);
 		}
 
 		// crosshair
@@ -356,13 +358,17 @@ public class FirstPersonView extends Group {
 		return tex.bitmap.getPixel(tx, ty);
 	}
 
-	private void drawBillboard(SmartTexture tex, RectF f, int sx, double ty, int maxH, int maxW) {
+	private void drawBillboard(SmartTexture tex, RectF f, int sx, double ty, int maxH, int maxW, int dir) {
 		int size = Math.min(maxH, Math.max(4, (int) (H / ty * 0.7)));
 		int feet = H / 2 + Math.min(H / 2, (int) (H / (2f * ty)));
 		int top = Math.max(0, feet - size);
 		int bottom = Math.min(H, feet);
 		float aspect = (f.width() * tex.width) / Math.max(1f, f.height() * tex.height);
-		int sw = Math.max(3, Math.min(maxW, Math.round(size * aspect)));
+		// 8 方向：正面/背面保持宽度，侧面压窄，斜侧取中间
+		float widthFactor = (dir % 2 == 0) ? (dir % 4 == 2 ? 1f : 0.55f) : 0.75f;
+		int sw = Math.max(3, Math.min(maxW, Math.round(size * aspect * widthFactor)));
+		boolean flip = dir == 0 || dir == 1 || dir == 7;
+		boolean back = dir == 5 || dir == 6 || dir == 7;
 		int left = Math.max(0, sx - sw / 2);
 		int drawW = Math.min(W - left, sw);
 		int drawH = Math.max(1, bottom - top);
@@ -371,10 +377,17 @@ public class FirstPersonView extends Group {
 		pixmap.fillRectangle(left, Math.max(0, bottom - 2), drawW, 2);
 
 		float shade = Math.max(0.35f, 1f / (1f + (float) ty * 0.12f));
+		if (back) {
+			shade *= 0.65f;
+		}
 		for (int py = 0; py < drawH; py++) {
 			int srcY = (int) ((f.top + f.height() * py / drawH) * tex.height);
 			for (int px = 0; px < drawW; px++) {
-				int srcX = (int) ((f.left + f.width() * px / drawW) * tex.width);
+				float u = px / (float) drawW;
+				if (flip) {
+					u = 1f - u;
+				}
+				int srcX = (int) ((f.left + f.width() * u) * tex.width);
 				int color = tex.bitmap.getPixel(srcX, srcY);
 				if ((color & 0xff) == 0) {
 					continue;
