@@ -57,8 +57,8 @@ public class FirstPerson3DView extends Group {
 		camera.far = 100f;
 
 		environment = new Environment();
-		environment.set(new ColorAttribute(ColorAttribute.AmbientLight, 0.85f, 0.85f, 0.85f, 1f));
-		environment.add(new DirectionalLight().set(0.75f, 0.75f, 0.75f, -0.4f, -1f, -0.25f));
+		environment.set(new ColorAttribute(ColorAttribute.AmbientLight, 0.55f, 0.55f, 0.55f, 1f));
+		environment.add(new DirectionalLight().set(0.55f, 0.55f, 0.55f, -0.4f, -1f, -0.25f));
 
 		instance = new ModelInstance(buildLevelModel());
 	}
@@ -129,7 +129,7 @@ public class FirstPerson3DView extends Group {
 		String tex = Dungeon.level.tilesTex();
 		if (tex != null) {
 			texture = new Texture(Gdx.files.internal(tex));
-			texture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+			texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
 		}
 
 		for (int z = 0; z < height; z++) {

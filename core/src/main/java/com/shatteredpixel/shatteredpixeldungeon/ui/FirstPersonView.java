@@ -95,10 +95,10 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		}
 
 
-		forward = makeMoveButton("↑", 1);
-		backward = makeMoveButton("↓", -1);
-		turnLeft = makeStrafeButton("←", -1);
-		turnRight = makeStrafeButton("→", 1);
+		forward = makeMoveButton("前", 1);
+		backward = makeMoveButton("后", -1);
+		turnLeft = makeTurnButton("左", -1);
+		turnRight = makeTurnButton("右", 1);
 
 		compass = PixelScene.renderTextBlock(9);
 		compass.camera = PixelScene.uiCamera;
@@ -239,12 +239,13 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		screen.scale.set(cw / W, ch / H);
 		updateLook();
 
-		float bw = 26, bh = 22;
-		// UI 相机 y 轴向下，按钮放在屏幕底部
-		forward.setRect(cw / 2 - bw / 2, ch - 88, bw, bh);
-		backward.setRect(cw / 2 - bw / 2, ch - 62, bw, bh);
-		turnLeft.setRect(cw / 2 - 76, ch - 62, bw, bh);
-		turnRight.setRect(cw / 2 + 50, ch - 62, bw, bh);
+		float bw = 34, bh = 26;
+		// 右下角十字键，避开左下角日志和底部物品栏
+		float cx = cw - 68;
+		forward.setRect(cx, ch - 112, bw, bh);
+		backward.setRect(cx, ch - 82, bw, bh);
+		turnLeft.setRect(cx - 38, ch - 82, bw, bh);
+		turnRight.setRect(cx + 38, ch - 82, bw, bh);
 
 		int frameForward = (keyForward ? 1 : 0) - (keyBack ? 1 : 0);
 		int frameStrafe = (keyRight ? 1 : 0) - (keyLeft ? 1 : 0);
@@ -777,10 +778,7 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		}
 		if (Dungeon.hero.pos == before) {
 			bump = 0.45f;
-			if (bumpCooldown <= 0f) {
-				bumpCooldown = 0.9f;
-				GLog.i("前面被挡住了。");
-			}
+			// 撞墙不再刷屏提示，避免用户以为操作失败
 		}
 		Dungeon.observe();
 		GameScene.updateFog();
