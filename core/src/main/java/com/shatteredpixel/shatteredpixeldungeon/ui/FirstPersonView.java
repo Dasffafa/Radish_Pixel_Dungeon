@@ -122,6 +122,8 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 
 	private void transparentArrow(StyledButton button, float angle) {
 		button.skin.alpha(0f);
+		button.remove(button.skin.chrome());
+		button.remove(button.skin.themedFrame());
 		Image arrow = arrowIcon(angle);
 		arrow.alpha(0.65f);
 		button.icon(arrow);
@@ -225,17 +227,8 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		StyledButton button = new StyledButton(Chrome.Type.GREY_BUTTON_TR, label, 12) {
 			@Override
 			protected void onPointerDown() {
-				turnHeld = direction;
-				turnHeldTime = 0f;
-				// 点击立即转 45°，长按继续平滑转
+				// 每点一次固定转 45°，不消耗回合
 				turn(direction);
-			}
-
-			@Override
-			protected void onPointerUp() {
-				if (turnHeld == direction) {
-					turnHeld = 0;
-				}
 			}
 		};
 		button.camera = PixelScene.uiCamera;
@@ -280,12 +273,6 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 			}
 		} else {
 			moveTimer = 0f;
-		}
-		if (turnHeld != 0) {
-			turnHeldTime += Game.elapsed;
-			targetYaw += turnHeld * 2.4f * Game.elapsed;
-			normalizeTargetYaw();
-			dirty = true;
 		}
 		if (compass != null) {
 			compass.text(compassText());
@@ -678,85 +665,7 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 	}
 
 	private void updateLook() {
-		if (Gdx.app.getType() == Application.ApplicationType.Desktop) {
-			boolean pointerMode = Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT)
-					|| Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT);
-			if (pointerMode) {
-				// 按住 Ctrl：释放并显示指针，暂停视角转动
-				if (Gdx.input.isCursorCatched()) {
-					Gdx.input.setCursorCatched(false);
-					Gdx.input.setCursorPosition(Gdx.graphics.getWidth() / 2, Gdx.graphics.getHeight() / 2);
-					lastLookX = Integer.MIN_VALUE;
-					skipLookFrame = true;
-				}
-				return;
-			}
-			// 正常模式：隐藏并锁定指针到屏幕中央，用鼠标增量转向
-			if (!Gdx.input.isCursorCatched()) {
-				Gdx.input.setCursorCatched(true);
-				Gdx.input.setCursorPosition(Gdx.graphics.getWidth() / 2, Gdx.graphics.getHeight() / 2);
-				lastLookX = Integer.MIN_VALUE;
-				skipLookFrame = true;
-				return;
-			}
-			if (skipLookFrame) {
-				skipLookFrame = false;
-				return;
-			}
-			int dx = Gdx.input.getDeltaX();
-			int dy = Gdx.input.getDeltaY();
-			if (Math.abs(dx) > 120) {
-				return;
-			}
-			if (dx != 0) {
-				targetYaw += dx * 0.0015f;
-				normalizeTargetYaw();
-				dirty = true;
-			}
-			if (dy != 0) {
-				pitch = Math.max(-0.5f, Math.min(0.5f, pitch + dy * 0.0011f));
-				dirty = true;
-			}
-			return;
-		}
-
-		// 触屏：只有按住后产生位移才转向，单纯点击不改变视角
-		if (!Gdx.input.isTouched()) {
-			touchLooking = false;
-			lastLookX = Integer.MIN_VALUE;
-			lastLookY = Integer.MIN_VALUE;
-			return;
-		}
-		int screenH = Gdx.graphics.getHeight();
-		int x = Gdx.input.getX();
-		int y = Gdx.input.getY();
-		boolean inView = y > 36 && y < screenH - 110;
-		if (!inView) {
-			touchLooking = false;
-			lastLookX = Integer.MIN_VALUE;
-			lastLookY = Integer.MIN_VALUE;
-			return;
-		}
-		if (!touchLooking) {
-			// 按下第一帧只记录起点，不转向
-			touchLooking = true;
-			lastLookX = x;
-			lastLookY = y;
-			return;
-		}
-		float dx = x - lastLookX;
-		if (dx != 0f) {
-			targetYaw += dx * 0.0025f;
-			normalizeTargetYaw();
-			dirty = true;
-		}
-		int dy = y - lastLookY;
-		if (dy != 0) {
-			pitch = Math.max(-0.5f, Math.min(0.5f, pitch + dy * 0.0018f));
-			dirty = true;
-		}
-		lastLookX = x;
-		lastLookY = y;
+		// 自由视角已关闭：只通过左右按钮做 45° 转身
 	}
 
 	private void move(boolean forward) {
@@ -784,8 +693,12 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 		}
 		int before = Dungeon.hero.pos;
 		if (Dungeon.level.pit[target]) {
-			GLog.w("下面是虚空，无法直接过去。");
-			bump = 0.45f;
+			// 和原版一样弹窗询问是否跳进虚空
+			if (!com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm.jumpConfirmed) {
+				com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm.heroJump(Dungeon.hero);
+			} else {
+				com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm.heroFall(target);
+			}
 			return;
 		}
 		if (Dungeon.level.map[target] == Terrain.DOOR) {
