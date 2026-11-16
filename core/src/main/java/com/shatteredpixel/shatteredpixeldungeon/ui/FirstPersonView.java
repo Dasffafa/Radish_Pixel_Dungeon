@@ -32,7 +32,7 @@ public class FirstPersonView extends Group {
 
 	private static final int W = 960;
 	private static final int H = 540;
-	private static final float FOV = 0.66f;
+	private static final float FOV = 0.60f;
 	private static final float WALL_HEIGHT = 2.0f;
 
 	private final Pixmap pixmap;
@@ -45,6 +45,7 @@ public class FirstPersonView extends Group {
 	private StyledButton turnRight;
 
 	private float yaw = 0f;
+	private float targetYaw = 0f;
 	private int lastPos = -1;
 	private boolean dirty = true;
 	private int turnHeld = 0;
@@ -176,7 +177,7 @@ public class FirstPersonView extends Group {
 		}
 		if (turnHeld != 0) {
 			turnHeldTime += Game.elapsed;
-			yaw += turnHeld * 2.4f * Game.elapsed;
+			targetYaw += turnHeld * 2.4f * Game.elapsed;
 			normalizeYaw();
 			dirty = true;
 		}
@@ -215,7 +216,16 @@ public class FirstPersonView extends Group {
 		if (bumpCooldown > 0f) {
 			bumpCooldown = Math.max(0f, bumpCooldown - Game.elapsed);
 		}
-		bobOffset = (int) (Math.sin(bobPhase) * 2f + Math.sin(bump * 38f) * 4f);
+		bobOffset = (int) (Math.sin(bobPhase) * 0.8f + Math.sin(bump * 38f) * 1.5f);
+
+		float yawDelta = targetYaw - yaw;
+		while (yawDelta > Math.PI) yawDelta -= Math.PI * 2;
+		while (yawDelta < -Math.PI) yawDelta += Math.PI * 2;
+		if (Math.abs(yawDelta) > 0.0005f) {
+			yaw += yawDelta * Math.min(1f, Game.elapsed * 18f);
+			normalizeYaw();
+			dirty = true;
+		}
 
 		if (Dungeon.hero.pos != lastPos || dirty) {
 			lastPos = Dungeon.hero.pos;
@@ -575,8 +585,8 @@ public class FirstPersonView extends Group {
 			}
 			int dx = Gdx.input.getDeltaX();
 			if (dx != 0) {
-				yaw += dx * 0.003f;
-				normalizeYaw();
+				targetYaw += dx * 0.002f;
+				normalizeTargetYaw();
 				dirty = true;
 			}
 			return;
@@ -594,8 +604,8 @@ public class FirstPersonView extends Group {
 		if (lastLookX != Integer.MIN_VALUE) {
 			float dx = x - lastLookX;
 			if (dx != 0f) {
-				yaw += dx * 0.0045f;
-				normalizeYaw();
+				targetYaw += dx * 0.003f;
+				normalizeTargetYaw();
 				dirty = true;
 			}
 		}
@@ -619,7 +629,14 @@ public class FirstPersonView extends Group {
 		int before = Dungeon.hero.pos;
 		if (Dungeon.hero.handle(target)) {
 			dirty = true;
-		} else if (Dungeon.hero.pos == before) {
+		} else if (Dungeon.hero.pos == before && dx != 0 && dy != 0) {
+			int slideX = Dungeon.hero.pos + dx;
+			int slideY = Dungeon.hero.pos + dy * Dungeon.level.width();
+			if (Dungeon.hero.handle(slideX) || Dungeon.hero.handle(slideY)) {
+				dirty = true;
+			}
+		}
+		if (Dungeon.hero.pos == before) {
 			bump = 0.45f;
 			if (bumpCooldown <= 0f) {
 				bumpCooldown = 0.9f;
@@ -631,8 +648,8 @@ public class FirstPersonView extends Group {
 	}
 
 	private void turn(int direction) {
-		yaw += direction * (float) Math.PI / 4f;
-		normalizeYaw();
+		targetYaw += direction * (float) Math.PI / 4f;
+		normalizeTargetYaw();
 		dirty = true;
 	}
 
@@ -642,6 +659,15 @@ public class FirstPersonView extends Group {
 		}
 		while (yaw < 0) {
 			yaw += (float) Math.PI * 2;
+		}
+	}
+
+	private void normalizeTargetYaw() {
+		while (targetYaw >= Math.PI * 2) {
+			targetYaw -= (float) Math.PI * 2;
+		}
+		while (targetYaw < 0) {
+			targetYaw += (float) Math.PI * 2;
 		}
 	}
 
