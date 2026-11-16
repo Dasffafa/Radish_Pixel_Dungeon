@@ -32,7 +32,7 @@ public class FirstPersonView extends Group {
 	private static final int W = 960;
 	private static final int H = 540;
 	private static final float FOV = 0.66f;
-	private static final float WALL_HEIGHT = 1.5f;
+	private static final float WALL_HEIGHT = 2.0f;
 
 	private final Pixmap pixmap;
 	private final SmartTexture texture;
@@ -52,6 +52,7 @@ public class FirstPersonView extends Group {
 	private float turnHeldTime = 0f;
 	private RenderedTextBlock compass;
 	private int lastLookX = Integer.MIN_VALUE;
+	private boolean skipLookFrame = false;
 
 	private SmartTexture shopkeeper8;
 	private SmartTexture blacksmith8;
@@ -80,6 +81,7 @@ public class FirstPersonView extends Group {
 			Gdx.input.setCursorCatched(true);
 			Gdx.input.setCursorPosition(Gdx.graphics.getWidth() / 2, Gdx.graphics.getHeight() / 2);
 			lastLookX = Integer.MIN_VALUE;
+			skipLookFrame = true;
 		}
 	}
 
@@ -513,6 +515,7 @@ public class FirstPersonView extends Group {
 					Gdx.input.setCursorCatched(false);
 					Gdx.input.setCursorPosition(Gdx.graphics.getWidth() / 2, Gdx.graphics.getHeight() / 2);
 					lastLookX = Integer.MIN_VALUE;
+					skipLookFrame = true;
 				}
 				return;
 			}
@@ -521,6 +524,11 @@ public class FirstPersonView extends Group {
 				Gdx.input.setCursorCatched(true);
 				Gdx.input.setCursorPosition(Gdx.graphics.getWidth() / 2, Gdx.graphics.getHeight() / 2);
 				lastLookX = Integer.MIN_VALUE;
+				skipLookFrame = true;
+				return;
+			}
+			if (skipLookFrame) {
+				skipLookFrame = false;
 				return;
 			}
 			int dx = Gdx.input.getDeltaX();
