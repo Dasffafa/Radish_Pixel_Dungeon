@@ -60,6 +60,7 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 	private RenderedTextBlock compass;
 	private int lastLookX = Integer.MIN_VALUE;
 	private int lastLookY = Integer.MIN_VALUE;
+	private boolean touchLooking;
 	private boolean skipLookFrame = false;
 	private float viewX, viewY;
 	private boolean viewInitialized = false;
@@ -688,6 +689,9 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 			}
 			int dx = Gdx.input.getDeltaX();
 			int dy = Gdx.input.getDeltaY();
+			if (Math.abs(dx) > 120) {
+				return;
+			}
 			if (dx != 0) {
 				targetYaw += dx * 0.0015f;
 				normalizeTargetYaw();
@@ -700,28 +704,40 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 			return;
 		}
 
-		// 触屏：画面中部滑动转向
+		// 触屏：只有按住后产生位移才转向，单纯点击不改变视角
+		if (!Gdx.input.isTouched()) {
+			touchLooking = false;
+			lastLookX = Integer.MIN_VALUE;
+			lastLookY = Integer.MIN_VALUE;
+			return;
+		}
 		int screenH = Gdx.graphics.getHeight();
 		int x = Gdx.input.getX();
 		int y = Gdx.input.getY();
 		boolean inView = y > 36 && y < screenH - 110;
 		if (!inView) {
+			touchLooking = false;
 			lastLookX = Integer.MIN_VALUE;
 			lastLookY = Integer.MIN_VALUE;
 			return;
 		}
-		if (lastLookX != Integer.MIN_VALUE) {
-			float dx = x - lastLookX;
-			if (dx != 0f) {
-				targetYaw += dx * 0.0025f;
-				normalizeTargetYaw();
-				dirty = true;
-			}
-			int dy = y - lastLookY;
-			if (dy != 0) {
-				pitch = Math.max(-0.5f, Math.min(0.5f, pitch + dy * 0.0018f));
-				dirty = true;
-			}
+		if (!touchLooking) {
+			// 按下第一帧只记录起点，不转向
+			touchLooking = true;
+			lastLookX = x;
+			lastLookY = y;
+			return;
+		}
+		float dx = x - lastLookX;
+		if (dx != 0f) {
+			targetYaw += dx * 0.0025f;
+			normalizeTargetYaw();
+			dirty = true;
+		}
+		int dy = y - lastLookY;
+		if (dy != 0) {
+			pitch = Math.max(-0.5f, Math.min(0.5f, pitch + dy * 0.0018f));
+			dirty = true;
 		}
 		lastLookX = x;
 		lastLookY = y;
