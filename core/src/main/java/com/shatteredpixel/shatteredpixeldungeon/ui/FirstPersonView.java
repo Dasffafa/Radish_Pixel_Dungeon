@@ -249,12 +249,6 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 
 		int frameForward = (keyForward ? 1 : 0) - (keyBack ? 1 : 0);
 		int frameStrafe = (keyRight ? 1 : 0) - (keyLeft ? 1 : 0);
-		if (moveHeld != 0) {
-			frameForward = moveHeld;
-		}
-		if (strafeHeld != 0) {
-			frameStrafe = strafeHeld;
-		}
 		if (frameForward != 0 || frameStrafe != 0) {
 			moveTimer -= Game.elapsed;
 			if (moveTimer <= 0f) {
@@ -767,7 +761,12 @@ public class FirstPersonView extends Group implements Signal.Listener<KeyEvent> 
 			return;
 		}
 		int before = Dungeon.hero.pos;
-		if (Dungeon.hero.handle(target)) {
+		boolean handled = Dungeon.hero.handle(target);
+		com.badlogic.gdx.Gdx.app.log("FPMove", "before=" + before + " target=" + target
+				+ " dx=" + dx + " dy=" + dy + " handled=" + handled
+				+ " after=" + Dungeon.hero.pos + " ready=" + Dungeon.hero.ready
+				+ " solid=" + Dungeon.level.solid[target]);
+		if (handled) {
 			dirty = true;
 		} else if (Dungeon.hero.pos == before && dx != 0 && dy != 0) {
 			int slideX = Dungeon.hero.pos + dx;
