@@ -16,7 +16,9 @@ import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.utils.RectF;
 import com.watabou.gltextures.SmartTexture;
+import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
@@ -73,6 +75,12 @@ public class FirstPersonView extends Group {
 		compass.camera = PixelScene.uiCamera;
 		compass.hardlight(0xF2E8D0);
 		add(compass);
+
+		if (Gdx.app.getType() == Application.ApplicationType.Desktop) {
+			Gdx.input.setCursorCatched(true);
+			Gdx.input.setCursorPosition(Gdx.graphics.getWidth() / 2, Gdx.graphics.getHeight() / 2);
+			lastLookX = Integer.MIN_VALUE;
+		}
 	}
 
 	private StyledButton makeButton(String label, final Runnable action) {
@@ -496,10 +504,38 @@ public class FirstPersonView extends Group {
 	}
 
 	private void updateLook() {
+		if (Gdx.app.getType() == Application.ApplicationType.Desktop) {
+			boolean pointerMode = Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT)
+					|| Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT);
+			if (pointerMode) {
+				// 按住 Ctrl：释放并显示指针，暂停视角转动
+				if (Gdx.input.isCursorCatched()) {
+					Gdx.input.setCursorCatched(false);
+					Gdx.input.setCursorPosition(Gdx.graphics.getWidth() / 2, Gdx.graphics.getHeight() / 2);
+					lastLookX = Integer.MIN_VALUE;
+				}
+				return;
+			}
+			// 正常模式：隐藏并锁定指针到屏幕中央，用鼠标增量转向
+			if (!Gdx.input.isCursorCatched()) {
+				Gdx.input.setCursorCatched(true);
+				Gdx.input.setCursorPosition(Gdx.graphics.getWidth() / 2, Gdx.graphics.getHeight() / 2);
+				lastLookX = Integer.MIN_VALUE;
+				return;
+			}
+			int dx = Gdx.input.getDeltaX();
+			if (dx != 0) {
+				yaw -= dx * 0.003f;
+				normalizeYaw();
+				dirty = true;
+			}
+			return;
+		}
+
+		// 触屏：画面中部滑动转向
 		int screenH = Gdx.graphics.getHeight();
 		int x = Gdx.input.getX();
 		int y = Gdx.input.getY();
-		// 只在中部视野区域自由转向，避免点 HUD/底部按钮时误转
 		boolean inView = y > 36 && y < screenH - 110;
 		if (!inView) {
 			lastLookX = Integer.MIN_VALUE;
@@ -560,6 +596,9 @@ public class FirstPersonView extends Group {
 
 	@Override
 	public void destroy() {
+		if (Gdx.app.getType() == Application.ApplicationType.Desktop && Gdx.input.isCursorCatched()) {
+			Gdx.input.setCursorCatched(false);
+		}
 		super.destroy();
 		if (texture != null) {
 			texture.delete();
