@@ -39,7 +39,7 @@ import com.watabou.glwrap.Quad;
  */
 public class FirstPerson3DView extends Group {
 
-	private static final float WALL_HEIGHT = 2.2f;
+	private static final float WALL_HEIGHT = 20f;
 	private static final float EYE_HEIGHT = 1.6f;
 	private static final int ATLAS_COLS = 16;
 	private static final int ATLAS_ROWS = 16;
@@ -175,7 +175,6 @@ public class FirstPerson3DView extends Group {
 					} else {
 						addFloor(vertices, indices, x, z, floorTile);
 					}
-					addCeiling(vertices, indices, x, z, DungeonTileSheet.FLAT_WALL);
 				}
 				// wall faces where a solid tile touches empty space
 				if (solid) {
