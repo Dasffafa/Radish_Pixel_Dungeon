@@ -52,7 +52,7 @@ public class FirstPerson3DView extends Group {
 
 	public FirstPerson3DView() {
 		batch = new ModelBatch();
-		camera = new PerspectiveCamera(67f, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+		camera = new PerspectiveCamera(90f, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 		camera.near = 0.05f;
 		camera.far = 100f;
 
