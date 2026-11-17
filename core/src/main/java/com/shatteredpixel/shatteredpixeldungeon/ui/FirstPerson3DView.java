@@ -52,7 +52,7 @@ public class FirstPerson3DView extends Group {
 
 	public FirstPerson3DView() {
 		batch = new ModelBatch();
-		camera = new PerspectiveCamera(90f, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+		camera = new PerspectiveCamera(67f, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 		camera.near = 0.05f;
 		camera.far = 100f;
 
@@ -88,7 +88,21 @@ public class FirstPerson3DView extends Group {
 			return;
 		}
 		try {
-			Gdx.gl.glViewport(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+			int sw = Gdx.graphics.getWidth();
+			int sh = Gdx.graphics.getHeight();
+			// 竖屏时把 3D 放进 16:9 视口，避免全屏纵向 FOV 造成强烈畸变
+			int vw = sw;
+			int vh = Math.round(sw * 9f / 16f);
+			if (vh > sh) {
+				vh = sh;
+				vw = Math.round(sh * 16f / 9f);
+			}
+			int vx = (sw - vw) / 2;
+			int vy = (sh - vh) / 2;
+			camera.viewportWidth = vw;
+			camera.viewportHeight = vh;
+			camera.update();
+			Gdx.gl.glViewport(vx, vy, vw, vh);
 			Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
 			Gdx.gl.glDepthMask(true);
 			Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
@@ -98,6 +112,7 @@ public class FirstPerson3DView extends Group {
 			batch.begin(camera);
 			batch.render(instance, environment);
 			batch.end();
+			Gdx.gl.glViewport(0, 0, sw, sh);
 			Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
 			Gdx.gl.glEnable(GL20.GL_BLEND);
 			Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
