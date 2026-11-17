@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.PerspectiveCamera;
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.VertexAttribute;
 import com.badlogic.gdx.graphics.VertexAttributes;
@@ -57,8 +58,8 @@ public class FirstPerson3DView extends Group {
 		camera.far = 100f;
 
 		environment = new Environment();
-		environment.set(new ColorAttribute(ColorAttribute.AmbientLight, 0.55f, 0.55f, 0.55f, 1f));
-		environment.add(new DirectionalLight().set(0.55f, 0.55f, 0.55f, -0.4f, -1f, -0.25f));
+		environment.set(new ColorAttribute(ColorAttribute.AmbientLight, 0.85f, 0.85f, 0.85f, 1f));
+		environment.add(new DirectionalLight().set(0.8f, 0.8f, 0.8f, -0.4f, -1f, -0.25f));
 
 		rebuild();
 	}
@@ -138,12 +139,27 @@ public class FirstPerson3DView extends Group {
 		int height = Dungeon.level.height();
 		FloatArray vertices = new FloatArray();
 		IntArray indices = new IntArray();
+		FloatArray wallVertices = new FloatArray();
+		IntArray wallIndices = new IntArray();
 
 		Texture texture = null;
+		Texture wallTexture = null;
 		String tex = Dungeon.level.tilesTex();
 		if (tex != null) {
 			texture = new Texture(Gdx.files.internal(tex));
 			texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+
+			// 单独复制一张墙砖，垂直方向 Repeat，避免 20 格高墙被整张拉伸
+			Pixmap atlas = new Pixmap(Gdx.files.internal(tex));
+			int tx = (DungeonTileSheet.FLOOR % ATLAS_COLS) * 16;
+			int ty = (DungeonTileSheet.FLOOR / ATLAS_COLS) * 16;
+			Pixmap tile = new Pixmap(16, 16, Pixmap.Format.RGBA8888);
+			tile.drawPixmap(atlas, 0, 0, tx, ty, 16, 16);
+			wallTexture = new Texture(tile);
+			wallTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+			wallTexture.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat);
+			atlas.dispose();
+			tile.dispose();
 		}
 
 		for (int z = 0; z < height; z++) {
@@ -192,16 +208,16 @@ public class FirstPerson3DView extends Group {
 						wallTile = DungeonTileSheet.UNLOCKED_EXIT;
 					}
 					if (z > 0 && !Dungeon.level.solid[cell - width]) {
-						addWall(vertices, indices, x, z, 0, wallTile);
+						addWall(wallVertices, wallIndices, x, z, 0, wallTile);
 					}
 					if (z < height - 1 && !Dungeon.level.solid[cell + width]) {
-						addWall(vertices, indices, x, z, 1, wallTile);
+						addWall(wallVertices, wallIndices, x, z, 1, wallTile);
 					}
 					if (x > 0 && !Dungeon.level.solid[cell - 1]) {
-						addWall(vertices, indices, x, z, 2, wallTile);
+						addWall(wallVertices, wallIndices, x, z, 2, wallTile);
 					}
 					if (x < width - 1 && !Dungeon.level.solid[cell + 1]) {
-						addWall(vertices, indices, x, z, 3, wallTile);
+						addWall(wallVertices, wallIndices, x, z, 3, wallTile);
 					}
 				}
 			}
@@ -209,39 +225,58 @@ public class FirstPerson3DView extends Group {
 
 		// 地图外圈补一圈墙，防止边缘漏出虚空
 		for (int x = 0; x < width; x++) {
-			addWall(vertices, indices, x, 0, 0, DungeonTileSheet.FLAT_WALL);
-			addWall(vertices, indices, x, height - 1, 1, DungeonTileSheet.FLAT_WALL);
+			addWall(wallVertices, wallIndices, x, 0, 0, DungeonTileSheet.FLAT_WALL);
+			addWall(wallVertices, wallIndices, x, height - 1, 1, DungeonTileSheet.FLAT_WALL);
 		}
 		for (int z = 0; z < height; z++) {
-			addWall(vertices, indices, 0, z, 2, DungeonTileSheet.FLAT_WALL);
-			addWall(vertices, indices, width - 1, z, 3, DungeonTileSheet.FLAT_WALL);
+			addWall(wallVertices, wallIndices, 0, z, 2, DungeonTileSheet.FLAT_WALL);
+			addWall(wallVertices, wallIndices, width - 1, z, 3, DungeonTileSheet.FLAT_WALL);
 		}
 
-		Mesh mesh = new Mesh(true, vertices.size / 8, indices.size,
+		Mesh floorMesh = new Mesh(true, vertices.size / 8, indices.size,
 				new VertexAttribute(VertexAttributes.Usage.Position, 3, "a_position"),
 				new VertexAttribute(VertexAttributes.Usage.Normal, 3, "a_normal"),
 				new VertexAttribute(VertexAttributes.Usage.TextureCoordinates, 2, "a_texCoord0"));
-		mesh.setVertices(vertices.toArray());
-		mesh.setIndices(toShortArray(indices));
+		floorMesh.setVertices(vertices.toArray());
+		floorMesh.setIndices(toShortArray(indices));
 
-		Material material = new Material(
+		Mesh wallMesh = new Mesh(true, wallVertices.size / 8, wallIndices.size,
+				new VertexAttribute(VertexAttributes.Usage.Position, 3, "a_position"),
+				new VertexAttribute(VertexAttributes.Usage.Normal, 3, "a_normal"),
+				new VertexAttribute(VertexAttributes.Usage.TextureCoordinates, 2, "a_texCoord0"));
+		wallMesh.setVertices(wallVertices.toArray());
+		wallMesh.setIndices(toShortArray(wallIndices));
+
+		Material floorMaterial = new Material(
 				texture == null ? ColorAttribute.createDiffuse(Color.GRAY) : TextureAttribute.createDiffuse(texture),
+				ColorAttribute.createDiffuse(Color.WHITE),
+				IntAttribute.createCullFace(GL20.GL_NONE));
+		Material wallMaterial = new Material(
+				wallTexture == null ? ColorAttribute.createDiffuse(Color.GRAY) : TextureAttribute.createDiffuse(wallTexture),
 				ColorAttribute.createDiffuse(Color.WHITE),
 				IntAttribute.createCullFace(GL20.GL_NONE));
 
 		Model model = new Model();
-		model.materials.add(material);
-		model.meshes.add(mesh);
-		MeshPart part = new MeshPart("level", mesh, 0, indices.size, GL20.GL_TRIANGLES);
-		model.meshParts.add(part);
-		Node node = new Node();
-		node.id = "level";
-		node.parts.add(new NodePart(part, material));
-		model.nodes.add(node);
-		model.manageDisposable(mesh);
-		if (texture != null) {
-			model.manageDisposable(texture);
-		}
+		model.materials.add(floorMaterial);
+		model.materials.add(wallMaterial);
+		model.meshes.add(floorMesh);
+		model.meshes.add(wallMesh);
+		MeshPart floorPart = new MeshPart("floor", floorMesh, 0, indices.size, GL20.GL_TRIANGLES);
+		MeshPart wallPart = new MeshPart("wall", wallMesh, 0, wallIndices.size, GL20.GL_TRIANGLES);
+		model.meshParts.add(floorPart);
+		model.meshParts.add(wallPart);
+		Node floorNode = new Node();
+		floorNode.id = "floor";
+		floorNode.parts.add(new NodePart(floorPart, floorMaterial));
+		model.nodes.add(floorNode);
+		Node wallNode = new Node();
+		wallNode.id = "wall";
+		wallNode.parts.add(new NodePart(wallPart, wallMaterial));
+		model.nodes.add(wallNode);
+		model.manageDisposable(floorMesh);
+		model.manageDisposable(wallMesh);
+		if (texture != null) model.manageDisposable(texture);
+		if (wallTexture != null) model.manageDisposable(wallTexture);
 		return model;
 	}
 
@@ -355,10 +390,10 @@ public class FirstPerson3DView extends Group {
 	}
 
 	private void addWall(FloatArray v, IntArray i, int x, int z, int side, int tile) {
-		float u0 = (tile % ATLAS_COLS) / (float) ATLAS_COLS;
-		float v0 = (tile / ATLAS_COLS) / (float) ATLAS_ROWS;
-		float u1 = u0 + 1f / ATLAS_COLS;
-		float v1 = v0 + 1f / ATLAS_ROWS;
+		float u0 = 0f;
+		float u1 = 1f;
+		float v0 = 0f;
+		float v1 = WALL_HEIGHT;
 		int base = v.size / 8;
 		float x0 = x, x1 = x + 1, z0 = z, z1 = z + 1;
 		if (side == 0) {
