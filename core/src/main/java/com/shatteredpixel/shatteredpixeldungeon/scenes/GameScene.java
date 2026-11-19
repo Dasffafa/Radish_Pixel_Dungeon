@@ -158,6 +158,7 @@ public class GameScene extends PixelScene {
 	private SkinnedBlock water;
 	private DungeonTerrainTilemap tiles;
 	private GridTileMap visualGrid;
+	private com.shatteredpixel.shatteredpixeldungeon.ui.FirstPersonView firstPerson;
 	private TerrainFeaturesTilemap terrainFeatures;
 	private RaisedTerrainTilemap raisedTerrain;
 	private DungeonWallsTilemap walls;
@@ -349,6 +350,23 @@ public class GameScene extends PixelScene {
 		fog = new FogOfWar( Dungeon.level.width(), Dungeon.level.height() );
 		add( fog );
 
+		if (Dungeon.isChallenged(com.shatteredpixel.shatteredpixeldungeon.Challenges.FIRST_PERSON)) {
+			firstPerson = new com.shatteredpixel.shatteredpixeldungeon.ui.FirstPersonView();
+			add(firstPerson);
+
+			((com.watabou.noosa.Gizmo)fog).visible = false;
+			terrain.visible = false;
+			levelVisuals.visible = false;
+			raisedTerrain.visible = false;
+			walls.visible = false;
+			customWalls.visible = false;
+			levelWallVisuals.visible = false;
+			wallBlocking.visible = false;
+			heaps.visible = false;
+			mobs.visible = false;
+			gases.visible = false;
+		}
+
 		spells = new Group();
 		add( spells );
 
@@ -364,6 +382,12 @@ public class GameScene extends PixelScene {
 		add( emoicons );
 		
 		add( cellSelector = new CellSelector( tiles ) );
+		if (firstPerson != null) {
+			cellSelector.visible = false;
+			cellSelector.active = false;
+			cellSelector.keyboardEnabled = false;
+		}
+
 
 		int uiSize = SPDSettings.interfaceSize();
 
@@ -799,6 +823,14 @@ public class GameScene extends PixelScene {
 	public static boolean tagDisappeared = false;
 	public static boolean updateTags = false;
 	
+	@Override
+	public void draw() {
+		if (firstPerson != null) {
+			firstPerson.render3D();
+		}
+		super.draw();
+	}
+
 	@Override
 	public synchronized void update() {
 		lastOffset = null;
