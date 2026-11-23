@@ -195,6 +195,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.LongStick;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Morello;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BreakBall;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.PneumFistGloves;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.ReplacePoint;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Rlyeh;
@@ -653,9 +654,11 @@ public class Generator {
 					ThrowingStone.class,
 					ThrowingKnife.class,
 					ThrowingSpike.class,
-					Senbon.class
+					Senbon.class,
+					BreakBall.class
 			};
-			MIS_T1.defaultProbs = new float[]{ 3, 3, 3, 3 };
+			// 破坏球权重 0：类保留可用，但默认不参与随机掉落
+			MIS_T1.defaultProbs = new float[]{ 3, 3, 3, 3, 0 };
 			MIS_T1.probs = MIS_T1.defaultProbs.clone();
 			
 			MIS_T2.classes = new Class<?>[]{
