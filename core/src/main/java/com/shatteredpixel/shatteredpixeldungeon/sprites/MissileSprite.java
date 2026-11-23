@@ -171,6 +171,7 @@ public class MissileSprite extends ItemSprite implements Tweener.Listener {
 	//TODO it might be nice to have a source and destination angle, to improve thrown weapon visuals
 	private void setup( PointF from, PointF to, Item item, Callback listener, float speedMultiplier ){
 
+		this.enchantSource = item;
 		originToCenter();
 
 		//adjust points so they work with the center of the missile sprite, not the corner
@@ -241,8 +242,20 @@ public class MissileSprite extends ItemSprite implements Tweener.Listener {
 		parent.add( tweener );
 	}
 
+	private com.shatteredpixel.shatteredpixeldungeon.items.Item enchantSource;
+
+	@Override
+	public void update() {
+		super.update();
+	}
+
 	@Override
 	public void onComplete( Tweener tweener ) {
+		int color = com.shatteredpixel.shatteredpixeldungeon.effects.fx.enchant.EnchantFx.color( enchantSource );
+		if (color == 0) color = com.shatteredpixel.shatteredpixeldungeon.effects.fx.enchant.EnchantFx.missileColor( enchantSource );
+		if (color != 0){
+			com.shatteredpixel.shatteredpixeldungeon.effects.fx.enchant.EnchantFx.burst( x, y, color );
+		}
 		kill();
 		if (callback != null) {
 			callback.call();

@@ -97,6 +97,8 @@ public class Item implements Bundlable {
 	
 	public boolean stackable = false;
 	protected int quantity = 1;
+	/** 红包融合：挂在这件装备上的其他装备。 */
+	public java.util.ArrayList<Item> fusedItems = new java.util.ArrayList<>();
 	public boolean dropsDownHeap = false;
 	
 	public int level = 0;
@@ -390,7 +392,7 @@ public class Item implements Bundlable {
 		return dupe;
 	}
 	
-	public final Item detach( Bag container ) {
+	public Item detach( Bag container ) {
 		
 		if (quantity <= 0) {
 			
@@ -633,7 +635,22 @@ public class Item implements Bundlable {
 				return Messages.get(this, "custom_note", note.title()) + "\n\n" + desc();
 			}
 		}
-		return desc();
+		String base = desc();
+		return base;
+	}
+
+	private String withFusedInfo(String base) {
+		if (fusedItems == null || fusedItems.isEmpty()) return base;
+		StringBuilder sb = new StringBuilder(base == null ? "" : base);
+		sb.append("\n\n").append(com.shatteredpixel.shatteredpixeldungeon.messages.Messages.get(Item.class, "fused_list"));
+		java.util.ArrayList<String> shown = new java.util.ArrayList<>();
+		for (Item it : fusedItems) {
+			if (it == null) continue;
+			String n = it.name();
+			if (!shown.contains(n)) shown.add(n);
+		}
+		for (String n : shown) sb.append("\n- ").append(n);
+		return sb.toString();
 	}
 
 	public final String displayInfo() {
@@ -713,6 +730,7 @@ public class Item implements Bundlable {
 			bundle.put( QUICKSLOT, Dungeon.quickslot.getSlot(this) );
 		}
 		bundle.put( KEPT_LOST, keptThoughLostInvent );
+		bundle.put("fused_items", fusedItems);
 	}
 	
 	@Override
@@ -738,6 +756,12 @@ public class Item implements Bundlable {
 		}
 
 		keptThoughLostInvent = bundle.getBoolean( KEPT_LOST );
+		fusedItems = new java.util.ArrayList<>();
+		if (bundle.contains("fused_items")) {
+			for (Object o : bundle.getCollection("fused_items")) {
+				if (o instanceof Item) fusedItems.add((Item) o);
+			}
+		}
 	}
 
 	public int targetingPos( Hero user, int dst ){

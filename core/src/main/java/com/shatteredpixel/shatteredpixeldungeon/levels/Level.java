@@ -159,6 +159,9 @@ public abstract class Level implements Bundlable {
 
 	public boolean[] heroFOV;
 
+	/** 本层红包是否已经生成过。 */
+	public boolean hongbaoSpawned = false;
+
 	public boolean[] passable;
 	public boolean[] losBlocking;
 	public boolean[] flamable;
@@ -244,11 +247,11 @@ public abstract class Level implements Bundlable {
 				}
 			}
 
-			if (Dungeon.posNeeded()) {
+			if (Dungeon.posNeeded() && !com.shatteredpixel.shatteredpixeldungeon.challenges.FusionRules.active()) {
 				Dungeon.LimitedDrops.STRENGTH_POTIONS.count++;
 				addItemToSpawn( new PotionOfStrength() );
 			}
-			if (Dungeon.souNeeded()) {
+			if (Dungeon.souNeeded() && !com.shatteredpixel.shatteredpixeldungeon.challenges.FusionRules.active()) {
 				Dungeon.LimitedDrops.UPGRADE_SCROLLS.count++;
 				//every 2nd scroll of upgrade is removed with forbidden runes challenge on
 				//TODO while this does significantly reduce this challenge's levelgen impact, it doesn't quite remove it
@@ -560,6 +563,8 @@ public abstract class Level implements Bundlable {
 	public String tilesTex() {
 		return null;
 	}
+
+	public boolean fogHeld(){ return false; }
 
 	public String waterTex() {
 		return null;
@@ -1172,6 +1177,15 @@ public abstract class Level implements Bundlable {
 
 		}
 
+		// 东西掉进水里：水花 + 落水声
+		if (map != null && cell >= 0 && cell < length() && water != null && water[cell]){
+			float px = (cell % width()) * com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap.SIZE + 8f;
+			float py = (cell / width()) * com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap.SIZE + 8f;
+			com.shatteredpixel.shatteredpixeldungeon.effects.fx.water.WaterDrops.item( px, py );
+			com.watabou.noosa.audio.Sample.INSTANCE.play( Assets.Sounds.WATER, 0.6f,
+					com.watabou.utils.Random.Float( 0.9f, 1.1f ) );
+		}
+
 		Heap heap = heaps.get( cell );
 		if (heap == null) {
 
@@ -1535,6 +1549,7 @@ public abstract class Level implements Bundlable {
 				viewDist *= 1f + 0.25f*((Hero) c).pointsInTalent(Talent.FARSIGHT);
 				viewDist *= EyeOfNewt.visionRangeMultiplier();
 			}
+			viewDist = Math.max(1f, viewDist);
 
 			ShadowCaster.castShadow( cx, cy, width(), fieldOfView, blocking, Math.round(viewDist) );
 		} else {

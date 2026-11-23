@@ -29,6 +29,14 @@ public class Assets {
 		public static final String SPECKS       = "effects/specks.png";
 		public static final String SPELL_ICONS  = "effects/spell_icons.png";
 		public static final String TEXT_ICONS   = "effects/text_icons.png";
+		public static final String FX_SHEET     = "effects/fx_sheet.png";
+		public static final String FX_LIGHT     = "effects/fx_light.png";
+		public static final String WATER_POCKS  = "effects/water_pocks.png";
+		public static final String WATER_SHEEN_A = "effects/water_sheen_a.png";
+		public static final String WATER_SHEEN_B = "effects/water_sheen_b.png";
+		public static final String CRITTERS       = "effects/critters.png";
+		public static final String DUNGEON_CRITTERS = "effects/dungeon_critters.png";
+		public static final String LAVA_GLOW    = "effects/lava_glow.png";
 
 		// CC0 effect assets (see effects/cc0/CREDITS.txt)
 		public static final String SWORD_SLASH    = "effects/cc0/sword_slash.png";
@@ -52,6 +60,7 @@ public class Assets {
 		public static final String TILES_HALLS  = "environment/tiles_halls.png";
 
 		public static final String TILES_MOSS  = "environment/tiles_moss.png";
+		public static final String TILES_ARENA = "environment/tiles_arena.png";
 
 		public static final String TILES_OLD_SEWERS =   "environment/alter/tiles_old_sewers.png";
 			public static final String TILES_BLOOD_PRISON = "environment/alter/tiles_blood_prison.png";
@@ -79,6 +88,14 @@ public class Assets {
 		public static final String WATER_CAVES  = "environment/water2.png";
 		public static final String WATER_CITY   = "environment/water3.png";
 		public static final String WATER_HALLS  = "environment/water4.png";
+		public static final String WATER_FROZEN = "environment/water_frozen.png";
+		public static final String WATER_SEWERS_CYCLE = "environment/water0_cycle.png";
+		public static final String WATER_PRISON_CYCLE = "environment/water1_cycle.png";
+		public static final String WATER_CAVES_CYCLE  = "environment/water2_cycle.png";
+		public static final String WATER_CITY_CYCLE   = "environment/water3_cycle.png";
+		public static final String WATER_HALLS_CYCLE  = "environment/water4_cycle.png";
+		public static final String WATER_TEMPLE_CYCLE = "environment/water_temple_cycle.png";
+		public static final String WATER_TEMPLE = "environment/water_temple.png";
 
 		public static final String WEAK_FLOOR       = "environment/custom_tiles/weak_floor.png";
 		public static final String SEWER_BOSS       = "environment/custom_tiles/sewer_boss.png";
@@ -210,6 +227,7 @@ public class Assets {
 		public static final String CLICK    = "sounds/click.mp3";
 		public static final String BADGE    = "sounds/badge.mp3";
 		public static final String GOLD     = "sounds/gold.mp3";
+		public static final String FIREWORKS = "sounds/fireworks.wav";
 
 		public static final String OPEN     = "sounds/door_open.mp3";
 		public static final String UNLOCK   = "sounds/unlock.mp3";
@@ -289,7 +307,7 @@ public class Assets {
 		public static final String HOLY_DECREE_HIT = "sounds/holy_decree_hit.mp3";
 
 		public static final String[] all = new String[]{
-				CLICK, BADGE, GOLD,
+				CLICK, BADGE, GOLD, FIREWORKS,
 
 				OPEN, UNLOCK, ITEM, DEWDROP, STEP, WATER, GRASS, TRAMPLE, STURDY,
 

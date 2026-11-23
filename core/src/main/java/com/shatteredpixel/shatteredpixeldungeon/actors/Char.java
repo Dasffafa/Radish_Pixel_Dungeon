@@ -943,7 +943,6 @@ public abstract class Char extends Actor {
             damageType = DamageType.PHYSICAL;
         }
         int dmg = info.getDamage();
-
         // NPC overrides still receive the hit, while base NPC damage remains immune.
         if (properties.contains(Property.NPC) && !isDamageable()) {
             return new DamageResult(info.getBaseDamage(), dmg, 0, 0, 0, 0, true);

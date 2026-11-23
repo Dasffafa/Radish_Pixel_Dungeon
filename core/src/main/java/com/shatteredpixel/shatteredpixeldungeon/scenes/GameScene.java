@@ -55,7 +55,9 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.BlobEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.EmoIcon;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Flare;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
+import com.shatteredpixel.shatteredpixeldungeon.effects.AmbientCritters;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Ripple;
+import com.watabou.noosa.ColorBlock;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SpellSprite;
 import com.shatteredpixel.shatteredpixeldungeon.items.Ankh;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
@@ -168,6 +170,8 @@ public class GameScene extends PixelScene {
 
 	private MenuPane menu;
 	private StatusPane status;
+	private com.shatteredpixel.shatteredpixeldungeon.ui.ArenaHUD arenaHud;
+	private com.shatteredpixel.shatteredpixeldungeon.ui.AutochessHUD autochessHud;
 
 	private BossHealthBar boss;
 
@@ -181,13 +185,30 @@ public class GameScene extends PixelScene {
 	private Group levelWallVisuals;
 	private Group customWalls;
 	private Group ripples;
+	private Group waterFront;
+	private Group waterRipples;
+	// Warped 的水面图层：在 water 之上、tiles 之下，靠"水格不画瓦片"自然遮罩
+	private Group waterSheen;
+	private Group waterSubsurface;
+	// Warped fx 框架需要的三个图层（floor / surface / light）
+	private Group floorFx;
+	private Group lightFx;
+	private com.shatteredpixel.shatteredpixeldungeon.effects.fx.FxEmitter fxE, lightE, floorE;
+	private String waterPath;
+	// Warped 的全局昼夜色调：整张地图一层冷色暗罩
+	private com.watabou.noosa.ColorBlock dayNightOverlay;
+	private static float tintA = 0f;
+	private static float tintR = 0f, tintG = 0f, tintB = 0f;
+	private static final float TINT_LERP_SPEED = 1.5f;
+	/** 调试：强制日夜颜色（-1 = 跟随 DayNightCycle） */
+	public static float debugTintOverride = -1f;
 	private Group plants;
 	private Group traps;
 	private Group heaps;
 	private Group mobs;
 	private Group floorEmitters;
 	private Group emitters;
-	private Group effects;
+	private static Group effects;
 	private Group gases;
 	private Group spells;
 	private Group statuses;
@@ -220,6 +241,11 @@ public class GameScene extends PixelScene {
 
 		Dungeon.level.playLevelMusic();
 
+		// 「三分钟一把」：进竞技场就挂上导演 Buff，计时与刷怪由它接管
+		com.shatteredpixel.shatteredpixeldungeon.challenges.ArenaRun.ensureStarted();
+		// 「萝卜自走棋」：进棋盘挂上对局状态，并弹出备战界面
+		com.shatteredpixel.shatteredpixeldungeon.challenges.autochess.AutochessRun.ensureStarted();
+
 		SPDSettings.lastClass(Dungeon.hero.heroClass.ordinal());
 		
 		super.create();
@@ -238,10 +264,11 @@ public class GameScene extends PixelScene {
 		terrain = new Group();
 		add( terrain );
 
+		waterPath = Dungeon.level.waterTex();
 		water = new SkinnedBlock(
 			Dungeon.level.width() * DungeonTilemap.SIZE,
 			Dungeon.level.height() * DungeonTilemap.SIZE,
-			Dungeon.level.waterTex() ){
+			waterPath ){
 
 			@Override
 			protected NoosaScript script() {
@@ -258,6 +285,9 @@ public class GameScene extends PixelScene {
 		};
 		water.autoAdjust = true;
 		terrain.add( water );
+
+		waterSheen = new Group();
+		terrain.add( waterSheen );
 
 		ripples = new Group();
 		terrain.add( ripples );
@@ -299,8 +329,20 @@ public class GameScene extends PixelScene {
 		emoicons = new Group();
 		overFogEffects = new Group();
 		
+		// fx 框架的 floor 层（水波之下）
+		floorFx = new Group();
+		add( floorFx );
+
+		// 水波画在地块之上、人物之下
+		waterRipples = new Group();
+		add( waterRipples );
+
 		mobs = new Group();
 		add( mobs );
+
+		// 踩水的水线要盖在人物下半身上，所以放在 mobs 之后
+		waterFront = new Group();
+		add( waterFront );
 
 		// 不占回合的阻塞动画（Hero.playAnimationNoTime）靠旧场景里的精灵回调 / VirtualTimer 清位；
 		// 场景重建后它们都随旧场景没了，这里直接收尾，否则英雄的 act() 会永远 return false。
@@ -337,6 +379,19 @@ public class GameScene extends PixelScene {
 
 		add( emitters );
 		add( effects );
+		AmbientCritters.init( waterRipples );
+		com.shatteredpixel.shatteredpixeldungeon.effects.AmbientMotes.init();
+		com.shatteredpixel.shatteredpixeldungeon.effects.fx.water.FireReflections.sceneCreated();
+		com.shatteredpixel.shatteredpixeldungeon.effects.fx.enchant.ItemAura.reset();
+		com.shatteredpixel.shatteredpixeldungeon.levels.ambience.LevelAmbience.sceneCreated();
+
+		lightFx = new Group();
+		add( lightFx );
+
+		// Warped fx 框架：场景建立 + 水系统
+		com.shatteredpixel.shatteredpixeldungeon.effects.fx.Fx.sceneCreated();
+		com.shatteredpixel.shatteredpixeldungeon.effects.fx.water.WaterLive.sceneCreated();
+		com.shatteredpixel.shatteredpixeldungeon.effects.fx.FxModules.sceneCreated( this );
 
 		gases = new Group();
 		add( gases );
@@ -346,6 +401,15 @@ public class GameScene extends PixelScene {
 			addBlobSprite( blob );
 		}
 
+
+		dayNightOverlay = new com.watabou.noosa.ColorBlock(
+				Dungeon.level.width() * DungeonTilemap.SIZE,
+				Dungeon.level.height() * DungeonTilemap.SIZE,
+				0xFFFFFFFF );
+		updateDayNightTint();
+		dayNightOverlay.hardlight( tintR, tintG, tintB );
+		dayNightOverlay.alpha( tintA );
+		add( dayNightOverlay );
 
 		fog = new FogOfWar( Dungeon.level.width(), Dungeon.level.height() );
 		add( fog );
@@ -401,6 +465,88 @@ public class GameScene extends PixelScene {
 		status.setRect(0, uiSize > 0 ? uiCamera.height-39 : 0, uiCamera.width, 0 );
 		add(status);
 
+		// 「萝卜自走棋」的顶部状态条
+		if (com.shatteredpixel.shatteredpixeldungeon.challenges.autochess.AutochessRun.active()
+				&& Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.ChessBoardLevel) {
+			autochessHud = new com.shatteredpixel.shatteredpixeldungeon.ui.AutochessHUD();
+			autochessHud.camera = uiCamera;
+			// 窄屏时往下挪一点，避开系统状态栏和左上角图标
+			float hudY = uiCamera.width < 210 ? 20f : 2f;
+			autochessHud.setPos((uiCamera.width - com.shatteredpixel.shatteredpixeldungeon.ui.AutochessHUD.WIDTH) / 2f, hudY);
+			add(autochessHud);
+
+			// 自走棋用不到原版英雄 UI：背包和右上角菜单都藏起来
+			menu.visible = false;
+
+			// 右侧对手列表（云顶式）：点头像看对方阵容
+			com.shatteredpixel.shatteredpixeldungeon.ui.AutochessOpponentList oppList =
+					new com.shatteredpixel.shatteredpixeldungeon.ui.AutochessOpponentList();
+			oppList.camera = uiCamera;
+			oppList.setPos(Math.max(2f, uiCamera.width - 48f), hudY + com.shatteredpixel.shatteredpixeldungeon.ui.AutochessHUD.HEIGHT + 2);
+			add(oppList);
+
+			// 云顶风地格描边（我方蓝、敌方红）
+			add(new com.shatteredpixel.shatteredpixeldungeon.challenges.autochess.AutochessArenaOverlay());
+			// 我方地板流光
+			add(new com.shatteredpixel.shatteredpixeldungeon.challenges.autochess.AutochessFloorShine());
+			// 底部常驻商店栏（云顶风）
+			// 隐藏原版的「返回存档」浮动按钮，它会盖住底部商店栏的右侧按钮
+			if (resume != null) resume.visible = false;
+
+			com.shatteredpixel.shatteredpixeldungeon.ui.AutochessShopBar shopBar =
+					new com.shatteredpixel.shatteredpixeldungeon.ui.AutochessShopBar();
+			shopBar.camera = uiCamera;
+			add(shopBar);
+
+			// 开战特效：双方阵地闪一下
+			add(new com.shatteredpixel.shatteredpixeldungeon.challenges.autochess.AutochessBattleFlash());
+			// 回合切换转场（镜头轻推）
+			add(new com.shatteredpixel.shatteredpixeldungeon.challenges.autochess.AutochessRoundTransition());
+			// 选中/可放置高亮
+			add(new com.shatteredpixel.shatteredpixeldungeon.challenges.autochess.AutochessSelectionHighlight());
+			// 棋子头顶血条
+			add(new com.shatteredpixel.shatteredpixeldungeon.challenges.autochess.AutochessHealthBars());
+
+		// 自走棋：缩短精灵移动补间，让实时战斗看起来是连续跑动而不是一跳一跳
+		com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite.setMoveInterval(0.10f);
+		// 棋盘全场可见：否则 Char.move() 会按 heroFOV 把精灵设为不可见（棋子看起来"卡住不动"）
+		if (Dungeon.level != null && Dungeon.level.heroFOV != null) {
+			java.util.Arrays.fill(Dungeon.level.heroFOV, true);
+		}
+
+			// 地图拖拽布阵（备战位在棋盘顶部，拖到战场上任意己方格）
+			add(new com.shatteredpixel.shatteredpixeldungeon.challenges.autochess.AutochessBoardDrag());
+			// 己方棋子头顶的小蓝箭头
+			add(new com.shatteredpixel.shatteredpixeldungeon.challenges.autochess.AutochessUnitMarks());
+
+			// 原版英雄状态条在自走棋里没用，藏起来（toolbar/inventory 此时还没创建）
+			status.visible = false;
+			// 左侧羁绊栏
+			// 左侧羁绊栏（窄屏不挂，改从商店的「羁绊」按钮看）
+			{
+				com.shatteredpixel.shatteredpixeldungeon.ui.AutochessTraitPanel traitPanel =
+						new com.shatteredpixel.shatteredpixeldungeon.ui.AutochessTraitPanel();
+				traitPanel.setPos(4, 42);
+				add(traitPanel);
+			}
+
+			// 自走棋：镜头对准棋盘中心（英雄关在包间里，跟着他只能看见一小块）
+			float boardPx = com.shatteredpixel.shatteredpixeldungeon.levels.ChessBoardLevel.SIZE
+					* com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap.SIZE;
+			Camera.main.setCenterOffset(0, 0);
+			Camera.main.panTo(new com.watabou.utils.PointF(boardPx / 2f, boardPx / 2f + 52f), 0f);
+
+		}
+
+		// 「三分钟一把」的顶部计时条
+		if (com.shatteredpixel.shatteredpixeldungeon.challenges.ArenaRun.active()
+				&& Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.ArenaLevel) {
+			arenaHud = new com.shatteredpixel.shatteredpixeldungeon.ui.ArenaHUD();
+			arenaHud.camera = uiCamera;
+			arenaHud.setPos((uiCamera.width - com.shatteredpixel.shatteredpixeldungeon.ui.ArenaHUD.WIDTH) / 2f, 2);
+			add(arenaHud);
+		}
+
 		boss = new BossHealthBar();
 		boss.camera = uiCamera;
 		boss.setPos( 6 + (uiCamera.width - boss.width())/2, 20);
@@ -432,6 +578,11 @@ public class GameScene extends PixelScene {
 		}
 
 		toolbar = new Toolbar();
+		// 自走棋不需要物品栏
+		if (com.shatteredpixel.shatteredpixeldungeon.challenges.autochess.AutochessRun.active()
+				&& Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.ChessBoardLevel) {
+			toolbar.visible = false;
+		}
 		toolbar.camera = uiCamera;
 		add( toolbar );
 
@@ -443,7 +594,14 @@ public class GameScene extends PixelScene {
 			inventory.maxHeight = Math.max( 60, (int)(uiCamera.height * 0.72f) );
 			inventory.setPos( Math.max(0, uiCamera.width - inventory.width()),
 					Math.max(0, uiCamera.height - inventory.height()) );
+
 			add(inventory);
+
+			// 自走棋不需要背包
+			if (com.shatteredpixel.shatteredpixeldungeon.challenges.autochess.AutochessRun.active()
+					&& Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.ChessBoardLevel) {
+				inventory.visible = false;
+			}
 
 			toolbar.setRect( 0, uiCamera.height - toolbar.height() - inventory.height(), uiCamera.width, toolbar.height() );
 		} else {
@@ -532,6 +690,15 @@ public class GameScene extends PixelScene {
 				Camera.main.snapTo(hero.center().x, hero.center().y);
 		}
 		Camera.main.panTo(hero.center(), 2.5f);
+
+		// 自走棋：镜头固定在棋盘中心（英雄在包间里，跟着他会把棋盘推偏）
+		if (com.shatteredpixel.shatteredpixeldungeon.challenges.autochess.AutochessRun.active()
+				&& Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.ChessBoardLevel) {
+			float boardPx = com.shatteredpixel.shatteredpixeldungeon.levels.ChessBoardLevel.SIZE
+					* com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap.SIZE;
+			Camera.main.setCenterOffset(0, 0);
+			Camera.main.panTo(new com.watabou.utils.PointF(boardPx / 2f, boardPx / 2f + 52f), 0f);
+		}
 
 		if (InterlevelScene.mode != InterlevelScene.Mode.NONE) {
 			LevelTransition travelTransition = InterlevelScene.curTransition;
@@ -877,7 +1044,17 @@ public class GameScene extends PixelScene {
 
 		if (notifyDelay > 0) notifyDelay -= Game.elapsed;
 
-		if (!Emitter.freezeEmitters) water.offset( 0, -5 * Game.elapsed );
+		if (!Emitter.freezeEmitters) water.offset( 0, -waterScroll * Game.elapsed );
+		updateDayNightTint();
+		applyDayNightTint();
+		com.shatteredpixel.shatteredpixeldungeon.effects.fx.Fx.frame();
+		com.shatteredpixel.shatteredpixeldungeon.effects.fx.WaterFX.frame();
+		com.shatteredpixel.shatteredpixeldungeon.effects.fx.water.WaterLive.update( Game.elapsed );
+		AmbientCritters.update();
+		com.shatteredpixel.shatteredpixeldungeon.effects.AmbientMotes.update();
+		com.shatteredpixel.shatteredpixeldungeon.effects.fx.water.FireReflections.update( Game.elapsed );
+		com.shatteredpixel.shatteredpixeldungeon.effects.fx.enchant.ItemAura.update( Game.elapsed );
+		com.shatteredpixel.shatteredpixeldungeon.levels.ambience.LevelAmbience.update();
 
 		if (!Actor.processing() && Dungeon.hero.isAlive()) {
 			if (actorThread == null || !actorThread.isAlive()) {
@@ -990,6 +1167,11 @@ public class GameScene extends PixelScene {
 		float tagLeft = tagsOnLeft ? 0 : uiCamera.width - tagWidth;
 
 		float y = SPDSettings.interfaceSize() == 0 ? scene.toolbar.top()-2 : scene.status.top()-2;
+		// 自走棋：日志要抬到常驻商店栏上方，别盖住商店
+		if (com.shatteredpixel.shatteredpixeldungeon.challenges.autochess.AutochessRun.active()
+				&& Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.ChessBoardLevel) {
+			y = uiCamera.height - 68 - 2;
+		}
 		if (SPDSettings.interfaceSize() == 0){
 			if (tagsOnLeft) {
 				scene.log.setRect(tagWidth, y, uiCamera.width - tagWidth - insets.right, 0);
@@ -1222,6 +1404,135 @@ public class GameScene extends PixelScene {
 		scene.overFogEffects.add( effect );
 	}
 	
+	/** Warped fx 框架的三个图层 */
+	public enum Layer { FLOOR, SURFACE, LIGHT, LIGHTS }
+
+	public static Group layer( Layer which ) {
+		if (scene == null) return null;
+		switch (which) {
+			case FLOOR: return scene.floorFx;
+			case SURFACE: return scene.waterRipples;
+			case LIGHT: case LIGHTS: default: return scene.lightFx;
+		}
+	}
+
+	public static <T extends Gizmo> T recycle( Layer which, Class<T> c ) {
+		Group g = layer( which );
+		if (g == null) return null;
+		return (T)g.recycle( c );
+	}
+
+	public static com.shatteredpixel.shatteredpixeldungeon.effects.fx.FxEmitter fxEmitter() {
+		if (scene == null) return null;
+		if (scene.fxE == null) {
+			scene.fxE = newEmitter( scene.effects );
+		}
+		return scene.fxE;
+	}
+
+	public static com.shatteredpixel.shatteredpixeldungeon.effects.fx.FxEmitter fxFloorEmitter() {
+		if (scene == null) return null;
+		if (scene.floorE == null) {
+			scene.floorE = newEmitter( scene.floorFx );
+		}
+		return scene.floorE;
+	}
+
+	public static com.shatteredpixel.shatteredpixeldungeon.effects.fx.FxEmitter lightEmitter() {
+		if (scene == null) return null;
+		if (scene.lightE == null) {
+			scene.lightE = newEmitter( scene.lightFx );
+		}
+		return scene.lightE;
+	}
+
+	private static com.shatteredpixel.shatteredpixeldungeon.effects.fx.FxEmitter newEmitter( Group host ) {
+		com.shatteredpixel.shatteredpixeldungeon.effects.fx.FxEmitter e = new com.shatteredpixel.shatteredpixeldungeon.effects.fx.FxEmitter();
+		e.width = DungeonTilemap.SIZE;
+		e.height = DungeonTilemap.SIZE;
+		host.add( e );
+		return e;
+	}
+
+	public static void light( Gizmo e ) {
+		if (scene != null && scene.lightFx != null && e != null) scene.lightFx.add( e );
+	}
+
+	public static void carryLight( com.shatteredpixel.shatteredpixeldungeon.effects.fx.Lit lit ) {
+		// 本仓库没有图层化的光照系统，忽略
+	}
+
+	/** 水面 sheen 的挂载点：在地块之下 */
+	/** 水面之下（鱼影等）：water 之上、瓦片之下 */
+	public static void subsurface( Gizmo g ){
+		if (scene == null || g == null) return;
+		if (scene.waterSubsurface == null){
+			scene.waterSubsurface = new Group();
+			scene.waterSheen.add( scene.waterSubsurface );
+		}
+		scene.waterSubsurface.add( g );
+	}
+
+	public static Group waterSheen(){
+		return scene != null ? scene.waterSheen : null;
+	}
+
+	/** 夜色浓度，0 = 白天（本仓库没有昼夜系统） */
+	public static float nightTintAlpha(){ return tintA; }
+
+	/** 调试/验收：固定全局夜色强度（0 = 白天，负数 = 交还给昼夜循环） */
+	public static void setNightTint( float a ){
+		debugTintOverride = a;
+		if (a < 0f) return;
+		tintA = Math.max( 0f, Math.min( 1f, a ) );
+		tintR = tintG = tintB = 0.12f;
+		if (scene != null && scene.dayNightOverlay != null){
+			scene.dayNightOverlay.hardlight( tintR, tintG, tintB );
+			scene.dayNightOverlay.alpha( tintA );
+		}
+	}
+
+	/** 每帧：从 DayNightCycle 取色调与亮度，平滑插到当前值 */
+	private static void updateDayNightTint(){
+		float[] tint = com.shatteredpixel.shatteredpixeldungeon.actors.DayNightCycle.phaseTintSmooth();
+		float brightness = com.shatteredpixel.shatteredpixeldungeon.actors.DayNightCycle.brightnessMult();
+
+		float a = tint[0], r = tint[1], g = tint[2], b = tint[3];
+		if (debugTintOverride >= 0f){
+			a = debugTintOverride; r = g = b = 0.12f;
+		} else if (brightness < 1f){
+			float darkA = 1f - brightness;
+			float totalA = Math.min( 1f, darkA + a );
+			if (totalA > 0f){
+				float w = a / totalA;
+				r *= w; g *= w; b *= w;
+			}
+			a = totalA;
+		}
+		if (debugTintOverride >= 0f){
+			tintR = r; tintG = g; tintB = b; tintA = a;
+			return;
+		}
+		float speed = TINT_LERP_SPEED * Game.elapsed;
+		tintR += (r - tintR) * speed;
+		tintG += (g - tintG) * speed;
+		tintB += (b - tintB) * speed;
+		tintA += (a - tintA) * speed;
+	}
+
+	private void applyDayNightTint(){
+		if (dayNightOverlay == null) return;
+		dayNightOverlay.hardlight( tintR, tintG, tintB );
+		dayNightOverlay.alpha( tintA );
+	}
+
+	public static float waterScroll = 5f;
+
+	/** 水面那一层（WaterLive 用） */
+	public static com.watabou.noosa.SkinnedBlock waterPlane(){
+		return scene != null ? scene.water : null;
+	}
+
 	public static Ripple ripple( int pos ) {
 		if (scene != null) {
 			Ripple ripple = (Ripple) scene.ripples.recycle(Ripple.class);
@@ -1371,6 +1682,11 @@ public class GameScene extends PixelScene {
 		}
 	}
 	
+	/** 自走棋：把战斗留下的粒子/光效一次性清干净，避免地上一团白线。 */
+	public static void clearAutochessFx() {
+		if (effects != null) effects.clearAll();
+	}
+
 	public static void show( Window wnd ) {
 		if (scene != null) {
 			cancel();
@@ -1738,6 +2054,23 @@ public class GameScene extends PixelScene {
 	private static final CellSelector.Listener defaultCellListener = new CellSelector.Listener() {
 		@Override
 		public void onSelect( Integer cell ) {
+			// 红包盟友：点击换位
+			if (cell != null && cell >= 0 && cell < Dungeon.level.length() && cell != Dungeon.hero.pos) {
+				Char c = Actor.findChar(cell);
+				if (c instanceof Mob && c.alignment == Char.Alignment.ALLY
+						&& Dungeon.level.distance(Dungeon.hero.pos, cell) <= 1
+						&& c.buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.EnvelopeAllyBuff.class) != null) {
+					int heroPos = Dungeon.hero.pos;
+					Dungeon.hero.pos = cell;
+					c.pos = heroPos;
+					if (Dungeon.hero.sprite != null) Dungeon.hero.sprite.place(Dungeon.hero.pos);
+					if (c.sprite != null) c.sprite.place(c.pos);
+					Dungeon.observe();
+					GameScene.updateFog();
+					Dungeon.hero.spendAndNext(1f);
+					return;
+				}
+			}
 			if (Dungeon.hero.handle( cell )) {
 				Dungeon.hero.next();
 			}

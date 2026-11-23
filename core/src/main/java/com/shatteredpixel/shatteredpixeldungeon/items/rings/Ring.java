@@ -154,6 +154,11 @@ public class Ring extends KindofMisc {
 		}
 		buff = buff();
 		buff.attachTo(ch);
+		if (fusedItems != null) {
+			for (Item it : fusedItems) {
+				if (it instanceof Ring) ((Ring) it).activate(ch);
+			}
+		}
 	}
 
 	@Override
@@ -370,7 +375,7 @@ public class Ring extends KindofMisc {
 			if(riverGlass != null){
 				return super.buffedLvl() + riverGlass.virtualLevel();
 			}
-			if(hero.belongings.misc == this || hero.belongings.ring == this){
+			if(hero.belongings.misc == this || hero.belongings.ring == this || hero.belongings.ring2 == this || hero.belongings.extraRings.contains(this)){
 				GoldRadish goldRadish = hero.belongings.getItem(GoldRadish.class);
 				if(goldRadish != null){
 					return goldRadish.fixedLevel(goldRadish.buffedLvl());
@@ -424,6 +429,12 @@ public class Ring extends KindofMisc {
 		if (hero.belongings.ring() != null && hero.belongings.ring().getClass() == getClass()) {
 			bonus += hero.belongings.ring().soloBonus();
 		}
+		if (hero.belongings.ring2() != null && hero.belongings.ring2().getClass() == getClass()) {
+			bonus += hero.belongings.ring2().soloBonus();
+		}
+		for (Ring r : hero.belongings.extraRings) {
+			if (r != null && r.getClass() == getClass()) bonus += r.soloBonus();
+		}
 		if (hero.belongings.misc() != null && hero.belongings.misc().getClass() == getClass()) {
 			bonus += ((Ring) hero.belongings.misc()).soloBonus();
 		}
@@ -435,6 +446,12 @@ public class Ring extends KindofMisc {
 		int bonus = 0;
 		if (hero.belongings.ring() != null && hero.belongings.ring().getClass() == getClass()) {
 			bonus += hero.belongings.ring().soloBuffedBonus();
+		}
+		if (hero.belongings.ring2() != null && hero.belongings.ring2().getClass() == getClass()) {
+			bonus += hero.belongings.ring2().soloBuffedBonus();
+		}
+		for (Ring r : hero.belongings.extraRings) {
+			if (r != null && r.getClass() == getClass()) bonus += r.soloBuffedBonus();
 		}
 		if (hero.belongings.misc() != null && hero.belongings.misc().getClass() == getClass()) {
 			bonus += ((Ring) hero.belongings.misc()).soloBuffedBonus();

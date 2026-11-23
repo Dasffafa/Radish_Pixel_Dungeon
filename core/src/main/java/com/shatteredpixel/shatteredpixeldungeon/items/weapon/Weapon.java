@@ -131,6 +131,7 @@ abstract public class Weapon extends KindOfWeapon {
 	public float    ACC = 1f;	// Accuracy modifier
 	public float	DLY	= 1f;	// Speed modifier
 	public int      RCH = 1;    // Reach modifier (only applies to melee hits)
+	public int fusionMin = 0, fusionMax = 0;
 
 	// 怪物持有时授予的 AI 标签（由各武器子类在初始化块中设定）
 	public WeaponAITag aiTag = WeaponAITag.NONE;
@@ -194,6 +195,10 @@ abstract public class Weapon extends KindOfWeapon {
 	
 	@Override
 	public int proc( Char attacker, Char defender, int damage ) {
+		// 附魔视觉：命中时在目标身上放元素效果
+		if (enchantment != null && attacker.alignment != defender.alignment){
+			com.shatteredpixel.shatteredpixeldungeon.effects.fx.enchant.EnchantFx.proc( defender, enchantment, damage, this.cursed );
+		}
 
 		// 小骑士濡湿附魔天赋逻辑
 		if (attacker instanceof Hero && this instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon) {
@@ -212,6 +217,13 @@ abstract public class Weapon extends KindOfWeapon {
 		if (enchantment != null && attacker.buff(MagicImmune.class) == null
 				&& !com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.LittleKnight.pokeIsPlain( attacker )) {
 			damage = enchantment.proc( this, attacker, defender, damage );
+		}
+		if (fusedItems != null) {
+			for (Item it : fusedItems) {
+				if (it instanceof Weapon) {
+					damage = ((Weapon) it).proc(attacker, defender, damage);
+				}
+			}
 		}
 
 		if (!levelKnown && attacker == Dungeon.hero) {
@@ -263,6 +275,8 @@ abstract public class Weapon extends KindOfWeapon {
 		bundle.put( AUGMENT, augment );
 
 		bundle.put("is_shining",isShining);
+		bundle.put("fusion_min", fusionMin);
+		bundle.put("fusion_max", fusionMax);
 
 		if (mods != null) mods.storeInBundle( bundle );
 	}
@@ -282,6 +296,8 @@ abstract public class Weapon extends KindOfWeapon {
 		if (bundle.contains("is_shining")){
 			isShining=bundle.getBoolean("is_shining");
 		}
+		fusionMin = bundle.getInt("fusion_min");
+		fusionMax = bundle.getInt("fusion_max");
 
 		mods = ModState.restoreFromBundle( bundle );
 
@@ -370,11 +386,13 @@ abstract public class Weapon extends KindOfWeapon {
 	}
 
 	private int baseReach(Char owner) {
+		int reach;
 		if (hasEnchant(Projecting.class, owner)){
 			if (this instanceof CustomWeapon) {
-				return RCH + 1;
+				reach = RCH + 1;
+			} else {
+				reach = RCH + Math.round(RingOfArcana.enchantPowerMultiplier(owner));
 			}
-			return RCH + Math.round(RingOfArcana.enchantPowerMultiplier(owner));
 		} else {
 			//天球仪-距离
 			if (this instanceof CelestialSphere) {
@@ -383,11 +401,13 @@ abstract public class Weapon extends KindOfWeapon {
 				for (Wand w : wands.toArray(new Wand[0])){
 					wandTotalLevel += w.quantity();
 				}
-				return RCH + wandTotalLevel/3;
+				reach = RCH + wandTotalLevel/3;
 			} else {
-				return RCH;
+				reach = RCH;
 			}
 		}
+		reach += com.shatteredpixel.shatteredpixeldungeon.actors.buffs.EnvelopeBoost.reachBonus(owner);
+		return reach;
 	}
 
 	public int STRReq(){

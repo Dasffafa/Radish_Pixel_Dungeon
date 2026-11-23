@@ -306,6 +306,8 @@ public class Dungeon {
 		gateChains.clear();
 		generatedLevels.clear();
 		levelJustGenerated = false;
+		com.shatteredpixel.shatteredpixeldungeon.actors.buffs.EnvelopeBoost.clearCarriedAllies();
+		com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MobEnvelope.resetGlobal();
 
 		gold = 0;
 		energy = 0;
@@ -328,6 +330,15 @@ public class Dungeon {
 		Badges.reset();
 		
 		GamesInProgress.selectedClass.initHero( hero );
+
+
+		// 「智能怪物」挑战：开局给 1 次装备融合机会
+
+		if (isChallenged(Challenges.REAL_INTELLIGENCE)) {
+
+			com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FusionCharges.grantCharge(hero, 1);
+
+		}
 	}
 
 	public static boolean isChallenged( int mask ) {
@@ -383,6 +394,17 @@ public class Dungeon {
 
 			if (level == null) {
 				throw new IllegalStateException("Invalid floor: " + branchId + ":" + depth);
+		}
+
+		// 「萝卜自走棋」：整局都在棋盘上，正常楼层生成全部跳过。
+		if (isChallenged(Challenges.AUTO_BATTLER)) {
+			level = new com.shatteredpixel.shatteredpixeldungeon.levels.ChessBoardLevel();
+		}
+
+		// 「三分钟一把」：整局都待在竞技场里，正常楼层生成全部跳过。
+		// 放在这里是为了让挑战优先于分支/随机地图变体，但不影响测试工具的强制关卡。
+		if (isChallenged(Challenges.THREE_MINUTE)) {
+			level = new com.shatteredpixel.shatteredpixeldungeon.levels.ArenaLevel();
 		}
 		
 		// 第10层的 Boss 选择：典狱长与天狗随机替换出现
@@ -593,6 +615,30 @@ public class Dungeon {
 
 		Mob.restoreAllies( level, pos );
 
+
+		if (hero != null) {
+
+			if (isChallenged(Challenges.REAL_INTELLIGENCE)) {
+
+				if (hero.buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FusionCharges.class) == null) {
+
+					com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FusionCharges.grantCharge(hero, 1);
+
+				}
+
+			} else if (levelJustGenerated) {
+
+				com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FusionCharges.grantCharge(hero, 1);
+
+			}
+
+		}
+
+		// 红包：每到一个新楼层，在英雄旁边生成一个盟友
+		if (levelJustGenerated) {
+			com.shatteredpixel.shatteredpixeldungeon.actors.buffs.EnvelopeBoost.spawnFloorAlly(level, pos);
+		}
+
 		Actor.init();
 
 		level.addRespawner();
@@ -609,6 +655,12 @@ public class Dungeon {
 			}
 		}
 		
+		if (levelJustGenerated && !level.hongbaoSpawned
+				&& com.shatteredpixel.shatteredpixeldungeon.challenges.Hongbao.active()) {
+			level.hongbaoSpawned = true;
+			com.shatteredpixel.shatteredpixeldungeon.challenges.Hongbao.spawnFloorEnvelopes();
+		}
+
 		Light light = hero.buff( Light.class );
 		hero.viewDistance = light == null ? level.viewDistance : Math.max( Light.DISTANCE, level.viewDistance );
 		
@@ -815,6 +867,7 @@ public class Dungeon {
 				SecretRoom.storeRoomsInBundle( bundle );
 			
 				Statistics.storeInBundle( bundle );
+				com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MobEnvelope.storeGlobal(bundle);
 				Notes.storeInBundle( bundle );
 				Generator.storeInBundle( bundle );
 
@@ -981,6 +1034,7 @@ public class Dungeon {
 		energy = bundle.getInt( ENERGY );
 
 		Statistics.restoreFromBundle( bundle );
+		com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MobEnvelope.restoreGlobal(bundle);
 		Generator.restoreFromBundle( bundle );
 
 		generatedLevels.clear();
@@ -1124,6 +1178,7 @@ public class Dungeon {
 		}
 		
 		level.updateFieldOfView(hero, level.heroFOV);
+		com.shatteredpixel.shatteredpixeldungeon.challenges.Hongbao.highlightEnvelopes();
 
 		int x = hero.pos % level.width();
 		int y = hero.pos / level.width();

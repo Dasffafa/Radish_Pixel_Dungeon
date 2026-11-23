@@ -1,0 +1,542 @@
+# Warped 资源融合记录
+
+来源：`Warped Pixel Dungeon 24.5.6`（包名 `xyz.gabriwar.warpedpixeldungeoo`，Google Play 版被重打包、补译中文的 APK）
+
+- APK SHA-256：`509B61DC7096A7795920BD48F0F0F562C1BFF01280F5E9BD2F99318FDD1CB553`
+- 上游工程：`github.com/GabriWar/warpedpd`（Shattered Pixel Dungeon 的 GPLv3 分支，SPD 4.x 时代）
+- 本仓库基线：`Radish Pixel Dungeon 0.8.4-base2.4.2`（Shattered PD 2.4.2）
+
+> 两者相差一个半大版本，资源与文本只能**按需挑选**，不能整目录覆盖。
+
+## 已融合
+
+| 日期 | commit | 内容 | 规模 |
+|---|---|---|---|
+| 2026-11-22 | `fd339d1a2` | `assets/environment/` 新增地块（新区域、冰面、水面循环、roofs 等） | 47 文件 / 740 KB |
+| 2026-11-22 | `128183089` | `assets/{effects,mobs,sprites,interfaces}/` 新美术 | 270 文件 / 1.0 MB |
+| 2026-11-22 | `230a2509a` | `assets/splashes/` 加载喷绘（含 `title/`） | 29 文件 / 3.9 MB |
+| 2026-11-22 | `ff468baeb` | `assets/sounds/` 新音效（环境音、闷响、混响等） | 254 文件 / 4.0 MB |
+| 2026-11-22 | `4f614511b` | `messages/**/*_zh.properties` 补译 | 280 条 |
+| 2026-11-22 | `9eacb0cc6` | `messages/{skills,warpedrooms,homestead,bounty,sea,rarity,catching,drylands,guide}/` 中英文本 | 32 文件 / 855 KB |
+| 2026-11-22 | `2f947be1d` | 剩余中文条目按 2.4.2 机制改写 | 53 条 |
+| 2026-11-22 | `77afb7a47` | 六张区域地块贴图换为 4.x 版（sewers/prison/city/halls/caves_crystal/caves_gnoll） | 6 文件 |
+| 2026-11-22 | `b91a9582a` | 换图后把自绘的 (5,0) 格还原（六张图仅此一格与官方 2.4.2 不同） | 6 文件 |
+
+除最后一项外，其余资源目前**没有 `Assets` 常量或代码引用**，属于为后续系统移植预置的内容；注意 AGP 不会剔除 assets，打包体积会相应增加。
+
+地块替换的安全性依据：两版 `DungeonTileSheet` 的 109 个格子索引常量逐一比对完全一致（0 处偏移），4.x 新增内容只落在第 16 行之后的追加行，`TextureFilm` 按实际尺寸切格，因此替换后原有索引取到的仍是同类地块。另外本仓库高台/垂饰逻辑用到的索引 257~271（第 17 行）原先在 256 高的图集里取不到，换成 288 高后补齐。
+
+**运行时验证**：临时场景 `Z_EnvVerify`（跑完即删）用真实引擎依次渲染第 1/6/11/16/21 层并截图，结论 PASS（5/5 检查通过，无异常）；矿洞层未换图，作为对照组前后截图一致。
+
+**视觉影响需要知晓**：这是把既有区域换成 4.x 画风，不是叠加素材。最明显的是城市层地面由红棕金点变成深灰石板（详见对照图）。若希望保留 2.4.2 原画风，只需回退 `77afb7a47` 与 `b91a9582a` 两个提交，新增的环境素材（`fd339d1a2`）不受影响。
+
+## 补译规则
+
+只补「仓库有英文键、中文缺失」的条目，并且**仅当 APK 的英文原文与仓库英文逐字一致**时才采用其译文——否则说明机制在 4.x 里已经改过，套用会写出与 2.4.2 行为不符的描述。
+
+按此规则：候选 335 条 → 首轮采用 280 条 → 剩 55 条（`actors` 26、`items` 27，另有 2 条英文本身为空）需要处理。
+
+第二轮对这 55 条逐个处理：
+
+- **5 条**（`veterans_intuition`、`adventurers_intuition`、`focused_meal`、`weapon_recharging`、`liquid_nature`）差异仅是多出一个 `_+3:_` 阶，剔除该段后沿用原译法；
+- **48 条**按 2.4.2 英文重写数值与机制（例：`liquid_willpower` 2.4.2 是「回复破损纹章护盾的 50%/75%」而非 4.x 的「最大生命值 6.5%/10%」；`combined_energy` 是「回复已消耗内力的 50%」而非 4.x 的「回复 1 点」）；
+- **2 条**（`sickle` / `warscythe` 的 `stats_desc`）英文为空，保持不添加。
+
+改写结果用脚本校验：数字集合、`_` 斜体标记数、`\n\n` 段数、`%d`/`%s` 占位符必须与英文一一对应（53 条中 52 条通过，`weapon_recharging` 的告警为中文「1点」对英文「one」的误报）。
+
+## 未融合及原因
+
+| 项 | 原因 |
+|---|---|
+| `tiles_caves.png`（256×256 → 256×1728） | 4.x 把洞穴拆成多套叠图，取图逻辑不同，需单独移植 |
+| `terrain_features.png`（256×128 → 256×368） | 4.x 按阶段扩充到 23 行且前 8 行内容大改，直接覆盖会让植物/陷阱贴图错位 |
+| `custom_tiles/{caves_boss,city_boss,caves_quest,prison_exit,prison_quest,weak_floor}.png` | 内容或格位含义不同（`caves_quest` 宽高对调），属各房间专用贴图，需逐个核对 |
+| `assets/fonts/pixel_font.ttf`（59,828 → 67,260） | 字体版本不同，字宽/行高会影响现有 UI 排版，需实测后再替换 |
+| `assets/gdx/{textfield.atlas,textfield.json,cursor_mouse.png}` | 来自 libGDX 1.14（仓库为 1.11），属框架资源版本差异，无移植价值 |
+| `assets/music/` | APK 中 31 首曲目仓库已全部具备 |
+| 代码内写死的中文 UI（约 90 条） | 对应 Warped 的多人联机/天象盘/天气面板，需连带移植这些系统 |
+| 天气系统、新怪物 | 按需求明确不移植 |
+
+## 环境表现（轻量版，非 Warped 原实现）
+
+Warped 的环境表现是一整套 `effects/fx` 框架（`FxModule` 钩子 + `WaterWalk.afterDraw` + `WaterLive` 调色板循环 + `CritterSprite`/`DungeonCritterSprite`，20+ 文件、3000+ 行，且与天气/昼夜耦合）。本仓库改用一个不依赖天气系统的最小实现：
+
+| 文件 | 作用 | 关键参数 |
+|---|---|---|
+| `effects/WaterCycle.java` | 把 `environment/waterN_cycle.png`（8 帧）切成 8 张 32×32 单帧，按时间轮换给水面 `SkinnedBlock` | `FRAME_TIME = 0.18s` |
+| `effects/WaterWade.java` | `waterFront` 层：水格角色脚边水线（跟随水面滚动、带斜度）；入水 `Splash` 水花；移动时在离开的格子放两圈水波；水深 BFS 分三档 | 英雄 `7px` / 小怪 `5px`；岸边 `×0.5`/0.62、中段 `×0.78`/0.78、深水 满厚/0.86；斜度 `≈1.1px` 随时间摆动；滚动 `5px/s` |
+| `effects/WaterRipple.java` | 自绘水波：Pixmap 生成 32×32 三圈水波（3px 厚），放大 + 淡出；**颜色取自当前楼层水面贴图的平均色**（按颜色缓存） | `1.0→2.1` 倍、`0.85s`、第二圈延迟 `0.12s` |
+| `effects/AmbientCritters.java` | 地面小虫（蚱蜢/甲虫/蜘蛛，`dungeon_critters.png`）跳 2~4 格后淡出；萤火虫（`critters.png` 光点帧，暖黄 hardlight）飘动呼吸 | 小虫每 `1.8~4.4s`、同屏 ≤2；萤火虫每 `3~7s`、同屏 ≤3；均不进 `mobs` |
+| `scenes/GameScene.java` | 记录水面路径、创建 `waterFront` 层、每帧 tick 上述三者 | — |
+
+与 Warped 原版的差距（可后续补）：
+
+- 涟漪已改为自绘（`WaterRipple`：运行时 Pixmap 生成三圈水波，1.0→2.1 倍、0.85s 淡出，并延迟 0.12s 追加一圈小波），单独放在 `waterRipples` 层（地块之上、人物之下）；约 2 格宽，水面上清楚可见
+- 没有 `sheen`/`subsurface` 双层与鱼影
+- 小生物不会区分浅水/深水，也没有 Warped 的鱼、萤火虫、蝴蝶等完整图集
+- 水面循环是整张纹理换帧，不是原版的调色板循环
+
+运行时验证：临时场景 `Z_WaterFx`（跑完即删）在真实引擎里把英雄放进水格并截图，PASS 3/3，`waterlines drawn=5`、`critters spawned=9`、无异常。
+
+## 水系统（fx-port 分支，已并入 ronghe）
+
+搬运 Warped 4.x 的水面/涉水特效框架，天气与玩法耦合部分全部退化。
+
+**搬进来的**
+- `effects/fx/`：Fx 框架（Fx/FxBudget/FxEmitter/FxParticle/FxRing/FxFrames/FxRecipes/FxLight/FxFactories/FxDecal/
+  FxModule/FxModules/Element/Lit/Ramp/Steps/TerrainWatch/FxCurves/FxRandom）
+- `effects/fx/water/`：WaterWalk（踩水水线 collar + 涟漪 + 水花）、WaterFX、WaterGeom、WaterDrops（滴水）、
+  WaterFalls（岸边/深渊边缘下淌）、Marks、WaterTerrain、WaterLive（水面 sheen 叠加层）
+- `effects/Ripple`：换成 FxRing 版
+- `GameScene`：FLOOR/SURFACE/LIGHT 图层、fxEmitter/lightEmitter、waterSheen 组、水面暗罩、昼夜色调
+- `CharSprite`：fxSlots、afloat()/jumping()、stepped/afterDraw/gone 挂钩
+- `actors/DayNightCycle`：黎明/白天/黄昏/夜晚（整轮 360s、开局偏移 62% 约等于黄昏→夜晚）
+
+**刻意没搬**
+- 天气：ClimateManager / PrecipType / StormStrikes / WeatherSprites / HearthLight（全部退化为常量）
+- 音频：WaterVoices / WaterAmbience / Source（只留 pours 桩）
+- 玩法：DayNightCycle 的怪物刷新/亡灵伤害/潜行加成、季节与真实时钟
+- 其它特效模块：ArcaneFx / LightningFx / FireHeatFx / GasesColdFx / NatureHolyFx / CharactersFx / SkillsFx / EnchantArea
+
+**调过的开关（都在 WaterLive / FxBudget）**
+- `WaterLive.NO_CYCLE = true` —— 调色板循环会让水面出现 32px 网格感
+- `WaterLive.DRAW_POCKS/DRAW_GLOW = false` —— pocks 在贴图边界形成横条纹
+- `WaterLive.DRAW_SHORE = false` —— 有拼接图块后不需要程序化岸线
+- `FxBudget.GOVERNOR = false` —— 帧时调压器默关；关掉前它会把 sheenA/B 降没，水面变平色块
+
+**踩过的坑（都已在代码注释里）**
+1. `Group.recycle` 不 revive 粒子 → 粒子不销毁、预算耗尽，特效"开场有、之后全没"（FxEmitter 覆写 recycle）
+2. `FxBudget.frame()` 没人调用 → spawnsLeft 只减不增，同上症状（Fx.frame 每帧刷新）
+3. sheen 层被降档关掉 → 水面变成一块平的矩形色块
+4. 水格若不画拼接变体 → 每格水面满覆盖，池子变成方方正正色块（岸线是靠拼接图块画出来的）
+5. 水面 sheen 必须挂在 terrain 内、water 之上、tiles 之下，靠"水格不画瓦片"自然遮罩
+
+## 小动物（Warped DungeonCritterSprite，已并入 ronghe）
+
+**搬进来的**
+- `effects/CritterSprite.java`（885 行）：精灵基类、鸟类（Crow/Gull/Finch/Owl）、野兔、蝴蝶、鱼影
+- `effects/DungeonCritterSprite.java`（1762 行）：青蛙、鼠妇、老鼠、蛾子、蜘蛛、蜗牛、甲虫、长脚虫、飞虫、栖鸟
+- `effects/AmbientCritters.java`：改成 Warped 精灵的生成器（视野内 6~11 秒一只、上限 5 只、靠水出青蛙、水里出飞虫）
+
+**桩**
+- `WeatherSprites.visible()` 恒 true（天气没搬）
+- `FishBrain`（鱼群 AI 没搬，只留 shade/dist/disturbances）
+- `AmbientSound/AmbientPlayer/AmbientSounds`：静默（没有音频管线）
+- `CaveMoteParticle`：简版飞尘
+- `TextureFilm(int,int,int,int)`：手工尺寸图集构造（Warped 用法）
+
+**没搬**
+- DungeonLife 的完整生态（鱼群、天气生物、营火/火焰反应、捕虫网玩法、语音）
+
+## 水下鱼影（FishShadows / FishBrain，已并入 ronghe）
+
+- `effects/fx/water/FishBrain.java`：鱼的判断（何时被惊动、选方向、burst 速度曲线）
+- `effects/fx/water/FishShadows.java`：水面下的黑影，最多 3 条（夜里 1 条），4~8 秒来一条，被主角惊到会散开
+- 挂在 `GameScene.subsurface()`（water 之上、瓦片之下），由 `WaterLive.sceneCreated()` 建立
+- 去掉了 `Place.SHORE`/Overworld 判定：本仓库只要这层有水面就允许鱼影
+
+**说明**：Warped 原本只在主世界/海岸放鱼影，这里放宽到所有水面（下水道也有），
+因为本仓库没有主世界。要只在特定关卡出现，改 `FishShadows.waters()` 一个方法即可。
+
+## 水面氛围（WaterAmbience，已并入 ronghe）
+
+- `effects/fx/water/WaterAmbience.java`（390 行）：浪花/岸边泡沫（lapping foam）、水面闪光（glints）、
+  白色浪尖（whitecaps）、气泡（bubble，会破裂成小环）、冷水的浮冰渣/雾、岩浆的岸边辉光接口
+- 由 `WaterLive.update()` 每帧驱动，视图范围按水面包围盒传入
+- 天气相关（云量/风/降水/主世界海岸与海洋）全部退化为常量
+
+**`WaterScenes` 没有搬**：它其实是 Warped 的**调试画廊**（把角色传送到预设场景看特效），
+不是游戏里的水面转场，对玩法没用。
+
+## 环境音 + 火焰反应（已并入 ronghe）
+
+**环境音**
+- `levels/ambience/AmbientSound.java`：仓库里实际存在的 amb_*.mp3（splash/lap/frog/rat/fly/skitter/lava/drip）
+- `levels/ambience/AmbientPlayer.java`：用 `Sample` 播放，支持距离衰减、左右声像、随机变调
+- `levels/ambience/AmbientSounds.java`：同时最多 4 个环境音
+- `effects/fx/water/WaterVoices.java`：视野里有水时每 2.5~6 秒一次拍岸声
+- 小动物的 `voice()` 现在真的会响（青蛙叫、鼠妇窜、水滴等）
+
+**火焰反应**
+- `AmbientCritters`：每 0.3 秒刷新一次 `Fire` blob 的格子，1 格内有火的小动物会 `scare` 并 1.2 秒内淡出
+
+**说明**：Warped 原版用 Android SoundPool + 自己的声像/变调实现；这里用引擎自带的 `Sample`，
+声像用左右声道音量近似，变调用 playback rate，效果接近但不完全相同。
+
+## 环境音床 + 互动音效（补充）
+
+- `levels/ambience/LevelAmbience.java`：按关卡类型的环境音床
+  - 下水道：滴水 / 拍岸 / 老鼠 / 飞虫
+  - 监狱：金属滴水 / 滴水 / 爬动 / 老鼠
+  - 洞窟：滴水 / 爬动   城市：金属滴水 / 老鼠
+  - 殿堂：岩浆 / 滴水   冰层：落叶滴水
+  - 每 3~18 秒一次，音量 0.18~0.40，随机声像与 ±6% 变调
+- 互动音效：踩水三步都有声音（入水 0.55 / 水中走 0.28 / 出水 0.32 / 跳落 0.70），只有主角触发
+- 与 `WaterVoices`（拍岸声）共用 `AmbientSounds` 的 4 声道上限，不会互相淹没
+
+## 其它环境互动
+
+| 互动 | 状态 |
+|---|---|
+| 踩水（水线/涟漪/水花/涉水声） | 已搬（WaterWalk + WaterFX） |
+| 踩草飞草屑 + 草声 | 已有（Warped WaterWalk.footstep；`Z_FxGrass` 验过粒子 10→13） |
+| 出水湿脚印 | 新加（`FxDecal.wet` 落在出水落脚处） |
+| 物品落水（水花 + 落水声） | 新加（`Level.drop` 里判水格） |
+| 火堆噼啪声 | 新加（`LevelAmbience`：主角 6 格内有火时每 2.5~6 秒一声） |
+| 水下鱼影 / 屋顶滴水 / 岸边水帘 | 已搬 |
+| 小动物（生成/吓跑/怕火/叫声） | 已搬 |
+| 雪地踩雪 | 不适用（本仓库没有雪地形） |
+| 天气（雨雪雾） | 未搬 |
+
+## 火光水面倒影 + 洞穴飞尘
+
+- `effects/fx/water/FireReflections.java`：火格附近（下/左/右 3 格内）的水面画一条暖色叠加光带，
+  随波动横向晃 ±1.2px、明暗呼吸；最多 4 条，挂在 waterSheen 层（水面上、瓦片下）
+- `effects/AmbientMotes.java`：洞窟/殿堂里每 0.45~1.35 秒飘起一粒 `CaveMoteParticle`，
+  在主角周围 11x9 格内随机、避开墙
+- 两者都由 GameScene 每帧驱动；WaterLive 里也调一次 FireReflections 以保证顺序
+
+实测：在水边点一堆火 → 倒影 shown=1；进 11 层洞窟 400 帧 → 飞尘 30 粒
+
+## 分区域环境音/特效
+
+| 区域 | 环境音床 | 视觉 |
+|---|---|---|
+| 下水道 1-5 | 滴水 / 拍岸 / 细流 / 水咕噜 / 老鼠 / 飞虫 | 水系统全套、小动物 |
+| 监狱 6-10 | 金属滴水 / 铁链吱呀 / 滴水 / 爬动 / 老鼠 / 远处呻吟 | 浮尘（少量） |
+| 矿洞 11-15 | 滴水 / 碎石 / 洞风 / 蝙蝠 / 爬动 | **洞穴飞尘** |
+| 城镇 16-20 | 铁砧 / 钟鸣 / 吱呀 / 金属滴水 / 低鸣 | — |
+| 地狱 21+ | 岩浆 / 轰隆 / 低语 / 呻吟 / 噼啪 | **飘火星** |
+
+- 音床按关卡类名优先判定，其次按 `Dungeon.depth` 分段兜底
+- 换层时 `AmbientSounds.reset()`，避免声道占用跨层累计导致"永远算满"
+- 城镇：本仓库是 Dwarven Metropolis（无独立城镇关卡），Warped 的暴风城/城镇属于主世界，没有搬
+
+## 附魔特效（自建，按 Warped 的视觉语言）
+
+Warped 的附魔特效体系（`effects/fx/enchant/*`，约 30 个文件、上万行，且和它自己的
+enchant/rarity/quality 类强绑定）没有整搬，而是在现有 fx 工具上做了本分支版本：
+
+- `effects/fx/enchant/EnchantFx.java`
+  - `colorOf(Enchantment)`：本分支 40+ 种附魔按类名归到 9 个属性族取色
+    （火/冰/雷/毒/暗/血/光/水/物理），无附魔 → 无粒子
+  - `trail(...)`：飞行拖尾，每 0.035s 一粒 MOTE，带反向速度与淡出
+  - `burst(...)`：命中时 5 粒 STAR/SPARK 向外炸开
+- `MissileSprite`：`update()` 里按附魔颜色撒拖尾，`onComplete()` 里放命中爆点；
+  弓箭取主角弓的附魔，其它投掷物取自身附魔
+
+**没做的**：物品在地上/装备时的光环（Warped `ItemAura`）、每种附魔的专属形状、
+附魔触发时的元素特效（火焰/冰霜/闪电本体）。
+
+## 附魔特效（三项补齐）
+
+1. **物品光环** `effects/fx/enchant/ItemAura.java`
+   - 地上已发现的附魔武器：每 0.45s 冒一颗同色星点（最多同时 6 件）
+   - 角色手持附魔武器：脚边持续冒小点
+2. **按族分形状** `EnchantFx.Family`
+   - 火→火星(SPARK_3)/冰→霜晶(STAR4_5)/雷→电弧(SPARK_2)/毒→绿点(MOTE_2)/
+     暗→紫星(STAR4_7)/血→红点/光→金星/水→青点/物理→白刃
+   - 拖尾与爆点各用各的帧，爆点数量也按族变（火/雷 7 粒，其它 5 粒）
+3. **附魔触发** `Weapon.proc()` → `EnchantFx.proc()`
+   - 命中并触发附魔时，在目标身上放该族的爆点 + 特征粒子
+   - 火：向上飘的火星；冰：霜晶；其它：同族星点
+   - 只在敌我阵营不同触发，治疗/增益类不会乱放
+
+实测：火附魔剑 → 光环 29 粒；proc 一次触发 1 次
+
+## 附魔特效：偷来的配方（EnchantRecipes）
+
+从 Warped 的 `EmberFx / RimeFx / StormFx / VenomFx / DreadFx` 里提取**帧、颜色、速度曲线**，
+去掉它的 tier/echo/curse/tally 框架，重写成 `effects/fx/enchant/EnchantRecipes.java`：
+
+| 族 | 偷来的美术（同一张 fx_sheet） |
+|---|---|
+| 火 | 火舌 `TONGUE_S/TONGUE_M`（12fps，ramp `FxFactories.EMBER`，vel -12/-16）、火星 `EMBER_1/2`（polar 26、drag 3、gravity -10）、地面焦痕 `SCORCH_M`（`FxRecipes.SCORCH_COLOR/HOLD/FADE`） |
+| 冰 | 白闪 `PLUS_5`、霜雾 `PUFF_S`+`Element.FROST.smoke`、冰碴 `SHARD_ICE/SHARD_GLASS`（polar 30-60、gravity 160、spin、弹跳一次）、地面霜迹 `RIME[1]`（hold 2s / fade 1s） |
+| 雷 | 电弧 `SPARK_2`（orient + slow MOTE_1、ramp `Element.ELECTRIC.ember`、gravity 120、drag 1.2、弹跳）、中心闪 `SPARK_3`、地面焦刻 `ETCH`（0x2A2A40） |
+| 毒 | 毒滴 `DROP_3`（gravity 240）、绿雾 `PUFF_S`+`Element.SMOKE.smoke`、地面蚀痕 `ETCH`（0x2A3A1E） |
+| 暗 | 墨雾 `INK_WISP`（3fps、smooth）、暗核 `INK_CORE`（1.2s） |
+
+**自己设计的部分**：血/光/水/物理四族仍用通用爆点；物品光环（ItemAura）、
+飞行拖尾、按族取色表都是自建。
+
+**没搬的**：tier（WEAK/MID/STRONG）分级、echo/curse 变体、tally 预算、
+每种附魔的独立配色（Warped 是逐附魔定义 look，我们按族归纳）。
+实测：五族各触发一次，无异常（Z_FxEnch5）
+
+## 逐附魔独立配色
+
+`EnchantFx.COLORS`：46 个附魔类逐个配色（不再是"同族同色"）：
+
+- 火：Blazing FF7A1E / BlazingFury FF3A10 / Meteor FFB040 / Rainstorm FF9A5A ...
+- 冰：Chilling 9FE4FF / Crystal D6F4FF / Flawless E8FBFF ...
+- 雷：Shocking FFF25A / Resonance FFE07A / Pulse FFD24A ...
+- 毒：Corrupting 9CE87A / Blooming 7AE86A / Lamprey 8AD06A ...
+- 暗：Grim B48AFF / VoidRift 8A5AE0 / Eclipse 6A3AC0 / Unstable E070FF ...
+- 血：Vampiric FF5A6A / SoulRend FF3A5A / Reaping E04060
+- 光：Lucky FFD86A / Midas FFE890 / Lamp FFF4B0 / FlowingLight FFF0C8 ...
+- 水：WetEnchantment 7AD6D6 / Reversal 9AE0D0 / Survival 8AD0C0
+- 物理：Blocking E8E8F0 / Clash F0F0F8 / Kinetic D0D0E0 ...
+
+查表优先，未收录的类名回落到属性族颜色。拖尾/光环/爆点都用逐附魔色；
+命中配方仍是族级（火就是火舌/火星，只是主色按附魔微调留给后续）。
+
+实测：46/46 全部有独立配色，46 种颜色互不相同。
+
+## 命中配方主色按附魔微调
+
+`EnchantRecipes.fire/ice/storm/venom/dark` 全部改成接收 `tint`（逐附魔色）：
+
+- 火舌用附魔本色，火星用提亮 35% 的同色；焦痕仍用 `FxRecipes.SCORCH_*`
+- 霜雾/冰碴用附魔本色（玻璃碴再提亮 60%），霜迹用压暗 35%
+- 电弧/中心闪用附魔本色（闪提亮 50%）
+- 毒滴用本色，绿雾压暗 35%
+- 墨雾用本色，暗核压暗 45%
+- 新增 `light(color,k)` / `dark(color,k)` 两个比例混色工具
+
+效果：Blazing 与 BlazingFury 的火、Chilling 与 Crystal 的霜，现在连命中时的火焰/冰碴
+主色都不同（之前只有拖尾/光环/爆点不同）。
+
+## 附魔框架：tier / echo / curse
+
+`EnchantFx.Ctx` 把 Warped 的框架级差异补上（它原版靠 tier/tally，我们按本分支能拿到的信号推断）：
+
+- **tier**（0 弱 / 1 中 / 2 强）：由 `Weapon.proc` 收到的伤害判定（<8 弱、8–15 中、≥16 强）
+  - 火舌 1/2/3 条、火星 2/4/6 粒；冰碴 2/4/6、霜雾 1/2/3；电弧 2/3/4 条；毒滴 2/3/4
+  - 地面痕迹（焦痕/霜迹/焦刻/蚀痕）只在**中/强**出现
+- **echo**（回响）：同一目标 **0.4 秒内**再次触发 → alpha ×0.5、预算减半、tier 降一档、不留痕迹
+- **curse**（诅咒武器）：`Weapon.cursed` → 颜色走 `curseTint()`（去饱和 + 偏暗紫）
+- **预算**：每次触发 18 粒子（回响 9），超了自动停
+
+计数：`EnchantFx.weaks/mids/strongs/echoes/curses` 便于验收。
+实测：弱1/中1/强3/回响4/诅咒1，四条断言全过。
+
+## 萝卜特色附魔的专属特效（自设计）
+
+`effects/fx/enchant/SpecialFx.java`：8 个本分支独有附魔的专属表现，
+按类名精确匹配，命中时优先于族配方：
+
+| 附魔 | 表现 |
+|---|---|
+| FlowingLight 流光 | CORE_FLASH 中心闪 + 递增光环 + 向上收束的光点 |
+| Crystal 结晶 | PLUS_5 白闪 + 方形冰晶 SQ_4 呈放射状崩开（自旋） |
+| Pulse 脉冲 | 三层 RING 递进扩散环（按 tier 叠 1~3 层） |
+| VoidRift 虚空裂隙 | INK_CORE 暗核 + 墨雾向内吸附（drag 减速） |
+| SoulRend 裂魂 | CROSS_5 十字裂口 + 魂点上飘（drag） |
+| Meteor 陨星 | 从上方 26px 落下的 STREAK_FLAME 火痕 + CORE_FLASH 落地 + SPARK 溅射 + 焦痕 |
+| Rainstorm 骤雨 | 多个 DROP_3 斜向斜落 + 落点小环 |
+| Sweeping 横扫 | 递增宽环模拟横向斩击弧 + 中心十字闪 |
+
+- 全部复用 fx_sheet 的帧，靠帧组合/运动/颜色区分
+- 同样受 tier（数量）/ echo（不留痕迹、alpha 减半）/ curse（配色）影响
+实测：八种各触发一次，无异常（Z_FxSpecial）
+
+## 附魔特效可读性增强
+
+原版帧在 16px 图块下太小，实测不明显，做了两件事：
+
+1. **粒子放大 1.8×**：`EnchantFx.boost(p, k)` 缩放粒子并补偿左上原点偏移
+2. **命中大闪光**：每次触发在目标位置闪一下 `PLUS_5`（放大 2.4×、0.16s、P0 优先级、颜色为附魔色提亮 55%）
+
+调参入口：
+- 放大倍数：`boost(..., 1.8f)`（EnchantRecipes / SpecialFx 里）
+- 闪光强度：`bigFlash()` 里的 `2.4f` 与 `0.16f`
+- 粒子数：各配方按 tier 的 `2/4/6` 一类数字
+
+## 击杀特效（按附魔）
+
+`EnchantFx.proc` 里判定「这一击是否致命」（`damage >= defender.HP && alive`），
+致命时先放一套击杀特效，再放普通命中特效：
+
+| 族 | 击杀表现 |
+|---|---|
+| 火 | 大号火舌 TONGUE_L + 7 粒上飘火星 + 大焦痕 |
+| 冰 | 8 片冰碴/玻璃碴全身炸开（带弹跳）+ 最大霜迹 |
+| 雷 | 6 道电弧乱窜 + 烟团 + 焦刻 |
+| 毒 | 6 滴毒液 + 3 团绿气 |
+| 暗 | 大暗核 + 向内收的环 + 5 条墨雾 |
+| 其它 | 5 粒星点爆开 |
+
+特色附魔另有专属击杀（`SpecialFx.finisher`）：
+
+| 附魔 | 击杀表现 |
+|---|---|
+| 流光 | 大环 + 8 粒上升光点 |
+| 结晶 | 白闪 + 8 片方形冰晶放射 + 霜迹 |
+| 脉冲 | 三层大环依次扩散 |
+| 虚空裂隙 | 大暗核 + 收束环 + 7 条墨雾 |
+| 裂魂 | 大十字 + 8 粒魂点上升 |
+| 陨星 | 大闪光 + 10 粒火花 + 大焦痕 |
+| 骤雨 | 12 滴暴雨 + 大环 |
+| 横扫 | 大宽环 + 十字闪 |
+
+计数：`EnchantFx.kills`、`SpecialFx.finishers`。
+实测：致命一击触发 1 次、其中特色分支 1 次，PASS。
+
+## 附魔装备高光（UI，参数抄自 APK 反编译）
+
+用 jadx 反编译 APK 后找到真正的实现：`effects/fx/enchant/ItemAura.streak()`：
+
+```java
+float mod = Profile.mod( t, 2.0f );          // 2 秒一个周期
+if (mod >= 0.1f) return false;               // 只在前 0.1 秒出现
+quad.frame( FxFrames.STREAK_TAPER );         // 帧 167,98,16,5
+quad.hardlight( enchantLook.glow );          // 附魔光色
+quad.angle = -45.0f;                         // 斜 45°
+quad.scale.set( 0.85f, 0.6f );
+quad.am = (mod < 0.05f ? 0.9f : 0.45f);      // 前 0.05 秒更亮
+```
+
+我们照抄到 `ui/ItemSlot`：同样 2 秒周期、0.1 秒可见、`STREAK_TAPER`、-45°、
+缩放 (0.85, 0.6)、alpha 0.9/0.45，颜色用 `EnchantFx.uiColor(item)`。
+
+**没搬的**：Warped 的 ItemAura 还有 ring/mote/glint 多种 motif、按稀有度决定数量、
+以及 `stillRing`（RING_5 在物品脚下脉动）、`vicious`（剑身火花）等；这些依赖它的
+EnchantLook/ItemLooks 框架，暂未搬。
+
+## ItemAura 的另外三种 motif（抄自 APK 反编译）
+
+反编译源码：`E:\work-2\radish-merge\apk-src\sources`（jadx）。照抄到 `ui/ItemSlot`：
+
+| motif | 抄来的参数 |
+|---|---|
+| **streak** | 2s 周期，仅前 0.1s；`STREAK_TAPER`；-45°；scale(0.85,0.6)；alpha 0.9/0.45 |
+| **stillRing** | 2s 周期，前 0.53s；`RING_5`；scale `1 + 0.8*min(1, mod/0.25)`；alpha 0.55→0.8→回落的曲线；贴在图标脚下 |
+| **vicious** | 0.8s 周期，前 0.12s；`SPARK_2`；+45°；scale(0.9,0.7)；alpha 1→0 |
+| **边框火花** | 15 个 1px 块（5 火花 × 3 连）；沿格子边框按 `placeOnFrame` 跑动；速度 6~16 px/s（随机方向）；拖尾 alpha 1/0.6/0.3 |
+
+差异说明：APK 里火花数量由**稀有度**（Quality/Rarity）决定，本分支没有稀有度系统，
+改用**物品升级等级**近似：`2 + min(3, level/2)` 个火花；白板且 level<=1 不显示。
+
+**修正记录**：边框火花的子节点用的是**场景绝对坐标**，光用 `0..width` 定位会跑到别的格子里；
+`placeOnFrame` 里已补上 `this.x / this.y` 偏移（与 `ItemSlot.layout()` 里 `sprite.x = x + ...` 的约定一致）。
+
+### 静态边框（qualityFrame）已补
+
+APK 的 `ItemSlot.layoutQuality()` 里除了跑动的火花，还有**四根 1px 的静态边框线**：
+
+```java
+frameL = x + margin.left;
+frameT = y + margin.top;
+frameW = width - margin.left - margin.right;
+frameH = height - margin.top - margin.bottom;
+frame[0].size(frameW, 1)  at (frameL, frameT);              // 上
+frame[1].size(frameW, 1)  at (frameL, frameT + frameH - 1); // 下
+frame[2].size(1, frameH)  at (frameL, frameT);              // 左
+frame[3].size(1, frameH)  at (frameL + frameW - 1, frameT); // 右
+alpha = qualityAlpha * 0.35;
+sendToBack(frame); bringToFront(sparks);
+```
+
+已按同样方式实现；火花也从"格子边缘"改为沿**这个内框**跑（`placeOnFrame` 用 `frameL/frameT`）。
+
+与原版仍不同的两点：
+- 边框颜色：原版用 `quality.titleColor()`（稀有度色）；本分支没有稀有度 → 用附魔色，无附魔时用冷白
+- 火花数量：原版按稀有度 2~5；我们用 `2 + min(3, level/2)`
+
+**关掉仍显突兀的两种**：`stillRing`（脚下 RING_5）和 `vicious`（刀身 SPARK_2）在 16px 格子里
+缩放后像两块糊上去的色斑，已默认关闭；需要时把 `ItemSlot.ENABLE_RING / ENABLE_VICIOUS` 改 true。
+
+## 按附魔族的图标扫光（自设计，替代原版统一 streak）
+
+用户要求：不要统一斜光，改成"烈焰一阵火光闪过、电击一阵电弧划过"这种按附魔区分：
+
+| 族 | 扫光帧（fx_sheet） |
+|---|---|
+| 火 | `STREAK_FLAME`（火舌条） |
+| 雷 | `SPARK_2`（电弧） |
+| 冰 | `STAR4_5`（霜芒） |
+| 毒 | `DROP_3`（毒滴） |
+| 暗 | `INK_WISP`（墨雾） |
+| 血 | `MOTE_2` |
+| 光 | `STAR4_7` |
+| 水 | `DROP_2` |
+| 物理 | `STREAK_TAPER`（默认斜光） |
+
+- 每 **2.6 秒**扫一次，单次 **0.34 秒**，从图标左上扫到右下，`angle=-35°`，sin 淡入淡出
+- 后面跟 2 个 `MOTE_1` 尾点（alpha 0.55/0.40 递减）
+- 颜色仍用逐附魔配色
+- 原版统一的 `streak` 已替换；`stillRing`/`vicious` 仍默认关闭
+
+**修复：空格子残留光效**。`item(null)` 分支原来没调 `updateAura()`，物品被拿走后边框/火花会留在空格子上；
+现在清空即刷新，并且 `update()` 在 `item==null`、不可见或尺寸未布局时直接 `hideAll()`。
+
+**修复：扫光溢出到相邻格子**。扫光/尾点原来按 `sprite.x + u*(w+2) - w/2` 摆放，末端会伸到图标外；
+现在 `placeSweep()` 用 `clamp` 把位置严格夹在图标矩形内（`x ∈ [sprite.x, sprite.x + iw - sw]`），
+尾点同理。
+
+**再修：旋转导致溢出**。扫光原来带 `angle=-35°`，旋转是绕贴图左上角做的，实际绘制区域会超出
+轴对齐边界（所以夹住 x/y 也仍会探出格子）。现在扫光**不旋转**，并把夹取范围再内缩 2px。
+另外验证了格子复用链：附魔装备 → 普通卷轴 → 清空，三种状态都不会残留光效（`Z_FxReuse` 6 条断言）。
+
+**改成每帧判定**：不再依赖"换物品时调用 updateAura"这条链路，`ItemSlot.update()` 每帧用
+`wantAura()`（`uiColor != 0 || item.level() > 1`）重新决定边框/火花/扫光的可见性，
+任何漏掉刷新的路径都会在这一帧被清掉。
+
+## 弓的持续光效（已按用户要求移除）
+
+试做过 `effects/BowAura`（环绕光点 + 自然之力绿叶 + 弓本色箭矢拖尾），但本分支里弓通常
+装不上（Huntress 开局是 Gloves，SpiritBow 之外没有可装备的弓），用户选择**去掉环绕光环**。
+
+保留下来的：
+
+- **任何投掷物都有拖尾**：`EnchantFx.missileColor(item)` 保证非 0——
+  飞镖 `0xC8D8F0`、飞刀 `0xE0C8A0`、空/默认 `0xE8E4C8`；有附魔则用附魔色
+- **背包里弓/弩图标**：扫光放大到 1.45×
+
+## 分附魔拖尾（投掷物）
+
+`EnchantFx.trailFor(x, y, item, vx, vy)`：投掷物沿轨迹每 0.03s 留一次，**按附魔/物品种类换帧**：
+
+| 族 | 主拖尾帧 | 余屑帧 |
+|---|---|---|
+| 火 | `STREAK_FLAME` | `EMBER_1` |
+| 冰 | `SHARD_GLASS` | `MOTE_1` |
+| 雷 | `SPARK_2` | `MOTE_1` |
+| 毒 | `DROP_3` | `DROP_2` |
+| 暗 | `INK_WISP` | `MOTE_2` |
+| 光 | `STAR4_7` | `MOTE_1` |
+| 血 | `MOTE_2` | `MOTE_1` |
+| 物理/其它 | `STREAK_TAPER` | `SPARK_2` |
+
+- 主拖尾：放大 1.2~1.5 倍、颜色提亮 25%、半衰 0.22s、有速度拖拽
+- 55% 概率再撒一个余屑（带随机横向速度 + drag）
+- 无附魔时用 `missileColor(item)` 给本色（飞镖冷银/飞刀暖铜/箭木白）
+
+**拖尾对齐飞行方向**：主拖尾按速度算单位向量，贴在弹体后方 2px，`angle = atan2(vy,vx)`（帧本身是横向的），
+并沿运动方向把 x 拉长 1.8 倍；余屑也按后向 + 横向散布，不再是"横着飘"的一排。
+
+## 符号拖尾（照 Warped 的轨迹表现）
+
+用户给了 Warped 实录截图：飞出去的投掷物后面是一串**等距符号**——亮加号、橙色圆环交替，
+停在原地慢慢淡出，而不是连续拖影。已照此重做：
+
+- `MissileSprite` 按**飞行距离**每 **6px** 放一个符号（不是按时间）
+- 交替使用 `PLUS_3`（提亮 45%，白亮）与 `RING_5`（附魔本色，如烈焰=橙）
+- 静止符号（不给速度），`life` 0.55s / 0.7s，alpha 从 0.95 / 0.8 淡出
+- 颜色：附魔色优先，无附魔用 `missileColor(item)` 本色
+
+**符号拖尾对齐 Warped（按第二段实录）**：录像里是"绿亮头部 + 橙圆环 + 白加号"交替、间距约 1 格、
+停留约 1 秒后淡出。已调整为：
+
+- 间距 **12px**（原来 6px 太挤）
+- 圆环：`RING_5`、`boost 1.4`、**压扁成 1.5×0.9 椭圆**、停留 **1.1s**
+- 加号：`PLUS_5`、`boost 1.1`、颜色提亮 80%（近白）、停留 **0.9s**
+- 头部每落一个符号同时闪一次 `CORE_FLASH` 亮点（对应录像里弹体的绿色亮芒）
+
+**符号改成固定双色**（照录像）：圆环 `RING_5` 固定暖橙 `0xFF9A3C`、压扁到 1.7×0.62；
+加号 `PLUS_3` 纯白、1.2×；头部亮芒仍用物品本色。
+
+**符号留在弹体后方**：之前符号生成在弹体当前位置，看起来像"有东西跟着箭飞"。
+现在沿这一帧的线段按 12px 等间距补符号（`while (markDist>=12) markDist-=12`），
+并且从弹体位置**反向偏移 7px+余量**，保证符号始终在箭后面排成一条线。
+
+## 残影（ghost）拖尾——照 Warped 的 EnchantTrail
+
+反编译找到真正的拖尾类：`effects/fx/enchant/EnchantTrail extends Image`，
+常量是 `GHOSTS = 4`、`GHOST_ALPHA = 0.35`、`GHOST_LIFE = 0.3`、`SHED_PX = 12`、`DOT_HANG = 0.4`。
+它的核心不是"撒粒子"，而是**在弹体身后留同帧的淡影**。
+
+已照做（`MissileSprite`）：每 0.03s 在当前位置留一张**与弹体同一帧、同角度、同缩放**的淡影，
+初始 alpha 0.35，0.3 秒内线性淡出，最多 4 张循环复用。
+这样轨迹看起来是"箭的残影拖出去"，而不是旁边飘着不相干的东西。

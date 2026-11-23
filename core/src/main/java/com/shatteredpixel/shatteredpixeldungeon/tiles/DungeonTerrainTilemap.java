@@ -44,6 +44,8 @@ public class DungeonTerrainTilemap extends DungeonTilemap {
 		if (visual != -1) return DungeonTileSheet.getVisualWithAlts(visual, pos);
 
 		if (tile == Terrain.WATER) {
+			// 水格用拼接变体：边缘那圈"没铺满"的水就是这些图块画出来的，
+			// 不画的话每格水面都是满覆盖、池子变成方方正正的色块。
 			return DungeonTileSheet.stitchWaterTile(
 					map[pos + PathFinder.CIRCLE4[0]],
 					map[pos + PathFinder.CIRCLE4[1]],
