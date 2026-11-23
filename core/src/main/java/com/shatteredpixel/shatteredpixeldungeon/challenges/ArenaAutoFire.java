@@ -88,7 +88,7 @@ public class ArenaAutoFire {
 		}
 
 		final Ballistica bolt = new Ballistica(hero.pos, target.pos, wand.collisionProperties(target.pos));
-		final Char prevUser = Wand.curUser;
+		final Hero prevUser = Wand.curUser;
 		final Item prevItem = Wand.curItem;
 
 		Wand.curUser = hero;

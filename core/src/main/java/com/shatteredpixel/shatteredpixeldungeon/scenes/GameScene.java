@@ -240,6 +240,9 @@ public class GameScene extends PixelScene {
 	
 	@Override
 	public synchronized void draw() {
+		if (firstPerson != null) {
+			firstPerson.render3D();
+		}
 		super.draw();
 		// 斩舰刀击杀的整屏劈裂必须画在所有场景元素之上，所以挂在整帧绘制的末尾
 		SceneCutEffect.postDraw();
@@ -1009,14 +1012,6 @@ public class GameScene extends PixelScene {
 	public static boolean tagDisappeared = false;
 	public static boolean updateTags = false;
 	
-	@Override
-	public void draw() {
-		if (firstPerson != null) {
-			firstPerson.render3D();
-		}
-		super.draw();
-	}
-
 	@Override
 	public synchronized void update() {
 		lastOffset = null;

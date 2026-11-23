@@ -187,21 +187,6 @@ public abstract class Mob extends Char {
 
 	protected int target = -1;
 
-	/** 自走棋用：读/改目标格子（观战者不想被敌人追）。 */
-	public int targetPos() {
-		return target;
-	}
-
-	public void retarget(int cell) {
-		target = cell;
-	}
-
-	/** 自走棋用：去掉掉落物，免得场上堆一堆没人捡的东西。 */
-	public void clearLoot() {
-		loot = null;
-		lootChance = 0f;
-	}
-
 	public int defenseSkill = 0;
 
 	public int EXP = 1;
