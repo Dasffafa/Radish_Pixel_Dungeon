@@ -293,7 +293,7 @@ public abstract class HeroDefinition {
 		new TestRing().collect( testBag );
 		new SnDFunctions().collect( testBag );
 		new TestPotion().collect( testBag );
-		new GateTester().collect( testBag );
+		// 门系统调试道具不再发进测试背包：单向门 / 特殊门不该出现在游戏里
 		new CycleTestPortal().collect( testBag );
 
 		new TestTalentOFTerminalBook().collect( testBag );

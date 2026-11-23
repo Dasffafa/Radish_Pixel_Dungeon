@@ -28,7 +28,13 @@ public final class SpecialDoors {
 	private SpecialDoors() {
 	}
 
+	/** 单向门 / 特殊门总开关：false = 不再写入关卡，只返回临时对象，避免调用方空指针。改回 true 即恢复。 */
+	public static final boolean SPECIAL_DOORS_ENABLED = false;
+
 	public static SpecialDoor add(Level level, int cell) {
+		if (!SPECIAL_DOORS_ENABLED) {
+			return new SpecialDoor(cell);
+		}
 		SpecialDoor door = level.specialDoors.get(cell);
 		if (door == null) {
 			door = new SpecialDoor(cell);
@@ -374,6 +380,11 @@ public final class SpecialDoors {
 
 	public static void applyLevelFlags(Level level) {
 		if (level == null || level.specialDoors == null) {
+			return;
+		}
+		// 禁用时连老存档里残留的门规则也一并清掉，保证特殊门不再生效
+		if (!SPECIAL_DOORS_ENABLED) {
+			level.specialDoors.clear();
 			return;
 		}
 		for (SpecialDoor door : level.specialDoors.values()) {
