@@ -23,8 +23,12 @@ package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.watabou.input.GameAction;
 import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Image;
@@ -37,10 +41,13 @@ public class ActionIndicator extends Tag {
 	Image icon;
 	Visual primaryVis;
 	Visual secondVis;
+	private Image crossB;
+	private Image crossM;
 
 	public static Action action;
 	public static final java.util.ArrayList<Action> actions = new java.util.ArrayList<>();
 	public static ActionIndicator instance;
+	public static ActionIndicator targetingIndicator = null;
 
 	public Action boundAction;
 
@@ -51,6 +58,13 @@ public class ActionIndicator extends Tag {
 
 		setSize( SIZE, SIZE );
 		visible = false;
+
+		crossB = Icons.TARGET.get();
+		crossB.visible = false;
+		add(crossB);
+
+		crossM = new Image();
+		crossM.copy(crossB);
 	}
 	
 	@Override
@@ -61,6 +75,9 @@ public class ActionIndicator extends Tag {
 	@Override
 	public void destroy() {
 		super.destroy();
+		if (targetingIndicator == this) {
+			cancelTargeting();
+		}
 		instance = null;
 	}
 	
@@ -84,6 +101,12 @@ public class ActionIndicator extends Tag {
 				}
 				PixelScene.align(secondVis);
 			}
+		}
+
+		if (crossB != null) {
+			crossB.x = x + (width - crossB.width) / 2f;
+			crossB.y = y + (height - crossB.height) / 2f;
+			PixelScene.align(crossB);
 		}
 	}
 	
@@ -143,13 +166,67 @@ public class ActionIndicator extends Tag {
 			needsLayout = false;
 		}
 
+		if (targetingIndicator == this && QuickSlotButton.lastTarget != null && QuickSlotButton.lastTarget.sprite != null) {
+			crossM.point(QuickSlotButton.lastTarget.sprite.center(crossM));
+		}
+
 	}
 
 	@Override
 	protected void onClick() {
 		super.onClick();
 		if (action != null && Dungeon.hero.ready) {
+			if (targetingIndicator == this && QuickSlotButton.lastTarget != null) {
+				int cell = QuickSlotButton.autoAim(QuickSlotButton.lastTarget);
+				if (cell != -1) {
+					GameScene.handleCell(cell);
+				} else {
+					GameScene.handleCell(QuickSlotButton.lastTarget.pos);
+				}
+				return;
+			}
+			QuickSlotButton.cancel();
+			InventoryPane.cancelTargeting();
 			action.doAction();
+			if (action.useTargeting()) {
+				useTargeting();
+			}
+		}
+	}
+
+	private void useTargeting() {
+		Char lastTarget = QuickSlotButton.lastTarget;
+		if (lastTarget != null &&
+				Actor.chars().contains(lastTarget) &&
+				lastTarget.isAlive() &&
+				lastTarget.alignment != Char.Alignment.ALLY &&
+				Dungeon.level.heroFOV[lastTarget.pos]) {
+
+			targetingIndicator = this;
+			CharSprite sprite = lastTarget.sprite;
+
+			if (sprite != null && sprite.parent != null) {
+				sprite.parent.addToFront(crossM);
+				crossM.point(sprite.center(crossM));
+			}
+
+			if (crossB != null) {
+				bringToFront(crossB);
+				crossB.visible = true;
+			}
+		} else {
+			QuickSlotButton.lastTarget = null;
+			if (targetingIndicator == this) {
+				cancelTargeting();
+			}
+		}
+	}
+
+	public static void cancelTargeting() {
+		if (targetingIndicator != null) {
+			if (targetingIndicator.crossB != null) targetingIndicator.crossB.visible = false;
+			if (targetingIndicator.crossM != null) targetingIndicator.crossM.remove();
+			targetingIndicator = null;
 		}
 	}
 
@@ -233,6 +310,10 @@ public class ActionIndicator extends Tag {
 		}
 
 		int indicatorColor();
+
+		default boolean useTargeting() {
+			return false;
+		}
 
 		void doAction();
 

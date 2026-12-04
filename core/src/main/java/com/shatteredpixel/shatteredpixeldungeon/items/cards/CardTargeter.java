@@ -20,7 +20,7 @@ public final class CardTargeter {
 	private CardTargeter() {
 	}
 
-	private static boolean isProjectileCard(Card card) {
+	public static boolean isProjectileCard(Card card) {
 		return card != null && (card.type == CardType.BLANK
 				|| card.type == CardType.ATTACK
 				|| card.type == CardType.GRAND_FINALE);
