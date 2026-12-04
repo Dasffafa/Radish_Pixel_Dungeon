@@ -497,6 +497,8 @@ public class Assets {
 		public static final String GAMBLER = "sprites/RadishSnDSprite/gambler.png";
 		public static final String AGENT = "sprites/RadishSnDSprite/agent.png";
 		public static final String WANDERER = "sprites/RadishSnDSprite/wanderer.png";
+		public static final String BALLISTICS_PROFESSOR = "sprites/RadishSnDSprite/ballistics_professor.png";
+		public static final String BALLISTICS_PROFESSOR_PORTRAIT = "sprites/RadishSnDSprite/ballistics_professor_portrait.png";
 		public static final String SPHERE = "sprites/RadishSnDSprite/sphere.png";
 		public static final String JUMBLE = "sprites/RadishSnDSprite/jumble.png";
 	}

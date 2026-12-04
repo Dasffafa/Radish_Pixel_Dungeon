@@ -13,7 +13,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.N
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.SpectralBlades;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.SpiritHawk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.HeroDefinition;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.SkinDefinition;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.TalentSet;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.skins.BallisticsProfessorSkin;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
@@ -25,6 +27,10 @@ public class Huntress extends HeroDefinition {
 	@Override public String spritesheet() { return Assets.Sprites.HUNTRESS; }
 	@Override public String splashArt() { return Assets.Splashes.HUNTRESS; }
 	@Override public String avatarSkin() { return Assets.Sprites.AVATARS_HUNTRESS; }
+
+	@Override public SkinDefinition[] skins() {
+		return new SkinDefinition[]{ new BallisticsProfessorSkin(this) };
+	}
 
 	@Override public HeroSubClass[] subClasses() {
 		return new HeroSubClass[]{ HeroSubClasses.SNIPER, HeroSubClasses.WARDEN, HeroSubClasses.DRUID };

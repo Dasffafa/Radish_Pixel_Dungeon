@@ -510,7 +510,7 @@ public class HeroSelectScene extends PixelScene {
 	@Override
 	public void update() {
 		super.update();
-		boolean shouldShowGrass = heroClass().activeDefinition().showGrass();
+		boolean shouldShowGrass = heroClass().activeDefinition().showGrass() && !a.showingPortrait;
 		for (GrassPatch patch : grassPatches) {
 			if (patch != null) {
 				patch.visible = shouldShowGrass;
@@ -710,6 +710,7 @@ public class HeroSelectScene extends PixelScene {
 		private float frameTimer;
 		private float frameDelay;
 		private float s;
+		private boolean showingPortrait;
 
 		public Avatar(HeroClass cl) {
 			super();
@@ -726,6 +727,17 @@ public class HeroSelectScene extends PixelScene {
 		 */
 		private void updateAvatar(HeroClass cl) {
 			HeroDefinition si = cl.activeDefinition();
+			if (si.usePortrait() && si.portrait() != null) {
+				showingPortrait = true;
+				texture(si.portrait());
+				frame(new RectF(0, 0, 1, 1));
+				s = Math.min((float) SKY_WIDTH / texture.width, (float) SKY_HEIGHT / texture.height);
+				scale.set(s);
+				x = (SKY_WIDTH - width()) / 2f;
+				y = SKY_HEIGHT - height();
+				return;
+			}
+			showingPortrait = false;
 			texture(si.customSprite() ? si.asset() : cl.spritesheet());
 			TextureFilm film = new TextureFilm(texture, si.frameW(), si.frameH());
 			int[] idle = si.idleFrames();
@@ -764,6 +776,7 @@ public class HeroSelectScene extends PixelScene {
 		@Override
 		public void update() {
 			super.update();
+			if (showingPortrait) return;
 			frameTimer += Game.elapsed;
 			boolean changed = false;
 			while (frameTimer >= frameDelay) {

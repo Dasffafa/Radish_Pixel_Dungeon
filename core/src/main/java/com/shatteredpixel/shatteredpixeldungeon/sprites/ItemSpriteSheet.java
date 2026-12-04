@@ -65,6 +65,7 @@ public class ItemSpriteSheet {
 	public static final String SANDBAG = "sandbag";
 	public static final String SPIRIT_ARROW = "spirit_arrow";
 	public static final String SPIRIT_ALT_ARROW = "spirit_alt_arrow";
+	public static final String CHALK_TIP = "chalk_tip";
 	
 	public static final String TENGU_BOMB = "tengu_bomb";
 	public static final String TENGU_SHOCKER = "tengu_shocker";
@@ -219,6 +220,7 @@ public class ItemSpriteSheet {
 	public static final String SHADOW_BOOK = "shadow_book"; 	//8 free slots
 
 	public static final String SPIRIT_BOW = "spirit_bow";
+	public static final String BOXED_CHALK = "boxed_chalk";
 	
 	public static final String THROWING_SPIKE = "throwing_spike";
 	public static final String THROWING_KNIFE = "throwing_knife";

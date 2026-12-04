@@ -31,16 +31,19 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RevealedArea;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SnipersMark;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.StormAttackArrow;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.NaturesPower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.challenge.SnakeBiteChallengeManager;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.LeafParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfSharpshooting;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom;
@@ -52,7 +55,11 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
+import com.watabou.noosa.Game;
+import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.utils.Callback;
@@ -77,6 +84,39 @@ public class SpiritBow extends Weapon {
 	
 	public boolean sniperSpecial = false;
 	public float sniperSpecialBonusDamage = 0f;
+
+	private transient Integer previewTarget = null;
+	private transient final ArrayList<Image> previewMarkers = new ArrayList<>();
+
+	public static boolean isBallisticsProfessor() {
+		return Dungeon.hero != null
+				? Dungeon.hero.isBallisticsProfessorSkin()
+				: HeroClasses.HUNTRESS.GetSkin() == HeroClasses.HUNTRESS_SKIN_PROFESSOR;
+	}
+
+	@Override
+	public String image() {
+		if (isBallisticsProfessor() && !SnakeBiteChallengeManager.shouldReplaceItemSprite(this)) {
+			return ItemSpriteSheet.BOXED_CHALK;
+		}
+		return super.image();
+	}
+
+	@Override
+	public String name() {
+		if (isBallisticsProfessor()) {
+			return Messages.get(this, "chalk_name");
+		}
+		return super.name();
+	}
+
+	@Override
+	public String desc() {
+		if (isBallisticsProfessor()) {
+			return Messages.get(this, "chalk_desc");
+		}
+		return super.desc();
+	}
 	
 	@Override
 	public ArrayList<String> actions(Hero hero) {
@@ -95,6 +135,7 @@ public class SpiritBow extends Weapon {
 			
 			curUser = hero;
 			curItem = this;
+			clearPreview();
 			GameScene.selectCell( shooter );
 			
 		}
@@ -339,6 +380,14 @@ public class SpiritBow extends Weapon {
 		}
 
 		@Override
+		public String image() {
+			if (isBallisticsProfessor() && !SnakeBiteChallengeManager.shouldReplaceItemSprite(this)) {
+				return ItemSpriteSheet.CHALK_TIP;
+			}
+			return super.image();
+		}
+
+		@Override
 		public Emitter emitter() {
 			if (Dungeon.hero.buff(NaturesPower.naturesPowerTracker.class) != null && !sniperSpecial){
 				Emitter e = new Emitter();
@@ -529,6 +578,14 @@ public class SpiritBow extends Weapon {
 			image = ItemSpriteSheet.SPIRIT_ARROW;
 
 			hitSound = Assets.Sounds.HIT_ARROW;
+		}
+
+		@Override
+		public String image() {
+			if (isBallisticsProfessor() && !SnakeBiteChallengeManager.shouldReplaceItemSprite(this)) {
+				return ItemSpriteSheet.CHALK_TIP;
+			}
+			return super.image();
 		}
 
 		@Override
@@ -723,23 +780,76 @@ public class SpiritBow extends Weapon {
 		}
 	}
 
+	private void clearPreview() {
+		previewTarget = null;
+		for (Image img : previewMarkers) {
+			img.killAndErase();
+		}
+		previewMarkers.clear();
+	}
+
+	private void showPreview(Hero user, int target) {
+		clearPreview();
+		previewTarget = target;
+		if (user == null || user.sprite == null || user.sprite.parent == null) return;
+
+		Ballistica b = new Ballistica(user.pos, target, Ballistica.PROJECTILE);
+		for (int cell : b.subPath(1, b.dist)) {
+			Image marker = Icons.get(Icons.TARGET);
+			if (cell == b.collisionPos) {
+				Char hit = Actor.findChar(cell);
+				marker.hardlight(hit != null && hit != user ? 0xFF4444 : 0x66FF99);
+				marker.alpha(0.95f);
+				marker.point(DungeonTilemap.tileToWorld(cell));
+			} else {
+				marker.hardlight(0x88CCFF);
+				marker.alpha(0.7f);
+				marker.scale.set(0.65f);
+				marker.point(DungeonTilemap.tileCenterToWorld(cell).offset(-marker.width() / 2f, -marker.height() / 2f));
+			}
+			user.sprite.parent.add(marker);
+			previewMarkers.add(marker);
+		}
+	}
+
 	private CellSelector.Listener shooter = new CellSelector.Listener() {
 		@Override
 		public void onSelect( Integer target ) {
-			if (target != null) {
-				knockArrow().cast(curUser, target);
+			if (target == null) {
+				clearPreview();
+				return;
+			}
 
-				if(Dungeon.hero != null){
-					if(Dungeon.hero.hasTalent(Talent.STORM_ATTACK)){
-						StormAttackArrow arrow = new StormAttackArrow();
-						//主箭落地、这一回合结束之后再射，见 castAfterCurrentAction 的注释
-						arrow.castAfterCurrentAction(Dungeon.hero,target);
-					}
+			if (isBallisticsProfessor()) {
+				// 弹道学教授：点击空白格时不直接发射，先预演弹道路径，再次点击同一格再发射
+				if (Actor.findChar(target) == null
+						&& !(previewTarget != null && previewTarget.intValue() == target.intValue())) {
+					showPreview(curUser, target);
+					Game.runOnRenderThread(() -> {
+						if (Dungeon.hero != null && Dungeon.hero.isAlive()) {
+							GameScene.selectCell(shooter);
+						}
+					});
+					return;
+				}
+				clearPreview();
+			}
+
+			knockArrow().cast(curUser, target);
+
+			if(Dungeon.hero != null){
+				if(Dungeon.hero.hasTalent(Talent.STORM_ATTACK)){
+					StormAttackArrow arrow = new StormAttackArrow();
+					//主箭落地、这一回合结束之后再射，见 castAfterCurrentAction 的注释
+					arrow.castAfterCurrentAction(Dungeon.hero,target);
 				}
 			}
 		}
 		@Override
 		public String prompt() {
+			if (isBallisticsProfessor() && previewTarget != null) {
+				return Messages.get(SpiritBow.class, "prompt_confirm");
+			}
 			return Messages.get(SpiritBow.class, "prompt");
 		}
 	};

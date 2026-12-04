@@ -291,6 +291,10 @@ public class Hero extends Char {
 		return heroClass == HeroClasses.ROGUE && skin == HeroClasses.ROGUE_SKIN_GAMBLER;
 	}
 
+	public boolean isBallisticsProfessorSkin(){
+		return heroClass == HeroClasses.HUNTRESS && skin == HeroClasses.HUNTRESS_SKIN_PROFESSOR;
+	}
+
 	// 取有符号最短弧，避免跨过零度时绕行一整圈。
 	private float sphereSignedRotation( float targetAngle ){
 		float target = ((targetAngle % 360f) + 360f) % 360f;
