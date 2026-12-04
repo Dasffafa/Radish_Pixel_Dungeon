@@ -73,16 +73,16 @@ public class MossExitRoomInMain extends SpecialRoom {
     public static class OneWayPortalVisual extends CustomTilemap {
 
         {
-            texture = Assets.Environment.MOSS_ENTER;
+            texture = Assets.Environment.TILES_MOSS;
             tileW = tileH = 1;
         }
 
-        final int TEX_WIDTH = 16;
+        final int TEX_WIDTH = 256;
 
         @Override
         public Tilemap create() {
             Tilemap v = super.create();
-            v.map(mapSimpleImage(0, 0, TEX_WIDTH), 1);
+            v.map(mapSimpleImage(0, 1, TEX_WIDTH), 1);
             return v;
         }
 
