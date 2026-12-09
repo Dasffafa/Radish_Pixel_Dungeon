@@ -54,7 +54,8 @@ public class GiantWorm extends Mob{
 
         int healthSteal = 1;
         HP += healthSteal;
-        if(HP>HT) Buff.affect(this,Barrier.class).setShield(damage);
+        int overflow = HP - HT;
+        if(overflow > 0) Buff.affect(this,Barrier.class).setShield(overflow);
         HP = Math.min(HP,HT);
         this.sprite.emitter().burst(Speck.factory(Speck.HEALING), healthSteal);
         this.sprite.showStatus(CharSprite.POSITIVE, "+%dHP", healthSteal);
