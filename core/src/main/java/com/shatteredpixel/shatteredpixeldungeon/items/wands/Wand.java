@@ -56,8 +56,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster;
-import com.shatteredpixel.shatteredpixeldungeon.events.EventManager;
-import com.shatteredpixel.shatteredpixeldungeon.events.WandZapTimeEvent;
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging;
@@ -654,9 +653,7 @@ public abstract class Wand extends Item {
 			}
 		}
 
-		WandZapTimeEvent zapTime = new WandZapTimeEvent(this, hero, TIME_TO_ZAP);
-		EventManager.emit(zapTime);
-		float timeToZap = zapTime.getTime();
+		float timeToZap = TIME_TO_ZAP * ModEffects.zapTimeMultiplier(this);
 
 		if (hero.hasTalent(Talent.DUEL_DANCE)) {
 			if (hero.buff(Talent.DuelDanceWandTracker.class) != null) {

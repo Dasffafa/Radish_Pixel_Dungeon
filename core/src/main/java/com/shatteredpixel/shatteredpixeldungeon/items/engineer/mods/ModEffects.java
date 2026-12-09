@@ -28,22 +28,16 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.events.AttackHitEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.AttackMissEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
-import com.shatteredpixel.shatteredpixeldungeon.events.WandZapTimeEvent;
-import com.shatteredpixel.shatteredpixeldungeon.events.WeaponReachEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 
 /**
- * 改装部件的效果，全部通过事件生效。
- * 新的改装在这里订阅它需要的事件；没有合适的事件时，先在发布方加事件，不要往公共文件里直接插调用。
+ * 改装部件的效果实现。
  */
 public class ModEffects {
 
 	// 长柄：攻击距离 +1，每次攻击（命中或落空）扣 1 点耐久
-	@SubscribeEvent(event = WeaponReachEvent.class, priority = 0)
-	public static void onWeaponReach( WeaponReachEvent event ) {
-		if (has( event.getWeapon(), ModType.LONG_HANDLE )) {
-			event.setReach( event.getReach() + 1 );
-		}
+	public static int reachBonus( Item item ) {
+		return has( item, ModType.LONG_HANDLE ) ? 1 : 0;
 	}
 
 	@SubscribeEvent(event = AttackHitEvent.class, priority = 0)
@@ -61,11 +55,8 @@ public class ModEffects {
 	}
 
 	// 雀喉：施法耗时减半，每次施法扣 1 点耐久
-	@SubscribeEvent(event = WandZapTimeEvent.class, priority = 0)
-	public static void onWandZapTime( WandZapTimeEvent event ) {
-		if (wear( event.getWand(), ModType.FINCH_THROAT )) {
-			event.setTime( event.getTime() * 0.5f );
-		}
+	public static float zapTimeMultiplier( Item item ) {
+		return wear( item, ModType.FINCH_THROAT ) ? 0.5f : 1f;
 	}
 
 	private static boolean has( Item item, ModType type ) {
