@@ -21,6 +21,8 @@ import com.watabou.utils.Random;
 import java.util.Collections;
 import java.util.Set;
 
+import javax.swing.GroupLayout.Alignment;
+
 public class Mayfly extends Mob {
     {
         spriteClass = MayflySprite.class;
@@ -121,22 +123,32 @@ public class Mayfly extends Mob {
                     }
                 }
             }
-        } else{
-            Set<Mob> mobs = Collections.synchronizedSet(Dungeon.level.mobs);
-            for(Mob mob:mobs){
-                if(isInRange(mob.pos) && mob != this && mob.alignment == Alignment.ENEMY && fieldOfView[mob.pos] && state == HUNTING){
-                    int healthHalo = HealRoll();
-                    mob.HP += healthHalo;
-                    mob.HP = Math.min(mob.HP, mob.HT);
-                    mob.sprite.emitter().burst(Speck.factory(Speck.HEALING), healthHalo);
-                    mob.sprite.showStatus(CharSprite.POSITIVE, "+%dHP", healthHalo);
-                    if (sprite != null && (sprite.visible)) {
-                        sprite.zap(mob.pos);
-                    }
-                    break;
+        } else if (state == HUNTING) {
+            Mob target = null;
+            for (Mob mob : Dungeon.level.mobs) {
+                if (mob == this
+                        || mob.alignment != Alignment.ENEMY
+                        || mob.HP <= 0
+                        || mob.HP >= mob.HT
+                        || !isInRange(mob.pos)
+                        || !fieldOfView[mob.pos]) {
+                    continue;
+                }
+                if (target == null || mob.HP < target.HP) {
+                    target = mob;
+                }
+            }
+
+            if (target != null) {
+                int healthHalo = HealRoll();
+                target.heal(healthHalo);
+                target.sprite.emitter().burst(Speck.factory(Speck.HEALING), healthHalo);
+                if (sprite != null && sprite.visible) {
+                    sprite.zap(target.pos);
                 }
             }
         }
+
         return isAct;
     }
     @Override
