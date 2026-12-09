@@ -10,6 +10,7 @@ AI Agent 应先读项目根目录的 `AGENTS.md`，再按任务查阅本目录�
 |------|------|
 | `damage-type-system-design.md` | 伤害类型、修正阶段与伤害计算 |
 | `event-system-usage.md` | 事件创建、订阅和发布 |
+| `weapon-dev-guide.md` | 近战武器开发、攻击流程与伤害管线钩子 |
 | `branch_system.md` | 分支楼层、楼梯配对与跨层切换 |
 | `runtime-atlas-resource-guide.md` | Item、Talent、Buff 与英雄图标资源 |
 | `snd_items.md` | Slice&Dice 图集区域加载 |

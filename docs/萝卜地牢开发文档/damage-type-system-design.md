@@ -79,9 +79,9 @@ public enum DamageType {
 
 > 历史兼容方法 `fromSource(Object)` 不应用于新调用；业务代码应显式指定 `DamageType`。
 
-### 3.2 DamageModifier
+### 3.2 OutgoingDamageModifier
 
-**路径**：`damage/DamageModifier.java`
+**路径**：`damage/OutgoingDamageModifier.java`
 
 表示单个伤害修正项。类型 `Type`：`FLAT_ADDITIVE`、`STACK_MULTIPLICATIVE`、`DIRECT_MULTIPLICATIVE`、`PRE_FINAL_ADDITIVE`、`FINAL_MULTIPLICATIVE`、`FINAL_ADDITIVE`。
 
@@ -216,14 +216,15 @@ public void act() {
 core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/damage/
 ├── DamageType.java               # 伤害类型枚举
 ├── DamageInfo.java               # 伤害计算单元（核心）
-├── DamageModifier.java           # Modifier 表示类
+├── OutgoingDamageModifier.java   # 出伤 Modifier 表示类
+├── IncomingDamageModifier.java   # 承伤修正接口
 ├── DamageResistance.java         # 抗性/免疫管理
 ├── DamagePipeline.java           # 伤害管线
 ├── DamageResult.java             # 伤害结果
 ├── DamageSource.java             # 兼容工具类
 ├── DamageCauseFormatter.java     # 伤害来源链格式化
 ├── MixedDamage.java              # 混合伤害
-└── OrdinaryAttackDamage.java     # 普通攻击构建器
+└── AttackBundle.java             # 单次普通攻击构建与伤害包集合（主包 + 附加包）
 ```
 
 ## 八、实现状态与迁移
@@ -232,7 +233,8 @@ core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/damage/
 |------|------|
 | DamageType | ✅ 已实现 |
 | DamageInfo 六阶段 modifier | ✅ 已实现（含 STACK_MULTIPLICATIVE） |
-| DamageModifier | ✅ 已实现 |
+| OutgoingDamageModifier | ✅ 已实现 |
+| IncomingDamageModifier | ✅ 已实现 |
 | DamageResistance / 类型化抗性层 | ✅ 已实现 |
 | DamagePipeline → Char.applyDamage | ✅ 已实现（权威路径） |
 | DamageResult | ✅ 已实现 |
