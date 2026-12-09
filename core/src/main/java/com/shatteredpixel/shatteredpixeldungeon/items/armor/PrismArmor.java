@@ -19,7 +19,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LifeLink;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
-import com.shatteredpixel.shatteredpixeldungeon.damage.IDamageModifier;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -106,7 +106,7 @@ public class PrismArmor extends Armor {
 		} );
 	}
 
-	public class PrismBuff extends ArmorBuff implements IDamageModifier {
+	public class PrismBuff extends ArmorBuff implements IncomingDamageModifier {
 
 		// 最终相位四舍五入取整，与 proc() 里的 Math.round 一致
 		@Override

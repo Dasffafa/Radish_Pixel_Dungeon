@@ -1,7 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.legacyItem;
 
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
-import com.shatteredpixel.shatteredpixeldungeon.damage.IDamageModifier;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.utils.LegacyItemRing;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -40,7 +40,7 @@ public class LunarCorona extends LegacyItemRing {
         return new Phase();
     }
 
-    public class Phase extends RingBuff implements IDamageModifier {
+    public class Phase extends RingBuff implements IncomingDamageModifier {
         {
             type = buffType.NEUTRAL;
             announced = true;

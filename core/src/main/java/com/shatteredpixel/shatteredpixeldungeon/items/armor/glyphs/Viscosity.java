@@ -29,7 +29,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
-import com.shatteredpixel.shatteredpixeldungeon.damage.IDamageModifier;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor.Glyph;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
@@ -61,7 +61,7 @@ public class Viscosity extends Glyph {
 		return PURPLE;
 	}
 
-	public static class ViscosityTracker extends Buff implements IDamageModifier {
+	public static class ViscosityTracker extends Buff implements IncomingDamageModifier {
 
 		{
 			actPriority = Actor.VFX_PRIO;
@@ -70,12 +70,13 @@ public class Viscosity extends Glyph {
 		private int level = 0;
 		private int deferred = 0;
 
+		/** 在全部数值计算完成后、护盾吸收之前，按实际剩余承伤比例延迟伤害。 */
 		@Override
-		public float rawAddFlat(int dmg, DamageInfo info){
+		public int onAllCalculationFinished(int dmg, DamageInfo info){
 			deferred = 0;
 			//account for icon stomach (just skip the glyph)
-			if (target.buff(Talent.WarriorFoodImmunity.class) != null){
-				return 0f;
+			if (dmg <= 0 || target.buff(Talent.WarriorFoodImmunity.class) != null){
+				return dmg;
 			}
 
 			int level = Math.max( 0, this.level );
@@ -85,10 +86,10 @@ public class Viscosity extends Glyph {
 
 			if (percent > 1f){
 				deferred = Math.round(dmg / percent);
-				return -dmg;
+				return 0;
 			} else {
-				deferred = (int)Math.ceil(dmg * percent);
-				return -deferred;
+				deferred = Math.min(dmg, (int)Math.ceil(dmg * percent));
+				return dmg - deferred;
 			}
 		}
 

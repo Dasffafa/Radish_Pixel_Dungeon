@@ -34,7 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PrismaticGuard;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.damage.IDamageModifier;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Brimstone;
@@ -211,7 +211,7 @@ public class PrismaticImage extends NPC {
 	}
 	
 	@Override
-	protected void collectDamageModifiers(java.util.List<IDamageModifier> out) {
+	protected void collectDamageModifiers(java.util.List<IncomingDamageModifier> out) {
 		super.collectDamageModifiers(out);
 		Hero owner = hero != null ? hero : Dungeon.hero;
 		if (owner != null) collectArmorGlyphs(out, owner.belongings.armor(), owner);

@@ -33,7 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
-import com.shatteredpixel.shatteredpixeldungeon.damage.IDamageModifier;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SpellSprite;
 import com.shatteredpixel.shatteredpixeldungeon.events.CharUnprocedDamageEvent;
@@ -81,7 +81,7 @@ public class Endure extends ArmorAbility {
 		t.damageBonus += event.getDamage() / 2f;
 	}
 
-	public static class EndureTracker extends FlavourBuff implements IDamageModifier {
+	public static class EndureTracker extends FlavourBuff implements IncomingDamageModifier {
 
 		{
 			type = buffType.POSITIVE;

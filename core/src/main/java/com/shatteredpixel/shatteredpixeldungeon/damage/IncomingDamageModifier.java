@@ -29,10 +29,10 @@ package com.shatteredpixel.shatteredpixeldungeon.damage;
  * 原始修正在抗性结算之前生效，最终修正在抗性之后、护盾之前生效。
  * 每类分为加算（固定值、百分比）与乘算：固定加算直接相加，百分比加算按 1 + Σ 叠加后一次乘算，
  * 乘算逐项累乘；dmg 为该相位开始时的承伤值。聚合与取整规则见 Char 的结算方法。
- * 与 DamageModifier（构建期用于 DamageInfo 的数值项）不同，本接口作用于管线中已算出的承伤值。
+ * 与 OutgoingDamageModifier（构建期用于 DamageInfo 的数值项）不同，本接口作用于管线中已算出的承伤值。
  * 修正若需伴随副作用（如黏稠刻印把延迟量挂成 DoT），由实现者的 Buff.onDamageTaken 完成。
  */
-public interface IDamageModifier {
+public interface IncomingDamageModifier {
 
 	// —— 原始伤害（抗性之前）——
 
@@ -49,4 +49,8 @@ public interface IDamageModifier {
 	default float finalAddPercent(int dmg, DamageInfo info) { return 0f; }
 
 	default float finalMultiply(int dmg, DamageInfo info) { return 1f; }
+
+	// —— 全部数值计算完成后（护甲 DR、抗性与最终修正均已结算，护盾吸收之前）——
+
+	default int onAllCalculationFinished(int dmg, DamageInfo info) { return dmg; }
 }

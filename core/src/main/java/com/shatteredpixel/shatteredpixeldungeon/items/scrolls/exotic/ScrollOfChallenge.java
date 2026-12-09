@@ -69,7 +69,7 @@ public class ScrollOfChallenge extends ExoticScroll {
 	}
 
 
-	public static class ChallengeArena extends Buff {
+	public static class ChallengeArena extends Buff implements com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier {
 
 		private ArrayList<Integer> arenaPositions = new ArrayList<>();
 		private ArrayList<Emitter> arenaEmitters = new ArrayList<>();
@@ -82,8 +82,8 @@ public class ScrollOfChallenge extends ExoticScroll {
 		}
 
 		@Override
-		public void modifyIncomingAttackDamage(Char attacker, Char defender, DamageInfo info) {
-			info.addFinalMultModifier(0.67f, "challenge arena", this);
+		public float finalMultiply(int dmg, DamageInfo info) {
+			return 0.67f;
 		}
 
 		@Override

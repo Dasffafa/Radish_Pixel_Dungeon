@@ -21,9 +21,16 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 
-public class Vulnerable extends FlavourBuff {
+public class Vulnerable extends FlavourBuff implements IncomingDamageModifier {
+
+	@Override
+	public float finalMultiply(int dmg, DamageInfo info) {
+		return 1.33f;
+	}
 	
 	public static final float DURATION = 20f;
 	

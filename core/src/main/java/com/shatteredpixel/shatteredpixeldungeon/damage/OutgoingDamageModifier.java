@@ -30,7 +30,7 @@ package com.shatteredpixel.shatteredpixeldungeon.damage;
  * 表示单个伤害修正项，包含修正类型、数值和来源描述。
  * 用于追踪伤害计算过程，便于调试和日志记录。
  */
-public class DamageModifier {
+public class OutgoingDamageModifier {
 	
 	/**
 	 * Modifier类型枚举
@@ -73,14 +73,14 @@ public class DamageModifier {
 	
 	// ========== 构造函数 ==========
 	
-	public DamageModifier(Type type, float value, String source) {
+	public OutgoingDamageModifier(Type type, float value, String source) {
 		this.type = type;
 		this.value = value;
 		this.source = source;
 		this.sourceObject = null;
 	}
 	
-	public DamageModifier(Type type, float value, String source, Object sourceObject) {
+	public OutgoingDamageModifier(Type type, float value, String source, Object sourceObject) {
 		this.type = type;
 		this.value = value;
 		this.source = source;
@@ -90,63 +90,63 @@ public class DamageModifier {
 	// ========== 静态工厂方法 ==========
 	
 	/** 创建直接加算modifier */
-	public static DamageModifier flatAdd(float value, String source) {
-		return new DamageModifier(Type.FLAT_ADDITIVE, value, source);
+	public static OutgoingDamageModifier flatAdd(float value, String source) {
+		return new OutgoingDamageModifier(Type.FLAT_ADDITIVE, value, source);
 	}
 	
 	/** 创建直接加算modifier（带来源对象） */
-	public static DamageModifier flatAdd(float value, String source, Object sourceObject) {
-		return new DamageModifier(Type.FLAT_ADDITIVE, value, source, sourceObject);
+	public static OutgoingDamageModifier flatAdd(float value, String source, Object sourceObject) {
+		return new OutgoingDamageModifier(Type.FLAT_ADDITIVE, value, source, sourceObject);
 	}
 	
 	/** 创建直接乘算modifier */
-	public static DamageModifier directMult(float value, String source) {
-		return new DamageModifier(Type.DIRECT_MULTIPLICATIVE, value, source);
+	public static OutgoingDamageModifier directMult(float value, String source) {
+		return new OutgoingDamageModifier(Type.DIRECT_MULTIPLICATIVE, value, source);
 	}
 	
 	/** 创建直接乘算modifier（带来源对象） */
-	public static DamageModifier directMult(float value, String source, Object sourceObject) {
-		return new DamageModifier(Type.DIRECT_MULTIPLICATIVE, value, source, sourceObject);
+	public static OutgoingDamageModifier directMult(float value, String source, Object sourceObject) {
+		return new OutgoingDamageModifier(Type.DIRECT_MULTIPLICATIVE, value, source, sourceObject);
 	}
 
 	/** 创建叠加乘区modifier：value 为乘算值（如 1.5 表示 +50%），同一乘区内百分比累加后一次乘算 */
-	public static DamageModifier stackMult(float value, String source) {
-		return new DamageModifier(Type.STACK_MULTIPLICATIVE, value, source);
+	public static OutgoingDamageModifier stackMult(float value, String source) {
+		return new OutgoingDamageModifier(Type.STACK_MULTIPLICATIVE, value, source);
 	}
 
 	/** 创建叠加乘区modifier（带来源对象） */
-	public static DamageModifier stackMult(float value, String source, Object sourceObject) {
-		return new DamageModifier(Type.STACK_MULTIPLICATIVE, value, source, sourceObject);
+	public static OutgoingDamageModifier stackMult(float value, String source, Object sourceObject) {
+		return new OutgoingDamageModifier(Type.STACK_MULTIPLICATIVE, value, source, sourceObject);
 	}
 	
 	/** 创建最终乘算modifier */
-	public static DamageModifier finalMult(float value, String source) {
-		return new DamageModifier(Type.FINAL_MULTIPLICATIVE, value, source);
+	public static OutgoingDamageModifier finalMult(float value, String source) {
+		return new OutgoingDamageModifier(Type.FINAL_MULTIPLICATIVE, value, source);
 	}
 	
 	/** 创建最终乘算modifier（带来源对象） */
-	public static DamageModifier finalMult(float value, String source, Object sourceObject) {
-		return new DamageModifier(Type.FINAL_MULTIPLICATIVE, value, source, sourceObject);
+	public static OutgoingDamageModifier finalMult(float value, String source, Object sourceObject) {
+		return new OutgoingDamageModifier(Type.FINAL_MULTIPLICATIVE, value, source, sourceObject);
 	}
 
 	/** 创建最终乘算前加算modifier */
-	public static DamageModifier preFinalAdd(float value, String source) {
-		return new DamageModifier(Type.PRE_FINAL_ADDITIVE, value, source);
+	public static OutgoingDamageModifier preFinalAdd(float value, String source) {
+		return new OutgoingDamageModifier(Type.PRE_FINAL_ADDITIVE, value, source);
 	}
 
 	/** 创建最终乘算前加算modifier（带来源对象） */
-	public static DamageModifier preFinalAdd(float value, String source, Object sourceObject) {
-		return new DamageModifier(Type.PRE_FINAL_ADDITIVE, value, source, sourceObject);
+	public static OutgoingDamageModifier preFinalAdd(float value, String source, Object sourceObject) {
+		return new OutgoingDamageModifier(Type.PRE_FINAL_ADDITIVE, value, source, sourceObject);
 	}
 
 	/** 创建最终加算modifier */
-	public static DamageModifier finalAdd(float value, String source) {
-		return new DamageModifier(Type.FINAL_ADDITIVE, value, source);
+	public static OutgoingDamageModifier finalAdd(float value, String source) {
+		return new OutgoingDamageModifier(Type.FINAL_ADDITIVE, value, source);
 	}
 	
 	/** 创建最终加算modifier（带来源对象） */
-	public static DamageModifier finalAdd(float value, String source, Object sourceObject) {
-		return new DamageModifier(Type.FINAL_ADDITIVE, value, source, sourceObject);
+	public static OutgoingDamageModifier finalAdd(float value, String source, Object sourceObject) {
+		return new OutgoingDamageModifier(Type.FINAL_ADDITIVE, value, source, sourceObject);
 	}
 	
 	// ========== Getters ==========
@@ -195,6 +195,6 @@ public class DamageModifier {
 	
 	@Override
 	public String toString() {
-		return "DamageModifier{" + getDescription() + "}";
+		return "OutgoingDamageModifier{" + getDescription() + "}";
 	}
 }
