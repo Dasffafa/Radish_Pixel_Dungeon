@@ -22,6 +22,16 @@ public class Seekingspear extends MeleeWeapon{
         RCH=2;
     }
     @Override
+    public float critChanceBonus(Char attacker, Char defender, boolean surprise) {
+        return surprise ? 25f : 0f;
+    }
+
+    @Override
+    public float critDamageBonus(Char attacker, Char defender, boolean surprise) {
+        return 0.3f + 0.05f * buffedLvl();
+    }
+
+    @Override
     public int min(int lvl) {
         return  8+lvl;
     }

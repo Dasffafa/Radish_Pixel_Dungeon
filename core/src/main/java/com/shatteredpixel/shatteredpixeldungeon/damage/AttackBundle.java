@@ -1,0 +1,425 @@
+package com.shatteredpixel.shatteredpixeldungeon.damage;
+
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.FatedDraw;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.skins.SphereSkin;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.LittleKnight;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Torturer;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity;
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Radish;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scythe;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.watabou.utils.Point;
+import com.watabou.utils.Random;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
+
+/**
+ * 单次普通攻击的完整上下文、构建逻辑与伤害包集合：
+ * 负责基础伤害/暴击掷点、主伤害包构建、proc 后处理，
+ * 并持有主伤害包（primaryDamage）与附加伤害包（extraDamages），
+ * 在 Char.attack() 中按「主包先结 → 附加包依次跟进」的顺序统一结算。
+ */
+public final class AttackBundle {
+
+	public static final class PendingDamage {
+		public final Char target;
+		public final DamageInfo info;
+
+		private PendingDamage(Char target, DamageInfo info) {
+			this.target = target;
+			this.info = info;
+		}
+	}
+
+	private static final ThreadLocal<AttackBundle> ACTIVE = new ThreadLocal<>();
+
+	public final Char attacker;
+	public final Char defender;
+	public final Item attackerWeapon;
+	public final Item defenderWeapon;
+	public final Item defenderArmor;
+	public final Preparation preparation;
+
+	private final DamageInfo primaryDamage;
+	private final List<PendingDamage> extraDamages = new ArrayList<>();
+	private int effectiveDamage;
+
+	public AttackBundle(Char attacker, Char defender, DamageInfo primaryDamage,
+						Item attackerWeapon, Item defenderWeapon, Item defenderArmor,
+						Preparation preparation) {
+		this.attacker = attacker;
+		this.defender = defender;
+		this.primaryDamage = primaryDamage;
+		this.attackerWeapon = attackerWeapon;
+		this.defenderWeapon = defenderWeapon;
+		this.defenderArmor = defenderArmor;
+		this.preparation = preparation;
+	}
+
+	public static AttackBundle active() {
+		return ACTIVE.get();
+	}
+
+	public static AttackBundle begin(AttackBundle bundle) {
+		AttackBundle previous = ACTIVE.get();
+		ACTIVE.set(bundle);
+		return previous;
+	}
+
+	public static void end(AttackBundle previous) {
+		if (previous == null) {
+			ACTIVE.remove();
+		} else {
+			ACTIVE.set(previous);
+		}
+	}
+
+	/**
+	 * 向当前活跃的攻击包追加一段附加伤害；若当前不在 Char.attack() 批次中，则立即结算。
+	 */
+	public static void enqueue(Char target, DamageInfo info) {
+		if (target == null || info == null) return;
+		AttackBundle current = ACTIVE.get();
+		if (current != null) {
+			current.addExtra(target, info);
+		} else if (target.isAlive()) {
+			target.damage(info);
+		}
+	}
+
+	public DamageInfo getPrimaryDamage() {
+		return primaryDamage;
+	}
+
+	public List<PendingDamage> getExtraDamages() {
+		return Collections.unmodifiableList(extraDamages);
+	}
+
+	public int getEffectiveDamage() {
+		return effectiveDamage;
+	}
+
+	public void addExtra(Char target, DamageInfo info) {
+		if (target == null || info == null) return;
+		extraDamages.add(new PendingDamage(target, info));
+	}
+
+	public int foldPostProcessing() {
+		effectiveDamage = foldPostProcessing(attacker, defender, primaryDamage);
+		return effectiveDamage;
+	}
+
+	/**
+	 * 先结算主伤害包，再按顺序结算所有附加伤害包；返回防御者在本轮中实际损失的生命值。
+	 */
+	public int applyToTarget() {
+		int hpBefore = defender.HP;
+		defender.damage(primaryDamage);
+		for (int i = 0; i < extraDamages.size(); i++) {
+			PendingDamage pending = extraDamages.get(i);
+			if (pending.target != null && pending.target.isAlive() && pending.info != null) {
+				pending.target.damage(pending.info);
+			}
+		}
+		return Math.max(0, hpBefore - defender.HP);
+	}
+
+	// ========== 主伤害包构建与后处理 ==========
+
+	public static DamageInfo build(Char attacker, Char defender, int baseDamage, boolean critical,
+								   float criticalMultiplier, float damageMultiplier, float damageBonus) {
+		DamageInfo info = new DamageInfo(baseDamage,
+				ignoresArmor(attacker, defender) ? DamageType.PHYSICAL_NO_ARMOR : DamageType.PHYSICAL,
+				attacker, sourceItem(attacker), attacker);
+		info.setCritical(critical, criticalMultiplier);
+		info.addDirectMultModifier(damageMultiplier, "attack multiplier");
+
+		applyOutgoingModifiers(attacker, defender, info);
+		applyPreFinalModifiers(attacker, defender, info);
+		info.addPreFinalAddModifier(damageBonus, "attack bonus");
+		if (defender instanceof Mob && ((Mob) defender).surprisedBy(attacker)) {
+			info.addPreFinalAddModifier(LittleKnight.ambushBonus(attacker), "shield poke ambush");
+		}
+		applyFinalModifiers(attacker, defender, info);
+
+		// 圆球皮肤：仅普通近战武器或空手攻击最终伤害乘以 1.2。
+		if (attacker instanceof Hero && ((Hero) attacker).isSphereSkin()
+				&& SphereSkin.isMeleeAttack(sourceItem(attacker))) {
+			info.addFinalMultModifier(1.2f, "sphere melee");
+		}
+
+		// 武器侧改写（来源/类型归一化），放在最后：让构建期各种修正看到原始来源
+		if (sourceItem(attacker) instanceof Weapon) {
+			((Weapon) sourceItem(attacker)).modifyDamageInfo(attacker, defender, info);
+		}
+
+		return info;
+	}
+
+	public static int rollDefenseReduction(Char attacker, Char defender) {
+		return rollDefenseReduction(attacker, defender, false);
+	}
+
+	public static int rollDefenseReduction(Char attacker, Char defender, boolean includeBarkskin) {
+		int dr = Math.round(defender.drRoll() * AscensionChallenge.statModifier(defender));
+		if (LittleKnight.isSpiritVictim(defender)) {
+			dr = Math.round(dr * (1f - LittleKnight.SPIRIT_SHARE));
+		}
+
+		if (defender instanceof Hero) {
+			FatedDraw.FatedDrawTracker trackerD = defender.buff(FatedDraw.FatedDrawTracker.class);
+			if (trackerD != null && trackerD.ready()) {
+				trackerD.consume("defense_block");
+			}
+		}
+
+		if (attacker instanceof Hero) {
+			Hero h = (Hero) attacker;
+			if (h.belongings.weapon() instanceof MissileWeapon
+					&& h.hasSubClass(HeroSubClasses.SNIPER)
+					&& !Dungeon.level.adjacent(h.pos, defender.pos)) {
+				dr = 0;
+			}
+
+			if (h.pointsInTalent(Talent.LAND_HEART) >= 3 && nearbyGrass(attacker.pos)) {
+				dr = 0;
+			}
+		}
+
+		return dr;
+	}
+
+	public static DamageRoll rollBaseDamage(Char attacker) {
+		Preparation prep = attacker.buff(Preparation.class);
+		float damage;
+		if (prep != null) {
+			damage = prep.damageRoll(attacker);
+			if (attacker == hero) {
+				if (hero.hasTalent(Talent.BOUNTY_HUNTER)) {
+					Buff.affect(hero, Talent.BountyHunterTracker.class, 0.0f);
+				}
+				if (hero.hasTalent(Talent.POWER_RECYCLE)) {
+					Buff.affect(attacker, Talent.PowerRecycleTracker.class, 0.0f);
+				}
+			}
+		} else {
+			Item weapon = attacker.attackingWeapon();
+			if (attacker instanceof Mob && weapon instanceof KindOfWeapon) {
+				damage = ((KindOfWeapon) weapon).damageRoll(attacker);
+			} else {
+				damage = attacker.damageRoll();
+			}
+			if (LittleKnight.isSpiritVictim(attacker)) {
+				damage *= 1f - LittleKnight.SPIRIT_SHARE;
+			}
+			if (attacker instanceof Hero) {
+				FatedDraw.FatedDrawTracker trackerA = attacker.buff(FatedDraw.FatedDrawTracker.class);
+				if (trackerA != null && trackerA.ready()) {
+					trackerA.consume("attack_damage");
+				}
+			}
+			if (attacker == hero && hero.hasTalent(Talent.POWER_RECYCLE)
+					&& hero.pointsInTalent(Talent.POWER_RECYCLE) == 4
+					&& Random.Int(2) == 0) {
+				Buff.affect(attacker, Talent.PowerRecycleTracker.class, 0.0f);
+			}
+		}
+		return new DamageRoll(damage, prep);
+	}
+
+	public static CriticalRoll rollCritical(Char attacker, Char defender, float baseDamage) {
+		boolean critical = false;
+		boolean surprise = defender instanceof Mob && ((Mob) defender).surprisedBy(attacker);
+		float chance = attacker.baseCritSkill();
+		float multiplier = attacker.baseCritDamage();
+		float damage = baseDamage;
+
+		Item weapon = attacker instanceof Hero
+				? ((Hero) attacker).belongings.weapon()
+				: attacker.attackingWeapon();
+		if (weapon instanceof KindOfWeapon) {
+			KindOfWeapon kow = (KindOfWeapon) weapon;
+			chance += kow.critChanceBonus(attacker, defender, surprise);
+			multiplier += kow.critDamageBonus(attacker, defender, surprise);
+			if (kow.forceCritical(attacker, defender, surprise)) {
+				critical = true;
+			}
+		}
+		if (weapon instanceof MissileWeapon) {
+			Talent.HoldBreathTracker hb = attacker.buff(Talent.HoldBreathTracker.class);
+			if (hb != null) {
+				chance += hb.crit_b;
+				multiplier += hb.cd_b;
+			}
+		}
+
+		if (attacker == hero) {
+			Radish.GlobalCritChance globalCritChance = hero.buff(Radish.GlobalCritChance.class);
+
+			if (hero.hasTalent(Talent.DEATHBLOW)) {
+				chance += 15f;
+			}
+			if (globalCritChance != null) {
+				chance += globalCritChance.critChance;
+			}
+		}
+
+		// 心眼附魔：未暴击积累暴击率/暴击伤害，暴击后清空
+		com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Insight.MindEyeTracker insight = null;
+		if (weapon instanceof Weapon
+				&& ((Weapon) weapon).enchantment
+				instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Insight) {
+			insight = Buff.affect(attacker,
+					com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Insight.MindEyeTracker.class);
+			chance += insight.critChance;
+			multiplier += insight.critDamage;
+		}
+
+		if (!(attacker.buff(Calm.class) != null || attacker.buff(CriticalAttack.class) != null)) {
+			multiplier = Math.min(multiplier, attacker.critDamageCap());
+		}
+		if (attacker.buff(Scythe.scytheSac.class) != null) {
+			chance += 10f;
+			multiplier += 0.1f;
+		}
+		if (attacker instanceof Hero && hero.hasTalent(Talent.DEATHBLOW) && surprise
+				&& hero.pointsInTalent(Talent.DEATHBLOW) >= 2) {
+			multiplier += 0.25f;
+			if (hero.pointsInTalent(Talent.DEATHBLOW) == 3) {
+				damage *= 1.15f;
+			}
+		}
+
+		if (attacker.buff(RingOfTenacity.Tenacity.class) != null) {
+			chance = 0;
+		}
+
+		if (Random.Float() * 100 < chance || critical
+				|| (attacker.rawCritDamage() >= 3 && attacker instanceof Hero && hero.buff(CriticalAttack.class) != null)) {
+			critical = true;
+		}
+
+		if (insight != null) {
+			if (critical) {
+				insight.detach();
+			} else {
+				insight.stacks++;
+				insight.critChance = Math.min(
+						com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Insight.MAX_CRIT_CHANCE,
+						insight.critChance
+								+ com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Insight.CRIT_CHANCE_PER_STACK);
+				insight.critDamage +=
+						com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Insight.CRIT_DAMAGE_PER_STACK;
+			}
+		}
+
+		return new CriticalRoll(damage, critical, multiplier);
+	}
+
+	public static void applyOutgoingModifiers(Char attacker, Char defender, DamageInfo info) {
+		AscensionChallenge.modifyOutgoingAttackDamage(attacker, info);
+		for (Buff buff : attacker.buffs()) {
+			buff.modifyOutgoingAttackDamage(attacker, defender, info);
+		}
+	}
+
+	public static void applyPreFinalModifiers(Char attacker, Char defender, DamageInfo info) {
+		for (Buff buff : attacker.buffs()) {
+			buff.modifyPreFinalOutgoingAttackDamage(attacker, defender, info);
+		}
+	}
+
+	public static void applyFinalModifiers(Char attacker, Char defender, DamageInfo info) {
+		for (Buff buff : attacker.buffs()) {
+			buff.modifyFinalOutgoingAttackDamage(attacker, defender, info);
+		}
+	}
+
+	/**
+	 * 攻击后处理：defenseProc → attackProc → 诗。
+	 * Vulnerable 等承伤倍率已统一迁入 IncomingDamageModifier（Char.applyDamage）。
+	 */
+	public static int foldPostProcessing(Char attacker, Char defender, DamageInfo info) {
+		int effectiveDamage = defender.defenseProc(attacker, info.getDamage());
+
+		effectiveDamage = attacker.attackProc(defender, effectiveDamage);
+
+		if (attacker == hero) {
+			PoemBuff poem = hero.buff(PoemBuff.class);
+			if (poem != null) {
+				effectiveDamage = poem.applyFinalDamage(hero, defender, effectiveDamage);
+			}
+		}
+
+		info.addFinalAddModifier(effectiveDamage - info.getDamage(), "attack post-processing");
+		return effectiveDamage;
+	}
+
+	private static boolean ignoresArmor(Char attacker, Char defender) {
+		return attacker == Dungeon.hero
+				&& Dungeon.hero.hasSubClass(HeroSubClasses.SNIPER)
+				&& !Dungeon.level.adjacent(Dungeon.hero.pos, defender.pos)
+				&& Dungeon.hero.belongings.attackingWeapon() instanceof MissileWeapon;
+	}
+
+	public static boolean ignoresDefenseRoll(Char attacker) {
+		Item weapon = attacker.attackingWeapon();
+		boolean weaponIgnores = weapon instanceof Weapon && ((Weapon) weapon).ignoresDefenseRoll();
+		return attacker instanceof Torturer || weaponIgnores;
+	}
+
+	private static Item sourceItem(Char attacker) {
+		return attacker.attackingWeapon();
+	}
+
+	private static boolean nearbyGrass(int pos) {
+		Point c = Dungeon.level.cellToPoint(pos);
+		for (int y = Math.max(0, c.y - 1); y <= Math.min(Dungeon.level.height() - 1, c.y + 1); y++) {
+			int left = Math.max(0, c.x - 1);
+			int right = Math.min(Dungeon.level.width() - 1, c.x + 1);
+			for (int curr = left + y * Dungeon.level.width(); curr <= right + y * Dungeon.level.width(); curr++) {
+				if (Dungeon.level.map[curr] == Terrain.FURROWED_GRASS || Dungeon.level.map[curr] == Terrain.HIGH_GRASS) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	public static class DamageRoll {
+		public final float damage;
+		public final Preparation preparation;
+
+		private DamageRoll(float damage, Preparation preparation) {
+			this.damage = damage;
+			this.preparation = preparation;
+		}
+	}
+
+	public static class CriticalRoll {
+		public final float damage;
+		public final boolean critical;
+		public final float multiplier;
+
+		private CriticalRoll(float damage, boolean critical, float multiplier) {
+			this.damage = damage;
+			this.critical = critical;
+			this.multiplier = multiplier;
+		}
+	}
+}

@@ -36,7 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
-import com.shatteredpixel.shatteredpixeldungeon.damage.IDamageModifier;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SacrificialFire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
@@ -2295,7 +2295,9 @@ public class Hero extends Char {
 		}
 
 		if (wep != null){
-			damage = wep.proc( this, enemy, damage );
+			com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle bundle =
+					com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle.active();
+			damage = bundle != null ? wep.proc( bundle, damage ) : wep.proc( this, enemy, damage );
 			if (wep instanceof JutteChampionWeapon) {
 				((JutteChampionWeapon) wep).onSuccessfulHit(this, enemy);
 			}
@@ -2471,8 +2473,9 @@ public class Hero extends Char {
 	}
 
 	@Override
-	protected void collectDamageModifiers(List<IDamageModifier> out) {
+	protected void collectDamageModifiers(List<IncomingDamageModifier> out) {
 		super.collectDamageModifiers(out);
+		addDamageModifier(out, belongings.armor());
 		collectArmorGlyphs(out, belongings.armor(), this);
 		addDamageModifier(out, belongings.weapon());
 		addDamageModifier(out, belongings.artifact());

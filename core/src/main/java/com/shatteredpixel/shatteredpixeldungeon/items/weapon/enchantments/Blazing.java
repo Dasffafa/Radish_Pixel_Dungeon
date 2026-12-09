@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
@@ -70,7 +71,7 @@ public class Blazing extends Weapon.Enchantment {
 					if (attacker != null) dmg.addCause(attacker);
 					if (weapon != null) dmg.addCause(weapon);
 					dmg.addCause(this);
-					defender.damage(dmg);
+					AttackBundle.enqueue(defender, dmg);
 				}
 			}
 			

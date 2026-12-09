@@ -38,6 +38,11 @@ public class Bloodblade extends MeleeWeapon{
         defaultAction= AC_SAC;
     }
     @Override
+    public float critChanceBonus(Char attacker, Char defender, boolean surprise) {
+        return sac;
+    }
+
+    @Override
     public ArrayList<String> actions(Hero hero ) {
         ArrayList<String> actions = super.actions( hero );
         actions.add( AC_SAC );

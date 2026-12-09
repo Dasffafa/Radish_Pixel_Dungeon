@@ -32,40 +32,43 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.Challenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.FatedDraw;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue.DeathMark;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.PrismaticImage;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.ImmortalShieldAffecter;
 import com.shatteredpixel.shatteredpixeldungeon.damage.*;
-import com.shatteredpixel.shatteredpixeldungeon.effects.DamagePalette;
-import com.shatteredpixel.shatteredpixeldungeon.effects.DeathAnimation;
-import com.shatteredpixel.shatteredpixeldungeon.effects.DeathAnimations;
-import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
-import com.shatteredpixel.shatteredpixeldungeon.effects.SnDSFX;
+import com.shatteredpixel.shatteredpixeldungeon.effects.*;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.events.*;
-import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.*;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.AfterGlow;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.CrabArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.DarkCoat;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Brimstone;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Masamune;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCleansing;
-import com.shatteredpixel.shatteredpixeldungeon.items.rings.*;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfAccuracy;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfBenediction;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfElements;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEvasion;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPsionicBlast;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.FerretTuft;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Midas;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.LightKing;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ThirteenLeafClover;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.YetWand.HolyLand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blazing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Grim;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.*;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Midas;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CircleSword;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Door;
@@ -435,17 +438,18 @@ public abstract class Char extends Actor {
             return false;
 
         } else if (hit(this, enemy, accMulti, false)) {
-			OrdinaryAttackDamage.DamageRoll damageRoll = OrdinaryAttackDamage.rollBaseDamage(this);
-			OrdinaryAttackDamage.CriticalRoll criticalRoll = OrdinaryAttackDamage.rollCritical(this, enemy, damageRoll.damage);
+			AttackBundle.DamageRoll damageRoll = AttackBundle.rollBaseDamage(this);
+			AttackBundle.CriticalRoll criticalRoll = AttackBundle.rollCritical(this, enemy, damageRoll.damage);
 			Preparation prep = damageRoll.preparation;
-			DamageInfo attackDamage = OrdinaryAttackDamage.build(this, enemy, Math.round(criticalRoll.damage), criticalRoll.critical,
+			DamageInfo attackDamage = AttackBundle.build(this, enemy, Math.round(criticalRoll.damage), criticalRoll.critical,
 					criticalRoll.multiplier, dmgMulti, dmgBonus);
-			OrdinaryAttackDamage.applyPlateArmor(enemy, attackDamage);
 
 			// 发布近战攻击事件：反弹类效果（如 Rlyeh）可在命中后、结算前取消本次攻击
+			Item atkWep = attackingWeapon();
+			Item defWep = defendingWeapon(enemy);
+			Item defArm = defendingArmor(enemy);
 			AttackEvent attackEvent = new AttackEvent(
-					this, enemy, attackDamage.getDamage(),
-					attackingWeapon(), defendingWeapon(enemy), defendingArmor(enemy));
+					this, enemy, attackDamage.getDamage(), atkWep, defWep, defArm);
 			EventManager.emit(attackEvent);
 			if (attackEvent.isCancelled()) {
 				if (visibleFight) {
@@ -454,61 +458,67 @@ public abstract class Char extends Actor {
 				return true;
 			}
 
-			int effectiveDamage = OrdinaryAttackDamage.foldPostProcessing(this, enemy, attackDamage);
+			com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle bundle =
+					new com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle(
+							this, enemy, attackDamage, atkWep, defWep, defArm, prep);
+			com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle previousBundle =
+					com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle.begin(bundle);
+			try {
+				int effectiveDamage = bundle.foldPostProcessing();
 
-            if (visibleFight) {
-                if (attackDamage.isCritical() && effectiveDamage > 0) {
-                    Sample.INSTANCE.play(Assets.Sounds.CRITICAL, 1f, 1f, 1f);
-                } else if (effectiveDamage > 0 || !enemy.blockSound(Random.Float(0.96f, 1.05f))) {
-                    hitSound(Random.Float(0.87f, 1.15f));
-                }
-            }
+				if (visibleFight) {
+					if (attackDamage.isCritical() && effectiveDamage > 0) {
+						Sample.INSTANCE.play(Assets.Sounds.CRITICAL, 1f, 1f, 1f);
+					} else if (effectiveDamage > 0 || !enemy.blockSound(Random.Float(0.96f, 1.05f))) {
+						hitSound(Random.Float(0.87f, 1.15f));
+					}
+				}
 
-            // If the enemy is already dead, interrupt the attack.
-            // This matters as defence procs can sometimes inflict self-damage, such as armor glyphs.
-            if (!enemy.isAlive()) {
-                return true;
-            }
+				// If the enemy is already dead, interrupt the attack.
+				// This matters as defence procs can sometimes inflict self-damage, such as armor glyphs.
+				if (!enemy.isAlive()) {
+					return true;
+				}
 
-            //TODO 不会 交给狗哥）2025.2.1 19：45
+				int totalDealt = bundle.applyToTarget();
+				Midas.flushPending(this, enemy, totalDealt);
 
-            int hpBefore = enemy.HP;
-            enemy.damage(attackDamage);
-            Midas.flushPending(this, enemy, Math.max(0, hpBefore - enemy.HP));
+				// 命中后事件：附带 debuff（火/冰赋能）、控制（圆球皮肤）、斩杀（箭矢）、暗杀（潜行）等
+				EventManager.emit(new AttackHitEvent(this, enemy, effectiveDamage, attackDamage,
+						atkWep, defArm, prep));
 
-            // 命中后事件：附带 debuff（火/冰赋能）、控制（圆球皮肤）、斩杀（箭矢）、暗杀（潜行）等
-            EventManager.emit(new AttackHitEvent(this, enemy, effectiveDamage, attackDamage,
-                    attackingWeapon(), defendingArmor(enemy), prep));
+				if (attackDamage.isCritical() && effectiveDamage > 0) {
+					enemy.sprite.bloodBurstB(sprite.center(), effectiveDamage);
+					enemy.sprite.spriteBurst(sprite.center(), effectiveDamage);
+					enemy.sprite.flash();
+				} else {
+					enemy.sprite.bloodBurstA(sprite.center(), effectiveDamage);
+					enemy.sprite.flash();
+				}
 
-            if (attackDamage.isCritical() && effectiveDamage > 0) {
-                enemy.sprite.bloodBurstB(sprite.center(), effectiveDamage);
-                enemy.sprite.spriteBurst(sprite.center(), effectiveDamage);
-                enemy.sprite.flash();
-            } else {
-                enemy.sprite.bloodBurstA(sprite.center(), effectiveDamage);
-                enemy.sprite.flash();
-            }
+				if (!enemy.isAlive() && visibleFight) {
+					if (enemy == hero) {
 
-            if (!enemy.isAlive() && visibleFight) {
-                if (enemy == hero) {
+						if (this == hero) {
+							return true;
+						}
 
-                    if (this == hero) {
-                        return true;
-                    }
+						if (this instanceof WandOfLivingEarth.EarthGuardian
+								|| this instanceof MirrorImage || this instanceof PrismaticImage) {
+							Badges.validateDeathFromFriendlyMagic();
+						}
+						Dungeon.fail(getClass());
+						GLog.n(heroKilledMessage());
 
-                    if (this instanceof WandOfLivingEarth.EarthGuardian
-                            || this instanceof MirrorImage || this instanceof PrismaticImage) {
-                        Badges.validateDeathFromFriendlyMagic();
-                    }
-                    Dungeon.fail(getClass());
-                    GLog.n(heroKilledMessage());
+					} else if (this == hero) {
+						GLog.i(Messages.capitalize(Messages.get(Char.class, "defeat", enemy.name())));
+					}
+				}
 
-                } else if (this == hero) {
-                    GLog.i(Messages.capitalize(Messages.get(Char.class, "defeat", enemy.name())));
-                }
-            }
-
-            return true;
+				return true;
+			} finally {
+				com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle.end(previousBundle);
+			}
 
         } else {
             // 未命中事件：职业闪避（影舞者）、武器未命中效果（Yamato）、护甲反制（灰羽斗篷）、
@@ -927,13 +937,7 @@ public abstract class Char extends Actor {
      * @param info 伤害信息对象
      */
     public void damage(DamageInfo info) {
-        // 标记（特殊学派）：受标记目标受到伤害时附加最终增伤modifier
         if (info != null) {
-            com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MarkDebuff mark =
-                    buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MarkDebuff.class);
-            if (mark != null) {
-                info.addFinalAddModifier(mark.bonusDamage(), "mark");
-            }
             DamagePipeline.apply(this, info);
         }
     }
@@ -974,8 +978,8 @@ public abstract class Char extends Actor {
         int armorBlocked = 0;
         int armorReduction = 0;
         Char attackerChar = info.getAttacker() != null ? info.getAttacker() : (src instanceof Char ? (Char) src : null);
-        if (attackerChar != null && damageType == DamageType.PHYSICAL && !OrdinaryAttackDamage.ignoresDefenseRoll(attackerChar)) {
-            int dr = OrdinaryAttackDamage.rollDefenseReduction(attackerChar, this, true);
+        if (attackerChar != null && damageType == DamageType.PHYSICAL && !AttackBundle.ignoresDefenseRoll(attackerChar)) {
+            int dr = AttackBundle.rollDefenseReduction(attackerChar, this, true);
             if (dr > 0) {
                 armorReduction = dr;
                 armorBlocked = Math.min(dmg, dr);
@@ -983,7 +987,7 @@ public abstract class Char extends Actor {
         }
 
         // 原始伤害修正（抗性之前；含吸收、延迟、月相等）。修正来源只收集一次，原始/最终两段复用。
-        java.util.List<IDamageModifier> damageModifiers = new java.util.ArrayList<>();
+        java.util.List<IncomingDamageModifier> damageModifiers = new java.util.ArrayList<>();
         collectDamageModifiers(damageModifiers);
         dmg = applyRawDamageModifiers(dmg, info, armorReduction, damageModifiers);
 
@@ -1037,6 +1041,11 @@ public abstract class Char extends Actor {
 
         // 最终伤害修正（抗性作为乘算项并入同一乘区）
         dmg = applyFinalDamageModifiers(dmg, info, damageModifiers, resistanceMultiplier);
+
+        // 全部数值计算完成后（护甲 DR、抗性与最终修正之后、护盾之前，如黏稠延迟等）
+        for (IncomingDamageModifier m : damageModifiers) {
+            dmg = Math.max(0, m.onAllCalculationFinished(dmg, info));
+        }
 
         // 护盾前反应相位：携带护盾前伤害与受击前 HP（只读，供 Paralysis 等）
         for (Buff b : buffs().toArray(new Buff[0])) {
@@ -1137,19 +1146,21 @@ public abstract class Char extends Actor {
     }
 
     /** 收集本角色所有承伤修正来源：自身 Buff + 已装备物品。子类覆写补充装备。 */
-    protected void collectDamageModifiers(java.util.List<IDamageModifier> out) {
+    protected void collectDamageModifiers(java.util.List<IncomingDamageModifier> out) {
         for (Buff b : buffs()) {
             addDamageModifier(out, b);
         }
-        collectArmorGlyphs(out, armor(), this);
+        Armor a = armor();
+        addDamageModifier(out, a);
+        collectArmorGlyphs(out, a, this);
     }
 
-    protected static void addDamageModifier(java.util.List<IDamageModifier> out, Object candidate) {
-        if (candidate instanceof IDamageModifier) out.add((IDamageModifier) candidate);
+    protected static void addDamageModifier(java.util.List<IncomingDamageModifier> out, Object candidate) {
+        if (candidate instanceof IncomingDamageModifier) out.add((IncomingDamageModifier) candidate);
     }
 
     /** 收集护甲的生效刻印（本体 + 封印）作为修正来源，并绑定持甲者上下文。 */
-    protected static void collectArmorGlyphs(java.util.List<IDamageModifier> out, Armor a, Char wearer) {
+    protected static void collectArmorGlyphs(java.util.List<IncomingDamageModifier> out, Armor a, Char wearer) {
         if (a == null || wearer == null) return;
         a.bindWearer(wearer);
         addDamageModifier(out, a.glyph);
@@ -1158,9 +1169,9 @@ public abstract class Char extends Actor {
     }
 
     /** 原始伤害修正：抗性之前，护甲 DR 以固定减算并入同桶。聚合顺序为固定加算 → 百分比加算 → 乘算；取整沿用原实现的截断。 */
-    private int applyRawDamageModifiers(int dmg, DamageInfo info, int armorReduction, java.util.List<IDamageModifier> mods) {
+    private int applyRawDamageModifiers(int dmg, DamageInfo info, int armorReduction, java.util.List<IncomingDamageModifier> mods) {
         float flat = -armorReduction, percent = 0f, mult = 1f;
-        for (IDamageModifier m : mods) {
+        for (IncomingDamageModifier m : mods) {
             flat += m.rawAddFlat(dmg, info);
             percent += m.rawAddPercent(dmg, info);
             mult *= m.rawMultiply(dmg, info);
@@ -1170,9 +1181,9 @@ public abstract class Char extends Actor {
 
     /** 最终伤害修正：抗性之后、护盾之前。聚合顺序同上；取整沿用原实现的四舍五入。
      *  伤害类型抗性作为纯粹的乘算项并入本乘区（与其它最终乘算同桶累乘）。 */
-    private int applyFinalDamageModifiers(int dmg, DamageInfo info, java.util.List<IDamageModifier> mods, float resistanceMultiplier) {
+    private int applyFinalDamageModifiers(int dmg, DamageInfo info, java.util.List<IncomingDamageModifier> mods, float resistanceMultiplier) {
         float flat = 0f, percent = 0f, mult = 1f;
-        for (IDamageModifier m : mods) {
+        for (IncomingDamageModifier m : mods) {
             flat += m.finalAddFlat(dmg, info);
             percent += m.finalAddPercent(dmg, info);
             mult *= m.finalMultiply(dmg, info);

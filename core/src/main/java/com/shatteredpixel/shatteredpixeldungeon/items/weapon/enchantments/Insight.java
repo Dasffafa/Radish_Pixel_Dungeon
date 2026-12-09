@@ -22,7 +22,7 @@ public class Insight extends Weapon.Enchantment {
 
     @Override
     public int proc( Weapon weapon, Char attacker, Char defender, int damage ) {
-        //实际效果在 OrdinaryAttackDamage.rollCritical 中结算
+        //实际效果在 AttackBundle.rollCritical 中结算
         return damage;
     }
 

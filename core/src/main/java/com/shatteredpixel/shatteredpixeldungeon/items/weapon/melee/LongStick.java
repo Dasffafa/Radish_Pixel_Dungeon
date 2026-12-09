@@ -41,6 +41,11 @@ public class LongStick extends MeleeWeapon {
 
 
     @Override
+    public float critChanceBonus(Char attacker, Char defender, boolean surprise) {
+        return attacker.defenseSkill(attacker);
+    }
+
+    @Override
     public float accuracyFactor(Char owner, Char target) {
         float Boost = 0;
         Boost += owner.defenseSkill(new Rat());
