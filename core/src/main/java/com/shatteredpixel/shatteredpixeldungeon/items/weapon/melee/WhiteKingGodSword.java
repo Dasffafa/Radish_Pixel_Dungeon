@@ -111,6 +111,11 @@ public class WhiteKingGodSword extends MeleeWeapon {
         private WhiteKingGodSword weapon;
         private int damage;
 
+        //动画播完的回调在渲染线程、act() 在回合线程，两边都可能来结算，加锁保证只结算一次
+        private volatile boolean settled;
+        private volatile boolean vfxShown;
+        private int waited;
+
         private boolean scheduleOn(Char victim) {
             if (!attachTo(victim)) {
                 return false;
@@ -119,25 +124,41 @@ public class WhiteKingGodSword extends MeleeWeapon {
             return true;
         }
 
-        @Override
-        public boolean act() {
-            detach();
+        private synchronized void settle() {
+            if (settled) {
+                return;
+            }
+            settled = true;
             Hero hero = Dungeon.hero;
-            if (hero != null && hero.isAlive() && target.isAlive() && weapon != null) {
+            if (target != null && target.isAlive() && hero != null && hero.isAlive() && weapon != null) {
                 int enchantedDamage = weapon.proc(hero, target, damage);
                 if (target.isAlive()) {
                     target.damage(new DamageInfo(enchantedDamage, DamageType.PHYSICAL_NO_ARMOR, hero, weapon, this)
                             .setFloatingTextIcon(FloatingText.PHYS_DMG_NO_BLOCK));
                 }
             }
+            if (target != null) {
+                detach();
+            }
+        }
+
+        @Override
+        public boolean act() {
+            //只有真的播过落剑动画才需要等它落地；最多等两个回合，避免动画被清掉时永远不结算
+            if (!settled && vfxShown && waited++ < 2) {
+                postpone(TICK);
+                return true;
+            }
+            settle();
             return true;
         }
 
         @Override
         public void fx(boolean on) {
-            if (on && target.sprite.parent != null) {
+            if (on && target != null && target.sprite != null && target.sprite.parent != null) {
+                vfxShown = true;
                 ((MissileSprite) target.sprite.parent.recycle(MissileSprite.class))
-                        .resetFromAbove(target, target.pos, new WKNOR(), null);
+                        .resetFromAbove(target, target.pos, new WKNOR(), this::settle);
             }
         }
 
