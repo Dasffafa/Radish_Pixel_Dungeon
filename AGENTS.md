@@ -24,6 +24,9 @@ Radish Pixel Dungeon 是基于 Shattered Pixel Dungeon 的 roguelike 游戏。
 - **测试版（beta）**：`bash gradlew :android:assembleBeta`（使用 `android/keystores/beta.jks`，包名自动追加 `.beta`，应用名为 `Radish Pixel Dungeon Test Version`，图标带扳手角标）
 - **签名密码配置**：从 `android/.env`（已被 `.gitignore`）读取 `KEYSTORE_PASSWORD`；首次缺失时可通过 `-PkeystorePassword=<密码>` 传入并自动写入 `android/.env`。
 - **Firebase 配置**：`release` 版启用 Firebase，打包前会强制校验 `android/google-services.json`（已被 `.gitignore`）是否存在；`beta` 版不会引入Firebase文件。
+- **产物交付**：构建完成后把 `android/build/outputs/apk/<buildType>/android-<buildType>.apk` 复制到 `C:\Users\1372722790\Desktop\ai`，命名为 `萝卜地牢_<versionName>-<buildType>_<yyyyMMdd-HHmm>.apk`（如 `萝卜地牢_0.8.4-base2.4.2-beta_20261210-2250.apk`），复制前先删掉该目录下的旧 `.apk`，避免装错包。
+- **签名材料**：`android/keystores/release.jks` 与 `beta.jks` 均由项目所有者持有（已 gitignore），本机缺失时向用户索取，禁止自行生成替代 keystore——换签名会导致老存档与热更新链路不可用。
+- **打包前基线**：一次打包只包含当前分支已有的提交；若需要把多条修复合进同一个包，先基于 `origin/dev` 建集成分支逐条挑选（`cherry-pick`）并在集成分支上编译通过，再打包，不要在功能分支上直接堆提交。
 
 ## 开发文档
 
