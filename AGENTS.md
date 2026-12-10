@@ -29,10 +29,6 @@ Radish Pixel Dungeon 是基于 Shattered Pixel Dungeon 的 roguelike 游戏。
 
 先按任务场景查阅对应文档（遇到文档与代码不一致时，以当前代码为准并同步修正文档）：
 
-### 1. 快速上手与仓库全貌（`docs/wiki/`）
-- 初次接手仓库、了解目录与构建：`docs/wiki/01-快速开始.md`、`docs/wiki/02-架构总览.md`、`docs/wiki/03-构建与打包.md`
-- 本地化与常见排查：`docs/wiki/08-文本与本地化.md`、`docs/wiki/09-常见坑与排查.md`
-
 ### 2. 专题开发指南（`docs/萝卜地牢开发文档/`，完整索引见 `docs/萝卜地牢开发文档/README.md`）
 
 | 涉及任务 | 必读文档 |
