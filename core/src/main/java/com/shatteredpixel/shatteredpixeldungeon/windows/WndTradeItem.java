@@ -50,6 +50,11 @@ public class WndTradeItem extends WndInfoItem {
 
 	private boolean selling = false;
 
+	/** 买卖窗口只做交易：诅咒转化是物品管理动作，不在这里提供（回背包里操作）。 */
+	@Override
+	protected void maybeAddCurseButton( Item item ) {
+	}
+
 	//selling
 	public WndTradeItem( final Item item, WndBag owner ) {
 

@@ -125,8 +125,8 @@ public class WndInfoItem extends Window {
 		maybeAddCurseButton( item );
 	}
 
-	/** 魔武士：在物品详情下方提供手动转化诅咒按钮。 */
-	private void maybeAddCurseButton( Item item ) {
+	/** 魔武士：在物品详情下方提供手动转化诅咒按钮。买卖窗口覆盖本方法关掉它。 */
+	protected void maybeAddCurseButton( Item item ) {
 		if (!(item instanceof EquipableItem) || Dungeon.hero == null) {
 			return;
 		}
@@ -146,7 +146,10 @@ public class WndInfoItem extends Window {
 				GameScene.show( new WndInfoItem( item ) );
 			}
 		};
-		btn.setRect( 0, height + GAP, width, 16 );
+		// 说明是一整句，必须按窗口宽度折行，否则单行溢出到窗口之外
+		btn.multiline = true;
+		btn.setSize( width, 16 );
+		btn.setRect( 0, height + GAP, width, Math.max( 16, btn.reqHeight() ) );
 		add( btn );
 		resize( (int) width, (int) (btn.bottom() + 2) );
 	}
