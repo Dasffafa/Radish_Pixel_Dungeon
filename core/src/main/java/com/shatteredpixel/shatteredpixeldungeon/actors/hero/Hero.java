@@ -2594,6 +2594,10 @@ public class Hero extends Char {
 		int postHP = HP + shielding();
 		int effectiveDamage = preHP - postHP;
 		int trueDamage=preTrueHP-HP;
+		// 次要护甲：真挨了打才推进「穿一阵子就认出来」的进度，饥饿每回合那 1 点不算
+		if (effectiveDamage > 0 && secArmor != null && info.getType() != DamageType.HUNGER) {
+			secArmor.onHeroDamaged();
+		}
 		if (effectiveDamage <= 0) return;
 		if (trueDamage > 0) Talent.onLightEternityHit(this, info.getAttacker());
 		if (trueDamage>0){

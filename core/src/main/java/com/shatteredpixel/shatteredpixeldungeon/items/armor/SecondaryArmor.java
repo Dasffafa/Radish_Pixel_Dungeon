@@ -9,6 +9,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.InfusedArmbandBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -16,6 +17,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.utils.Bundle;
 
 public abstract class SecondaryArmor extends EquipableItem {
 
@@ -26,6 +29,12 @@ public abstract class SecondaryArmor extends EquipableItem {
 	public int blockMin;
 	public int blockMax;
 	public int strReq;
+
+	/** 穿着它挨够这么多次伤害就能认出这件护甲；普通护甲走 Armor 的 usesLeftToID，这里另记一份 */
+	private static final int HITS_TO_ID = 10;
+	private static final String HITS_LEFT_TO_ID = "hits_left_to_id";
+
+	private int hitsLeftToID = HITS_TO_ID;
 
 	protected SecondaryArmor(int tier, int blockMin, int blockMax, int strReq) {
 		this.tier = tier;
@@ -58,6 +67,39 @@ public abstract class SecondaryArmor extends EquipableItem {
 	@Override
 	public boolean isEquipped(Hero hero) {
 		return hero.belongings.secondaryArmor() == this;
+	}
+
+	/**
+	 * 英雄真正挨了一次伤害后由 {@code Hero.damage} 调用：穿着挨够次数就认出来。
+	 * 饥饿伤害在调用处已排除，护盾全吸收、伤害被减到 0 的那些也不会走到这里。
+	 */
+	public void onHeroDamaged() {
+		if (isIdentified()) return;
+
+		if (--hitsLeftToID > 0) return;
+
+		identify();
+		GLog.p( Messages.get( this, "identify" ) );
+		Badges.validateItemLevelAquired( this );
+	}
+
+	@Override
+	public void storeInBundle( Bundle bundle ) {
+		super.storeInBundle( bundle );
+		bundle.put( HITS_LEFT_TO_ID, hitsLeftToID );
+	}
+
+	@Override
+	public void restoreFromBundle( Bundle bundle ) {
+		super.restoreFromBundle( bundle );
+		// 这个键是后加的，老存档读不到就是 0：当成满值，别让穿上挨一下就直接认出来
+		hitsLeftToID = bundle.contains( HITS_LEFT_TO_ID ) ? bundle.getInt( HITS_LEFT_TO_ID ) : HITS_TO_ID;
+	}
+
+	@Override
+	public void reset() {
+		super.reset();
+		hitsLeftToID = HITS_TO_ID;
 	}
 
 	@Override
@@ -131,7 +173,8 @@ public abstract class SecondaryArmor extends EquipableItem {
 		return new Object[0];
 	}
 
-	// 次要护甲没有「穿一阵子就认出等级」的途径，等级不做隐藏，未鉴定时也照实显示
+	// 认出来之前也照实显示强化等级：鉴定只决定力量需求与诅咒是否已知，
+	// 不藏等级，免得同一件护甲在认出来前后数值跳变
 	@Override
 	public int visiblyUpgraded() {
 		return level;
