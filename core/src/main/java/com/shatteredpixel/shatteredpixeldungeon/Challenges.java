@@ -55,15 +55,16 @@ public class Challenges {
 			"swarm_intelligence",
 			"darkness",
 			"no_scrolls",
+			"alchemy_apprentice",
 			"test_mode",
 			"snake_bite",
-			"real_intelligence",
-			"alchemy_apprentice"
+			"real_intelligence"
 	};
 
 	public static final int[] MASKS = {
 			CHAMPION_ENEMIES, STRONGER_BOSSES, NO_FOOD, BAD_POINT, DAMAGE_NO, NO_HERBALISM, SWARM_INTELLIGENCE, DARKNESS, NO_SCROLLS,
-			TEST_MODE, SNAKE_BITE, REAL_INTELLIGENCE, ALCHEMY_APPRENTICE
+			ALCHEMY_APPRENTICE,
+			TEST_MODE, SNAKE_BITE, REAL_INTELLIGENCE
 	};
 
 	public static int activeChallenges(){
