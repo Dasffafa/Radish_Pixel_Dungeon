@@ -23,11 +23,9 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.BatSprite;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 
 public class Bat extends Mob {
 
@@ -61,20 +59,11 @@ public class Bat extends Mob {
 	public int drRoll() {
 		return super.drRoll() + Char.combatRoll(0, 4);
 	}
-	
-	@Override
-	public int attackProc( Char enemy, int damage ) {
-		damage = super.attackProc( enemy, damage );
-		int reg = Math.min( damage - 4, HT - HP );
-		
-		if (reg > 0) {
-			HP += reg;
-			sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(reg), FloatingText.HEALING);
-		}
-		
-		return damage;
-	}
-	
+
+	// 吸血不在这里做：attackProc 在护甲减免之前执行（见 Char.attackProc 注释），
+	// 传入的 damage 是减免前的值，按它结算会出现「打 4 吸 3、打 9 吸 12」。
+	// 吸血改由 RadishCombatEvents.onBatLeech 按最终落到 HP 的伤害结算（伤害 - 4）。
+
 	@Override
 	public float lootChance(){
 		return super.lootChance() * ((7f - Dungeon.LimitedDrops.BAT_HP.count) / 7f);
