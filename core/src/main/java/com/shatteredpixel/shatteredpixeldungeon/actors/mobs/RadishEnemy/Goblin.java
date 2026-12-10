@@ -12,9 +12,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionHero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Fury;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
-import com.shatteredpixel.shatteredpixeldungeon.damage.OrdinaryAttackDamage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Endure;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
@@ -104,9 +104,9 @@ public class Goblin extends Mob {
         spend(1f);
         Invisibility.dispel(this);
         if (hit(this, enemy, true)) {
-            DamageInfo stoneDmg = OrdinaryAttackDamage.build(this, enemy, Random.NormalIntRange(2, 4), false, 1f, 1f, 0f);
+            DamageInfo stoneDmg = AttackBundle.build(this, enemy, Random.NormalIntRange(2, 4), false, 1f, 1f, 0f);
             stoneDmg.setSource(new ThrowingStone());
-            OrdinaryAttackDamage.foldPostProcessing(this, enemy, stoneDmg);
+            AttackBundle.foldPostProcessing(this, enemy, stoneDmg);
             if (!enemy.isAlive()) {
                 return;
             }
