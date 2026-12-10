@@ -2501,7 +2501,7 @@ public class Hero extends Char {
 	 * 护甲 DR 在伤害管线的「应用护甲」阶段结算，晚于本类的 damage()，因此下限只能挂在
 	 * 「最终伤害修正」（抗性之后、护盾之前）按差额补足，而不是在减免前把伤害抬到下限。
 	 */
-	private static final IDamageModifier BAD_POINT_FLOOR = new IDamageModifier() {
+	private static final IncomingDamageModifier BAD_POINT_FLOOR = new IncomingDamageModifier() {
 		@Override
 		public float finalAddFlat(int dmg, DamageInfo info) {
 			if (info.getType() != DamageType.PHYSICAL
