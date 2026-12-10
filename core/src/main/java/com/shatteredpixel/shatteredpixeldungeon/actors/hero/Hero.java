@@ -2564,6 +2564,32 @@ public class Hero extends Char {
 		for (Item it : belongings) {
 			if (it instanceof Trinket) addDamageModifier(out, it);
 		}
+		if (Dungeon.isChallenged(Challenges.BAD_POINT)) out.add(BAD_POINT_FLOOR);
+	}
+
+	/**
+	 * 弱点洞悉：怪物造成的物理伤害经护甲减免后仍不得低于当前区段的下限。
+	 * 护甲 DR 在伤害管线的「应用护甲」阶段结算，晚于本类的 damage()，因此下限只能挂在
+	 * 「最终伤害修正」（抗性之后、护盾之前）按差额补足，而不是在减免前把伤害抬到下限。
+	 */
+	private static final IDamageModifier BAD_POINT_FLOOR = new IDamageModifier() {
+		@Override
+		public float finalAddFlat(int dmg, DamageInfo info) {
+			if (info.getType() != DamageType.PHYSICAL
+					|| (!(info.getSource() instanceof Mob) && !(info.getAttacker() instanceof Mob))) {
+				return 0f;
+			}
+			int minDmg = badPointMinDamage();
+			return dmg < minDmg ? minDmg - dmg : 0f;
+		}
+	};
+
+	/** 弱点洞悉的区段下限：1-5 层 1、6-10 层 3、11-15 层 6、16-20 层 10、21 层起 15。 */
+	private static int badPointMinDamage() {
+		return Dungeon.depth > 20 ? 15 :
+				Dungeon.depth > 15 ? 10 :
+						Dungeon.depth > 10 ? 6 :
+								Dungeon.depth > 5 ? 3 : 1;
 	}
 
 	@Override
@@ -2654,12 +2680,7 @@ public class Hero extends Char {
 		int preHP = HP + shielding();
 		int preTrueHP = HP;
 
-		// DoggingDog
-		int minDmg = Dungeon.depth > 20 ? 15 :
-				Dungeon.depth > 15 ? 10 :
-						Dungeon.depth > 10 ? 6 :
-								Dungeon.depth > 5 ? 3 : 1;
-		dmg = (Dungeon.isChallenged(Challenges.BAD_POINT) && dmg <= minDmg && src instanceof Mob) ? minDmg : dmg;
+		// 弱点洞悉的伤害下限不在这里做：护甲 DR 还在后面的伤害管线里，见 BAD_POINT_FLOOR。
 
 		if (TieredToyEffects.preventDeath(this, dmg)) {
 			dmg = Math.max(0, HP + shielding() - 1);
