@@ -230,7 +230,8 @@ public class Drake extends Mob {
                             int strength = 2;
                             //这里的 getClass() 是匿名回调类，排行榜查不到它的文案，死因要写亚龙本身
                             throwChar(ch, trajectory, strength, false, true, Drake.class);
-                            ch.damage(DamageInfo.of(Random.Int(10,25), DamageType.LIGHTNING, drake, this));
+                            //钻地拱出的土石是物理伤害：原来标成 LIGHTNING 会被棱镜护铠当成远程法术反射
+                            ch.damage(DamageInfo.of(Random.Int(10,25), DamageType.PHYSICAL, drake, this));
                                 GLog.w("\n"+Messages.get(Drake.class, "shock",ch.name()) );
                                 if(Dungeon.hero != null){
                                     //只在这次被掀飞的就是英雄且因此死亡时结算一次：对范围内每个角色都判一遍的话，英雄死后会重复提交排行榜记录
