@@ -14,6 +14,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.damage.OrdinaryAttackDamage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Endure;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
@@ -103,16 +104,13 @@ public class Goblin extends Mob {
         spend(1f);
         Invisibility.dispel(this);
         if (hit(this, enemy, true)) {
-            int dmg = Random.NormalIntRange(2, 4);
-            dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
-            // 防御结算（护甲刻印等）属于被砸中的一方，不是哥布林自己
-            dmg = enemy.defenseProc(this, dmg);
-            // 与 Char.attack 一致：防御结算可能已让目标死亡，不再继续结算
+            DamageInfo stoneDmg = OrdinaryAttackDamage.build(this, enemy, Random.NormalIntRange(2, 4), false, 1f, 1f, 0f);
+            stoneDmg.setSource(new ThrowingStone());
+            OrdinaryAttackDamage.foldPostProcessing(this, enemy, stoneDmg);
             if (!enemy.isAlive()) {
                 return;
             }
-            dmg = Math.max(0, dmg - enemy.drRoll());
-            enemy.damage(DamageInfo.of(dmg, DamageType.PHYSICAL, this, new ThrowingStone()));
+            enemy.damage(stoneDmg);
 
             if (!enemy.isAlive() && enemy == Dungeon.hero) {
                 Dungeon.fail(getClass());

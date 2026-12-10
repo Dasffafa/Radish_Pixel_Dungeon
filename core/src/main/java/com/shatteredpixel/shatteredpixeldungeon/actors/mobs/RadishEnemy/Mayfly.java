@@ -14,14 +14,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfSir
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.MayflySprite;
-//import com.watabou.noosa.particles.Emitter;
 import com.watabou.utils.Random;
-
-//import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Set;
-
-import javax.swing.GroupLayout.Alignment;
 
 public class Mayfly extends Mob {
     {
@@ -114,7 +107,8 @@ public class Mayfly extends Mob {
                 this.sprite.showStatus(CharSprite.POSITIVE, "+%dHP", Heal);
         } else if (this.buff(Corruption.class)!=null || this.buff(ScrollOfSirensSong.Enthralled.class)!= null) {
             if(Dungeon.hero != null){
-                if(isInRange(Dungeon.hero.pos) && fieldOfView[Dungeon.hero.pos]){
+                if(isInRange(Dungeon.hero.pos) && fieldOfView[Dungeon.hero.pos]
+                        && new Ballistica(pos, Dungeon.hero.pos, Ballistica.MAGIC_BOLT).collisionPos == Dungeon.hero.pos){
                     int healthHalo = HealRoll();
                     Dungeon.hero.heal(healthHalo);
                     Dungeon.hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), healthHalo);
@@ -127,11 +121,12 @@ public class Mayfly extends Mob {
             Mob target = null;
             for (Mob mob : Dungeon.level.mobs) {
                 if (mob == this
-                        || mob.alignment != Alignment.ENEMY
+                        || mob.alignment != alignment
                         || mob.HP <= 0
                         || mob.HP >= mob.HT
                         || !isInRange(mob.pos)
-                        || !fieldOfView[mob.pos]) {
+                        || !fieldOfView[mob.pos]
+                        || new Ballistica(pos, mob.pos, Ballistica.MAGIC_BOLT).collisionPos != mob.pos) {
                     continue;
                 }
                 if (target == null || mob.HP < target.HP) {
@@ -196,8 +191,9 @@ public class Mayfly extends Mob {
     private boolean allyNearby() {
         for (Mob mob : Dungeon.level.mobs) {
             if (mob != this && isInRange(mob.pos)
-                    && mob.alignment == Alignment.ENEMY
-                    && fieldOfView[mob.pos]) {
+                    && mob.alignment == alignment
+                    && fieldOfView[mob.pos]
+                    && new Ballistica(pos, mob.pos, Ballistica.MAGIC_BOLT).collisionPos == mob.pos) {
                 return true;
             }
         }

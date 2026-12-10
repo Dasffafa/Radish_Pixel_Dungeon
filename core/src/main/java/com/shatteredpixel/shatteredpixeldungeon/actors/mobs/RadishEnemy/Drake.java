@@ -115,21 +115,13 @@ public class Drake extends Mob {
             alignment = Alignment.ENEMY;
         }
         if(Dungeon.hero != null){
-            if (alignment == Alignment.NEUTRAL && Dungeon.level.distance(pos,Dungeon.hero.pos)<=2){
-//                if(!isNotice){
-//                    GLog.n('\n'+ Messages.get(this, "get_close"));
-//                    Camera.main.shake(5, 1f);
-//                    isNotice = true;
-//                }
-//                Dungeon.hero.interrupt();
-//                Buff.append(this, DM300.FallingRockBuff.class, 0f).setRockPositions(new ArrayList<>(Dungeon.hero.pos));
-                if(Dungeon.level.adjacent(pos,Dungeon.hero.pos)){
-//                    stopHiding();
-                    GLog.n('\n'+ Messages.get(this, "revealing"));
-                    gotClose = true;
-                }
+            if (alignment == Alignment.NEUTRAL
+                    && Dungeon.hero.invisible == 0
+                    && Dungeon.level.adjacent(pos, Dungeon.hero.pos)) {
+                GLog.n('\n'+ Messages.get(this, "revealing"));
+                gotClose = true;
             }
-            if(gotClose){
+            if(gotClose && Dungeon.hero.invisible == 0){
                 ultimatum --;
             }
             if(ultimatum < 0 && !isStopHiding){

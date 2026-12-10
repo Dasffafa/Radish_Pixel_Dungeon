@@ -68,11 +68,7 @@ public class RoyalGuard extends Mob {
 
     @Override
     public int attackSkill( Char target ) {
-        int accuracy = 30;
-        if(equipment() instanceof MeleeWeapon){
-            accuracy *= equipment().accuracyFactor( this, target );
-        }
-        return accuracy;
+        return 30;
     }
 
     @Override

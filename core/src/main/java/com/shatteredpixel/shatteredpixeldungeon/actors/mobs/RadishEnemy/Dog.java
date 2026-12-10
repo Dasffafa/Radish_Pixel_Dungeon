@@ -37,8 +37,6 @@ public class Dog extends Mob {
 
     }
 
-    protected int loyalty = 0;
-
     @Override
     public int damageRoll() {
         return Random.NormalIntRange( 2, 5 );
@@ -50,7 +48,7 @@ public class Dog extends Mob {
         for (Mob mob : Dungeon.level.mobs) {
             if (mob != this
                     && mob.isAlive()
-                    && mob.alignment == Char.Alignment.ENEMY
+                    && mob.alignment == this.alignment
                     && Dungeon.level.adjacent(pos, mob.pos)) {
                 packBonus++;
             }

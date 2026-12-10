@@ -149,11 +149,6 @@ public class Deminion extends Mob {
                 GLog.n( heroKilledMessage() );
             }
 
-            if(enemy.buff(Sigil.class) != null){
-                Buff.prolong(enemy, Sigil.class, Sigil.DURATION);
-                effectiveDamage += 8;
-            }
-
             effectiveDamage = attackProc( enemy, effectiveDamage );
 
             DamageInfo secondAttackDamage = attackDamage.copy();
@@ -171,11 +166,11 @@ public class Deminion extends Mob {
                 return true;
             }
             
-            // Use DeminionCritClass if target has Sigil to show armor-piercing crit icon
             if(enemy.buff(Sigil.class) != null){
-                DamageInfo sigilDamage = new DamageInfo(effectiveDamage, DamageType.PHYSICAL, this, null, new DeminionCritClass())
-                        .setFloatingTextIcon(FloatingText.CRIT_NO_BLOCK);
-                enemy.damage(sigilDamage);
+                Buff.prolong(enemy, Sigil.class, Sigil.DURATION);
+                enemy.damage(secondAttackDamage);
+                enemy.damage(DamageInfo.of(8, DamageType.TRUE, this, new DeminionCritClass())
+                        .setFloatingTextIcon(FloatingText.CRIT_NO_BLOCK));
             } else {
                 enemy.damage(secondAttackDamage);
             }
