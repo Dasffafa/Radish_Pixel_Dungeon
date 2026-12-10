@@ -59,6 +59,17 @@ public class HeroIcon extends Image {
 	public static final String SHADOW_DANCER = "shadow_dancer";
 	public static final String DRUID = "druid";
 	public static final String DRUID_SKILL = "druid_skill";
+	//德鲁伊自然法术（法术书里每个技能各用一张图）
+	public static final String DRUID_BOAR = "druid_boar";
+	public static final String DRUID_WOLVES = "druid_wolves";
+	public static final String DRUID_BEAR = "druid_bear";
+	public static final String DRUID_OAK_SAGE = "druid_oak_sage";
+	public static final String DRUID_VINES = "druid_vines";
+	public static final String DRUID_SUNFLOWER = "druid_sunflower";
+	public static final String DRUID_ENCHANT_ARROW = "druid_enchant_arrow";
+	public static final String DRUID_FIRESTORM = "druid_firestorm";
+	public static final String DRUID_THUNDERCLOUD = "druid_thundercloud";
+	public static final String DRUID_CATACLYSM = "druid_cataclysm";
 
 	//abilities
 	public static final String ASH_KING = "ash_king";

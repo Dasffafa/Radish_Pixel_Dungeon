@@ -39,6 +39,13 @@ public class WndDruidSkills extends Window {
 			"sunflower", "enchant_arrow", "firestorm", "thundercloud", "cataclysm"
 	};
 	private static final int[] COSTS = { 12, 16, 20, 15, 10, 30, 5, 10, 16, 30 };
+	// 与 KEYS 一一对应，每个召唤物/法术用各自的图标
+	private static final String[] ICONS = {
+			HeroIcon.DRUID_BOAR, HeroIcon.DRUID_WOLVES, HeroIcon.DRUID_BEAR,
+			HeroIcon.DRUID_OAK_SAGE, HeroIcon.DRUID_VINES, HeroIcon.DRUID_SUNFLOWER,
+			HeroIcon.DRUID_ENCHANT_ARROW, HeroIcon.DRUID_FIRESTORM,
+			HeroIcon.DRUID_THUNDERCLOUD, HeroIcon.DRUID_CATACLYSM
+	};
 	private static final int[][] TIERS = {
 			{ 0, 1, 2 },
 			{ 3, 4, 5 },
@@ -148,7 +155,7 @@ public class WndDruidSkills extends Window {
 		private NinePatch bg;
 
 		public SpellButton( int index, boolean info ) {
-			super( new HeroIcon( HeroIcon.DRUID_SKILL ) );
+			super( new HeroIcon( ICONS[index] ) );
 			this.index = index;
 			this.info = info;
 
@@ -183,7 +190,7 @@ public class WndDruidSkills extends Window {
 		@Override
 		protected void onClick() {
 			if (info) {
-				GameScene.show( new WndTitledMessage( new HeroIcon( HeroIcon.DRUID_SKILL ),
+				GameScene.show( new WndTitledMessage( new HeroIcon( ICONS[index] ),
 						Messages.titleCase( Messages.get( WndDruidSkills.this, KEYS[index] ) ),
 						descOf( index ) ) );
 				return;
@@ -198,7 +205,7 @@ public class WndDruidSkills extends Window {
 
 		@Override
 		protected boolean onLongClick() {
-			GameScene.show( new WndTitledMessage( new HeroIcon( HeroIcon.DRUID_SKILL ),
+			GameScene.show( new WndTitledMessage( new HeroIcon( ICONS[index] ),
 					Messages.titleCase( Messages.get( WndDruidSkills.this, KEYS[index] ) ),
 					descOf( index ) ) );
 			return true;
