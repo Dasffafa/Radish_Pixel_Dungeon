@@ -116,12 +116,12 @@ public class Deminion extends Mob {
             if (!enemy.isAlive()){
                 return true;
             }
-            
 
+            // 一次攻击只有一段普通命中；目标身上有烙印时再追加一段 8 点真伤（无视护甲与护盾）
             if(enemy.buff(Sigil.class) != null){
                 Buff.prolong(enemy, Sigil.class, Sigil.DURATION);
 
-                enemy.damage(firstAttackDamage.copy());
+                enemy.damage(firstAttackDamage);
 
                 enemy.damage(DamageInfo.of(8, DamageType.TRUE, this, new DeminionCritClass())
                         .setFloatingTextIcon(FloatingText.CRIT_NO_BLOCK));
@@ -133,32 +133,6 @@ public class Deminion extends Mob {
             if (!enemy.isAlive() && enemy == Dungeon.hero && visibleFight) {
                 Dungeon.fail( getClass() );
                 GLog.n( heroKilledMessage() );
-            }
-
-            effectiveDamage = attackProc( enemy, effectiveDamage );
-
-            DamageInfo secondAttackDamage = attackDamage.copy();
-            secondAttackDamage.addFinalAddModifier(effectiveDamage - secondAttackDamage.getDamage(), "attack post-processing");
-
-            if (visibleFight) {
-                if (effectiveDamage > 0 || !enemy.blockSound(Random.Float(0.96f, 1.05f))) {
-                    hitSound(Random.Float(0.87f, 1.15f));
-                }
-            }
-            
-            // If the enemy is already dead, interrupt the attack.
-            // This matters as defence procs can sometimes inflict self-damage, such as armor glyphs.
-            if (!enemy.isAlive()){
-                return true;
-            }
-            
-            if(enemy.buff(Sigil.class) != null){
-                Buff.prolong(enemy, Sigil.class, Sigil.DURATION);
-                enemy.damage(secondAttackDamage);
-                enemy.damage(DamageInfo.of(8, DamageType.TRUE, this, new DeminionCritClass())
-                        .setFloatingTextIcon(FloatingText.CRIT_NO_BLOCK));
-            } else {
-                enemy.damage(secondAttackDamage);
             }
 
             if (buff(FireImbue.class) != null)  buff(FireImbue.class).proc(enemy);
