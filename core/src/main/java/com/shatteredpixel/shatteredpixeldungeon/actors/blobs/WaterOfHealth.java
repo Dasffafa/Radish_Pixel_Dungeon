@@ -31,6 +31,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Gorgon;
 import com.shatteredpixel.shatteredpixeldungeon.effects.BlobEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
@@ -101,6 +102,9 @@ public class WaterOfHealth extends WellWater {
 		Sample.INSTANCE.play( Assets.Sounds.DRINK );
 
 		PotionOfHealing.cure( hero );
+		// 石化是本地新增的致死性累积状态，不在治疗药水的 cure 清单内；
+		// 生命之泉属于一次性全治疗，额外驱散石化，避免玩家带着已清空的泉水却仍被石化致死
+		Buff.detach( hero, Gorgon.Petrification.class );
 		hero.belongings.uncurseEquipped();
 		hero.buff( Hunger.class ).satisfy( Hunger.STARVING );
 
