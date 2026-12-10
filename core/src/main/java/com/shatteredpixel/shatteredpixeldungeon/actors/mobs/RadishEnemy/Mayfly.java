@@ -7,19 +7,14 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
-import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
+//import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfSirensSong;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.MayflySprite;
-import com.watabou.noosa.particles.Emitter;
 import com.watabou.utils.Random;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Set;
 
 public class Mayfly extends Mob {
     {
@@ -38,8 +33,8 @@ public class Mayfly extends Mob {
         loot = Generator.Category.SEED;
         lootChance = 0.5f;
     }
-    private ArrayList<Emitter> HealingPos;
-    private boolean isAlone = true;
+//    private ArrayList<Emitter> HealingPos;
+//    private boolean isAlone = true;
 
 
     protected boolean doAttack(Char enemy ) {
@@ -90,11 +85,11 @@ public class Mayfly extends Mob {
             giantBuff.detach();
         }
         boolean isAct = super.act();
-        if(this.HealingPos != null){
-            for (Emitter e : HealingPos){
-                e.on = false;
-            }
-        }
+//        if(this.HealingPos != null){
+//            for (Emitter e : HealingPos){
+//                e.on = false;
+//            }
+//        }
         // deprecated on 2024/07/16
 //        for(Mob mob:Dungeon.level.mobs){
 //            if(isInRange(mob.pos) && mob != this){
@@ -103,7 +98,7 @@ public class Mayfly extends Mob {
 //            return isAct;
 //        }
 //        isAlone = true;
-        if(isAlone && HP < HT){
+        if(!allyNearby() && HP < HT){
             int Heal = Random.NormalIntRange(0,1);
             this.HP += Heal;
             this.HP = Math.min(HP, HT);
@@ -112,7 +107,8 @@ public class Mayfly extends Mob {
                 this.sprite.showStatus(CharSprite.POSITIVE, "+%dHP", Heal);
         } else if (this.buff(Corruption.class)!=null || this.buff(ScrollOfSirensSong.Enthralled.class)!= null) {
             if(Dungeon.hero != null){
-                if(isInRange(Dungeon.hero.pos) && fieldOfView[Dungeon.hero.pos]){
+                if(isInRange(Dungeon.hero.pos) && fieldOfView[Dungeon.hero.pos]
+                        && new Ballistica(pos, Dungeon.hero.pos, Ballistica.MAGIC_BOLT).collisionPos == Dungeon.hero.pos){
                     int healthHalo = HealRoll();
                     Dungeon.hero.heal(healthHalo);
                     Dungeon.hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), healthHalo);
@@ -121,22 +117,33 @@ public class Mayfly extends Mob {
                     }
                 }
             }
-        } else{
-            Set<Mob> mobs = Collections.synchronizedSet(Dungeon.level.mobs);
-            for(Mob mob:mobs){
-                if(isInRange(mob.pos) && mob != this && mob.alignment == Alignment.ENEMY && fieldOfView[mob.pos] && state == HUNTING){
-                    int healthHalo = HealRoll();
-                    mob.HP += healthHalo;
-                    mob.HP = Math.min(mob.HP, mob.HT);
-                    mob.sprite.emitter().burst(Speck.factory(Speck.HEALING), healthHalo);
-                    mob.sprite.showStatus(CharSprite.POSITIVE, "+%dHP", healthHalo);
-                    if (sprite != null && (sprite.visible)) {
-                        sprite.zap(mob.pos);
-                    }
-                    break;
+        } else if (state == HUNTING) {
+            Mob target = null;
+            for (Mob mob : Dungeon.level.mobs) {
+                if (mob == this
+                        || mob.alignment != alignment
+                        || mob.HP <= 0
+                        || mob.HP >= mob.HT
+                        || !isInRange(mob.pos)
+                        || !fieldOfView[mob.pos]
+                        || new Ballistica(pos, mob.pos, Ballistica.MAGIC_BOLT).collisionPos != mob.pos) {
+                    continue;
+                }
+                if (target == null || mob.HP < target.HP) {
+                    target = mob;
+                }
+            }
+
+            if (target != null) {
+                int healthHalo = HealRoll();
+                target.heal(healthHalo);
+                target.sprite.emitter().burst(Speck.factory(Speck.HEALING), healthHalo);
+                if (sprite != null && sprite.visible) {
+                    sprite.zap(target.pos);
                 }
             }
         }
+
         return isAct;
     }
     @Override
@@ -170,31 +177,43 @@ public class Mayfly extends Mob {
 
     @Override
     protected boolean canAttack( Char enemy ) {
-        for(Mob mob:Dungeon.level.mobs){
-            if(isInRange(mob.pos) && mob != this){
-                isAlone = false;
-                break;
-            }
-            isAlone = true;
-        }
+//        for(Mob mob:Dungeon.level.mobs){
+//            if(isInRange(mob.pos) && mob != this){
+//                isAlone = false;
+//                break;
+//            }
+//            isAlone = true;
+//        }
         Ballistica attack = new Ballistica( pos, enemy.pos, Ballistica.MAGIC_BOLT);
-        return !isAlone && isInRange(enemy.pos) && attack.collisionPos == enemy.pos && !Dungeon.level.adjacent(pos,enemy.pos);
+        return allyNearby() && isInRange(enemy.pos) && attack.collisionPos == enemy.pos && !Dungeon.level.adjacent(pos,enemy.pos);
+    }
+
+    private boolean allyNearby() {
+        for (Mob mob : Dungeon.level.mobs) {
+            if (mob != this && isInRange(mob.pos)
+                    && mob.alignment == alignment
+                    && fieldOfView[mob.pos]
+                    && new Ballistica(pos, mob.pos, Ballistica.MAGIC_BOLT).collisionPos == mob.pos) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public int attackProc( Char enemy, int damage ) {
-        if(this.HealingPos != null){
-            for (Emitter e : HealingPos){
-                e.on = false;
-            }
-        }
-        HealingPos = new ArrayList<Emitter>();
-        for (int i = 0; i < Dungeon.level.length(); i++){
-            if (!Dungeon.level.solid[i] && Dungeon.level.distance(pos,i) <= 3) {
-                Emitter e = CellEmitter.get(i);
-//                e.pour(LeafParticle.LEVEL_SPECIFIC, 1f);
-                HealingPos.add(e);
-            }
-        }
+//        if(this.HealingPos != null){
+//            for (Emitter e : HealingPos){
+//                e.on = false;
+//            }
+//        }
+//        HealingPos = new ArrayList<Emitter>();
+//        for (int i = 0; i < Dungeon.level.length(); i++){
+//            if (!Dungeon.level.solid[i] && Dungeon.level.distance(pos,i) <= 3) {
+//                Emitter e = CellEmitter.get(i);
+////                e.pour(LeafParticle.LEVEL_SPECIFIC, 1f);
+//                HealingPos.add(e);
+//            }
+//        }
         return damage;
     }
     @Override
@@ -209,10 +228,10 @@ public class Mayfly extends Mob {
     @Override
     public void die( Object cause ) {
         super.die( cause );
-        if(this.HealingPos != null){
-            for (Emitter e : HealingPos){
-                e.on = false;
-            }
-        }
+//        if(this.HealingPos != null){
+//            for (Emitter e : HealingPos){
+//                e.on = false;
+//            }
+//        }
     }
 }

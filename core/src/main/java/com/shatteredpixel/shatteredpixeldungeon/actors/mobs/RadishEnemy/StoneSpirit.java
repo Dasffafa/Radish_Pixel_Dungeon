@@ -40,14 +40,16 @@ public class StoneSpirit extends Mob {
 
     private boolean isNoticed = false;
 
-    private boolean standOnPure = true;
+    private boolean isStandingOnPure() {
+        return Dungeon.level != null && Dungeon.level.map[pos] == Terrain.EMPTY;
+    }
 
     public int damageRoll() {
-        return standOnPure?Random.NormalIntRange( 10, 25 ):Random.NormalIntRange(4,8);
+        return isStandingOnPure() ? Random.NormalIntRange(10, 25) : Random.NormalIntRange(4, 8);
     }
     @Override
     public int drRoll() {
-        return standOnPure?Random.NormalIntRange(5, 10):Random.NormalIntRange(0,5);
+        return isStandingOnPure() ? Random.NormalIntRange(5, 10) : Random.NormalIntRange(0, 5);
     }
 
     @Override
@@ -65,16 +67,12 @@ public class StoneSpirit extends Mob {
     }
     @Override
     protected boolean act() {
-        if(Dungeon.level.map[pos]== Terrain.EMPTY){
-            standOnPure = true;
-            if(Dungeon.hero != null && fieldOfView != null)
-                if(fieldOfView[Dungeon.hero.pos] && !isNoticed){
-                    GLog.n('\n'+ Messages.get(this, "boost"));
-                    isNoticed = true;
-                }
-        }
-        else {
-            standOnPure=false;
+        if (isStandingOnPure()) {
+            if (Dungeon.hero != null && fieldOfView != null
+                    && fieldOfView[Dungeon.hero.pos] && !isNoticed) {
+                GLog.n('\n' + Messages.get(this, "boost"));
+                isNoticed = true;
+            }
         }
         return super.act();
     }

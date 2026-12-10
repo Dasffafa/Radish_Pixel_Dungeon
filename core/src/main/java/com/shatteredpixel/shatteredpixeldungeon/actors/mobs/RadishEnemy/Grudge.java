@@ -5,6 +5,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamagePipeline;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
@@ -48,8 +50,17 @@ public class Grudge extends Mob {
 
     @Override
     public void die( Object cause ) {
-        if(enemy != null)
-            Buff.prolong(enemy,Haunted.class, Haunted.DURATION);
+        Char target = enemy;
+        if (target == null && cause instanceof Char) {
+            target = (Char) cause;
+        }
+        if (target == null) {
+            DamageInfo active = DamagePipeline.activeInfo();
+            if (active != null) target = active.getAttacker();
+        }
+        if (target != null && target.isAlive()) {
+            Buff.prolong(target, Haunted.class, Haunted.DURATION);
+        }
         super.die( cause );
     }
     @Override

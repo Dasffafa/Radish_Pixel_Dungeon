@@ -20,6 +20,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.FlashCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scythe;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
@@ -92,13 +93,16 @@ public class GnollZealot extends Mob {
     }
 
     @Override
-    public void die( Object cause ) {
-        // 闪晶：豺狼狂信徒 13% 掉1～2个，每种怪物最多6个
-        if(Dungeon.LimitedDrops.FLASH_CRYSTAL_GNOLL.count < 6 && Random.Float() < 0.13f){
+    public void rollToDropLoot() {
+        super.rollToDropLoot();
+        // 闪晶：豺狼狂信徒 13%（受财富之戒与等级上限影响）掉1～2个，每种怪物最多6个
+        if (Dungeon.hero != null
+                && Dungeon.hero.lvl <= maxLvl + 2
+                && Dungeon.LimitedDrops.FLASH_CRYSTAL_GNOLL.count < 6
+                && Random.Float() < 0.13f * RingOfWealth.dropChanceMultiplier(Dungeon.hero)) {
             Dungeon.LimitedDrops.FLASH_CRYSTAL_GNOLL.count++;
             Dungeon.level.drop(new FlashCrystal().quantity(Random.Int(1, 2)), pos).sprite.drop();
         }
-        super.die( cause );
     }
     @Override
     protected String heroKilledMessage() {
