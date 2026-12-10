@@ -2,11 +2,14 @@ package com.shatteredpixel.shatteredpixeldungeon.custom;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HealingBlocked;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bat;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Dog;
+import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.events.CharFinalDamageEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.HeroDeathEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 
 /**
@@ -29,6 +32,24 @@ public class RadishCombatEvents {
 		Char target = event.getTarget();
 		if (attacker instanceof Dog && target.isAlive()) {
 			HealingBlocked.block(target, HealingBlocked.DURATION);
+		}
+	}
+
+	/**
+	 * 蝙蝠吸血：按最终落到目标 HP 上的伤害结算（伤害 - 4）。
+	 * 原实现写在 attackProc 里，那里的 damage 尚未经过护甲减免，会出现吸血多于实际伤害。
+	 * 只认蝙蝠本人的直接攻击（source == 攻击者），传导伤害不回血。
+	 */
+	@SubscribeEvent(event = CharFinalDamageEvent.class, priority = 0)
+	public static void onBatLeech(CharFinalDamageEvent event) {
+		Char attacker = event.getAttacker();
+		if (!(attacker instanceof Bat) || !attacker.isAlive()) return;
+		if (event.getSource() != attacker) return;
+
+		int reg = Math.min(event.getDamage() - 4, attacker.HT - attacker.HP);
+		if (reg > 0) {
+			attacker.HP += reg;
+			attacker.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(reg), FloatingText.HEALING);
 		}
 	}
 
