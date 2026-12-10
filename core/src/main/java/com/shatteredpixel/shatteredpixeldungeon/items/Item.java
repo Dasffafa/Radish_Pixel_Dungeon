@@ -801,50 +801,7 @@ public class Item implements Bundlable {
 							if (i instanceof MissileWeapon) ((MissileWeapon) i).bindSplitShot(splitShot);
 							if (i != null) i.onThrow(cell);
 							if (i instanceof MissileWeapon) ((MissileWeapon) i).finishPendingSplitShot();
-							if (curUser.hasTalent(Talent.IMPROVISED_PROJECTILES)
-									&& !(Item.this instanceof MissileWeapon)
-									&& curUser.buff(Talent.ImprovisedProjectileCooldown.class) == null){
-								if (enemy != null && enemy.alignment != curUser.alignment){
-									Sample.INSTANCE.play(Assets.Sounds.HIT);
-									Buff.affect(enemy, Blindness.class, 1f + curUser.pointsInTalent(Talent.IMPROVISED_PROJECTILES));
-									Buff.affect(curUser, Talent.ImprovisedProjectileCooldown.class, 50f);
-								}
-							}
-							if (curUser.heroClass != HeroClasses.CARDTRICKSTER
-									&& curUser.hasTalent(Talent.RIGID_CARD)
-									&& !(Item.this instanceof MissileWeapon)
-									&& enemy != null && enemy.alignment != curUser.alignment
-									&& curUser.buff(Talent.CardRigidCooldown.class) == null){
-								int turns = curUser.pointsInTalent(Talent.RIGID_CARD) >= 2 ? 2 : 1;
-								Buff.affect(enemy, Paralysis.class, turns);
-								Buff.affect(curUser, Talent.CardRigidCooldown.class, 50f);
-							}
-							// 左弓连射天赋：投掷武器不消耗回合（如果目标有足够中矢层数）
-							if (user.heroClass == HeroClasses.MOONLIGHT
-                                    && user.hasSubClass(HeroSubClasses.LITTLE_KNIGHT)
-									&& user.hasTalent(Talent.LEFT_BOW_RAPID)
-									&& enemy != null
-									&& Item.this instanceof MissileWeapon) {
-								PinCushion pc = enemy.buff(PinCushion.class);
-								if (pc != null) {
-									int requiredStacks = 4 - user.pointsInTalent(Talent.LEFT_BOW_RAPID);
-									if (pc.getStuckItems().size() >= requiredStacks) {
-										user.next();
-										return;
-									}
-								}
-							}
-							if (user.buff(Talent.LethalMomentumTracker.class) != null){
-								float dec_dly;
-								user.buff(Talent.LethalMomentumTracker.class).detach();
-								switch (user.pointsInTalent(Talent.LETHAL_MOMENTUM)){
-									case 1: default: dec_dly=1f;break;
-									case 2:dec_dly=1.5f;
-								}
-								user.spendAndNext(Math.max(0f,delay-dec_dly));
-							} else {
-								user.spendAndNext(delay);
-							}
+							applyThrowTalents( user, enemy, delay );
 						}
 					});
 		} else {
@@ -858,12 +815,66 @@ public class Item implements Bundlable {
 							curUser = user;
 							Item i = Item.this.detach(user.belongings.backpack);
 							if (i instanceof MissileWeapon) ((MissileWeapon) i).bindSplitShot(splitShot);
-							user.spend(delay);
 							if (i != null) i.onThrow(cell);
 							if (i instanceof MissileWeapon) ((MissileWeapon) i).finishPendingSplitShot();
-							user.next();
+							//落点重新取一次目标：视野外的敌人没有可见精灵，飞弹按格子落下，
+							//命中谁要以落地那一刻站在这一格上的角色为准，天赋效果也要照常结算
+							applyThrowTalents( user, Actor.findChar(cell), delay );
 						}
 					});
+		}
+	}
+
+	/**
+	 * 飞弹落地后的天赋结算与回合推进：即兴投掷（致盲）、硬牌（麻痹）、
+	 * 左弓连射（不消耗回合）、手起刀落（缩短耗时）。
+	 * 「追着敌人精灵」与「按格子落点」两条分支共用 —— 视野外的敌人没有可见精灵，
+	 * 走的是落点分支，原来只有看得见的分支结算，导致即兴投掷对视野外的目标不生效。
+	 */
+	private void applyThrowTalents( Hero user, Char enemy, float delay ) {
+		if (user.hasTalent(Talent.IMPROVISED_PROJECTILES)
+				&& !(this instanceof MissileWeapon)
+				&& user.buff(Talent.ImprovisedProjectileCooldown.class) == null){
+			if (enemy != null && enemy.alignment != user.alignment){
+				Sample.INSTANCE.play(Assets.Sounds.HIT);
+				Buff.affect(enemy, Blindness.class, 1f + user.pointsInTalent(Talent.IMPROVISED_PROJECTILES));
+				Buff.affect(user, Talent.ImprovisedProjectileCooldown.class, 50f);
+			}
+		}
+		if (user.heroClass != HeroClasses.CARDTRICKSTER
+				&& user.hasTalent(Talent.RIGID_CARD)
+				&& !(this instanceof MissileWeapon)
+				&& enemy != null && enemy.alignment != user.alignment
+				&& user.buff(Talent.CardRigidCooldown.class) == null){
+			int turns = user.pointsInTalent(Talent.RIGID_CARD) >= 2 ? 2 : 1;
+			Buff.affect(enemy, Paralysis.class, turns);
+			Buff.affect(user, Talent.CardRigidCooldown.class, 50f);
+		}
+		// 左弓连射天赋：投掷武器不消耗回合（如果目标有足够中矢层数）
+		if (user.heroClass == HeroClasses.MOONLIGHT
+				&& user.hasSubClass(HeroSubClasses.LITTLE_KNIGHT)
+				&& user.hasTalent(Talent.LEFT_BOW_RAPID)
+				&& enemy != null
+				&& this instanceof MissileWeapon) {
+			PinCushion pc = enemy.buff(PinCushion.class);
+			if (pc != null) {
+				int requiredStacks = 4 - user.pointsInTalent(Talent.LEFT_BOW_RAPID);
+				if (pc.getStuckItems().size() >= requiredStacks) {
+					user.next();
+					return;
+				}
+			}
+		}
+		if (user.buff(Talent.LethalMomentumTracker.class) != null){
+			float dec_dly;
+			user.buff(Talent.LethalMomentumTracker.class).detach();
+			switch (user.pointsInTalent(Talent.LETHAL_MOMENTUM)){
+				case 1: default: dec_dly=1f;break;
+				case 2:dec_dly=1.5f;
+			}
+			user.spendAndNext(Math.max(0f,delay-dec_dly));
+		} else {
+			user.spendAndNext(delay);
 		}
 	}
 
