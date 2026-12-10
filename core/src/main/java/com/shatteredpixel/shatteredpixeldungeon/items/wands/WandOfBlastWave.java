@@ -109,6 +109,8 @@ public class WandOfBlastWave extends DamageWand {
 				wandProc(ch, chargesPerCast());
 				if (ch.alignment != Char.Alignment.ALLY) ch.damage(new DamageInfo(damageRoll(), DamageType.MAGICAL, curUser, this, this));
 
+				//英雄也在被推之列：原版冲击波就是拿来把自己弹开的（退到安全位置、跳过沟），
+				//真正要防的是「被自己弹下深渊」，那条在 throwChar 里按落点判断
 				if (ch.pos == cell) {
 					//方向由「中心 -> 这只怪」的坐标差决定，确保是从中心向外
 					int dx = Integer.compare(cell % w, cx);
@@ -125,12 +127,23 @@ public class WandOfBlastWave extends DamageWand {
 			wandProc(ch, chargesPerCast());
 			ch.damage(new DamageInfo(damageRoll(), DamageType.MAGICAL, curUser, this, this));
 
-			//方向取弹道越过爆心后的下一格（原版写法），目标顺着弹道的延伸方向飞出去。
-			//弹道路径只收地图内的格子且逐格相邻，这一格不会越界也不会绕行，不用再按坐标推算
-			if (ch != Dungeon.hero && bolt.path.size() > bolt.dist+1 && ch.pos == bolt.collisionPos) {
-				Ballistica trajectory = new Ballistica(ch.pos, bolt.path.get(bolt.dist + 1), Ballistica.MAGIC_BOLT);
-				int strength = buffedLvl() + 3;
-				throwChar(ch, trajectory, strength, false, true, this);
+			//方向优先取弹道越过爆心后的下一格（原版写法），目标顺着弹道的延伸方向飞出去。
+			//弹道在爆心就到头时（贴着目标施放、或它背后紧挨着墙）没有下一格可取，
+			//这时按入射方向推出同等的一格，否则正对目标施放永远不会击退
+			if (ch.pos == bolt.collisionPos) {
+				int next;
+				if (bolt.path.size() > bolt.dist + 1) {
+					next = bolt.path.get(bolt.dist + 1);
+				} else if (bolt.dist > 0) {
+					next = bolt.collisionPos + (bolt.collisionPos - bolt.path.get(bolt.dist - 1));
+				} else {
+					next = -1;
+				}
+				if (next >= 0 && Dungeon.level.insideMap(next)) {
+					Ballistica trajectory = new Ballistica(ch.pos, next, Ballistica.MAGIC_BOLT);
+					int strength = buffedLvl() + 3;
+					throwChar(ch, trajectory, strength, false, true, this);
+				}
 			}
 		}
 
@@ -181,6 +194,15 @@ public class WandOfBlastWave extends DamageWand {
 				dist = i-1;
 				collided = true;
 				break;
+			}
+		}
+
+		//英雄被自己的冲击波弹开时不允许落到深渊格：这是站坑边施法最常踩的坑。
+		//退到坑前一格，且不当成撞墙（不额外吃碰撞伤害）；被怪物、陷阱、弹性附魔推时仍按原版掉下去
+		if (ch == Dungeon.hero && cause instanceof WandOfBlastWave) {
+			while (dist > 0 && Dungeon.level.pit[trajectory.path.get(dist)]) {
+				dist--;
+				collided = false;
 			}
 		}
 
