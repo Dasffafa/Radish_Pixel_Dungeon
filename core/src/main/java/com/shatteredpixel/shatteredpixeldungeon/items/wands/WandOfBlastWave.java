@@ -110,7 +110,7 @@ public class WandOfBlastWave extends DamageWand {
 				if (ch.alignment != Char.Alignment.ALLY) ch.damage(new DamageInfo(damageRoll(), DamageType.MAGICAL, curUser, this, this));
 
 				//英雄也在被推之列：原版冲击波就是拿来把自己弹开的（退到安全位置、跳过沟），
-				//真正要防的是「被自己弹下深渊」，那条在 throwChar 里按落点判断
+				//落点同样不做特殊照顾，站坑边施法就把自己弹下去，和怪物一个待遇
 				if (ch.pos == cell) {
 					//方向由「中心 -> 这只怪」的坐标差决定，确保是从中心向外
 					int dx = Integer.compare(cell % w, cx);
@@ -197,15 +197,8 @@ public class WandOfBlastWave extends DamageWand {
 			}
 		}
 
-		//英雄被自己的冲击波弹开时不允许落到深渊格：这是站坑边施法最常踩的坑。
-		//退到坑前一格，且不当成撞墙（不额外吃碰撞伤害）；被怪物、陷阱、弹性附魔推时仍按原版掉下去
-		if (ch == Dungeon.hero && cause instanceof WandOfBlastWave) {
-			while (dist > 0 && Dungeon.level.pit[trajectory.path.get(dist)]) {
-				dist--;
-				collided = false;
-			}
-		}
-
+		//落点不做特殊照顾：英雄被自己的冲击波弹开时，站坑边一样会被弹进深渊，
+		//和怪物、陷阱、弹性附魔推他完全同一套规则（原版语义）
 		if (dist <= 0
 				|| ch.rooted
 				|| ch.properties().contains(Char.Property.IMMOVABLE)) return;
