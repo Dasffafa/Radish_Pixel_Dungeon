@@ -54,9 +54,6 @@ public class MagicWarrior extends HeroSubClass {
 		}
 
 		Item w = hero.belongings.attackingWeapon();
-		if (!(w instanceof Weapon)) {
-			return;
-		}
 
 		// 附魔强度：与奥术之戒一致
 		float power = RingOfArcana.enchantPowerMultiplier( hero );
@@ -64,13 +61,14 @@ public class MagicWarrior extends HeroSubClass {
 		MagicWarriorCharge charge = hero.buff( MagicWarriorCharge.class );
 		float mult = 1f + (charge == null ? 0f : 0.25f * charge.stacks());
 
+		// 徒手（含武力之戒）同样追加，不要求手里有武器对象
 		int bonus = Math.round( damage * 0.2f * power * mult );
 		if (w instanceof Sword) {
 			bonus *= 2;
 		}
 
 		if (bonus > 0) {
-			enemy.damage( new DamageInfo( bonus, DamageType.MAGICAL, hero, (Item) w, this ) );
+			enemy.damage( new DamageInfo( bonus, DamageType.MAGICAL, hero, w, this ) );
 		}
 
 		// 消耗叠加
