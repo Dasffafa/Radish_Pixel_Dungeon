@@ -226,9 +226,7 @@ public class Talent {
 		@Override public Class<? extends com.watabou.utils.Bundlable> requirement() { return MAGES_STAFF; }
 	};
 	public static final Talent MAGIC_INGENUITY = new Talent("MAGIC_INGENUITY", 3);
-	public static final Talent STORM_ASSAULT = new Talent("STORM_ASSAULT", 3) {
-		@Override public Class<? extends com.watabou.utils.Bundlable> requirement() { return MAGES_STAFF; }
-	};
+	public static final Talent STORM_ASSAULT = new Talent("STORM_ASSAULT", 3);
 
 	// 影舞者 T3 天赋
 	public static final Talent DOUBLE_STRIKE = new Talent("DOUBLE_STRIKE", 3);
