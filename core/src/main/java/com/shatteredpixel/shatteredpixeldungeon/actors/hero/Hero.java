@@ -2387,11 +2387,6 @@ public class Hero extends Char {
 
 		damage = Talent.onAttackProc( this, enemy, damage );
 
-		// 子职业命中钩子：传入真实伤害（原先在 onAttackComplete 里传 0，导致附魔附加伤害/耐久等失效）
-		boolean subWasEnemy = enemy.alignment == Alignment.ENEMY
-				|| (enemy instanceof Mimic && enemy.alignment == Alignment.NEUTRAL);
-		subClass.onAttackProc( this, enemy, damage, true, subWasEnemy );
-
 		//Roll 2 次 投掷武器等相关惩罚
 		RiverCrystal riverGlass = hero.belongings.getItem(RiverCrystal.class);
 		if(riverGlass != null){
@@ -2497,9 +2492,12 @@ public class Hero extends Char {
 
 		damage = TieredToyEffects.attackProc(this, enemy, damage);
 
-		// 子职业命中钩子：必须传入真实伤害（魔武士附加魔法伤害、影舞者双重打击等）
+		// 子职业命中钩子：必须传入真实伤害（魔武士附加魔法伤害、影舞者双重打击等）。
+		// 只在这里调用一次：方法前段原先还调用过一次，会导致所有子职业的命中钩子结算两次。
 		if (subClass != null && enemy != null) {
-			subClass.onAttackProc(this, enemy, damage, true, enemy.alignment == Char.Alignment.ENEMY);
+			subClass.onAttackProc(this, enemy, damage, true,
+					enemy.alignment == Char.Alignment.ENEMY
+							|| (enemy instanceof Mimic && enemy.alignment == Char.Alignment.NEUTRAL));
 		}
 
 		return damage;
