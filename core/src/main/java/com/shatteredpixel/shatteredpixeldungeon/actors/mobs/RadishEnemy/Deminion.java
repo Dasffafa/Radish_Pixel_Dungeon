@@ -118,8 +118,8 @@ public class Deminion extends Mob {
 
             effectiveDamage = attackProc( enemy, effectiveDamage );
 
-            DamageInfo firstAttackDamage = attackDamage.copy();
-            firstAttackDamage.addFinalAddModifier(effectiveDamage - firstAttackDamage.getDamage(), "attack post-processing");
+            DamageInfo attackHit = attackDamage.copy();
+            attackHit.addFinalAddModifier(effectiveDamage - attackHit.getDamage(), "attack post-processing");
 
             if (visibleFight) {
                 if (effectiveDamage > 0 || !enemy.blockSound(Random.Float(0.96f, 1.05f))) {
@@ -130,54 +130,23 @@ public class Deminion extends Mob {
             if (!enemy.isAlive()){
                 return true;
             }
-            
 
+            // 一次攻击只有一段普通命中；目标身上有烙印时再追加一段 8 点真伤（无视护甲与护盾）
             if(enemy.buff(Sigil.class) != null){
                 Buff.prolong(enemy, Sigil.class, Sigil.DURATION);
 
-                enemy.damage(firstAttackDamage.copy());
+                enemy.damage(attackHit);
 
                 enemy.damage(DamageInfo.of(8, DamageType.TRUE, this, new DeminionCritClass())
                         .setFloatingTextIcon(FloatingText.CRIT_NO_BLOCK));
             } else {
-                enemy.damage(firstAttackDamage);
+                enemy.damage(attackHit);
             }
 
             // 这一段伤害就打死英雄时，后面的提前返回会跳过末尾的死亡结算，这次死亡不会进排行榜，所以在这里结算
             if (!enemy.isAlive() && enemy == Dungeon.hero && visibleFight) {
                 Dungeon.fail( getClass() );
                 GLog.n( heroKilledMessage() );
-            }
-
-            if(enemy.buff(Sigil.class) != null){
-                Buff.prolong(enemy, Sigil.class, Sigil.DURATION);
-                effectiveDamage += 8;
-            }
-
-            effectiveDamage = attackProc( enemy, effectiveDamage );
-
-            DamageInfo secondAttackDamage = attackDamage.copy();
-            secondAttackDamage.addFinalAddModifier(effectiveDamage - secondAttackDamage.getDamage(), "attack post-processing");
-
-            if (visibleFight) {
-                if (effectiveDamage > 0 || !enemy.blockSound(Random.Float(0.96f, 1.05f))) {
-                    hitSound(Random.Float(0.87f, 1.15f));
-                }
-            }
-            
-            // If the enemy is already dead, interrupt the attack.
-            // This matters as defence procs can sometimes inflict self-damage, such as armor glyphs.
-            if (!enemy.isAlive()){
-                return true;
-            }
-            
-            // Use DeminionCritClass if target has Sigil to show armor-piercing crit icon
-            if(enemy.buff(Sigil.class) != null){
-                DamageInfo sigilDamage = new DamageInfo(effectiveDamage, DamageType.PHYSICAL, this, null, new DeminionCritClass())
-                        .setFloatingTextIcon(FloatingText.CRIT_NO_BLOCK);
-                enemy.damage(sigilDamage);
-            } else {
-                enemy.damage(secondAttackDamage);
             }
 
             if (buff(FireImbue.class) != null)  buff(FireImbue.class).proc(enemy);
