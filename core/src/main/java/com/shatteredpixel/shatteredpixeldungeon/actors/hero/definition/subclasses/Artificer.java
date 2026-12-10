@@ -291,7 +291,7 @@ public class Artificer extends HeroSubClass {
 		((EquipableItem) gear).activate( ally );
 		int points = hero.pointsInTalent( Talent.READY_MODIFICATION );
 		ReadyMod mod = Buff.affect( ally, ReadyMod.class );
-		mod.apply( quality * (2 + 2 * points), quality * 2 );
+		mod.apply( quality * (2 + 2 * points) );
 		if (gear instanceof KindOfWeapon) {
 			mod.gaveWeapon = true;
 		} else {
@@ -308,48 +308,27 @@ public class Artificer extends HeroSubClass {
 		}
 
 		public int bonusHp = 0;
-		public int bonusDef = 0;
 		private boolean gaveWeapon = false;
 		private boolean gaveArmor = false;
 
-		// 怪物的闪避值不进存档，读档后回到基础值，而这里记着的加成还在：
-		// 读档挂回怪物身上时要把加成补上，否则加成凭空消失，之后解除改装时还会从基础值里再扣一次
-		private boolean restored = false;
+		// 装备的攻击力/防御力由装备本身提供：攻击走 OrdinaryAttackDamage.rollBaseDamage 的武器伤害，
+		// 防御走 Char.drRoll 的护甲 DR。此前额外把 (阶数+等级)*2 加到 Mob.defenseSkill 上，
+		// 加的是“闪避”而不是防御，还会让 Bee 这类 attackSkill() 直接取 defenseSkill 的怪命中一起上涨。
+		// 读档时不需要再补这段加成，只需恢复额外生命值。
 
-		@Override
-		public boolean attachTo( Char target ) {
-			if (!super.attachTo( target )) {
-				return false;
-			}
-			if (restored) {
-				restored = false;
-				if (target instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob) {
-					((com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob) target).defenseSkill += bonusDef;
-				}
-			}
-			return true;
-		}
-
-		public void apply( int hp, int def ) {
+		public void apply( int hp ) {
 			unapply();
 			bonusHp = hp;
-			bonusDef = def;
 			if (target != null) {
 				target.HT += hp;
 				target.HP += hp;
-				if (target instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob) {
-					((com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob) target).defenseSkill += def;
-				}
 			}
 		}
 
 		private void unapply() {
-			if (target != null && (bonusHp != 0 || bonusDef != 0)) {
+			if (target != null && bonusHp != 0) {
 				target.HT -= bonusHp;
 				target.HP = Math.min( target.HP, target.HT );
-				if (target instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob) {
-					((com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob) target).defenseSkill -= bonusDef;
-				}
 			}
 		}
 
@@ -382,13 +361,11 @@ public class Artificer extends HeroSubClass {
 		}
 
 		private static final String HP = "bonus_hp";
-		private static final String DEF = "bonus_def";
 
 		@Override
 		public void storeInBundle( Bundle bundle ) {
 			super.storeInBundle( bundle );
 			bundle.put( HP, bonusHp );
-			bundle.put( DEF, bonusDef );
 			bundle.put( "gave_weapon", gaveWeapon );
 			bundle.put( "gave_armor", gaveArmor );
 		}
@@ -397,10 +374,8 @@ public class Artificer extends HeroSubClass {
 		public void restoreFromBundle( Bundle bundle ) {
 			super.restoreFromBundle( bundle );
 			bonusHp = bundle.getInt( HP );
-			bonusDef = bundle.getInt( DEF );
 			gaveWeapon = bundle.getBoolean( "gave_weapon" );
 			gaveArmor = bundle.getBoolean( "gave_armor" );
-			restored = true;
 		}
 	}
 
