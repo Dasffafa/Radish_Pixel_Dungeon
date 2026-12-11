@@ -496,19 +496,46 @@ public final class CardEffects {
 	}
 
 	/** 随机取一个陷阱类型（卡组连携 +3）。优先用当前楼层已生成的陷阱。 */
+	/**
+	 * 卡组连携 +3 的随机池：全游戏各层正常陷阱池的并集。
+	 * 原来是从 Dungeon.level.traps 里取，等于「随机」只在本层刷出的那几种里挑，
+	 * 地牢前半段往往只有老旧飞镖陷阱，于是每次都变出同一张卡。
+	 * 不含 PitfallTrap：它在走廊上激活会开出一格深渊，可能把唯一的路截断。
+	 */
+	private static final Class<?>[] RANDOM_TRAP_POOL = {
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.BlazingTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.BurningTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.ChillingTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.ConfusionTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.CorrosionTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.CursingTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.DisarmingTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.DisintegrationTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.DistortionTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.FlashingTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.FlockTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.FrostTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.GatewayTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.GeyserTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrimTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrippingTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.GuardianTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.OozeTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.PoisonDartTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.RockfallTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.ShockingTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.StormTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.SummoningTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.TeleportationTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.ToxicTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.WarpingTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.WeakeningTrap.class,
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.WornDartTrap.class
+	};
+
 	private static Class<?> randomTrapClass() {
-		java.util.ArrayList<Class<?>> types = new java.util.ArrayList<>();
-		for (Trap t : Dungeon.level.traps.values()) {
-			if (t != null && !types.contains(t.getClass())) types.add(t.getClass());
-		}
-		if (types.isEmpty()) {
-			// 退化：给一组常见陷阱
-			types.add(com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap.class);
-			types.add(com.shatteredpixel.shatteredpixeldungeon.levels.traps.ToxicTrap.class);
-			types.add(com.shatteredpixel.shatteredpixeldungeon.levels.traps.BurningTrap.class);
-			types.add(com.shatteredpixel.shatteredpixeldungeon.levels.traps.ChillingTrap.class);
-		}
-		return types.get(Random.Int(types.size()));
+		return RANDOM_TRAP_POOL[Random.Int(RANDOM_TRAP_POOL.length)];
 	}
 
 	/** 给英雄身上所有法杖与神器充能（卡组连携 +1）。 */
