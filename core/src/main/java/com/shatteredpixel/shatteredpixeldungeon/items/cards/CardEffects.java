@@ -110,35 +110,7 @@ public final class CardEffects {
 				}
 				int hitPos = new Ballistica(hero.pos, pos, Ballistica.PROJECTILE).collisionPos;
 				throwCard(hero, card, hitPos, () -> {
-					Char hitChar = Actor.findChar(hitPos);
-					if (hitChar != null && hitChar != hero && hitChar.alignment != Char.Alignment.ALLY) {
-						QuickSlotButton.target(hitChar);
-						int dmg = Random.NormalIntRange(1, 5);
-						int emp = hero.pointsInTalent(Talent.BLANK_EMPOWERMENT);
-						if (emp == 1) dmg += Random.NormalIntRange(0, 2);
-						else if (emp == 2) dmg += Random.NormalIntRange(1, 3);
-
-						int wind = hero.pointsInTalent(Talent.BORROW_WIND_CUT);
-						if (wind > 0) {
-							int dist = Math.min(4, Math.round(Dungeon.level.trueDistance(hero.pos, hitChar.pos)));
-							dmg += dist * (wind == 2 ? Random.NormalIntRange(2, 3) : Random.NormalIntRange(1, 2));
-						}
-						dealCardDamage(hero, hitChar, card, dmg);
-					}
-
-					// 卡组连携 +3：空白卡使用后自动转化为随机陷阱卡
-					if (hero.pointsInTalent(Talent.DECK_COMBO) >= 3
-							&& hero.subClass == HeroSubClasses.JOKER) {
-						Class<?> trapCls = randomTrapClass();
-						if (trapCls != null) {
-							card.type = CardType.TRAP;
-							card.trapClass = trapCls;
-							GLog.i(Messages.get(CardEffects.class, "trap_recorded",
-									Messages.get(trapCls, "name")));
-							ActionIndicator.refresh();
-						}
-					}
-
+					playBlankAt(hero, card, hitPos);
 					finish(hero, card, false, card.type.time);
 				});
 				break;
@@ -404,7 +376,8 @@ public final class CardEffects {
 					CardDrawer.reduceCooldown(hero, 5);
 				}
 
-				// 卡组连携 +2：同时把牌堆顶的空白卡打到同一落点
+				// 卡组连携 +2：把牌堆里最靠上的一张空白卡打到同一落点，与陷阱卡合计 1 回合。
+				// 只要有空白卡就能触发，不要求它正好在牌堆顶。
 				if (hero.pointsInTalent(Talent.DECK_COMBO) >= 2) {
 					Card topBlank = null;
 					for (int i = hero.cardDeck.drawPile.size() - 1; i >= 0; i--) {
@@ -416,10 +389,10 @@ public final class CardEffects {
 					}
 					if (topBlank != null) {
 						hero.cardDeck.drawPile.remove(topBlank);
-						triggerTrap(topBlank, pos);
-						// 空白卡没有记录陷阱，上面那句对它什么都不做；打出去的卡要回到牌堆底，
-						// 否则每打一张陷阱卡牌组就永久少一张空白卡
+						playBlankAt(hero, topBlank, pos);
+						// 打出去的卡要回到牌堆底，否则每打一张陷阱卡牌组就永久少一张卡
 						hero.cardDeck.addToBottom(topBlank);
+						ActionIndicator.refresh();
 					}
 				}
 
@@ -611,6 +584,47 @@ public final class CardEffects {
 		hero.sprite.zap(targetPos);
 		((MissileSprite) hero.sprite.parent.recycle(MissileSprite.class))
 				.reset(hero.sprite, targetPos, new CardProjectile(card), onArrive);
+	}
+
+	/**
+	 * 一张空白卡落到某个格子：结算基础伤害与相关天赋，并在卡组连携 +3 时转化为随机陷阱卡。
+	 * 主动打出空白卡与「卡组连携 +2 顺带打出牌堆里的空白卡」共用这一处，
+	 * 否则 +2 打出的空白卡只会走 triggerTrap（对没有记录陷阱的空白卡什么都不做），看着像天赋没生效。
+	 */
+	private static void playBlankAt(Hero hero, Card card, int cell) {
+		Char hitChar = Actor.findChar(cell);
+		if (hitChar != null && hitChar != hero && hitChar.alignment != Char.Alignment.ALLY) {
+			QuickSlotButton.target(hitChar);
+			dealCardDamage(hero, hitChar, card, blankDamage(hero, hitChar));
+		}
+
+		// 卡组连携 +3：空白卡使用后自动转化为随机陷阱卡
+		if (hero.pointsInTalent(Talent.DECK_COMBO) >= 3
+				&& hero.subClass == HeroSubClasses.JOKER) {
+			Class<?> trapCls = randomTrapClass();
+			if (trapCls != null) {
+				card.type = CardType.TRAP;
+				card.trapClass = trapCls;
+				GLog.i(Messages.get(CardEffects.class, "trap_auto",
+						Messages.get(trapCls, "name")));
+				ActionIndicator.refresh();
+			}
+		}
+	}
+
+	/** 空白卡的基础伤害：1-5 点，叠加强化与借风切割。 */
+	private static int blankDamage(Hero hero, Char ch) {
+		int dmg = Random.NormalIntRange(1, 5);
+		int emp = hero.pointsInTalent(Talent.BLANK_EMPOWERMENT);
+		if (emp == 1) dmg += Random.NormalIntRange(0, 2);
+		else if (emp == 2) dmg += Random.NormalIntRange(1, 3);
+
+		int wind = hero.pointsInTalent(Talent.BORROW_WIND_CUT);
+		if (wind > 0) {
+			int dist = Math.min(4, Math.round(Dungeon.level.trueDistance(hero.pos, ch.pos)));
+			dmg += dist * (wind == 2 ? Random.NormalIntRange(2, 3) : Random.NormalIntRange(1, 2));
+		}
+		return dmg;
 	}
 
 	private static void dealCardDamage(Hero hero, Char ch, Card card, int dmg) {
