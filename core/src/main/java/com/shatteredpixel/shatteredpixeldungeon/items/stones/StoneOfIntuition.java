@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.stones;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Identification;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
@@ -41,6 +42,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.IconTitle;
 import com.watabou.noosa.Image;
+import com.watabou.utils.Bundle;
 import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
@@ -70,8 +72,53 @@ public class StoneOfIntuition extends InventoryStone {
 		
 	}
 
-	public static class IntuitionUseTracker extends Buff {{ revivePersists = true; }};
+	public static class IntuitionUseTracker extends Buff {
+		{ revivePersists = true; }
+
+		public int usesLeft = 1;
+
+		private static final String USES_LEFT = "uses_left";
+
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put(USES_LEFT, usesLeft);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			usesLeft = bundle.contains(USES_LEFT) ? bundle.getInt(USES_LEFT) : 1;
+		}
+	};
 	
+	private void consumeOrPreserve(boolean correct) {
+		IntuitionUseTracker tracker = curUser.buff(IntuitionUseTracker.class);
+		if (curUser.hasTalent(Talent.FINE_INTUITION)) {
+			if (tracker == null) {
+				Buff.affect(curUser, IntuitionUseTracker.class).usesLeft = 2;
+				GLog.h(Messages.get(WndGuess.class, "preserved"));
+			} else if (tracker.usesLeft > 1) {
+				tracker.usesLeft--;
+				GLog.h(Messages.get(WndGuess.class, "preserved"));
+			} else {
+				curItem.detach(curUser.belongings.backpack);
+				tracker.detach();
+			}
+			return;
+		}
+
+		if (correct && tracker == null) {
+			GLog.h(Messages.get(WndGuess.class, "preserved"));
+			Buff.affect(curUser, IntuitionUseTracker.class);
+		} else {
+			curItem.detach(curUser.belongings.backpack);
+			if (tracker != null) {
+				tracker.detach();
+			}
+		}
+	}
+
 	private static Class curGuess = null;
 	
 	public class WndGuess extends Window {
@@ -107,18 +154,9 @@ public class StoneOfIntuition extends InventoryStone {
 						GLog.p( Messages.get(WndGuess.class, "correct") );
 						curUser.sprite.parent.add( new Identification( curUser.sprite.center().offset( 0, -16 ) ) );
 
-						if (curUser.buff(IntuitionUseTracker.class) == null){
-							GLog.h( Messages.get(WndGuess.class, "preserved") );
-							Buff.affect(curUser, IntuitionUseTracker.class);
-						} else {
-							curItem.detach( curUser.belongings.backpack );
-							curUser.buff(IntuitionUseTracker.class).detach();
-						}
+						consumeOrPreserve(true);
 					} else {
-						curItem.detach( curUser.belongings.backpack );
-						if (curUser.buff(IntuitionUseTracker.class) != null) {
-							curUser.buff(IntuitionUseTracker.class).detach();
-						}
+						consumeOrPreserve(false);
 						GLog.n( Messages.get(WndGuess.class, "incorrect") );
 					}
 					curGuess = null;
