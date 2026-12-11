@@ -120,7 +120,7 @@ public class Druid extends HeroSubClass {
 	// ===== 召唤动物 =====
 
 	private static float animalPower( Hero hero ) {
-		return hero.pointsInTalent( Talent.ANIMAL_COMPANION ) >= 1 ? 1.25f : 1f;
+		return hero.pointsInTalent( Talent.ANIMAL_COMPANION ) >= 1 ? 1.20f : 1f;
 	}
 
 	public static boolean summonBoar( Hero hero ) {
