@@ -742,7 +742,7 @@ public class Druid extends HeroSubClass {
 
 		private void landRock( Hero hero, int impact ) {
 			CellEmitter.get( impact ).burst( Speck.factory( Speck.ROCK ), 12 );
-			int damage = 30 + hero.lvl;
+			int damage = 20 + hero.lvl;
 			for (int tile : RangeMap.centeredRect( impact, 1, 1 )) {
 				Char ch = Actor.findChar( tile );
 				if (ch != null && ch.isAlive()) {
