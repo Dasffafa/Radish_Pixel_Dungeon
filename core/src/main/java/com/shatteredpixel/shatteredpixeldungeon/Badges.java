@@ -1128,9 +1128,13 @@ public class Badges {
 
 	public static void unlock( Badge badge ){
 		if (Dungeon.hero != null && Dungeon.isChallenged(Challenges.TEST_MODE)) return;
+		loadGlobal();
 		if (!isUnlocked(badge) && (badge.type == BadgeType.JOURNAL || Dungeon.customSeedText.isEmpty())){
 			global.add( badge );
 			saveNeeded = true;
+			//跨存档徽章在结算流程里解锁，此时 GameScene 已要销毁，等不到 onPause/destroy 的 saveGlobal，
+			//文件里缺这枚徽章，下次启动就会被当成首次解锁再弹一次。这里当场落盘。
+			saveGlobal();
 		}
 	}
 
