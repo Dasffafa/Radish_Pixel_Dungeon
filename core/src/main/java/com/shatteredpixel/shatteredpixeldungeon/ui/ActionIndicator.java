@@ -187,8 +187,11 @@ public class ActionIndicator extends Tag {
 			}
 			QuickSlotButton.cancel();
 			InventoryPane.cancelTargeting();
-			action.doAction();
-			if (action.useTargeting()) {
+			// doAction 可能当场结束这个状态并收走按钮（手持卡牌打出后 held 变 null、buff 自然结束），
+			// 静态 action 这时已经是 null 或换成了别的状态：再读字段会闪退，也可能让别人的动作莫名进入瞄准模式
+			Action act = action;
+			act.doAction();
+			if (action == act && act.useTargeting()) {
 				useTargeting();
 			}
 		}
