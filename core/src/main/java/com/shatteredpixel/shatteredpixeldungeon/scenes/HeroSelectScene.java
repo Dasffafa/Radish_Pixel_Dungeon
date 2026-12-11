@@ -91,6 +91,29 @@ public class HeroSelectScene extends PixelScene {
 			HeroClasses.JUMBLE,
 			HeroClasses.ENGINEER
 	};
+	// 仍在实测阶段、缺陷未经严格检修的英雄，选中与开局时都要提示一次
+	private static final HeroClass[] UNSTABLE_CLASSES = new HeroClass[] {
+			HeroClasses.ENGINEER,
+			HeroClasses.JUMBLE
+	};
+	private final java.util.Set<HeroClass> warnedUnstable = new java.util.HashSet<>();
+
+	private static boolean isUnstableClass( HeroClass cl ) {
+		for (HeroClass unstable : UNSTABLE_CLASSES) {
+			if (unstable == cl) return true;
+		}
+		return false;
+	}
+
+	// 首次选中该英雄时弹一次提示，已经在本次界面里提示过就不再打扰
+	private boolean warnUnstableClass( HeroClass cl ) {
+		if (cl == null || !isUnstableClass( cl ) || warnedUnstable.contains( cl )) return false;
+		warnedUnstable.add( cl );
+		ShatteredPixelDungeon.scene().addToFront( new WndMessage( Messages.get(
+				HeroSelectScene.class, "unstable_warning", Messages.titleCase( cl.title() ) ) ) );
+		return true;
+	}
+
 	private static int heroClassIndex = 0;
 	private static void addHeroClassIndex(int add) {
 		heroClassIndex = heroClassIndex + add;
@@ -282,6 +305,9 @@ public class HeroSelectScene extends PixelScene {
 
 				if (GamesInProgress.selectedClass == null) return;
 
+				// 工程师与杂散缺陷较多，本次界面里还没提示过就先弹提示，读完再点一次开始
+				if (warnUnstableClass( heroClass() )) return;
+
 				Dungeon.hero = null;
 				ActionIndicator.action = null;
 				InterlevelScene.mode = InterlevelScene.Mode.DESCEND;
@@ -388,6 +414,7 @@ public class HeroSelectScene extends PixelScene {
 
 				addHeroClassIndex(-1);
 				setSelectedHero();
+				warnUnstableClass( heroClass() );
 			}
 
 			@Override
@@ -417,6 +444,7 @@ public class HeroSelectScene extends PixelScene {
 
 				addHeroClassIndex(1);
 				setSelectedHero();
+				warnUnstableClass( heroClass() );
 			}
 
 			@Override
