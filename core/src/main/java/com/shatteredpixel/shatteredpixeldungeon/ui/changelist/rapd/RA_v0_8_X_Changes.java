@@ -77,6 +77,7 @@ public class RA_v0_8_X_Changes {
         changes.addButton(new ChangeButton(HeroSprite.avatar(HeroClasses.JUMBLE, 0, 0), "独立英雄：杂散",
                 ("_-_ 随机使用一个基础职业的初始装备，开局天赋随机。\n\n" +
                         "_-_ 唯一转职融合两个随机转职的被动，特有天赋取自这两个转职；恶魔之力遵循相同规则。\n\n" +
+                        "_-_ 杂散仍在测试阶段，缺陷尚未严格检修，选中时会弹出提醒，欢迎反馈问题。\n\n" +
                         "_-_ 周期变化先跨职业替换专属物品，再变换普通装备，最后重抽天赋；每层最多一个天赋因缺少职业专属物品而不可用。")));
 
         changes.addButton(new ChangeButton(HeroSprite.avatar(HeroClasses.CARDTRICKSTER, 0, 0), "新英雄：戏卡者",
@@ -90,7 +91,8 @@ public class RA_v0_8_X_Changes {
                         "_-_ 脉冲法杖发射法术脉冲，可以削弱敌人、干扰机械类敌人，也能骇入视野内的陷阱。\n\n" +
                         "_-_ 用多用军刀拆解已失效的陷阱可以获得_金属零件_，再用零件制作部件强化武器、护甲与法杖。\n\n" +
                         "_-_ 机械类敌人更难发现工程师，工程师对它们也有更高的闪避；机械类敌人死亡时会掉落金属零件。\n\n" +
-                        "_-_ 三条护甲技能：随身力场、折跃信标与爆破装置。")));
+                        "_-_ 三条护甲技能：随身力场、折跃信标与爆破装置。\n\n" +
+                        "_-_ 工程师仍在测试阶段，缺陷尚未严格检修，选中时会弹出提醒，欢迎反馈问题。")));
 
         changes.addButton(new ChangeButton(Icons.get(Icons.DATA), "新转职：魔武士",
                 ("战士的第三条转职分支：魔武士。\n\n" +
