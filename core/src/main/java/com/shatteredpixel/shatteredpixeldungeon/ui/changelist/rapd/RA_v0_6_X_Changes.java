@@ -134,7 +134,6 @@ public class RA_v0_6_X_Changes {
                         "_-_ 修复 使用回音锤攻击巨型精英时未击杀也可以产生特效\n" +
                         "_-_ 修复 狂战士怒气获取问题\n" +
                         "_-_ 修复 部分测试工具异常\n" +
-                        "_-_ 修复 新星法杖的一堆问题\n" +
                         "_-_ 修复 护甲部分渲染素材异常")));
 
         changes.addButton(new ChangeButton((new ItemSprite(ItemSpriteSheet.STONE_DISARM)), "符石重做：探测符石",
