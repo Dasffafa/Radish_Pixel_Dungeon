@@ -64,12 +64,13 @@ public class WndDruidSkills extends Window {
 		return COSTS[index];
 	}
 
-	// 说明文字里写的是基础消耗；天赋改变了消耗时在末尾补一行当前的实际数值
+	// 说明文字只写效果，消耗统一放在末尾单独一行，和破碎的牧师法术说明一个写法
 	private String descOf( int index ) {
 		String desc = Messages.get( this, KEYS[index] + ".desc" );
 		int cost = realCost( index );
+		desc += "\n\n" + Messages.get( this, "desc_cost", cost );
 		if (cost != COSTS[index]) {
-			desc += "\n\n" + Messages.get( this, "cost_talent", cost );
+			desc += "\n" + Messages.get( this, "cost_talent", COSTS[index] );
 		}
 		return desc;
 	}
@@ -104,13 +105,11 @@ public class WndDruidSkills extends Window {
 		if (info) {
 			msg = PixelScene.renderTextBlock( Messages.get( this, "info_desc" ), 6 );
 		} else {
-			// 向下取整，和快捷栏按钮上的数字一致；四舍五入会出现「显示 12 却放不出 12 点的法术」
-			String energyLine = Messages.get( this, "energy",
-					(int) Druid.energy( Dungeon.hero ), (int) Druid.maxEnergy( Dungeon.hero ) );
+			// 施法页面只放操作提示，和破碎的牧师法术页一致；自然能量的数值在快捷栏与说明页里看
 			String hint = DeviceCompat.isDesktop()
 					? Messages.get( this, "cast_desc_desktop" )
 					: Messages.get( this, "cast_desc_mobile" );
-			msg = PixelScene.renderTextBlock( energyLine + "\n" + hint, 6 );
+			msg = PixelScene.renderTextBlock( hint, 6 );
 		}
 		msg.maxWidth( WIDTH );
 		msg.setPos( 0, title.bottom() + 4 );
