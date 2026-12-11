@@ -369,7 +369,10 @@ public final class CardEffects {
 			}
 			case TRAP: {
 				if (hero.buff(TrapCooldown.class) != null) {
-					GLog.w(Messages.get(CardEffects.class, "trap_cooling", (int) hero.buff(TrapCooldown.class).cooldown()));
+					// buff 在英雄之后行动，剩余回合要按 cooldown+1 显示（与抽卡冷却一致），
+					// 否则最后小半回合里 cooldown 已是 0，会提示「还需冷却 0 回合」却打不出去
+					GLog.w(Messages.get(CardEffects.class, "trap_cooling",
+							(int) hero.buff(TrapCooldown.class).cooldown() + 1));
 					return;
 				}
 				Class<?> trapCls = card.trapClass;
@@ -410,7 +413,9 @@ public final class CardEffects {
 					}
 				}
 
-				Buff.affect(hero, TrapCooldown.class, trapCooldown(hero));
+				// buff 的行动排在英雄之后：直接按 25 挂上去，第 25 回合仍然拦着英雄，
+				// 实际要等到第 26 回合才能再打。少挂 1 回合，玩家的等待才等于说明里的回合数
+				Buff.affect(hero, TrapCooldown.class, Math.max(1, trapCooldown(hero) - 1));
 				card.type = CardType.BLANK;
 				card.trapClass = null;
 				boolean freeTrap = hero.pointsInTalent(Talent.TRAP_MASTERY) >= 2 && !isDirectionalTrap(trapCls);
