@@ -92,6 +92,9 @@ public final class CardEffects {
 				if (trap != null && hero.subClass == HeroSubClasses.JOKER && CardTargeter.absorbableTrap(pos)) {
 					card.type = CardType.TRAP;
 					card.trapClass = trap.getClass();
+					// 吸收：陷阱要真的被吸进卡里。只改卡片而不动地面的话，
+					// 这个陷阱还立在那儿、还能被下一张空白卡再记录一次，等于凭空刷陷阱卡。
+					trap.disarm();
 					GLog.i(Messages.get(CardEffects.class, "trap_recorded", trap.name()));
 
 					// 吸收后沉入牌堆底，而不是留在手上
