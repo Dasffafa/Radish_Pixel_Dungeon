@@ -18,6 +18,7 @@ import rpdtest.Scenario;
  * 窗口底边必须落在工具栏上沿之上，任何布局的底部按钮都不得压住窗口底边框。
  * 桌面布局还额外断言工具栏整体位于常驻背包面板上方。
  */
+@Scenario.Viewport(width = 1280, height = 800)
 public class H1_BagWindowAboveToolbar implements Scenario {
 
 	@Override
@@ -29,11 +30,15 @@ public class H1_BagWindowAboveToolbar implements Scenario {
 	public void run( H h ) {
 		h.newGame( HeroClasses.WARRIOR, "1" );
 
-		int[] layouts = { 0, 1, 2 };
+		verifyLayouts( h, 0, 1, 2 );
+	}
+
+	static void verifyLayouts( H h, int... layouts ) {
 		for (int layout : layouts) {
 			h.world( "switch to layout " + layout, () -> SPDSettings.interfaceSize( layout ) );
 			h.saveAndReload(); // 重建 GameScene 以应用界面档位
 
+			h.checkFatal( h.get( () -> SPDSettings.interfaceSize() == layout ), "实际启用布局 " + layout );
 			h.world( "open bag window (layout " + layout + ")", () -> GameScene.show( new WndBag( Dungeon.hero.belongings.backpack ) ) );
 			h.frames( 10 );
 			h.screenshot( "bag-window-layout-" + layout );
