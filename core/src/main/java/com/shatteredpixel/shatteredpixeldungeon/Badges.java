@@ -1104,6 +1104,8 @@ public class Badges {
 		} else {
 
 			unlock(badge);
+			// 测试模式会拒绝解锁，图鉴每次更新时都可能再次达到同一条件。
+			if (!isUnlocked(badge)) return;
 
 			GLog.h( Messages.get(Badges.class, "new", badge.title() + " (" + badge.desc() + ")") );
 			GLog.newLine();
