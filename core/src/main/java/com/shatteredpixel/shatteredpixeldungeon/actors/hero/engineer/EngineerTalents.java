@@ -27,16 +27,25 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.WellFed;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamagePipeline;
 import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.events.AttackHitEvent;
+import com.shatteredpixel.shatteredpixeldungeon.events.CharFinalDamageEvent;
+import com.shatteredpixel.shatteredpixeldungeon.events.PreAttackEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.ReadScrollEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.PulseWand;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
 /**
@@ -60,6 +69,7 @@ public class EngineerTalents {
 
 	@SubscribeEvent(event = AttackHitEvent.class)
 	public static void onHit(AttackHitEvent event) {
+		interruptMeal(event.getDefender());
 		if (!(event.getAttacker() instanceof Hero) || !event.getDefender().isAlive()) return;
 		Hero hero = (Hero) event.getAttacker();
 		int rank = hero.pointsInTalent(Talent.ATTACHED_PULSE);
@@ -67,6 +77,91 @@ public class EngineerTalents {
 		PulseWand kit = hero.belongings.getItem(PulseWand.class);
 		if (kit != null && kit.curCharges >= kit.maxCharges && Random.Float() < rank * 0.05f) {
 			EngineerRules.applyPulse(hero, event.getDefender(), kit.level());
+		}
+	}
+
+	public static class Meal extends Buff {
+		{
+			actPriority = HERO_PRIO + 1;
+		}
+
+		private float energy;
+		private boolean pie;
+		private boolean interruptible;
+
+		private void begin(float energy, boolean pie, float time, int rank) {
+			this.energy = energy;
+			this.pie = pie;
+			interruptible = rank == 1;
+			spend(time);
+		}
+
+		@Override
+		public boolean act() {
+			if (target instanceof Hero && target.isAlive()) finishMeal((Hero) target, energy, pie);
+			detach();
+			return true;
+		}
+
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put("energy", energy);
+			bundle.put("pie", pie);
+			bundle.put("interruptible", interruptible);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			energy = bundle.getFloat("energy");
+			pie = bundle.getBoolean("pie");
+			interruptible = bundle.getBoolean("interruptible");
+		}
+	}
+
+	public static void eat(Hero hero, float energy, boolean pie, float time) {
+		int planning = hero.pointsInTalent(Talent.RATION_PLANNING);
+		if (planning > 0) energy *= planning == 1 ? 1.15f : 1.25f;
+		int rank = hero.pointsInTalent(Talent.TOILSOME_MEAL);
+		if (rank > 0 && time > 0) Buff.append(hero, Meal.class).begin(energy, pie, time, rank);
+		else finishMeal(hero, energy, pie);
+	}
+
+	private static void finishMeal(Hero hero, float energy, boolean pie) {
+		Hunger hunger = Buff.affect(hero, Hunger.class);
+		int overflow = pie && hero.hasTalent(Talent.RATION_PLANNING)
+				? Math.round(energy - hunger.hunger()) : 0;
+		hunger.satisfy(energy);
+		if (pie) Buff.affect(hero, WellFed.class).reset(overflow);
+	}
+
+	private static void interruptMeal(Char actor) {
+		if (!(actor instanceof Hero) || actor.buff(Meal.class) == null) return;
+		boolean interrupted = false;
+		for (Meal meal : actor.buffs(Meal.class)) {
+			if (meal.interruptible) {
+				meal.detach();
+				interrupted = true;
+			}
+		}
+		if (interrupted) GLog.w(Messages.get(Meal.class, "interrupted"));
+	}
+
+	@SubscribeEvent(event = PreAttackEvent.class)
+	public static void onAttack(PreAttackEvent event) {
+		if (event.getAttacker() instanceof Hero && !(event.getAttacker().attackingWeapon() instanceof MissileWeapon)) {
+			interruptMeal(event.getAttacker());
+		}
+	}
+
+	@SubscribeEvent(event = CharFinalDamageEvent.class)
+	public static void onDamage(CharFinalDamageEvent event) {
+		Char attacker = event.getAttacker();
+		DamageInfo info = DamagePipeline.activeInfo();
+		if (attacker == null && info != null) attacker = info.getAttacker();
+		if (attacker != null && attacker != event.getTarget() && event.getDamage() > 0) {
+			interruptMeal(event.getTarget());
 		}
 	}
 

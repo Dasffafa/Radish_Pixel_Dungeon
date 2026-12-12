@@ -73,7 +73,7 @@ public class HalfFood extends Food {
 		hero.busy();
 		SpellSprite.show(hero, SpellSprite.FOOD);
 		eatSFX();
-		hero.spend(eatingTime());
+		hero.spend(hero.hasTalent(Talent.TOILSOME_MEAL) ? 0f : eatingTime());
 		Talent.onFoodEaten(hero, energy, this);
 		Statistics.foodEaten++;
 		Badges.validateFoodEaten();
