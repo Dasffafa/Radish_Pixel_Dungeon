@@ -39,6 +39,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlessAWP;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.JumbleChangeBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.ToyBackpack;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DemonSpawner;
@@ -320,7 +321,7 @@ public class GameScene extends PixelScene {
 
 		// 不占回合的阻塞动画（Hero.playAnimationNoTime）靠旧场景里的精灵回调 / VirtualTimer 清位；
 		// 场景重建后它们都随旧场景没了，这里直接收尾，否则英雄的 act() 会永远 return false。
-		com.shatteredpixel.shatteredpixeldungeon.actors.buffs.JumbleChangeBuff.abortPendingVisual();
+		JumbleChangeBuff.abortPendingVisual();
 		Dungeon.hero.animationBusy = false;
 
 		hero = Dungeon.hero.heroClass.createSkinSprite();
@@ -814,7 +815,7 @@ public class GameScene extends PixelScene {
 	//this caps the speed of resting for higher refresh rate displays
 	private float notifyDelay = 1/60f;
 
-	public static boolean updateItemDisplays = false;
+	public static volatile boolean updateItemDisplays = false;
 
 	public static boolean tagDisappeared = false;
 	public static boolean updateTags = false;
@@ -823,13 +824,17 @@ public class GameScene extends PixelScene {
 	public synchronized void update() {
 		lastOffset = null;
 
-		if (updateItemDisplays){
-			updateItemDisplays = false;
-			QuickSlotButton.refresh();
-			InventoryPane.refresh();
-			if (ActionIndicator.action instanceof MeleeWeapon.Charger) {
-				//Champion weapon swap uses items, needs refreshing whenever item displays are updated
-				ActionIndicator.refresh();
+		// 快捷栏计算法杖等级会遍历背包。变身尚未提交时保留刷新标记，下一帧再试。
+		if (updateItemDisplays && JumbleChangeBuff.STATE_LOCK.tryLock()) {
+			try {
+				updateItemDisplays = false;
+				QuickSlotButton.refresh();
+				InventoryPane.refresh();
+				if (ActionIndicator.action instanceof MeleeWeapon.Charger) {
+					ActionIndicator.refresh();
+				}
+			} finally {
+				JumbleChangeBuff.STATE_LOCK.unlock();
 			}
 		}
 

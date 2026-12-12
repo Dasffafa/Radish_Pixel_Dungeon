@@ -177,4 +177,4 @@ actors.buffs.jumblechangebuff.name/desc/countdown
 - **动画与回合分离**：变身逻辑消耗一回合，动画本身不额外推进时间；超时解锁不能重新执行变身提交。
 - **护甲变换**：原版 `ScrollOfTransmutation.changeItem()` 不处理 `Armor`，需单独实现按 tier 随机。
 - **神器重复**：直接访问 `Generator.Category.ARTIFACT.classes` 全池随机，绕过 `probs` 掉落唯一性。普通变身与职业专属替换都遵循 `Artifact.wearingType` 判定，避免同时装备两件同名神器。
-- **线程安全**：物品、天赋与外观组在 `STATE_LOCK` 内同步提交，英雄存档使用同一锁；渲染回调只播放已确定结果并解除动画锁。
+- **线程安全**：物品、天赋与外观组在 `STATE_LOCK` 内同步提交，英雄存档使用同一把可重入锁。快捷栏与背包刷新使用 `tryLock()`，变身尚未完成时保留刷新标记，后续帧重试。渲染回调只播放已确定结果并解除动画锁。

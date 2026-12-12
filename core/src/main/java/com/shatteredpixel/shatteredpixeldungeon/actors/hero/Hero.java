@@ -591,7 +591,8 @@ public class Hero extends Char {
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		// Jumble 变身提交也使用此锁，避免存档抓到天赋/装备半提交状态。
-		synchronized (JumbleChangeBuff.STATE_LOCK) {
+		JumbleChangeBuff.STATE_LOCK.lock();
+		try {
 			super.storeInBundle( bundle );
 
 			bundle.put( CLASS, heroClass.name() );
@@ -619,6 +620,8 @@ public class Hero extends Char {
 			TalentRequirement.store(bundle, this);
 			bundle.put( CARD_DECK, cardDeck );
 			if (superstitionCounter != null) bundle.put( SUPERSTITION_CNT, superstitionCounter.cnt );
+		} finally {
+			JumbleChangeBuff.STATE_LOCK.unlock();
 		}
 	}
 

@@ -20,6 +20,7 @@ import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.locks.ReentrantLock;
 
 
 public class JumbleChangeBuff extends Buff {
@@ -39,8 +40,8 @@ public class JumbleChangeBuff extends Buff {
 	private volatile int currentGroup = 0;
 	private transient volatile int visualChangeToken = 0;
 
-	/** Shared by transformation commit and Hero serialization. */
-	public static final Object STATE_LOCK = new Object();
+	/** 变身与存档互斥，界面刷新只能尝试获取，不能阻塞渲染线程。 */
+	public static final ReentrantLock STATE_LOCK = new ReentrantLock();
 
 	private static final float MIN_INTERVAL = 50;
 	private static final float MAX_INTERVAL = 300;
@@ -57,7 +58,8 @@ public class JumbleChangeBuff extends Buff {
 
 	@Override
 	public boolean act() {
-		synchronized (STATE_LOCK) {
+		STATE_LOCK.lock();
+		try {
 			if (target == Dungeon.hero && isJumbleActive() && !changing) {
 				turnsRemaining -= 1;
 				if (turnsRemaining <= 0) {
@@ -68,6 +70,8 @@ public class JumbleChangeBuff extends Buff {
 					startChange();
 				}
 			}
+		} finally {
+			STATE_LOCK.unlock();
 		}
 		spend( TICK );
 		return true;
@@ -81,21 +85,27 @@ public class JumbleChangeBuff extends Buff {
 
 	/** 附加或重置变身倒计时（持久化 buff，恒存在）。 */
 	public static void resetCountdown() {
-		synchronized (STATE_LOCK) {
+		STATE_LOCK.lock();
+		try {
 			if (Dungeon.hero == null) return;
 			JumbleChangeBuff b = Buff.affect(Dungeon.hero, JumbleChangeBuff.class);
 			b.turnsRemaining = Random.NormalIntRange((int) MIN_INTERVAL, (int) MAX_INTERVAL);
+		} finally {
+			STATE_LOCK.unlock();
 		}
 	}
 
 	/** 若变身倒计时 buff 尚未存在，则创建并重置倒计时；已存在则不动。 */
 	public static void resetCountdownIfMissing() {
-		synchronized (STATE_LOCK) {
+		STATE_LOCK.lock();
+		try {
 			if (Dungeon.hero == null) return;
 			JumbleChangeBuff b = Dungeon.hero.buff(JumbleChangeBuff.class);
 			if (b == null) {
 				resetCountdown();
 			}
+		} finally {
+			STATE_LOCK.unlock();
 		}
 	}
 
@@ -126,17 +136,21 @@ public class JumbleChangeBuff extends Buff {
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
-		synchronized (STATE_LOCK) {
+		STATE_LOCK.lock();
+		try {
 			super.storeInBundle(bundle);
 			bundle.put(TURNS, turnsRemaining);
 			bundle.put(GROUP, currentGroup);
 			bundle.put(STORED_EQUIPMENT, storedEquipment);
+		} finally {
+			STATE_LOCK.unlock();
 		}
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
-		synchronized (STATE_LOCK) {
+		STATE_LOCK.lock();
+		try {
 			super.restoreFromBundle(bundle);
 			turnsRemaining = bundle.getFloat(TURNS);
 			currentGroup = ((bundle.getInt(GROUP) % 6) + 6) % 6;
@@ -147,6 +161,8 @@ public class JumbleChangeBuff extends Buff {
 			// 动画和回调不属于存档协议。读档后直接显示已提交的变身结果。
 			changing = false;
 			visualChangeToken++;
+		} finally {
+			STATE_LOCK.unlock();
 		}
 	}
 	private void startChange() {
@@ -155,7 +171,8 @@ public class JumbleChangeBuff extends Buff {
 
 		// 先提交全部逻辑结果。动画只展示这次已经确定的变身，不再决定变身是否成功。
 		final int token;
-		synchronized (STATE_LOCK) {
+		STATE_LOCK.lock();
+		try {
 			try {
 				if (!hero.belongings.lostInventory()) transmuteClassSpecificItems(hero);
 			} catch (Throwable t) {
@@ -175,6 +192,8 @@ public class JumbleChangeBuff extends Buff {
 			currentGroup = Random.Int(6);
 			resetCountdown();
 			token = ++visualChangeToken;
+		} finally {
+			STATE_LOCK.unlock();
 		}
 
 		if (hero.sprite instanceof JumbleSprite) {
@@ -235,19 +254,25 @@ public class JumbleChangeBuff extends Buff {
 		if (Dungeon.hero == null) return;
 		JumbleChangeBuff b = Dungeon.hero.buff(JumbleChangeBuff.class);
 		if (b == null) return;
-		synchronized (STATE_LOCK) {
+		STATE_LOCK.lock();
+		try {
 			if (!b.changing) return;
 			b.changing = false;
 			b.visualChangeToken++;
+		} finally {
+			STATE_LOCK.unlock();
 		}
 	}
 
 	private void finishVisualChange(int token) {
 		Hero hero;
-		synchronized (STATE_LOCK) {
+		STATE_LOCK.lock();
+		try {
 			if (!changing || token != visualChangeToken) return;
 			changing = false;
 			hero = (Hero) target;
+		} finally {
+			STATE_LOCK.unlock();
 		}
 		if (hero != null) {
 			if (hero.sprite instanceof JumbleSprite) {

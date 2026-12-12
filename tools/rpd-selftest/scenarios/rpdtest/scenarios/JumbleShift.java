@@ -51,7 +51,7 @@ public class JumbleShift implements Scenario {
 		h.waitReady();
 		h.check(h.get(() -> Dungeon.hero.belongings.armor instanceof ClassArmor
 				&& Dungeon.hero.belongings.armor.hasToy(TieredToy.SplittingArrows.class)), "皇冠保留玩具");
-		for (int n = 0; n < 4; n++) {
+		for (int n = 0; n < 24; n++) {
 			h.world("倒计时剩余一回合", JumbleShift::resetForNextTick);
 			float before = h.now();
 			h.rest(1);
@@ -59,7 +59,7 @@ public class JumbleShift implements Scenario {
 					&& Dungeon.hero.armorAbility instanceof HeroicLeap && Dungeon.hero.talents.get(2).size() == 6
 					&& !Dungeon.hero.talents.get(3).containsKey(Talent.REEF_TIER4))
 					&& h.now() - before == 2f, "变身耗时一回合且保留皇冠技能");
-			if (n == 1) h.saveAndReload();
+			if (n % 6 == 1) h.saveAndReload();
 		}
 		h.check(h.get(() -> Dungeon.hero.hasSubClass(first) && Dungeon.hero.hasSubClass(second)
 				&& Dungeon.hero.buffs(JumbleChangeBuff.class).size() == 1), "读档前后双转职与变身计时器不变");
