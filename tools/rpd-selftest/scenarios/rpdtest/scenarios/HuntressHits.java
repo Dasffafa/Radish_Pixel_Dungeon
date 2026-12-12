@@ -10,6 +10,8 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingKnife;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
+
 import rpdtest.H;
 import rpdtest.Scenario;
 
@@ -44,6 +46,23 @@ public class HuntressHits implements Scenario {
 	public void run(H h) {
 		h.newGameInArena(HeroClasses.HUNTRESS, "RPDTEST");
 		SpiritBow bow = h.get(() -> Dungeon.hero.belongings.getItem(SpiritBow.class));
+		h.world("验证弹道学教授的弓与两种箭", () -> {
+			int skin = Dungeon.hero.skin;
+			try {
+				Dungeon.hero.skin = HeroClasses.HUNTRESS_SKIN_PROFESSOR;
+				h.check(ItemSpriteSheet.BOXED_CHALK.equals(bow.image())
+						&& ItemSpriteSheet.CHALK_TIP.equals(bow.knockArrow().image())
+						&& ItemSpriteSheet.CHALK_TIP.equals(bow.altknockArrow().image()),
+						"教授使用粉笔盒，普通箭和特殊箭均为粉笔头");
+				Dungeon.hero.skin = 0;
+				h.check(!ItemSpriteSheet.BOXED_CHALK.equals(bow.image())
+						&& !ItemSpriteSheet.CHALK_TIP.equals(bow.knockArrow().image())
+						&& !ItemSpriteSheet.CHALK_TIP.equals(bow.altknockArrow().image()),
+						"切回初始皮肤不会残留粉笔图标");
+			} finally {
+				Dungeon.hero.skin = skin;
+			}
+		});
 		Target rat = h.spawn(new Target(), h.heroPos() + 3);
 		h.world("设置靶子", () -> rat.HP = rat.HT = 1000);
 		float start = h.now();
