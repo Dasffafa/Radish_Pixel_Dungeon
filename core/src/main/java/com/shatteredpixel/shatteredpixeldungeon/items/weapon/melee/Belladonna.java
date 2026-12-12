@@ -23,15 +23,8 @@ public class Belladonna extends MeleeWeapon {
         RCH = 2;
     }
 
-    @Override
-    public int min(int lvl) {
-        return 2 + lvl;
-    }
-
-    @Override
-    public int max(int lvl) {
-        return 14 + 3 * lvl;
-    }
+    // 三阶标准面板由 MeleeWeapon 提供：min = 3 + lvl，max = 20 + 4*lvl。
+    // 此前自定义的 2-14 / 成长 1-3 与「二阶长矛磨轻后」完全一致，作为三阶武器基础亏一档、成长每级再亏 1 点。
 
     /** 施加法术易伤的概率，最高 100%。 */
     public static float procChance(int lvl) {

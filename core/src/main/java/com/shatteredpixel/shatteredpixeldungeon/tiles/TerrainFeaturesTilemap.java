@@ -59,7 +59,7 @@ public class TerrainFeaturesTilemap extends DungeonTilemap {
 			if (!trap.visible)
 				return -1;
 			else
-				return (trap.active ? trap.color : Trap.BLACK) + (trap.shape * 16);
+				return trapVisual(trap);
 		}
 
 		if (plants.get(pos) != null){
@@ -82,10 +82,19 @@ public class TerrainFeaturesTilemap extends DungeonTilemap {
 		return -1;
 	}
 
+	//已触发的陷阱不再共用 Trap.BLACK 那一列灰印，而是各用自己那张图案的压黑版，
+	//打过的警报陷阱踩完还是警报图案，只是烧黑了。区块在第 8 行起，见 tools/triggered_trap_tiles.py
+	public static final int USED_BASE = 8 * 16;
+
+	private static int trapVisual( Trap trap ){
+		int idx = trap.color + trap.shape * 16;
+		return trap.active ? idx : USED_BASE + idx;
+	}
+
 	public static Image getTrapVisual( Trap trap ){
 		if (instance == null) instance = new TerrainFeaturesTilemap(null, null);
 
-		RectF uv = instance.tileset.get((trap.active ? trap.color : Trap.BLACK) + (trap.shape * 16));
+		RectF uv = instance.tileset.get(trapVisual(trap));
 		if (uv == null) return null;
 
 		Image img = new Image( instance.texture );

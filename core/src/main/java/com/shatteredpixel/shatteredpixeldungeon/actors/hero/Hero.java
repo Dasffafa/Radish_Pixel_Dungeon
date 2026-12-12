@@ -444,10 +444,16 @@ public class Hero extends Char {
 		if (growth != null) {
 			initialHP = growth[0];
 			growthFactor = growth[1];
-			int strongBody = pointsInTalent(Talent.STRONG_BODY);
-			if (strongBody != 0) initialHP = 20;
-			if (strongBody >= 1) growthFactor = 5;
-			if (strongBody >= 2) growthFactor = 6;
+		}
+
+		// 「强壮肉体」：+1 把月华的 18/4 恢复成标准的 20/5，+2 再额外 +1 成长。
+		// 不能写在上面的判空块里：没有自定义成长的职业（如杂散，它也会投到这条天赋）
+		// growth 为 null，整块被跳过，天赋点了也永远不生效。
+		int strongBody = pointsInTalent(Talent.STRONG_BODY);
+		if (strongBody > 0) {
+			initialHP = Math.max(initialHP, 20);
+			growthFactor = Math.max(growthFactor, 5);
+			if (strongBody >= 2) growthFactor += 1;
 		}
 
 

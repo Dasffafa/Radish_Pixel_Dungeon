@@ -6,6 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.custom.messages.M;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
@@ -51,7 +52,7 @@ public class MobAttributeViewer extends TestItem{
 
                 int[] damage = new int[tries];
                 for (int i = 0; i < tries; ++i) {
-                    damage[i] = ch.damageRoll();
+                    damage[i] = displayedDamageRoll(ch);
                 }
                 float variance = 0f;
                 float average = 0f;
@@ -133,6 +134,21 @@ public class MobAttributeViewer extends TestItem{
         if(action.equals(AC_INSPECT)){
             GameScene.selectCell(selector);
         }
+    }
+
+    /**
+     * 与实际攻击结算保持一致：怪物持有装备武器时，攻击力来自武器本身
+     * （OrdinaryAttackDamage.rollBaseDamage 走 KindOfWeapon.damageRoll），
+     * 而蜜蜂这类怪自己覆写的 damageRoll() 只描述徒手伤害，直接采样会显示成武器的数值没生效。
+     */
+    private static int displayedDamageRoll(Char ch) {
+        if (ch instanceof Mob) {
+            KindOfWeapon weapon = ((Mob) ch).mobEquipment.weapon;
+            if (weapon != null) {
+                return weapon.damageRoll(ch);
+            }
+        }
+        return ch.damageRoll();
     }
 
     public static class WndMobInfo extends WndTitledMessage {

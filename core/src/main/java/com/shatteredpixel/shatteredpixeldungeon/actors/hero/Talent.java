@@ -1251,6 +1251,11 @@ public class Talent {
 	public static void onTalentUpgraded( Hero hero, Talent talent ){
 
 		TalentRequirement.sync(hero);
+		// 天赋：强壮肉体 —— 生命上限只在升级时重算，而天赋点是在升级之后才花的，
+		// 不在这里补一次，点了 +1/+2 都要再升一级才生效。
+		if (talent == STRONG_BODY) {
+			hero.updateHT(true);
+		}
 		// 天赋：弹射起步 —— 残废/冻伤可能在这之前就已经挂在身上了，
 		// 那种情况下不会重新 attach，所以点出天赋的当口补判一次
 		if (talent == CATAPULT_START) {

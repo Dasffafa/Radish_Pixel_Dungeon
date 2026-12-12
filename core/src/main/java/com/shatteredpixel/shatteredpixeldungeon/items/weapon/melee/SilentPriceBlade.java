@@ -45,7 +45,7 @@ public class SilentPriceBlade extends MeleeWeapon {
 	public int min(int lvl) { return 4 + lvl; }
 
 	@Override
-	public int max(int lvl) { return 13 + 4*lvl; }
+	public int max(int lvl) { return 20 + 5*lvl; }
 
 	@Override
 	public String image() {
@@ -92,7 +92,9 @@ public class SilentPriceBlade extends MeleeWeapon {
 			return;
 		}
 
-		int extra = Math.round( damage * defender.HT / 100f );
+		// 十三击追加两倍于本次伤害的魔法伤害。旧式按「伤害 × 目标最大生命 / 100」折算，
+		// 只有生命值上百的首领才看得出量级，普通小怪只剩个位数零头。
+		int extra = damage * 2;
 		if (extra > 0 && !defender.isInvulnerable( attacker.getClass() )){
 			// 原「灵魂伤害」统一到本项目已有的魔法类型。
 			defender.damage( new DamageInfo( extra, WeaponDamageTypes.SOUL, attacker, this, this ) );
