@@ -127,6 +127,9 @@ public final class AttackBundle {
 	}
 
 	public int foldPostProcessing() {
+		// 只在命中且通过取消判定后扣次数，伤害预览与同一击的附加伤害包不消耗。
+		PhysicalEmpower empower = attacker.buff(PhysicalEmpower.class);
+		if (empower != null) empower.applyToHit(primaryDamage);
 		effectiveDamage = foldPostProcessing(attacker, defender, primaryDamage);
 		ModEffects.addSpellDamage(this);
 		return effectiveDamage;

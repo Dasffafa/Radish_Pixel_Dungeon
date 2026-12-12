@@ -170,8 +170,8 @@ public class ForceField extends ArmorAbility {
 
 		@Override
 		public int onAllCalculationFinished(int damage, DamageInfo info) {
-			if (!(target instanceof Hero) || damage <= 0 || info.getType() != DamageType.PHYSICAL
-					|| info.getAttacker() == target) return damage;
+			if (!(target instanceof Hero) || damage <= 0 || info.getAttacker() == target) return damage;
+			if (info.getType() != DamageType.PHYSICAL && info.getType() != DamageType.PHYSICAL_NO_ARMOR) return damage;
 			Hero hero = (Hero) target;
 			int absorbed = Math.min(damage, Random.IntRange(min(), max()));
 			int bonus = Math.round(absorbed * hero.pointsInTalent(Talent.MOMENTUM_TRANSFORM) / 5f);
