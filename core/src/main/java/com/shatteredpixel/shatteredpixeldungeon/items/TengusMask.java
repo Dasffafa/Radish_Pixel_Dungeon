@@ -102,7 +102,7 @@ public class TengusMask extends Item {
 		curUser.subClass = way;
 		Talent.initSubclassTalents(curUser);
 
-		if (way == HeroSubClasses.ASSASSIN && curUser.invisible > 0){
+		if (curUser.hasSubClass(HeroSubClasses.ASSASSIN) && curUser.invisible > 0){
 			Buff.affect(curUser, Preparation.class);
 		}
 		

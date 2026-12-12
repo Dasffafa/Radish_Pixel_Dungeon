@@ -401,7 +401,7 @@ public class MagesStaff extends MeleeWeapon {
 	public int proc(Char attacker, Char defender, int damage) {
 		// 线路串联：手持老魔杖时近战伤害翻倍
 		if (attacker instanceof Hero
-				&& ((Hero) attacker).subClass == HeroSubClasses.ARTIFICER
+				&& ((Hero) attacker).hasSubClass(HeroSubClasses.ARTIFICER)
 				&& ((Hero) attacker).pointsInTalent(Talent.CIRCUIT_CHAIN) > 0) {
 			damage *= 2;
 		}

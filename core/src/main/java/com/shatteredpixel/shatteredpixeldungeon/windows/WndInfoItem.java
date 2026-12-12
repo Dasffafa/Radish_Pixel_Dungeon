@@ -131,7 +131,7 @@ public class WndInfoItem extends Window {
 			return;
 		}
 		EquipableItem eq = (EquipableItem) item;
-		if (Dungeon.hero.subClass != HeroSubClasses.MAGIC_WARRIOR) {
+		if (!Dungeon.hero.hasSubClass(HeroSubClasses.MAGIC_WARRIOR)) {
 			return;
 		}
 		if (!eq.cursed || Dungeon.hero.buff( MagicWarrior.CursePurgeCooldown.class ) != null) {

@@ -29,9 +29,9 @@ public class CardAutoDraw extends Buff {
 	public boolean act() {
 		if (target instanceof Hero) {
 			Hero hero = (Hero) target;
-			if (hero.heroClass == HeroClasses.CARDTRICKSTER && hero.isAlive()) {
-				CardDrawer.autoDraw(hero);
-				if (hero.subClass == HeroSubClasses.SPIN_MASTER && hero.cardDeck != null) {
+			if (hero.isAlive()) {
+				if (hero.heroClass == HeroClasses.CARDTRICKSTER) CardDrawer.autoDraw(hero);
+				if (hero.hasSubClass(HeroSubClasses.SPIN_MASTER) && hero.cardDeck != null) {
 					spinClock++;
 					if (spinClock >= 50) {
 						spinClock = 0;

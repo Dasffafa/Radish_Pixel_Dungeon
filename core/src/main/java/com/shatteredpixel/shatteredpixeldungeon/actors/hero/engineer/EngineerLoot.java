@@ -64,7 +64,8 @@ public class EngineerLoot {
 	}
 
 	public static void onDeath(Hero hero, Mob mob) {
-		if (!EngineerRules.isEngineer(hero) || !EngineerRules.isMechanical(mob)) return;
+		if (hero == null || (!EngineerRules.isEngineer(hero) && !hero.hasSubClass(HeroSubClasses.CRAFTSMAN))
+				|| !EngineerRules.isMechanical(mob)) return;
 		Item loot = new MetalPart().quantity(parts(hero, Source.MECH_KILL));
 		Dungeon.level.drop(loot, mob.pos).sprite.drop();
 	}

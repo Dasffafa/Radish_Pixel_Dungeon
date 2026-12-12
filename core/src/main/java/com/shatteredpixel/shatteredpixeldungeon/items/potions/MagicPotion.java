@@ -69,7 +69,7 @@ public class MagicPotion extends Item {
 
     private void drink(Hero hero) {
         //别的职业喝了没有任何效果：只提示，不消耗药水也不花回合
-        if (hero.subClass != HeroSubClasses.DICE_MAGE) {
+        if (!hero.hasSubClass(HeroSubClasses.DICE_MAGE)) {
             GLog.w(Messages.get(this, "only_dicemage"));
             return;
         }
@@ -151,7 +151,7 @@ public class MagicPotion extends Item {
 
         @Override
         public boolean testIngredients(ArrayList<Item> ingredients) {
-            if (Dungeon.hero == null || Dungeon.hero.subClass != HeroSubClasses.DICE_MAGE) return false;
+            if (Dungeon.hero == null || !Dungeon.hero.hasSubClass(HeroSubClasses.DICE_MAGE)) return false;
             if (ingredients == null || ingredients.size() != 3) return false;
             boolean hasPotion = false, hasSeed = false, hasScroll = false;
             for (Item i : ingredients) {
@@ -198,7 +198,7 @@ public class MagicPotion extends Item {
 
         @Override
         public Item sampleOutput(ArrayList<Item> ingredients) {
-            if (Dungeon.hero == null || Dungeon.hero.subClass != HeroSubClasses.DICE_MAGE) return null;
+            if (Dungeon.hero == null || !Dungeon.hero.hasSubClass(HeroSubClasses.DICE_MAGE)) return null;
             if (ingredients == null || ingredients.size() != 3) return null;
             MagicPoint mp = Dungeon.hero.buff(MagicPoint.class);
             if (mp == null) return null;

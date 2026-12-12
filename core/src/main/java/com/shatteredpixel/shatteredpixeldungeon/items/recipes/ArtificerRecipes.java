@@ -27,7 +27,7 @@ public final class ArtificerRecipes {
 
 	private static boolean isArtificer() {
 		return Dungeon.hero != null
-				&& Dungeon.hero.subClass == HeroSubClasses.ARTIFICER;
+				&& Dungeon.hero.hasSubClass(HeroSubClasses.ARTIFICER);
 	}
 
 	private static Item copyOf(Item src) {

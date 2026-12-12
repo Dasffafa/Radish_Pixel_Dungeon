@@ -67,6 +67,8 @@ public class EngineerPassive extends Buff {
 		Hero hero = event.getHero();
 		if (EngineerRules.isEngineer( hero ) && hero.buff( EngineerPassive.class ) == null) {
 			Buff.affect( hero, EngineerPassive.class );
+		} else if (!EngineerRules.isEngineer(hero) && hero.isAlive()) {
+			TrapHack.checkNearby(hero);
 		}
 	}
 

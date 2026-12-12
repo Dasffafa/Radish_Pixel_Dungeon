@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CardAutoDraw;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicPoint;
@@ -27,6 +28,11 @@ public final class TalentRequirement {
 	public static void sync(Hero hero) {
 		if (hero == null) return;
 		hero.pendingTalentRequirements = false;
+		if (hero.hasSubClass(HeroSubClasses.DICE_MAGE)) Buff.affect(hero, MagicPoint.class);
+		if (hero.hasSubClass(HeroSubClasses.SPIN_MASTER)) {
+			if (hero.cardDeck == null) hero.cardDeck = CardDeck.starterDeck();
+			Buff.affect(hero, CardAutoDraw.class);
+		}
 		for (Talent talent : Talent.removableRequirements) {
 			if (!hero.hasTalent(talent)) removeItem(hero, talent.requirement().asSubclass(Item.class));
 		}
