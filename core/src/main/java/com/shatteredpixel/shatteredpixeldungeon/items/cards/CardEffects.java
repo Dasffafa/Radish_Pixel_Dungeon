@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -59,6 +60,7 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndCardSelect;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.Image;
+import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
 import com.watabou.utils.Random;
@@ -97,6 +99,7 @@ public final class CardEffects {
 					// 吸收后沉入牌堆底，而不是留在手上
 					if (hero.cardDeck.held == card) {
 						hero.cardDeck.held = null;
+						Sample.INSTANCE.play(Assets.Sounds.CARD_SKILL);
 						hero.cardDeck.addToBottom(card);
 						HeldCardTracker.clear(hero);
 						ActionIndicator.refresh();
@@ -650,6 +653,18 @@ public final class CardEffects {
 
 	private static void finish(Hero hero, Card card, boolean exhaust, float time) {
 		if (hero.cardDeck == null || hero.cardDeck.held != card) return;
+
+		switch (card.type) {
+			case ATTACK:
+			case GRAND_FINALE:
+				Sample.INSTANCE.play(Assets.Sounds.CARD_ATTACK);
+				break;
+			case DEFENSE:
+				Sample.INSTANCE.play(Assets.Sounds.CARD_DEFENSE);
+				break;
+			default:
+				Sample.INSTANCE.play(Assets.Sounds.CARD_SKILL);
+		}
 
 		// 卡牌护体：打出任意卡获得不可叠加护盾
 		int prot = hero.pointsInTalent(Talent.BLANK_PROTECTION);
