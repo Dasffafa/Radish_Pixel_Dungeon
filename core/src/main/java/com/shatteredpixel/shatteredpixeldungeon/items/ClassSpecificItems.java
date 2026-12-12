@@ -1,17 +1,18 @@
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.JumbleTalents;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.JumbleTalents;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Wheelchair;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.PulseWand;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.SmallWoodenCross;
-
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.PulseWand;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
 
@@ -56,7 +57,7 @@ public final class ClassSpecificItems {
 		return replacementFor(oldItem, null);
 	}
 
-	public static Item replacementFor(Item oldItem, com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero hero) {
+	public static Item replacementFor(Item oldItem, Hero hero) {
 		HeroClass oldOwner = ownerOf(oldItem);
 		if (oldOwner == null) return null;
 
@@ -64,6 +65,8 @@ public final class ClassSpecificItems {
 		for (Entry entry : ENTRIES) {
 			if (entry.owner != oldOwner) {
 				for (Class<? extends Item> candidate : entry.itemClasses) {
+					if (hero != null && oldItem instanceof Artifact && oldItem.isEquipped(hero)
+							&& Artifact.wearingType(hero, candidate)) continue;
 					if (hero == null || JumbleTalents.canRollWithReplacement(hero, oldItem, candidate)) {
 						candidates.add(candidate);
 					}

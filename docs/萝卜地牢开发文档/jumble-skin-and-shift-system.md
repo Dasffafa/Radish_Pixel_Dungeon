@@ -105,7 +105,7 @@ if (ch == Dungeon.hero) {
 ### 天赋随机化（`doTalentMetamorph`）
 
 - 通过 `JumbleTalents.metamorph` 重抽所有槽位，包括未投入点数的天赋；保留槽位点数，且不超过目标天赋上限。
-- T1/T2及T3前两个槽位来自全部7个基础职业的同阶通用池，T3后三个槽位来自本局两个转职的特有池。
+- T1/T2及T3前两个槽位来自除杂散以外全部 8 个基础职业的同阶通用池（包括工程师，独立于开局装备池），T3后三个槽位来自本局两个转职的特有池。
 - 恶魔之力T4按两个通用、两个特有槽位重新抽取；皇冠护甲技能T4保持不变。
 - 同层不重复，通用槽避开本局特有池中的同名项，防止特有候选被提前占用。
 - 每层最多保留一个因缺少职业专属物品而不可用的天赋；初始、转职、恶魔之力和周期重抽均使用此约束。
@@ -129,7 +129,7 @@ if (ch == Dungeon.hero) {
 
 | 槽位 | 方式 | 说明 |
 |------|------|------|
-| 神器 | `transmuteArtifact` | 从 `Generator.Category.ARTIFACT.classes` 全池随机，**忽略唯一性 probs，允许重复**（满足"变身时可重复神器"）；保留诅咒/等级 |
+| 神器 | `transmuteArtifact` | 从 `Generator.Category.ARTIFACT.classes` 全池随机，忽略掉落唯一性 probs，可再次抽出过往获得的神器。遵循正常装备限制，排除当前双槽中的同名神器，保留诅咒与等级 |
 | 戒指 | `ScrollOfTransmutation.changeItem` | 复用原版嬗变卷轴逻辑 |
 | 武器 | `ScrollOfTransmutation.changeItem` | 复用原版嬗变卷轴逻辑 |
 | 护甲 | `transmuteArmor` | **单独实现**（原版 `changeItem` 不处理护甲）：按同 tier 随机，保留强化等级/诅咒 |
@@ -175,5 +175,5 @@ actors.buffs.jumblechangebuff.name/desc/countdown
 - **Buff 不可移除**：`detach()` 覆盖为 no-op，务必在类内自行管理状态，任何外部移除都不会生效。
 - **动画与回合分离**：变身逻辑消耗一回合，动画本身不额外推进时间；超时解锁不能重新执行变身提交。
 - **护甲变换**：原版 `ScrollOfTransmutation.changeItem()` 不处理 `Armor`，需单独实现按 tier 随机。
-- **神器重复**：直接访问 `Generator.Category.ARTIFACT.classes` 全池随机，绕过 `probs` 唯一性，满足变身时可重复神器的需求。
+- **神器重复**：直接访问 `Generator.Category.ARTIFACT.classes` 全池随机，绕过 `probs` 掉落唯一性。普通变身与职业专属替换都遵循 `Artifact.wearingType` 判定，避免同时装备两件同名神器。
 - **线程安全**：物品、天赋与外观组在 `STATE_LOCK` 内同步提交，英雄存档使用同一锁；渲染回调只播放已确定结果并解除动画锁。

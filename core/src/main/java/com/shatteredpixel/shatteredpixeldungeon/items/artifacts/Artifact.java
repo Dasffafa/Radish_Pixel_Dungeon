@@ -56,12 +56,15 @@ public class Artifact extends KindofMisc {
 	//used by some artifacts to keep track of duration of effects or cooldowns to use.
 	protected int cooldown = 0;
 
+	public static boolean wearingType(Hero hero, Class<?> type) {
+		return (hero.belongings.artifact != null && hero.belongings.artifact.getClass() == type)
+				|| (hero.belongings.misc instanceof Artifact && hero.belongings.misc.getClass() == type);
+	}
+
 	@Override
 	public boolean doEquip( final Hero hero ) {
 
-		if ((hero.belongings.artifact != null && hero.belongings.artifact.getClass() == this.getClass())
-				|| (hero.belongings.misc != null && hero.belongings.misc.getClass() == this.getClass())){
-
+		if (wearingType(hero, getClass())) {
 			GLog.w( Messages.get(Artifact.class, "cannot_wear_two") );
 			return false;
 

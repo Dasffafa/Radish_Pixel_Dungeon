@@ -43,7 +43,7 @@ public final class EquipmentTransmuter {
 			if (item instanceof Armor) {
 				result = createTransmutedArmor((Armor) item);
 			} else if (item instanceof Artifact && item.isEquipped(hero)) {
-				result = transmuteArtifact((Artifact) item);
+				result = transmuteArtifact(hero, (Artifact) item);
 			} else if (item instanceof Ring && item.isEquipped(hero)) {
 				result = ScrollOfTransmutation.changeItem(item);
 				if (result instanceof Ring && ((Ring) item).isKnown()) ((Ring) result).setKnown();
@@ -70,11 +70,11 @@ public final class EquipmentTransmuter {
 		}
 	}
 
-	private static Artifact transmuteArtifact(Artifact old) {
+	private static Artifact transmuteArtifact(Hero hero, Artifact old) {
 		// 不消耗本局的唯一神器池，也不让神器在池耗尽后退化为零级戒指。
 		ArrayList<Class<?>> choices = new ArrayList<>();
 		for (Class<?> type : Generator.Category.ARTIFACT.classes) {
-			if (type != old.getClass()) choices.add(type);
+			if (!Artifact.wearingType(hero, type)) choices.add(type);
 		}
 		while (!choices.isEmpty()) {
 			Artifact next = (Artifact) Reflection.newInstance(choices.remove(Random.Int(choices.size())));
