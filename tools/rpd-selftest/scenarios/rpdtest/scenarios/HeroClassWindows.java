@@ -33,7 +33,8 @@ public class HeroClassWindows implements Scenario {
 	private static void checkTalents(H h, LinkedHashSet<Talent> unique, Talent[] talents) {
 		for (Talent talent : talents) {
 			if (unique.add(talent)) {
-				h.check(valid(talent.title()) && valid(talent.desc()), "天赋说明 " + talent.name());
+				h.check(valid(talent.title()) && valid(talent.desc()) && valid(talent.desc(true)),
+						"天赋原说明与蜕变说明 " + talent.name());
 			}
 		}
 	}

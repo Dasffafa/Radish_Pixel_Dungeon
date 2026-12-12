@@ -1232,11 +1232,8 @@ public class Talent {
 	}
 
 	public String desc(boolean metamorphed){
-		if (metamorphed){
-			String metaDesc = Messages.get(this, name() + ".meta_desc");
-			if (!metaDesc.equals(Messages.NO_TEXT_FOUND)){
-				return metaDesc;
-			}
+		if (metamorphed && Messages.isAvailable(Talent.class, name() + ".meta_desc")) {
+			return Messages.get(Talent.class, name() + ".meta_desc");
 		}
 		if (isReef(this)) {
 			int tierIdx = reefTier(this);

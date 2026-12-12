@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfMetamorphosis.WndMetamorphChoose;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfMetamorphosis.WndMetamorphReplace;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfMetamorphosis;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.TalentButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.TalentsPane;
@@ -75,12 +76,18 @@ public class MetamorphGrowth implements Scenario {
 		TalentButton candidate = h.get(() -> find(rpdtest.Reflect.get(replace, "members"), null));
 		h.checkFatal(candidate != null, "存在可选的新天赋");
 		Talent next = h.get(() -> rpdtest.Reflect.get(candidate, "talent"));
-		h.screenshot("01-replacement");
+		h.screenshot("replacement");
 		confirm(h, candidate);
 		h.waitReady();
 		h.check(h.get(() -> !hero.hasTalent(Talent.STRONG_BODY) && hero.pointsInTalent(next) == 2),
 				"旧天赋的两点转到新天赋");
 		h.check(h.get(() -> hero.HT == 54 && hero.HP == 54), "十级月华回到基础的 54 点生命");
+		h.check(h.get(() -> Talent.STRONG_BODY.desc(true).equals(Talent.STRONG_BODY.desc())),
+				"没有专用蜕变描述时沿用基础说明");
+		h.check(h.get(() -> Talent.IRON_WILL.desc(true).equals(Messages.get(Talent.class, "iron_will.meta_desc"))
+				&& !Talent.IRON_WILL.desc(true).equals(Talent.IRON_WILL.desc())),
+				"有专用蜕变描述时保留该说明");
+		h.check(rpdtest.HarnessLogger.missingTextKeys().isEmpty(), "可选蜕变说明不在消息栏打印内部键名");
 		h.saveAndReload();
 		h.check(h.get(() -> Dungeon.hero.HT == 54 && Dungeon.hero.HP == 54 && Dungeon.hero.pointsInTalent(next) == 2),
 				"读档后生命、替代天赋与点数一致");
