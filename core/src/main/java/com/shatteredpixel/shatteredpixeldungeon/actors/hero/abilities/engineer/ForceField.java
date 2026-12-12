@@ -36,6 +36,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
@@ -57,6 +60,11 @@ public class ForceField extends ArmorAbility {
 		hero.sprite.operate(hero.pos);
 		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
 
+		Field field = hero.buff(Field.class);
+		if (field != null && field.canDetach) {
+			field.canDetach = false;
+			field.timeToNow();
+		}
 		Buff.prolong(hero, Field.class, 15);
 		armor.charge -= chargeUse(hero);
 		hero.spendAndNext(Actor.TICK);
@@ -74,7 +82,7 @@ public class ForceField extends ArmorAbility {
 		return new Talent[]{Talent.MECHANICAL_REFINEMENT, Talent.MOMENTUM_TRANSFORM, Talent.ACTIVE_DEFENSE, Talent.HEROIC_ENERGY};
 	}
 
-	public static class Field extends FlavourBuff {
+	public static class Field extends FlavourBuff implements IncomingDamageModifier {
 
 		{
 			announced = false;
@@ -93,8 +101,9 @@ public class ForceField extends ArmorAbility {
 
 		@Override
 		public boolean act() {
+			canDetach = true;
 			diactivate();
-			return super.act();
+			return true;
 		}
 
 		@Override
@@ -134,51 +143,41 @@ public class ForceField extends ArmorAbility {
 			return "";
 		}
 
-		@Override
-		public void detach() {
-			if (canDetach) {
-				for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
-					if (m.alignment != Char.Alignment.ALLY
-							&& (new Ballistica(target.pos, m.pos, Ballistica.PROJECTILE).collisionPos == m.pos
-							|| new Ballistica(m.pos, target.pos, Ballistica.PROJECTILE).collisionPos == m.pos)
-							&& Dungeon.level.distance(target.pos, m.pos) <= 2){
-						Buff.affect(m, Blindness.class, 5f);
-						Buff.affect(m, Vertigo.class, 5f);
-						if (Dungeon.hero.hasTalent(Talent.ACTIVE_DEFENSE)){
-							//trace a ballistica to our target (which will also extend past them)
-							Ballistica trajectory = new Ballistica(target.pos, m.pos, Ballistica.STOP_TARGET);
-							//trim it to just be the part that goes past them
-							trajectory = new Ballistica(trajectory.collisionPos, trajectory.path.get(trajectory.path.size() - 1), Ballistica.PROJECTILE);
-							//knock them back along that ballistica
-							WandOfBlastWave.throwChar(m, trajectory, 1 + Dungeon.hero.pointsInTalent(Talent.ACTIVE_DEFENSE), true, false, target);
-						}
+		private void discharge(Hero hero) {
+			for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
+				if (mob.alignment != Char.Alignment.ENEMY || !mob.isAlive()
+						|| Dungeon.level.distance(hero.pos, mob.pos) > 2) continue;
+				if (new Ballistica(hero.pos, mob.pos, Ballistica.PROJECTILE).collisionPos != mob.pos
+						&& new Ballistica(mob.pos, hero.pos, Ballistica.PROJECTILE).collisionPos != hero.pos) continue;
+				Buff.prolong(mob, Blindness.class, 5f);
+				Buff.prolong(mob, Vertigo.class, 5f);
+				if (hero.hasTalent(Talent.ACTIVE_DEFENSE)) {
+					Ballistica ray = new Ballistica(hero.pos, mob.pos, Ballistica.STOP_TARGET);
+					if (ray.dist + 1 < ray.path.size()) {
+						Ballistica line = new Ballistica(mob.pos, ray.path.get(ray.dist + 1), Ballistica.MAGIC_BOLT);
+						WandOfBlastWave.throwChar(mob, line, 1 + hero.pointsInTalent(Talent.ACTIVE_DEFENSE), true, false, hero);
 					}
 				}
-				WandOfBlastWave.BlastWave.blast(target.pos, 2);
-				Sample.INSTANCE.play(Assets.Sounds.MISS);
-
-				// 修复能力：力场消散时修复英雄自身
-				if (Dungeon.hero.hasTalent(Talent.REPAIR_ABILITY)) {
-					int heal = 3 * Dungeon.hero.pointsInTalent(Talent.REPAIR_ABILITY);
-					Dungeon.hero.HP = Math.min(Dungeon.hero.HT, Dungeon.hero.HP + heal);
-					Bleeding bleeding = Dungeon.hero.buff(Bleeding.class);
-					if (bleeding != null) bleeding.detach();
-				}
-
-				super.detach();
 			}
-			else canDetach = true;
+			WandOfBlastWave.BlastWave.blast(hero.pos, 2);
+			Sample.INSTANCE.play(Assets.Sounds.MISS);
+			if (hero.hasTalent(Talent.REPAIR_ABILITY)) {
+				hero.heal(3 * hero.pointsInTalent(Talent.REPAIR_ABILITY));
+				Buff.detach(hero, Bleeding.class);
+			}
+			detach();
 		}
 
-		public int hit(int dmg){
-			int dr = Random.Int(min(), max());
-			int dmgDec = Math.min(dmg, dr);
-			dmg = Math.max(dmg - dr, 0);
-			if (Dungeon.hero.hasTalent(Talent.MOMENTUM_TRANSFORM) && dmgDec > 0)
-				Buff.affect(target, PhysicalEmpower.class)
-						.set(dmgDec * Dungeon.hero.pointsInTalent(Talent.MOMENTUM_TRANSFORM) / 5, 1);
-			if (canDetach) detach();
-			return dmg;
+		@Override
+		public int onAllCalculationFinished(int damage, DamageInfo info) {
+			if (!(target instanceof Hero) || damage <= 0 || info.getType() != DamageType.PHYSICAL
+					|| info.getAttacker() == target) return damage;
+			Hero hero = (Hero) target;
+			int absorbed = Math.min(damage, Random.IntRange(min(), max()));
+			int bonus = Math.round(absorbed * hero.pointsInTalent(Talent.MOMENTUM_TRANSFORM) / 5f);
+			if (bonus > 0) Buff.affect(hero, PhysicalEmpower.class).set(bonus, 1);
+			if (canDetach) discharge(hero);
+			return damage - absorbed;
 		}
 
 		private static final String CAN_DETACH = "can_detach";

@@ -36,6 +36,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM200;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM201;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Golem;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
@@ -52,16 +54,11 @@ import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-
-import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
-import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 public class SummoningBeacon extends ArmorAbility {
 
 	{
 		baseChargeUse = 50;
 	}
-
-	static final HashMap<Class<? extends Mob>, Float> MACHINES = new HashMap<>();
 
 	@Override
 	protected void activate(ClassArmor armor, Hero hero, Integer target) {
@@ -72,7 +69,7 @@ public class SummoningBeacon extends ArmorAbility {
 		if (hero.hasTalent(Talent.VIOLENT_LEAP))
 			for (int j : PathFinder.NEIGHBOURS8) {
 				Char c = Actor.findChar(hero.pos + j);
-				if (c != null && c.alignment != Char.Alignment.ALLY) {
+				if (c != null && c.alignment == Char.Alignment.ENEMY) {
 					c.damage(new DamageInfo(Random.IntRange(5 + 5 * hero.pointsInTalent(Talent.VIOLENT_LEAP),
 							5 + 10 * hero.pointsInTalent(Talent.VIOLENT_LEAP)), DamageType.PHYSICAL, hero));
 
@@ -88,46 +85,37 @@ public class SummoningBeacon extends ArmorAbility {
 				}
 			}
 
-		MACHINES.clear();
-		MACHINES.put(DM100.class, 10f - hero.pointsInTalent(Talent.POWERED_DEVICE));
-		MACHINES.put(DM200.class, 10f);
-		MACHINES.put(Golem.class, 10f + hero.pointsInTalent(Talent.POWERED_DEVICE));
+		HashMap<Class<? extends Mob>, Float> machines = new HashMap<>();
+		machines.put(DM100.class, 10f - hero.pointsInTalent(Talent.POWERED_DEVICE));
+		machines.put(DM200.class, 10f);
+		machines.put(Golem.class, 10f + hero.pointsInTalent(Talent.POWERED_DEVICE));
 
-		int machinesToSapwn = 2;
-		float chance = hero.pointsInTalent(Talent.SKYNET) * 0.75f;
-		while (Random.Float() < chance){
-			machinesToSapwn ++;
-			chance --;
+		int count = 2;
+		for (float chance = hero.pointsInTalent(Talent.SKYNET) * 0.75f; Random.Float() < chance; chance--) {
+			count++;
 		}
-		for (int i = 0; i < machinesToSapwn; i++) {
-			Mob machine = Reflection.newInstance(Random.chances(MACHINES));
-			if (Random.Float() < 1/50f * RatSkull.exoticChanceMultiplier() && machine instanceof DM200)
+		for (int i = 0; i < count; i++) {
+			ArrayList<Integer> free = new ArrayList<>();
+			ArrayList<Integer> large = new ArrayList<>();
+			for (int offset : PathFinder.NEIGHBOURS8) {
+				int cell = hero.pos + offset;
+				if (!Dungeon.level.passable[cell] || Actor.findChar(cell) != null) continue;
+				free.add(cell);
+				if (Dungeon.level.openSpace[cell]) large.add(cell);
+			}
+			if (free.isEmpty()) break;
+
+			Mob machine = large.isEmpty() ? new DM100() : Reflection.newInstance(Random.chances(machines));
+			if (machine instanceof DM200 && Random.Float() < RatSkull.exoticChanceMultiplier() / 50f) {
 				machine = new DM201();
-
-			boolean haveSpace = false;
-			ArrayList<Integer> spawnPoints = new ArrayList<>();
-			for (int j : PathFinder.NEIGHBOURS8)
-				if (Dungeon.level.passable[hero.pos + j] && Actor.findChar(hero.pos + j) == null) {
-					if (!Char.hasProp(machine, Char.Property.LARGE) || Dungeon.level.openSpace[hero.pos + j])
-						spawnPoints.add(hero.pos + j);
-					haveSpace = true;
-				}
-
-			if (!haveSpace) {
-				i = machinesToSapwn;
-				continue;
 			}
-			if (spawnPoints.isEmpty()) {
-				i --;
-				continue;
-			}
-			int pos = Random.element(spawnPoints);
-
+			machine.pos = Random.element(Char.hasProp(machine, Char.Property.LARGE) ? large : free);
 			machine.state = machine.HUNTING;
 			Buff.affect(machine, AscensionChallenge.AscensionBuffBlocker.class);
-			GameScene.add( machine );
-			ScrollOfTeleportation.appear( machine, pos );
 			Buff.affect(machine, ScrollOfSirensSong.Enthralled.class);
+			GameScene.add(machine);
+			Dungeon.level.occupyCell(machine);
+			ScrollOfTeleportation.appearVFX(machine);
 			if (hero.hasTalent(Talent.ASSAULT))
 				Buff.affect(machine, Adrenaline.class, hero.pointsInTalent(Talent.ASSAULT) * 1f + 1.67f);
 			//act priority problem
