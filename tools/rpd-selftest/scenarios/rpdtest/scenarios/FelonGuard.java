@@ -1,14 +1,18 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Guard;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.LegendaryFelon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Prisoner;
-import rpdtest.H;
-import rpdtest.Scenario;
+import com.watabou.utils.PathFinder;
 
 import java.lang.reflect.Method;
+
+import rpdtest.H;
+import rpdtest.Scenario;
 
 public class FelonGuard implements Scenario {
 	// 排除低伤害被守卫护甲完全挡下的情况。
@@ -37,11 +41,13 @@ public class FelonGuard implements Scenario {
 		int center = h.heroPos() + 3;
 		LegendaryFelon boss = h.spawn(new FixedFelon(), center + 3);
 		Guard direct = h.spawn(new Guard(), center);
-		Guard nearby = h.spawn(new Guard(), center + 1);
-		Prisoner prisoner = h.spawn(new Prisoner(), center - 1);
 		h.check(h.get(() -> boss.alignment == direct.alignment), "两个单位均为敌方阵营");
 		h.world("大跳命中守卫", () -> resolve(boss, "impact", center));
 		h.check(h.get(() -> direct.HP < direct.HT && direct.pos != boss.pos), "落地伤害且不重叠");
+		int[] empty = h.get(() -> java.util.Arrays.stream(PathFinder.NEIGHBOURS8)
+				.map(i -> boss.pos + i).filter(c -> Actor.findChar(c) == null && Dungeon.level.passable[c]).limit(2).toArray());
+		Guard nearby = h.spawn(new Guard(), empty[0]);
+		Prisoner prisoner = h.spawn(new Prisoner(), empty[1]);
 		h.world("第一圈地裂波", () -> resolve(boss, "doQuake", 1));
 		h.check(h.get(() -> nearby.HP < nearby.HT && nearby.buff(Cripple.class) != null), "地裂波伤害与残废");
 		h.check(h.get(() -> prisoner.HP == prisoner.HT && prisoner.buff(Cripple.class) == null), "普通囚犯不受影响");
