@@ -27,6 +27,13 @@ public class EngineerCombat implements Scenario {
 		return "武器与护甲改装在真实命中、闪避、伤害结算中的倍率、损耗与回收";
 	}
 
+	public static class Dummy extends Rat {
+		@Override
+		public int drRoll() {
+			return 0;
+		}
+	}
+
 	private static ModState.Entry add(Item item, ModType type) {
 		return ModState.ensure(item).add(type, type.life, type.parts, type.energy > 0);
 	}
@@ -39,7 +46,7 @@ public class EngineerCombat implements Scenario {
 	public void run(H h) {
 		h.newGameInArena(HeroClasses.ENGINEER, "RPDTEST");
 		Hero hero = h.get(() -> Dungeon.hero);
-		Rat rat = h.spawn(new Rat(), h.heroPos() + 1);
+		Rat rat = h.spawn(new Dummy(), h.heroPos() + 1);
 		Weapon sword = new Shortsword();
 		Armor armor = h.get(hero.belongings::armor);
 		h.world("固定攻击者与防御者", () -> {

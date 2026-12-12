@@ -107,7 +107,7 @@ public class WandOfBlastWave extends DamageWand {
 
 			if (ch != null){
 				wandProc(ch, chargesPerCast());
-				if (ch.alignment != Char.Alignment.ALLY) ch.damage(new DamageInfo(damageRoll(), DamageType.MAGICAL, curUser, this, this));
+				if (ch.alignment != Char.Alignment.ALLY) ch.damage(directDamage(damageRoll(), DamageType.MAGICAL));
 
 				if (ch.pos == cell) {
 					//方向由「中心 -> 这只怪」的坐标差决定，确保是从中心向外
@@ -123,7 +123,7 @@ public class WandOfBlastWave extends DamageWand {
 		Char ch = Actor.findChar(bolt.collisionPos);
 		if (ch != null){
 			wandProc(ch, chargesPerCast());
-			ch.damage(new DamageInfo(damageRoll(), DamageType.MAGICAL, curUser, this, this));
+			ch.damage(directDamage(damageRoll(), DamageType.MAGICAL));
 
 			//方向取弹道越过爆心后的下一格（原版写法），目标顺着弹道的延伸方向飞出去。
 			//弹道路径只收地图内的格子且逐格相邻，这一格不会越界也不会绕行，不用再按坐标推算

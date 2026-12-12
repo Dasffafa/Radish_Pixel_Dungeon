@@ -185,7 +185,7 @@ public class PulseWand extends Wand {
 			if (trap.active) TrapHack.hack(trap);
 			else if (hit == cell || repair == null) repair = trap;
 		}
-		if (repair != null) TrapHack.offerRepair(hero, repair);
+		if (repair != null && !isTwinCast()) TrapHack.offerRepair(hero, repair);
 		int shielding = 4 * hero.pointsInTalent(Talent.PULSE_ENERGY);
 		if (shielding > 0) Buff.affect(hero, Barrier.class).setShield(shielding);
 	}

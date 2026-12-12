@@ -35,22 +35,28 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerLoo
 import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
 import com.shatteredpixel.shatteredpixeldungeon.events.AttackHitEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.AttackMissEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.CharFinalDamageEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.PreAttackEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
+import com.shatteredpixel.shatteredpixeldungeon.items.ArcaneResin;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.MetalPart;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.AntiMagic;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
+
+import java.util.ArrayList;
 
 /**
  * 改装部件的效果实现。
@@ -135,8 +141,53 @@ public class ModEffects {
 				DamageType.MAGICAL, bundle.attacker, bundle.attackerWeapon, ModType.SPELL_MODULE));
 	}
 
-	public static float zapTimeMultiplier(Item item) {
-		return wear(item, ModType.FINCH_THROAT, null) ? 0.5f : 1f;
+	public static int zapCost(Hero hero, Wand wand, int charges) {
+		if (ModState.of(wand) == null || hero.pointsInTalent(Talent.ULTIMATE_DESIGN) < 3) return charges;
+		int cost = charges;
+		for (int i = 0; i < charges; i++) {
+			if (Random.Int(4) == 0) cost--;
+		}
+		return cost;
+	}
+
+	public static float zapTimeMultiplier(Wand wand, Char enemy, boolean doubleCast) {
+		if (doubleCast) wear(wand, ModType.TWIN_FANG, enemy);
+		float time = wear(wand, ModType.FINCH_THROAT, enemy) ? 0.5f : 1f;
+		if (wear(wand, ModType.PRISM, enemy)) time *= 1.5f;
+		return time;
+	}
+
+	public static float naturalCharge(Wand wand, float charge) {
+		if (!ModState.has(wand, ModType.STATIC)) return charge;
+		float boosted = charge * 2f;
+		// 只统计自然充能跨过的整数点，忽略回充天赋、卷轴等外部来源。
+		int before = (int) wand.partialCharge;
+		int after = Math.min(wand.maxCharges - wand.curCharges, (int) (wand.partialCharge + boosted));
+		for (int i = before; i < after; i++) wear(wand, ModType.STATIC, null);
+		return boosted;
+	}
+
+	public static boolean throwFusionCore(Wand wand, Hero owner, int cell) {
+		if (!ModState.has(wand, ModType.FUSION_CORE)) return false;
+		Char enemy = Actor.findChar(cell);
+		if (enemy == null || enemy.alignment != Char.Alignment.ENEMY) return false;
+		int charges = Math.max(0, wand.curCharges);
+		wand.curCharges = 0;
+		wand.partialCharge = 0f;
+		if (Dungeon.level.heroFOV[cell]) CellEmitter.center(cell).burst(BlastParticle.FACTORY, 30);
+		for (int offset : PathFinder.NEIGHBOURS9) {
+			Char ch = Actor.findChar(cell + offset);
+			if (ch == null || !ch.isAlive()) continue;
+			int damage = Random.NormalIntRange(5 + charges, 15 + charges * 5);
+			ch.damage(new DamageInfo(damage, DamageType.PHYSICAL_NO_ARMOR, owner, wand, ModType.FUSION_CORE));
+		}
+		wear(wand, ModType.FUSION_CORE, enemy);
+		if (ModState.has(wand, ModType.FUSION_CORE)) return false;
+		ArrayList<Item> ingredients = new ArrayList<>();
+		ingredients.add(wand);
+		Item resin = new ArcaneResin.Recipe().sampleOutput(ingredients);
+		if (resin.quantity() > 0) Dungeon.level.drop(resin, cell).sprite.drop();
+		return true;
 	}
 
 	private static boolean wear(Item item, ModType type, Char enemy) {

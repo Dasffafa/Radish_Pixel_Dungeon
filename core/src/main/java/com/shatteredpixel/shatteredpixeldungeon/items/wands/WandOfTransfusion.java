@@ -133,7 +133,7 @@ public class WandOfTransfusion extends DamageWand {
 				
 				//harms the undead
 				} else {
-					ch.damage(new DamageInfo(damageRoll(), DamageType.MAGICAL, curUser, this, this));
+					ch.damage(directDamage(damageRoll(), DamageType.MAGICAL));
 					ch.sprite.emitter().start(ShadowParticle.UP, 0.05f, 10 + buffedLvl());
 					Sample.INSTANCE.play(Assets.Sounds.BURNING);
 				}

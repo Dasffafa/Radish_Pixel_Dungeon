@@ -21,6 +21,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.wands;
 
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModType;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -141,7 +144,7 @@ public abstract class Wand extends Item {
 	@Override
 	public ArrayList<String> actions( Hero hero ) {
 		ArrayList<String> actions = super.actions( hero );
-		if (curCharges > 0 || !curChargeKnown) {
+		if ((curCharges > 0 || !curChargeKnown) && !ModState.has(this, ModType.FUSION_CORE)) {
 			actions.add( AC_ZAP );
 		}
 
@@ -149,7 +152,18 @@ public abstract class Wand extends Item {
 	}
 
 	@Override
+	public String defaultAction() {
+		return ModState.has(this, ModType.FUSION_CORE) ? AC_THROW : super.defaultAction();
+	}
+
+	@Override
+	protected void onThrow(int cell) {
+		if (!ModEffects.throwFusionCore(this, curUser, cell)) super.onThrow(cell);
+	}
+
+	@Override
 	public void execute( Hero hero, String action ) {
+		if (AC_ZAP.equals(action) && ModState.has(this, ModType.FUSION_CORE)) return;
 
 		super.execute( hero, action );
 
@@ -167,6 +181,12 @@ public abstract class Wand extends Item {
 	}
 
 	public abstract void onZap(Ballistica attack);
+
+	protected DamageInfo directDamage(int damage, DamageType type) {
+		DamageInfo info = new DamageInfo(damage, type, curUser, this, this);
+		if (ModState.has(this, ModType.PRISM)) info.addDirectMultModifier(1.25f, "棱镜", ModType.PRISM);
+		return info;
+	}
 
 	public abstract void onHit(MagesStaff staff, Char attacker, Char defender, int damage);
 
@@ -186,6 +206,7 @@ public abstract class Wand extends Item {
 	}
 
 	public boolean tryToZap( Hero owner, int target ){
+		if (ModState.has(this, ModType.FUSION_CORE)) return false;
 
 		if (owner.buff(MagicImmune.class) != null){
 			GLog.w( Messages.get(this, "no_magic") );
@@ -517,6 +538,45 @@ public abstract class Wand extends Item {
 		Invisibility.dispel();
 		updateQuickslot();
 	}
+	private Char modTarget;
+	private boolean twinCast;
+
+	protected boolean isTwinCast() {
+		return twinCast;
+	}
+
+	private void spendZapCharges() {
+		AshKing.SoulStreamForm form = hero.buff(AshKing.SoulStreamForm.class);
+		if (form != null && form.consumeFreeCast()) return;
+		int cost = ModEffects.zapCost(hero, this, cursed ? 1 : chargesPerCast());
+		curCharges -= cost;
+		if (cost > 0) Talent.onWandChargesSpent(hero, cost);
+	}
+
+	private void resolveZap(Ballistica shot, int target) {
+		onZap(shot);
+		// 连发沿用一次施法的耗时和收尾，第二发按第一发扣费后的实际蓄能重算轨迹和用量。
+		if (!twinCast && ModState.has(this, ModType.TWIN_FANG) && curUser.isAlive()
+				&& curCharges > chargesPerCast() && tryToZap(curUser, target)) {
+			Ballistica next = new Ballistica(curUser.pos, target, collisionProperties(target));
+			if (next.collisionPos != curUser.pos) {
+				spendZapCharges();
+				twinCast = true;
+				fx(next, () -> resolveZap(next, target));
+				return;
+			}
+		}
+		if (Random.Float() < WondrousResin.extraCurseEffectChance()) {
+			WondrousResin.forcePositive = true;
+			CursedWand.cursedZap(this, curUser, new Ballistica(curUser.pos, target, Ballistica.MAGIC_BOLT), () -> {
+				WondrousResin.forcePositive = false;
+				wandUsed();
+			});
+		} else {
+			wandUsed();
+		}
+	}
+
 	public void wandUsed() {
 		TieredToyEffects.onAbilityUsed(hero);
 
@@ -561,14 +621,7 @@ public abstract class Wand extends Item {
 			}
 		}
 
-		//灵魂激流：免费施法消耗
-		AshKing.SoulStreamForm soulStream = hero.buff(AshKing.SoulStreamForm.class);
-		if (soulStream != null && soulStream.consumeFreeCast()) {
-			// 使用免费次数，不消耗充能
-		} else {
-			curCharges -= cursed ? 1 : chargesPerCast();
-			Talent.onWandChargesSpent(hero, cursed ? 1 : chargesPerCast());
-		}
+		spendZapCharges();
 		// 魔武士：使用法杖后为下次攻击叠加附魔强化
 		com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.MagicWarrior.gainCharge(Dungeon.hero);
 		// 奇械师：记录上一次使用的法杖
@@ -653,7 +706,9 @@ public abstract class Wand extends Item {
 			}
 		}
 
-		float timeToZap = TIME_TO_ZAP * ModEffects.zapTimeMultiplier(this);
+		float timeToZap = TIME_TO_ZAP * ModEffects.zapTimeMultiplier(this, modTarget, twinCast);
+		modTarget = null;
+		twinCast = false;
 
 		if (hero.hasTalent(Talent.DUEL_DANCE)) {
 			if (hero.buff(Talent.DuelDanceWandTracker.class) != null) {
@@ -887,6 +942,7 @@ public abstract class Wand extends Item {
 				if (curWand.tryToZap(curUser, target)) {
 
 					curUser.busy();
+					curWand.modTarget = Actor.findChar(cell);
 
 					if (curWand.cursed){
 						if (!curWand.cursedKnown){
@@ -902,25 +958,7 @@ public abstract class Wand extends Item {
 									}
 								});
 					} else {
-						curWand.fx(shot, new Callback() {
-							public void call() {
-								curWand.onZap(shot);
-								if (Random.Float() < WondrousResin.extraCurseEffectChance()){
-									WondrousResin.forcePositive = true;
-									CursedWand.cursedZap(curWand,
-											curUser,
-											new Ballistica(curUser.pos, target, Ballistica.MAGIC_BOLT), new Callback() {
-												@Override
-												public void call() {
-													WondrousResin.forcePositive = false;
-													curWand.wandUsed();
-												}
-											});
-								} else {
-									curWand.wandUsed();
-								}
-							}
-						});
+						curWand.fx(shot, () -> curWand.resolveZap(shot, target));
 					}
 					curWand.cursedKnown = true;
 
@@ -993,7 +1031,8 @@ public abstract class Wand extends Item {
 
 			LockedFloor lock = target.buff(LockedFloor.class);
 			if (lock == null || lock.regenOn())
-				partialCharge += (1f/turnsToCharge) * RingOfEnergy.wandChargeMultiplier(target) * chargeMultiplier;
+				partialCharge += ModEffects.naturalCharge(Wand.this,
+						(1f/turnsToCharge) * RingOfEnergy.wandChargeMultiplier(target) * chargeMultiplier);
 
 			for (Recharging bonus : target.buffs(Recharging.class)){
 				if (bonus != null && bonus.remainder() > 0f) {
