@@ -221,10 +221,15 @@ public class WndHeroInfo extends WndTabbed {
 				icons = new Image[]{ new ItemSprite(ItemSpriteSheet.CARD_DRAWER),
 						new ItemSprite(ItemSpriteSheet.PAPER_CUTTER),
 						new ItemSprite(ItemSpriteSheet.SCROLL_ISAZ)};
+			} else if (cls == HeroClasses.ENGINEER) {
+				icons = new Image[]{ new ItemSprite(ItemSpriteSheet.PULSE),
+						new ItemSprite(ItemSpriteSheet.MULTITOOL),
+						new ItemSprite(ItemSpriteSheet.METAL_PART),
+						new ItemSprite(ItemSpriteSheet.THROWING_SPIKE),
+						new ItemSprite(ItemSpriteSheet.SCROLL_ISAZ)};
 			} else if (cls == HeroClasses.JUMBLE) {
 				icons = new Image[]{ new ItemSprite(ItemSpriteSheet.STONE_ENCHANT),
-						new BuffIcon(BuffIndicator.RECHARGING, true),
-						new ItemSprite(ItemSpriteSheet.MASTERY)};
+						new ItemSprite(ItemSpriteSheet.MASK)};
 			} else {
 				icons = new Image[]{ new ItemSprite(ItemSpriteSheet.SEAL),
 						new ItemSprite(ItemSpriteSheet.WORN_SHORTSWORD),

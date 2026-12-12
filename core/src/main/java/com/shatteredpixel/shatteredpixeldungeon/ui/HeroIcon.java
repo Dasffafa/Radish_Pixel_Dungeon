@@ -22,7 +22,10 @@
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.gltextures.AtlasFrame;
 import com.watabou.gltextures.AtlasSource;
 import com.watabou.gltextures.RuntimeAtlas;
@@ -129,7 +132,8 @@ public class HeroIcon extends Image {
 	public static final String FATED_DRAW = "fated_draw";
 
 	public HeroIcon(HeroSubClass subCls){
-		this(subCls.icon());
+		this(subCls == HeroSubClasses.JUMBLE
+				? ItemSprite.atlasFrame(ItemSpriteSheet.STONE_ENCHANT) : ATLAS.frame(subCls.icon()));
 	}
 
 	public HeroIcon(ArmorAbility abil){
@@ -141,8 +145,10 @@ public class HeroIcon extends Image {
 	}
 
 	public HeroIcon(String icon) {
-		super();
-		AtlasFrame atlasFrame = ATLAS.frame(icon);
+		this(ATLAS.frame(icon));
+	}
+
+	private HeroIcon(AtlasFrame atlasFrame) {
 		texture = atlasFrame.texture;
 		frame(atlasFrame.uv);
 	}
