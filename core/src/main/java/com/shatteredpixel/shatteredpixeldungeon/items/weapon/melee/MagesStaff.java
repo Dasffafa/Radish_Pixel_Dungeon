@@ -555,11 +555,11 @@ public class MagesStaff extends MeleeWeapon {
 
 		//This is necessary to reset any particles.
 		//FIXME this is gross, should implement a better way to fully reset quickslot visuals
-		int slot = Dungeon.quickslot.getSlot(this);
-		if (slot != -1){
-			Dungeon.quickslot.clearSlot(slot);
+		Bundle bindings = Dungeon.quickslot.bindingsFor(this);
+		if (bindings != null){
+			Dungeon.quickslot.clearItem(this);
 			updateQuickslot();
-			Dungeon.quickslot.setSlot( slot, this );
+			Dungeon.quickslot.restoreBindings(this, bindings);
 			updateQuickslot();
 		}
 		

@@ -109,13 +109,13 @@ public class Bag extends Item implements Iterable<Item> {
 	public void grabItems( Bag container ){
 		for (Item item : container.items.toArray( new Item[0] )) {
 			if (canHold( item )) {
-				int slot = Dungeon.quickslot.getSlot(item);
+				Bundle bindings = Dungeon.quickslot.bindingsFor(item);
 				item.detachAll(container);
 				if (!item.collect(this)) {
 					item.collect(container);
 				}
-				if (slot != -1) {
-					Dungeon.quickslot.setSlot(slot, item);
+				if (bindings != null) {
+					Dungeon.quickslot.restoreBindings(item, bindings);
 				}
 			}
 		}
