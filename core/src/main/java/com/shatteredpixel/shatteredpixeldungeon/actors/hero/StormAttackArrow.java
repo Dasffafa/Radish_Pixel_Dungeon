@@ -28,6 +28,14 @@ public class StormAttackArrow extends MissileWeapon {
         hitSound = Assets.Sounds.HIT_ARROW;
     }
 
+    @Override
+    public String image() {
+        if (SpiritBow.isBallisticsProfessor()
+                && !com.shatteredpixel.shatteredpixeldungeon.challenge.SnakeBiteChallengeManager.shouldReplaceItemSprite(this)) {
+            return ItemSpriteSheet.CHALK_TIP;
+        }
+        return super.image();
+    }
 
     @Override
     public Emitter emitter() {

@@ -31,10 +31,12 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RevealedArea;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SnipersMark;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.StormAttackArrow;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.NaturesPower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.challenge.SnakeBiteChallengeManager;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.LeafParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfSharpshooting;
@@ -77,6 +79,36 @@ public class SpiritBow extends Weapon {
 	
 	public boolean sniperSpecial = false;
 	public float sniperSpecialBonusDamage = 0f;
+
+	public static boolean isBallisticsProfessor() {
+		return Dungeon.hero != null
+				? Dungeon.hero.isBallisticsProfessorSkin()
+				: HeroClasses.HUNTRESS.GetSkin() == HeroClasses.HUNTRESS_SKIN_PROFESSOR;
+	}
+
+	@Override
+	public String image() {
+		if (isBallisticsProfessor() && !SnakeBiteChallengeManager.shouldReplaceItemSprite(this)) {
+			return ItemSpriteSheet.BOXED_CHALK;
+		}
+		return super.image();
+	}
+
+	@Override
+	public String name() {
+		if (isBallisticsProfessor()) {
+			return Messages.get(this, "chalk_name");
+		}
+		return super.name();
+	}
+
+	@Override
+	public String desc() {
+		if (isBallisticsProfessor()) {
+			return Messages.get(this, "chalk_desc");
+		}
+		return super.desc();
+	}
 	
 	@Override
 	public ArrayList<String> actions(Hero hero) {
@@ -339,6 +371,14 @@ public class SpiritBow extends Weapon {
 		}
 
 		@Override
+		public String image() {
+			if (isBallisticsProfessor() && !SnakeBiteChallengeManager.shouldReplaceItemSprite(this)) {
+				return ItemSpriteSheet.CHALK_TIP;
+			}
+			return super.image();
+		}
+
+		@Override
 		public Emitter emitter() {
 			if (Dungeon.hero.buff(NaturesPower.naturesPowerTracker.class) != null && !sniperSpecial){
 				Emitter e = new Emitter();
@@ -529,6 +569,14 @@ public class SpiritBow extends Weapon {
 			image = ItemSpriteSheet.SPIRIT_ARROW;
 
 			hitSound = Assets.Sounds.HIT_ARROW;
+		}
+
+		@Override
+		public String image() {
+			if (isBallisticsProfessor() && !SnakeBiteChallengeManager.shouldReplaceItemSprite(this)) {
+				return ItemSpriteSheet.CHALK_TIP;
+			}
+			return super.image();
 		}
 
 		@Override
@@ -726,15 +774,25 @@ public class SpiritBow extends Weapon {
 	private CellSelector.Listener shooter = new CellSelector.Listener() {
 		@Override
 		public void onSelect( Integer target ) {
-			if (target != null) {
-				knockArrow().cast(curUser, target);
+			if (target == null) {
+				return;
+			}
 
-				if(Dungeon.hero != null){
-					if(Dungeon.hero.hasTalent(Talent.STORM_ATTACK)){
-						StormAttackArrow arrow = new StormAttackArrow();
-						//主箭落地、这一回合结束之后再射，见 castAfterCurrentAction 的注释
-						arrow.castAfterCurrentAction(Dungeon.hero,target);
-					}
+			// 与普通灵能弓完全一致：点哪打哪，没有任何二次确认或预演。
+			// curUser 兜底到 Dungeon.hero：curUser 若在瞄准过程中被别处清空，
+			// cast(null, ...) 会在取值时抛异常被全局捕获，表现成点了完全没反应。
+			Hero user = curUser != null ? curUser : Dungeon.hero;
+			if (user == null) {
+				return;
+			}
+
+			knockArrow().cast(user, target);
+
+			if(Dungeon.hero != null){
+				if(Dungeon.hero.hasTalent(Talent.STORM_ATTACK)){
+					StormAttackArrow arrow = new StormAttackArrow();
+					//主箭落地、这一回合结束之后再射，见 castAfterCurrentAction 的注释
+					arrow.castAfterCurrentAction(Dungeon.hero,target);
 				}
 			}
 		}
