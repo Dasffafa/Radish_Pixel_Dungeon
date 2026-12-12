@@ -1739,7 +1739,8 @@ public abstract class Mob extends Char {
 
 			ArrayList<Integer> candidatePositions = new ArrayList<>();
 			for (int i : PathFinder.NEIGHBOURS8) {
-				if (!Dungeon.level.solid[i+pos] && !Dungeon.level.avoid[i+pos] && level.findMob(i+pos) == null){
+				if (level.insideMap(i+pos) && level.passable[i+pos] && !level.solid[i+pos]
+						&& !level.avoid[i+pos] && level.findMob(i+pos) == null){
 					candidatePositions.add(i+pos);
 				}
 			}
@@ -1758,14 +1759,15 @@ public abstract class Mob extends Char {
 			}
 
 			for (Mob ally : heldAllies) {
+				boolean large = Char.hasProp(ally, Char.Property.LARGE);
+				int slot = 0;
+				while (slot < candidatePositions.size() && large && !level.openSpace[candidatePositions.get(slot)]) {
+					slot++;
+				}
+				ally.pos = slot < candidatePositions.size()
+						? candidatePositions.remove(slot) : LoyalServants.findSpace(level, pos, ally);
 				level.mobs.add(ally);
 				ally.state = ally.WANDERING;
-
-				if (!candidatePositions.isEmpty()){
-					ally.pos = candidatePositions.remove(0);
-				} else {
-					ally.pos = LoyalServants.findSpace(level, pos, ally);
-				}
 				if (ally.sprite != null) ally.sprite.place(ally.pos);
 
 				if (ally.fieldOfView == null || ally.fieldOfView.length != level.length()){

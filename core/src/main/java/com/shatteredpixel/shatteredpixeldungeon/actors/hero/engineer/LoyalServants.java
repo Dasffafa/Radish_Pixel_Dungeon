@@ -77,7 +77,7 @@ public class LoyalServants {
 				if (!level.insideMap(next) || visited[next] || !level.passable[next] || level.avoid[next]) continue;
 				visited[next] = true;
 				queue.addLast(next);
-				if ((large && !level.openSpace[next]) || level.findMob(next) != null) continue;
+				if (level.solid[next] || (large && !level.openSpace[next]) || level.findMob(next) != null) continue;
 				if (room == null || room.inside(level.cellToPoint(next))) return next;
 				if (fallback < 0) fallback = next;
 			}
