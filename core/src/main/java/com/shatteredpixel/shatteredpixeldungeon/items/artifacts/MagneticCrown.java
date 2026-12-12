@@ -114,6 +114,10 @@ public class MagneticCrown extends Artifact {
         @Override
         public void onSelect(Integer target) {
             if (target == null || !Dungeon.level.insideMap(target)) return;
+            if (!Dungeon.hero.fieldOfView[target]) {
+                GLog.w(Messages.get(MagneticCrown.this, "not_visible"));
+                return;
+            }
 
             int targetPos = target;
             int minDist = Integer.MAX_VALUE;
@@ -151,12 +155,11 @@ public class MagneticCrown extends Artifact {
             Actor.addDelayed(new Pushing(nearest, nearest.pos, newPos), -1);
             nearest.pos = newPos;
             Trap trap = Dungeon.level.traps.get(newPos);
-            boolean activeTrap = trap != null && trap.active && !trap.mcOnlyUpgrade;
+            boolean activeTrap = !nearest.flying && trap != null && trap.active && !trap.mcOnlyUpgrade;
+            boolean pit = !nearest.flying && Dungeon.level.pit[newPos];
             Dungeon.level.occupyCell(nearest);
-            if (activeTrap) {
-                trap.mcOnlyUpgrade = true;
-                onTrapTriggered();
-            }
+            if (activeTrap) trap.mcOnlyUpgrade = true;
+            gainExperience(activeTrap ? 15 : pit ? 9 : 3);
             Dungeon.hero.spendAndNext(1f);
 
             CellEmitter.get(nearest.pos).burst(ShadowParticle.UP, 5);
@@ -165,17 +168,11 @@ public class MagneticCrown extends Artifact {
 
         private ArrayList<Char> candidates() {
             ArrayList<Char> result = new ArrayList<>();
-            boolean nearbyEnemy = false;
             for (Char ch : Actor.chars()) {
                 if (!Dungeon.hero.fieldOfView[ch.pos] || Char.hasProp(ch, Char.Property.IMMOVABLE)
                         || Char.hasProp(ch, Char.Property.NPC)) continue;
                 result.add(ch);
-                if (ch.alignment == Char.Alignment.ENEMY
-                        && Dungeon.level.distance(Dungeon.hero.pos, ch.pos) <= range) {
-                    nearbyEnemy = true;
-                }
             }
-            if (nearbyEnemy) result.removeIf(ch -> ch.alignment != Char.Alignment.ENEMY);
             return result;
         }
 
@@ -193,50 +190,36 @@ public class MagneticCrown extends Artifact {
             return Messages.get(MagneticCrown.this, "prompt");
         }
 
-        // 辅助方法：获取目标的优先级
         private int getPriority(Char ch) {
-            if (ch.alignment == Char.Alignment.ENEMY) {
-                return 3;  // 敌人优先级最高
-            } else if (ch == Dungeon.hero) {
-                return 2;  // 玩家次之
-            } else if (ch.alignment == Char.Alignment.ALLY) {
-                return 1;  // 友方优先级最低
-            }
+            if (ch.alignment == Char.Alignment.ALLY) return 2;
+            if (ch.alignment == Char.Alignment.ENEMY) return 1;
             return 0;
         }
     }
 
-    public class Recharge extends ArtifactBuff {
-        // 零头充能直接记在神器本身的 partialCharge 上（Artifact 负责存读档）。
-        // 这里不能再声明一个同名字段：它会遮住神器的那个，零头就只活在这个不进存档的状态对象里，读档、穿脱即丢。
+    @Override
+    public void charge(Hero target, float amount) {
+        addCharge(target, 0.25f * amount);
+    }
 
+    private void addCharge(Hero hero, float amount) {
+        if (charge >= chargeCap || cursed || amount <= 0 || hero.buff(MagicImmune.class) != null) return;
+        amount *= RingOfEnergy.artifactChargeMultiplier(hero);
+        MoveCount moves = hero.buff(MoveCount.class);
+        if (moves != null) amount *= moves.chargeMultiplier(hero);
+        partialCharge += amount;
+        while (partialCharge >= 1f && charge < chargeCap) {
+            charge++;
+            partialCharge -= 1f;
+        }
+        if (charge == chargeCap) partialCharge = 0f;
+        updateQuickslot();
+    }
+
+    public class Recharge extends ArtifactBuff {
         @Override
         public boolean act() {
-            if (charge < chargeCap && !cursed && target.buff(MagicImmune.class) == null) {
-                float chargeToGain = 1f / (50f - level());
-
-                chargeToGain *= RingOfEnergy.artifactChargeMultiplier(target);
-
-                if (target.buff(MoveCount.class) != null) {
-                    chargeToGain *= target.buff(MoveCount.class).chargeMultiplier(Dungeon.hero);
-                }
-
-                partialCharge += chargeToGain;
-
-                while (partialCharge >= 1f) {
-                    if (charge < chargeCap) {
-                        charge++;
-                        partialCharge -= 1f;
-                    } else {
-                        partialCharge = 0f;
-                        break;
-                    }
-                }
-            } else {
-                partialCharge = 0f;
-            }
-
-            updateQuickslot();
+            if (target instanceof Hero) addCharge((Hero) target, 1f / (50f - level()));
             spend(TICK);
             return true;
         }
@@ -248,13 +231,14 @@ public class MagneticCrown extends Artifact {
         chargeCap++;
         if (chargeCap > 10) chargeCap = 10;
         charge = chargeCap;
+        partialCharge = 0f;
         return this;
     }
 
-    public void onTrapTriggered() {
+    private void gainExperience(int amount) {
         if (!isEquipped(Dungeon.hero) || cursed) return;
 
-        exp += 10;
+        exp += amount;
         int expNeeded = (50 + 7 * level());
 
         while (exp >= expNeeded && level() < levelCap) {
