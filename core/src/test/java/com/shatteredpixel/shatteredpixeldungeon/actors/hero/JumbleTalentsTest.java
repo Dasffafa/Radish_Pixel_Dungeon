@@ -20,6 +20,7 @@ import org.junit.Test;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.JumbleChangeBuff;
 import com.watabou.utils.Bundle;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 
 import static org.junit.Assert.*;
@@ -152,6 +153,57 @@ public class JumbleTalentsTest {
 			}
 		} finally {
 			Dungeon.hero = previous;
+		}
+	}
+
+	@Test
+	public void allEligibleSubclassPairsKeepBothPoolsAndLocks() {
+		ArrayList<HeroSubClass> pool = new ArrayList<>();
+		for (HeroClass cls : HeroClasses.ALL) {
+			if (cls == HeroClasses.JUMBLE) continue;
+			for (HeroSubClass sub : cls.subClasses()) {
+				if (sub != HeroSubClasses.NONE && sub != HeroSubClasses.JUTTE_CHAMPION
+						&& sub != HeroSubClasses.JOKER && !pool.contains(sub)) pool.add(sub);
+			}
+		}
+		Hero previous = Dungeon.hero;
+		int checked = 0;
+		Random.pushGenerator(70453);
+		try {
+			for (int i = 0; i < pool.size(); i++) {
+				for (int j = i + 1; j < pool.size(); j++) {
+					Hero hero = Dungeon.hero = new Hero();
+					hero.heroClass = HeroClasses.JUMBLE;
+					hero.subClass = HeroSubClasses.JUMBLE;
+					hero.powerOfImp = true;
+					hero.jumbleFirst = pool.get(i);
+					hero.jumbleSecond = pool.get(j);
+					String pair = hero.jumbleFirst.name() + " / " + hero.jumbleSecond.name();
+					assertTrue(pair, JumbleTalents.canRollWithReplacement(hero, null, null));
+					JumbleTalents.initImp(hero);
+					checked++;
+					for (int step = 0; step < 12; step++) {
+						int index3 = 2 + step % 3;
+						int index4 = 2 + step % 2;
+						assertEquals(pair, 6, hero.talents.get(2).size());
+						assertEquals(pair, 5, hero.talents.get(3).size());
+						Talent t3 = hero.talents.get(2).keySet().toArray(new Talent[0])[index3];
+						Talent t4 = hero.talents.get(3).keySet().toArray(new Talent[0])[index4];
+						JumbleTalents.lockTalent(hero, 2, t3);
+						JumbleTalents.lockTalent(hero, 3, t4);
+						JumbleTalents.metamorph(hero);
+						assertSame(pair, t3, hero.talents.get(2).keySet().toArray(new Talent[0])[index3]);
+						assertSame(pair, t4, hero.talents.get(3).keySet().toArray(new Talent[0])[index4]);
+						assertSame(pair, pool.get(i), hero.jumbleFirst);
+						assertSame(pair, pool.get(j), hero.jumbleSecond);
+					}
+				}
+			}
+			assertTrue(pool.size() >= 2);
+			assertEquals(pool.size() * (pool.size() - 1) / 2, checked);
+		} finally {
+			Dungeon.hero = previous;
+			Random.popGenerator();
 		}
 	}
 
