@@ -37,7 +37,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.StormAttackArrow;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.TacticalThrowTalen4Battlemage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.AshKing;
@@ -291,19 +290,8 @@ abstract public class MissileWeapon extends Weapon {
 			if (!hit) {
 				rangedMiss( cell );
 			} else {
-
 				rangedHit( enemy, cell );
-
 			}
-
-			if(Dungeon.hero != null){
-				if(Dungeon.hero.hasTalent(Talent.STORM_ATTACK)){
-					StormAttackArrow arrow = new StormAttackArrow();
-					//这次投掷的回合结束之后再射，见 castAfterCurrentAction 的注释
-					arrow.castAfterCurrentAction(Dungeon.hero,cell);
-				}
-			}
-
 		}
 	}
 

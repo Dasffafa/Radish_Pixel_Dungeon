@@ -2356,7 +2356,8 @@ public class Hero extends Char {
 		}
 
 
-		if (hasSubClass(HeroSubClasses.SNIPER)) {
+		if (hasSubClass(HeroSubClasses.SNIPER)
+				&& !StormAttackArrow.isFollowUp()) {
 
 			if (!(sniperSpecial) && wep instanceof MissileWeapon && !(wep instanceof SpiritBow.SpiritArrow ||wep instanceof SpiritBow.ALTSpiritArrow) && enemy != this) {
 

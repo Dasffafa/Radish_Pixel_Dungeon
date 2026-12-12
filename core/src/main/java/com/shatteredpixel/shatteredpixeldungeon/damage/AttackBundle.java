@@ -58,6 +58,7 @@ public final class AttackBundle {
 	private final DamageInfo primaryDamage;
 	private final List<PendingDamage> extraDamages = new ArrayList<>();
 	private int effectiveDamage;
+	private int primaryDealt;
 
 	public AttackBundle(Char attacker, Char defender, DamageInfo primaryDamage,
 						Item attackerWeapon, Item defenderWeapon, Item defenderArmor,
@@ -106,6 +107,11 @@ public final class AttackBundle {
 		return primaryDamage;
 	}
 
+	// 只计主伤害造成的生命损失，不含随后结算的附加伤害。
+	public int getPrimaryDealt() {
+		return primaryDealt;
+	}
+
 	public List<PendingDamage> getExtraDamages() {
 		return Collections.unmodifiableList(extraDamages);
 	}
@@ -130,6 +136,7 @@ public final class AttackBundle {
 	public int applyToTarget() {
 		int hpBefore = defender.HP;
 		defender.damage(primaryDamage);
+		primaryDealt = Math.max(0, hpBefore - defender.HP);
 		for (int i = 0; i < extraDamages.size(); i++) {
 			PendingDamage pending = extraDamages.get(i);
 			if (pending.target != null && pending.target.isAlive() && pending.info != null) {
