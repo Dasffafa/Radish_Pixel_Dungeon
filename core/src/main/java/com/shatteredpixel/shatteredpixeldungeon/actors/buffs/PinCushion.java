@@ -68,18 +68,18 @@ public class PinCushion extends Buff {
 		return new ArrayList<>(items);
 	}
 
+	public static boolean tryRecover(Item item, int pos) {
+		if (Dungeon.hero == null || !Dungeon.hero.hasTalent(Talent.PHASE_FILLING)) return false;
+		if (Random.Float() >= Dungeon.hero.pointsInTalent(Talent.PHASE_FILLING) * 0.5f
+				|| !item.doPickUpInstantly(Dungeon.hero, pos)) return false;
+		GLog.i(Messages.capitalize(Messages.get(Dungeon.hero, "you_now_have", item.name())));
+		return true;
+	}
+
 	@Override
 	public void detach() {
 		for (Item item : items) {
-			if (Dungeon.hero!=null && Dungeon.hero.hasTalent(Talent.PHASE_FILLING)) {
-				if (Random.Float() < Dungeon.hero.pointsInTalent(Talent.PHASE_FILLING) * 0.5f) {
-					if (item.doPickUpInstantly(Dungeon.hero, target.pos)) {
-						GLog.i(Messages.capitalize(Messages.get(Dungeon.hero, "you_now_have", item.name())));
-						continue;
-					}
-				}
-			}
-			Dungeon.level.drop(item, target.pos).sprite.drop();
+			if (!tryRecover(item, target.pos)) Dungeon.level.drop(item, target.pos).sprite.drop();
 		}
 		super.detach();
 	}
