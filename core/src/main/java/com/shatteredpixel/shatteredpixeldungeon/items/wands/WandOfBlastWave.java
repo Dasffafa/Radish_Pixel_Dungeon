@@ -109,7 +109,7 @@ public class WandOfBlastWave extends DamageWand {
 				wandProc(ch, chargesPerCast());
 				if (ch.alignment != Char.Alignment.ALLY) ch.damage(new DamageInfo(damageRoll(), DamageType.MAGICAL, curUser, this, this));
 
-				if (ch != Dungeon.hero && ch.pos == cell) {
+				if (ch.pos == cell) {
 					//方向由「中心 -> 这只怪」的坐标差决定，确保是从中心向外
 					int dx = Integer.compare(cell % w, cx);
 					int dy = Integer.compare(cell / w, cy);

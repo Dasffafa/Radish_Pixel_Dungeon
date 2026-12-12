@@ -34,6 +34,9 @@ public class ItemSpriteSheet {
 	// TheCatist 2026/7/25 通过自动检测每个物品贴图的外接矩形的办法 移除了所有对assignItemRect的调用
 	//SOMETHING is the default item sprite at position 0. May show up ingame if there are bugs.
 	public static final String SOMETHING = "something";
+	public static final String BREAK_BALL_1 = "break_ball_1";
+	public static final String BREAK_BALL_2 = "break_ball_2";
+	public static final String BREAK_BALL_EGG = "break_ball_egg";
 	public static final String WEAPON_HOLDER = "weapon_holder";
 	public static final String ARMOR_HOLDER = "armor_holder";
 	public static final String MISSILE_HOLDER = "missile_holder";
@@ -62,6 +65,7 @@ public class ItemSpriteSheet {
 	public static final String SANDBAG = "sandbag";
 	public static final String SPIRIT_ARROW = "spirit_arrow";
 	public static final String SPIRIT_ALT_ARROW = "spirit_alt_arrow";
+	public static final String CHALK_TIP = "chalk_tip";
 	
 	public static final String TENGU_BOMB = "tengu_bomb";
 	public static final String TENGU_SHOCKER = "tengu_shocker";
@@ -216,6 +220,7 @@ public class ItemSpriteSheet {
 	public static final String SHADOW_BOOK = "shadow_book"; 	//8 free slots
 
 	public static final String SPIRIT_BOW = "spirit_bow";
+	public static final String BOXED_CHALK = "boxed_chalk";
 	
 	public static final String THROWING_SPIKE = "throwing_spike";
 	public static final String THROWING_KNIFE = "throwing_knife";
@@ -319,7 +324,8 @@ public class ItemSpriteSheet {
 	public static final String ARMOR_SOULMIX = "armor_soulmix";
 	public static final String MULTITOOL = "multitool";
 	public static final String BLUEPRINT = "blueprint";
-	public static final String PULSE = "adrenaline_dart";
+	public static final String PULSE = "pulse";
+	public static final String METAL_PART = "metal_part";
 
 	public static final String PAPER_CUTTER = "paper_cutter";
 	public static final String CARD_DRAWER = "card_drawer";

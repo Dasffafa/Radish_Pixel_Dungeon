@@ -67,26 +67,29 @@ public class DemonLord extends Mob {
         //return lv * 1.15f;
         return Math.pow(1.15,lv)-1;
     }
+    private int currentBuffCount(Char target) {
+        int count = 0;
+        if (target != null) {
+            // accumulate without buff with no icon
+            for (Buff b : target.buffs(Buff.class).toArray(new Buff[0])) {
+                if (!BuffIndicator.NONE.equals(b.icon())) count += 1;
+            }
+            if (target.buff(Light.class) != null) count -= 1;
+        }
+        return Math.max(count, 0);
+    }
+
     @Override
     public String description() {
         String desc = super.description();
+        Char target = enemy != null ? enemy : Dungeon.hero;
         desc += "\n\n";
-        desc += Messages.get(this, "damage_boost", (int)(damageBoost(buffCnt)*100) );
+        desc += Messages.get(this, "damage_boost", (int)(damageBoost(currentBuffCount(target))*100) );
         return desc;
     }
 
     public int damageRoll() {
-        buffCnt = 0;
-        // 掷伤害不一定发生在自己的攻击里（鼠化术借用原型来掷、测试模式的属性查看器直接调用），
-        // 这时可能没有目标，按没有增幅算
-        if (enemy != null) {
-            // accumulate without buff with no icon
-            for(Object i:enemy.buffs(Buff.class).toArray()){
-                if(!BuffIndicator.NONE.equals(((Buff) i).icon())) buffCnt+=1;
-            }
-            if(enemy.buff(Light.class)!=null) buffCnt-=1;
-        }
-        buffCnt = Math.max(buffCnt, 0);
+        buffCnt = currentBuffCount(enemy);
         return (int) (Random.NormalIntRange( 30, 35 ) * (1+damageBoost(buffCnt)));
     }
 

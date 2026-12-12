@@ -23,10 +23,13 @@ package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.noosa.audio.Sample;
 
-public class PlateArmor extends Armor {
+public class PlateArmor extends Armor implements IncomingDamageModifier {
 
 	{
 		image = ItemSpriteSheet.ARMOR_PLATE;
@@ -38,18 +41,18 @@ public class PlateArmor extends Armor {
 
 	/**
 	 * 板甲特效：免疫减免前低于 4+0.5*等级的伤害（向下取整）
-	 * @param damage 原始伤害
-	 * @return 如果伤害低于阈值返回 0（完全免疫），否则返回原始伤害
 	 */
-	public float damageReduce(Char wearer, float damage) {
-		if (wearer != null && Char.defendingArmor(wearer) == this) {
+	@Override
+	public float rawMultiply(int dmg, DamageInfo info) {
+		if (info.getAttacker() != null
+				&& (info.getType() == DamageType.PHYSICAL || info.getType() == DamageType.PHYSICAL_NO_ARMOR)) {
 			int threshold = 4 + (int)(buffedLvl() * 0.5f);
-			if (damage < threshold) {
+			if (dmg < threshold) {
 				Sample.INSTANCE.play(Assets.Sounds.HIT_PARRY);
-				return 0;
+				return 0f;
 			}
 		}
-		return damage;
+		return 1f;
 	}
 
 }

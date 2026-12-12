@@ -1,0 +1,481 @@
+# 萝卜地牢武器开发指南
+
+> 本文档面向在 **Radish Pixel Dungeon（萝卜地牢）** 中开发近战武器的开发者与 AI Agent。
+> 代码根目录：`core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/`（下文简写为 `src/`）。
+> 本项目已将伤害结算、事件分发与图标加载重构，武器开发请以本文档及当前源码为准。
+
+---
+
+## 0. 最小可编译武器
+
+```java
+package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
+
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
+
+public class ExampleSword extends MeleeWeapon {
+
+    {
+        image = ItemSpriteSheet.EXAMPLE_SWORD; // 需在 ItemSpriteSheet 注册并放置同名 PNG
+        hitSound = Assets.Sounds.HIT_SLASH;
+        hitSoundPitch = 1f;
+
+        tier = 3; // 决定默认力量需求 8 + tier * 2 及默认价值
+    }
+
+    @Override
+    public int min(int lvl) {
+        return 3 + lvl;
+    }
+
+    @Override
+    public int max(int lvl) {
+        return 20 + lvl * 4;
+    }
+}
+```
+
+新增一把完整可用的武器至少需要：
+
+1. **继承 `MeleeWeapon`**：设置 `tier`、`image`，按需覆写 `min(int lvl)` / `max(int lvl)`。
+2. **贴图（Runtime Atlas）**：在 `core/src/main/assets/sprites/items/` 放入小写 PNG（如 `example_sword.png`），并在 `sprites/ItemSpriteSheet.java` 注册对应大写常量 `EXAMPLE_SWORD`,其值即为文件名。
+3. **本地化文本**：在 `core/src/main/assets/messages/items/items_zh.properties` 与 `items.properties` 添加 `name`、`desc`、`stats_desc`（英文缺失会显示 `Ms:...` 或 `NTF`）。
+4. **掉落注册**：在 `items/Generator.java` 对应 `WEP_Tx` 的 `classes` 与 `probs` 中等长追加（不自然生成可将概率设为 `0`）。
+
+---
+
+## 1. 基础字段与常用属性钩子
+
+| 字段 / 方法                                   | 作用            | 默认值 / 说明                                      |
+|-------------------------------------------|---------------|-----------------------------------------------|
+| `tier`                                    | 武器阶级          | 无，必须设置（影响默认 `STRReq` 与 `value()`）             |
+| `image`                                   | 图标常量          | `ItemSpriteSheet` 字符串常量                       |
+| `DLY`                                     | 基础攻击间隔倍率      | `1.0f`，越小越快；会自动体现在 `traitsInfo()`             |
+| `RCH`                                     | 基础攻击距离        | `1`                                           |
+| `ACC`                                     | 基础命中倍率        | `1.0f`                                        |
+| `min(int lvl)` / `max(int lvl)`           | 武器面板与基础掷点上下限  | 默认 `tier + lvl` ~ `5*(tier+1) + lvl*(tier+1)` |
+| `STRReq(int lvl)`                         | 力量需求          | 默认 `8 + tier*2` 随等级递减                         |
+| `statsInfo()`                             | 武器描述中的特性说明    | 默认 `Messages.get(this, "stats_desc")`         |
+| `ignoresDefenseRoll()`                    | 是否无视目标护甲 `DR` | 默认 `false`（如 `CelestialSphere` 覆写为 `true`）    |
+| `reachFactor(Char owner)`                 | 动态攻击距离        | 含投射附魔与改装加成，勿直接修改 `RCH` 字段              |
+| `accuracyFactor(Char owner, Char target)` | 动态命中倍率        | 含超重惩罚、附魔修正；不要直接改 `ACC` 字段                     |
+| `critChanceBonus(attacker, defender, surprise)` | 附加暴击率（百分比） | 默认 `0f`，如 `Seekingspear` / `Bloodblade` / `LongStick` |
+| `critDamageBonus(attacker, defender, surprise)` | 附加暴击伤害倍率 | 默认 `0f`，如 `Seekingspear` |
+| `forceCritical(attacker, defender, surprise)` | 是否强制必暴 | 默认 `false`，如 `GiantKiller` |
+
+---
+
+## 2. 动态攻击力与动态攻速
+
+### 2.1 动态攻击力
+
+攻击力的计算跨越三个位置，按需选择最合适的钩子：
+
+1. **`min(int lvl)` 与 `max(int lvl)`（面板 + 基础掷点范围）**
+   - `MeleeWeapon.info()` 会调用 `min()` / `max()` 显示面板伤害；`Weapon.damageRoll()` 默认也在 `[min(), max()]` 内掷点。
+   - **若武器伤害随外部状态变化（如护甲值、充能）且希望面板同步显示**，需同时覆写 `min(int lvl)`、`max(int lvl)` 和 `damageRoll(Char owner)`，并在面板中注意 `Dungeon.hero` 判空。
+   - **参考：`CircleSword`**（将装备护甲的 `DRMin`/`DRMax` 与树肤计入攻击）：
+     ```java
+     @Override
+     public int min(int lvl) {
+         if (Dungeon.hero != null && Dungeon.hero.belongings.armor() != null && isEquipped(Dungeon.hero)) {
+             return 8 + Dungeon.hero.belongings.armor().DRMin() + lvl;
+         }
+         return 8 + lvl;
+     }
+
+     @Override
+     public int damageRoll(Char owner) {
+         int dmg = augment.damageFactor(Char.combatRoll(8 + buffedLvl(), 20 + buffedLvl() * 5));
+         if (owner instanceof Hero) {
+             int exStr = ((Hero) owner).STR() - STRReq();
+             if (exStr > 0) dmg += Char.combatRoll(0, exStr);
+         }
+         Armor arm = (Armor) Char.defendingArmor(owner);
+         if (arm != null) dmg += Char.combatRoll(arm.DRMin(), arm.DRMax());
+         dmg += Char.combatRoll(0, Barkskin.currentLevel(owner));
+         return dmg;
+     }
+     ```
+
+2. **`damageRoll(Char owner)`（掷点阶段动态修正）**
+   - 只影响实际掷点，不影响面板区间（适合“随目标状态/连击/层数浮动的额外伤害”或“固定随机规则”）。
+   - 覆写时先调用 `super.damageRoll(owner)`，它会自动处理 `augment.damageFactor`（伤害强化石）和 `MeleeWeapon` 的超重力量加伤。
+
+3. **`Weapon.modifyDamageInfo(Char attacker, Char defender, DamageInfo info)`（构建期伤害对象改写）**
+   - 在 `AttackBundle.build()` 的最后一步调用，此时可拿到 `attacker`、`defender` 与完整的 `DamageInfo`。
+   - 适合：修改 `DamageType`、归一化伤害来源 `info.setSource(...)`（如 `CelestialSphere`），或按条件往 `DamageInfo` 追加 modifier（**务必先调用 `super.modifyDamageInfo(attacker, defender, info)`**，否则武器上的附魔如 `Refined`、`Saturation` 的 modifier 会失效）。
+   - **参考：`CelestialSphere`**（天球仪将来源归一化为闪电魔法判定，并覆写 `ignoresDefenseRoll()` 无视物理护甲）：
+     ```java
+     @Override
+     public void modifyDamageInfo(Char attacker, Char defender, DamageInfo info) {
+         super.modifyDamageInfo(attacker, defender, info);
+         info.setSource(new DM100.LightningBolt());
+     }
+     ```
+
+#### 2.1.1 `DamageInfo` Modifier 详细用法（`OutgoingDamageModifier`）
+
+`DamageInfo` 在 `getDamage()` 时严格按以下 6 个阶段顺序结算，最终取 `Math.max(0, Math.round(result))`：
+
+```text
+result = baseDamage
+  → 阶段1 直接加算 (addFlatModifier):         result += Σ value
+  → 阶段2 叠加乘区 (addStackMultModifier):    result *= (1 + Σ(value - 1))   // 如 1.5 与 1.5 叠成 ×2.0
+  → 阶段3 直接乘算 (addDirectMultModifier):   result *= Π value
+          暴击倍率 (critical):                if (critical) result *= criticalMultiplier
+  → 阶段4 最终前加算 (addPreFinalAddModifier): result += Σ value
+  → 阶段5 最终乘算 (addFinalMultModifier):    result *= Π value              // 累乘，如 ×1.5 × ×1.2 = ×1.8
+  → 阶段6 最终加算 (addFinalAddModifier):     result += Σ value
+```
+
+- **常用方法签名**（均支持链式调用，并有带 `Object sourceObject` 的重载用于追踪来源）：
+  - `info.addFlatModifier(float value, String source)`：加在基础伤害上的固定值（吃后续所有乘区与暴击）。
+  - `info.addStackMultModifier(float value, String source)`：百分比累加乘区（`value` 传倍率，如 `1.25f` 表示 `+25%`），适合多个同类增伤线性叠加而不膨胀。
+  - `info.addDirectMultModifier(float value, String source)`：直接累乘（如攻击倍率 `dmgMulti`）。
+  - `info.addPreFinalAddModifier(float value, String source)`：在暴击与正向乘区之后、最终乘区之前加固定值（如额外攻击附加值 `dmgBonus`）。
+  - `info.addFinalMultModifier(float value, String source)`：独立累乘倍率（附魔如 `Refined`、`Saturation` 均使用此阶段）。
+  - `info.addFinalAddModifier(float value, String source)`：最终固定加伤（不吃前面任何乘区）。
+- **武器内两种典型写法**：
+  1. **普通攻击附加修正**（覆写 `modifyDamageInfo`）：
+     ```java
+     @Override
+     public void modifyDamageInfo(Char attacker, Char defender, DamageInfo info) {
+         super.modifyDamageInfo(attacker, defender, info); // 保留附魔修正
+         if (defender.buff(SomeDebuff.class) != null) {
+             info.addFinalMultModifier(1.3f, "example_bonus", this);
+         }
+     }
+     ```
+  2. **武器额外伤害 / AOE 伤害**（主动构造 `DamageInfo` 并链式添加 modifier）：
+     ```java
+     DamageInfo extra = new DamageInfo(damageRoll(attacker), DamageType.MAGICAL, attacker, this, this)
+             .addFinalMultModifier(1.2f, "example_aoe", this);
+     target.damage(extra);
+     ```
+
+### 2.2 动态攻速
+
+攻击延迟的计算链路为：
+
+```text
+Hero.attackDelay()
+  └─ belongings.attackingWeapon().delayFactor(owner)
+       └─ baseDelay(owner) * (1f / speedMultiplier(owner))   // 再叠加 Temporal 诅咒等
+```
+
+- **静态攻速**：直接设置字段 `DLY = 0.5f;` 或 `DLY = 1.3f;`（如 `HeadCleaver` 设置 `DLY = 1.3f`），`traitsInfo()` 会自动生成快/慢武器词条。
+- **攻速倍率加成**：覆写 `protected float speedMultiplier(Char owner)`，先 `float multi = super.speedMultiplier(owner);`（保留狂怒之戒、剑舞等加成）再叠加。
+- **动态攻击间隔**：覆写 `public float delayFactor(Char owner)`，先调用 `super.delayFactor(owner)` 再乘以动态系数。
+  - **参考：`DarkShadowSword`**（视野内每有一个敌人缩短 20%+5%/级 攻击间隔，下限 0.25 倍）：
+    ```java
+    @Override
+    public float delayFactor(Char user) {
+        float delay = super.delayFactor(user);
+        boolean[] fov = user.fieldOfView != null ? user.fieldOfView : Dungeon.level.heroFOV;
+        int visibleMobs = 0;
+        for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
+            if (fov[mob.pos] && mob.alignment == Char.Alignment.ENEMY) {
+                visibleMobs++;
+            }
+        }
+        float speedBonus = (0.2f + 0.05f * level()) * visibleMobs;
+        return delay * Math.max(0.25f, 1 - speedBonus);
+    }
+    ```
+
+---
+
+## 3. 攻击流程与伤害管线 Hook 全景
+
+一次英雄普通攻击从按下攻击到回合结束，完整经过以下阶段与 Hook：
+
+### 阶段 A：攻击前拦截 — `actAttack` & `PreAttackEvent`
+
+1. **`KindOfWeapon.actAttack(Hero attacker, Char defender, HeroAction.Attack action)`**
+   - **调用时机**：`Hero.actAttack()` 最早阶段（紧随魅惑判定之后，播放攻击动画与消耗回合之前）。
+   - **用途**：决定“本次是否允许直接攻击”，返回 `true` 正常攻击，返回 `false` 拦截攻击并由武器自行处理等待/蓄力/特殊位移。
+   - **参考：`KillBoatSword`（斩舰刀）**：
+     ```java
+     @Override
+     public boolean actAttack(Hero attacker, Char defender, HeroAction.Attack action) {
+         if (attacker.buff(KillBoatSwordWaitBuff.class) == null) {
+             attacker.rest(false); // 触发休息一回合，在 Hero.rest() 中挂上 KillBoatSwordWaitBuff
+             attacker.sprite.operate(attacker.pos);
+             attacker.interrupt();
+             return false;
+         }
+         return true;
+     }
+     ```
+     当英雄真正发起攻击后，`Hero.actAttack()` 会移除 `KillBoatSwordWaitBuff`。
+
+2. **`PreAttackEvent`（`Char.attack()` 开头）**
+   - 优先级约定：替换/取消 `+1000`，伤害乘区 `+500`。
+   - 调用 `event.cancel()` 可取消本次攻击（`Char.attack()` 直接返回 `true`）；也可读写 `dmgMulti`、`dmgBonus`、`accMulti`。
+
+### 阶段 B：命中判定 — `HitCheckEvent` & `AttackMissEvent`
+
+1. **`HitCheckEvent`**（`Char.hit()` 内部）
+   - 可修改 `accuracy` / `evasion`，或调用 `forceHit()` / `forceMiss()`（先写者胜，能覆盖偷袭必中）。
+2. **`AttackMissEvent`**（未命中分支开头）
+   - 在 `defenseVerb` 文字与未命中音效前触发，不可改判为命中（改判用 `HitCheckEvent`）。
+   - **参考：`FogSword`（幻影雾剑）** 通过 `@SubscribeEvent` 监听未命中事件，防御者手持雾剑时获得 1 回合隐身：
+     ```java
+     @SubscribeEvent(event = AttackMissEvent.class, priority = 0)
+     public static void onAttackMiss(AttackMissEvent event) {
+         if (event.getDefenderWeapon() instanceof FogSword) {
+             Buff.affect(event.getDefender(), Invisibility.class, 1f);
+         }
+     }
+     ```
+
+### 阶段 C：伤害构建与攻击中事件 — `AttackBundle` & `AttackEvent` & `proc`
+
+1. **`AttackBundle.rollBaseDamage()` → `rollCritical()` → `build()`**
+   - 掷基础伤害（潜行时走 `Preparation` 公式）→ 暴击判定 → 构建 `DamageInfo`（出伤各类 modifier）→ `Weapon.modifyDamageInfo()`。
+2. **`AttackEvent`**（命中通过、伤害构建完成、`foldPostProcessing` 前）
+   - 调用 `event.cancel()` 可取消本次攻击（如 `Rlyeh` 的反弹机制），取消后播放命中音效并返回 `true`。
+3. **`AttackBundle.foldPostProcessing()` → `Weapon.proc(AttackBundle bundle, int damage)`（透传 `proc(Char, Char, int)`）**
+   - 依次执行：守方 `defenseProc` → 攻击方 `attackProc`（优先调用当前武器的 `wep.proc(bundle, damage)`，默认透传到三参 `proc(attacker, defender, damage)`，既有武器无需改动）。
+   - **`proc()` 返回的 `int` 会写回主 `DamageInfo` 参与后续管线**，最后务必 `return super.proc(bundle, damage);`（或三参 `super.proc(attacker, defender, damage)`，父类负责触发附魔与武器自动鉴定进度）。
+   - **附带额外伤害包（一击多包）**：若武器/附魔要在命中时追加独立伤害类型（如真伤、魔法伤、元素伤），**不要在 `proc()` 内直接调用 `defender.damage(...)`**（否则会在主伤害包之前结算），而应覆写 `proc(AttackBundle bundle, int damage)` 调用 `bundle.addExtra(defender, extraInfo)`（附魔等三/四参位置可调用 `AttackBundle.enqueue(defender, extraInfo)`），它会在主 `primaryDamage` 结算完毕后按顺序结算，并统一计入本次攻击的击杀与 `AttackHitEvent`：
+     ```java
+     @Override
+     public int proc(AttackBundle bundle, int damage) {
+         bundle.addExtra(bundle.defender,
+                 new DamageInfo(extraDmg, DamageType.TRUE, bundle.attacker, this, this));
+         return super.proc(bundle, damage);
+     }
+     ```
+   - **参考 1：`Belladonna`（颠茄）**——概率施加自定义负面状态 `SpellVulnerable`（法术易伤），并在 `statsInfo()` 中动态格式化百分比与持续回合：
+     ```java
+     @Override
+     public int proc(Char attacker, Char defender, int damage) {
+         if (Random.Float() < procChance(buffedLvl())) {
+             SpellVulnerable sv = Buff.affect(defender, SpellVulnerable.class, procDuration(buffedLvl()));
+             sv.setFactor(procFactor(buffedLvl()));
+         }
+         return super.proc(attacker, defender, damage);
+     }
+     ```
+   - **参考 2：`FogSword`（幻影雾剑）**——`damage > 0` 时给攻击者施加增益并清除怪物标记：
+     ```java
+     @Override
+     public int proc(Char attacker, Char defender, int damage) {
+         if (damage > 0) {
+             Buff.affect(attacker, ActBless.class, 2 + buffedLvl());
+             if (defender instanceof Mob) {
+                 Mob ks = (Mob) defender;
+                 if (ks.onlyActDown) ks.onlyActDown = false;
+             }
+         }
+         return super.proc(attacker, defender, damage);
+     }
+     ```
+   - **参考 3：`HeadCleaver`（斩首者）**——区分目标是否为英雄：非英雄即时扣除护盾并追加斩首伤害；若目标为英雄，则挂上标记 `headCleaverTracker`，延迟到伤害管线末尾的 `CharFinalDamageEvent` 结算处决/留 1 血，避免绕过护盾或重复触发死亡结算。
+
+### 阶段 D：统一承伤管线 — `DamagePipeline.apply()` / `Char.applyDamage(DamageInfo)`
+
+`enemy.damage(attackDamage)` 经由 `DamagePipeline.apply(target, info)` 进入 `Char.applyDamage(info)`，阶段严格按顺序执行：
+
+| 顺序 | 管线阶段 | Hook / 事件 / 接口 | 说明 |
+|---|---|---|---|
+| 1 | 原始伤害入管线 | `CharUnprocedDamageEvent` | 减免前发布，只读，携带原始 `dmg` 与 `DamageType` |
+| 2 | 物理护甲减免 | `AttackBundle.rollDefenseReduction()` | 仅 `DamageType.PHYSICAL` 且非 `ignoresDefenseRoll()` 触发，DR 折入原始桶固定项 |
+| 3 | 原始阶段修正（抗性前） | `IncomingDamageModifier.rawAddFlat / rawAddPercent / rawMultiply` | 由目标身上的 `Buff` 实现 `IncomingDamageModifier` 接口 |
+| 4 | 伤害分摊 | `LifeLink.shareDamage()` | 灵魂链接均摊 |
+| 5 | 伤害类型免疫与抗性 | `Char.isImmuneTo / resistanceTo` | 支持 `MIXED` 混合伤害按比例加权 |
+| 6 | 最终阶段修正（抗性后、护盾前） | `IncomingDamageModifier.finalAddFlat / finalAddPercent / finalMultiply` | 抗性倍率并入该阶段乘区 |
+| 7 | 全部数值计算完成后 | `IncomingDamageModifier.onAllCalculationFinished(dmg, info)` | 护甲 DR、抗性与最终修正全算完后，护盾前可改写最终 `dmg`（如 `Viscosity`） |
+| 8 | 护盾前反应 | `Buff.onPreShieldDamage(dmg, HP, info)` | 只读，携带护盾前伤害与受击前 HP |
+| 9 | 吸收层 | `ShieldBuff`（触发 `ShieldBreakEvent`）→ `VitaeBuff` | 护盾被打空时发布破盾事件 |
+| 10 | 实际扣血与终伤事件 | `CharFinalDamageEvent` | **仅实际扣血 `dealt > 0` 时发布**，携带 `hpBefore`、`hpAfter`（未 clamp，致命时为负） |
+| 11 | 受击反应与表现 | `Buff.onDamageTaken(dealt, info)` | 钩子内可 `detach`；随后弹跳字、判定死亡 |
+
+> [!TIP]
+> 在 `CharFinalDamageEvent` 中可通过 `DamagePipeline.activeInfo()` 获取当前正在执行的 `DamageInfo`（例如修改跳字显示数值 `info.setFloatingTextAmount(...)`），但不能在此修改已经扣除的伤害——要改伤请回到上游 `PreAttackEvent`、`DamageInfo` modifier 或 `IncomingDamageModifier`。
+
+**参考：`HeadCleaver`（斩首者）的 `CharFinalDamageEvent` 结算**：
+```java
+@SubscribeEvent(event = CharFinalDamageEvent.class, priority = 0)
+public static void onHeroCleave(CharFinalDamageEvent event) {
+    if (Dungeon.hero == null) return;
+    Char defender = event.getTarget();
+    if (defender != Dungeon.hero) return;
+    if (defender.buff(headCleaverTracker.class) == null) return;
+
+    Buff.detach(defender, headCleaverTracker.class);
+
+    DamageInfo info = DamagePipeline.activeInfo();
+    if (info != null) {
+        info.setFloatingTextAmount(Math.max(defender.HT, event.getDamage()));
+    }
+
+    if (defender.HP < defender.HT * 0.3f) {
+        defender.HP = 0; // 由后续死亡流程正常判定，避免在管线中途重复提交 Dungeon.fail
+        GLog.n(Messages.get(HeadCleaver.headCleaverTracker.class, "ondeath"));
+    } else {
+        defender.HP = 1;
+    }
+}
+```
+
+### 阶段 E：攻击命中后与攻击完成后 — `AttackHitEvent` & `onAttackComplete`
+
+1. **`AttackHitEvent`**（`Char.attack()` 中 `enemy.damage()` 之后、血花特效之前）
+   - 伤害已生效且不可取消，携带 `effectiveDamage`、`DamageInfo`、`attackerWeapon`、`defenderArmor`、`preparation`。
+   - 优先级约定：命中后 debuff `-100` → 控制 `-200` → 斩杀 `-300` → 处决/暗杀 `-400`。
+   - **清理单次攻击标记**：如果某种效果只在“触发它的那一击”有效（如 `HeadCleaver.onCleaveHitEnd`），必须在 `AttackHitEvent` 兜底清除标记，防止伤害被完全减免未触发 `CharFinalDamageEvent` 时标记残留到下一击。
+2. **`Hero.onAttackComplete()`**（`Char.attack()` 返回后）
+   - 该动作不是武器的，而是攻击者的。这个事件的语义更像是攻击后英雄应该怎样，而不关注武器具体是什么。
+   - 负责：破隐（`Invisibility.dispel()`）、按 `attackDelay()` 消耗回合时间（`spend(delay)`）、调用子职业 `onAttackComplete(hero, enemy, hit, wasEnemy)`、击杀触发天赋/玩具效果等。
+
+---
+
+## 4. 事件订阅规范（`@SubscribeEvent`）
+
+武器联动推荐优先使用事件系统解耦，避免把武器特判硬编码进 `Char.java` 或 `Hero.java`。完整规则见 [event-system-usage.md](event-system-usage.md)。
+
+- **方法签名**：必须是 `public static void xxx(XxxEvent event)`，用 `@SubscribeEvent(event = XxxEvent.class, priority = 0)` 注解。
+- **自动发现**：编译期注解处理器会自动扫描生成索引，无需手动注册。
+- **防御性检查**：
+  - 始终判空 `Dungeon.hero`、`Dungeon.level`（尤其是伤害类事件）。
+  - 区分是**攻击方武器**还是**防御方武器**（如 `FogSword` 检查 `event.getDefenderWeapon() instanceof FogSword`）。
+  - `priority` 数字越大越先执行；避免在订阅器内直接再发布同类事件造成死循环。
+
+常用战斗相关事件速查：
+- `PreAttackEvent`（攻击前，可取消/改乘区）
+- `HitCheckEvent`（命中率/闪避率/强制定结果）
+- `AttackMissEvent`（未命中时）
+- `AttackEvent`（命中后、结算前，可取消）
+- `AttackHitEvent`（伤害结算后、血花前）
+- `CharUnprocedDamageEvent` / `CharFinalDamageEvent`（承伤管线前/后）
+- `ShieldBreakEvent`（护盾被击破时）
+
+---
+
+## 5. Buff 编写与存档
+
+### 5.1 本项目 `Buff.icon()` 的写法
+
+> [!IMPORTANT]
+> 本项目的 `Buff.icon()` 返回 **`String`**（`BuffIndicator` 字符串常量），**不是 `int`**。
+
+```java
+public static class ActBless extends FlavourBuff {
+    public static final float DURATION = 6f;
+
+    {
+        type = buffType.POSITIVE;
+        announced = true;
+    }
+
+    @Override
+    public String icon() {
+        return BuffIndicator.FOG_ROAD;
+    }
+
+    @Override
+    public String desc() {
+        return Messages.get(this, "desc", dispTurns());
+    }
+}
+```
+
+- 隐藏计数 Buff 不覆写 `icon()`（默认 `BuffIndicator.NONE`），并保持 `announced = false`。
+- `Buff.affect(target, MyBuff.class, duration)` 会累加时间；刷新到固定时长使用 `Buff.prolong(...)`。
+- 若 Buff 需要参与承伤修正，可实现 `IncomingDamageModifier`（见 `damage/IncomingDamageModifier.java`）。
+
+### 5.2 存档规则
+
+- 需要持久化状态时覆写 `storeInBundle(Bundle)` 与 `restoreFromBundle(Bundle)`。
+- **严禁**把武器或角色对象直接存进 Buff 的 `Bundle`（读档后会变成独立副本，导致状态不同步或复制物品）；只存数值/标记，使用时从 `hero.belongings.weapon()` 重新获取。
+
+---
+
+## 6. 本地化与常见坑
+
+### 6.1 武器信息展示与 `info()` 覆写
+
+`MeleeWeapon.info()` 的完整拼接顺序如下：
+
+```text
+super.info() (desc() + 剑盾骑士天赋加成提示)
+  + 数值面板 (stats_known / stats_unknown，含 tier / min / max / STRReq / 附魔面板加成)
+  + statsInfo()      // 武器效果说明（默认读取 stats_desc）
+  + traitsInfo()     // 自动根据 DLY / RCH / ACC / STRReq(0) 生成特性词条
+  + 强化石 / 附魔 / 诅咒状态
+```
+
+按需选择最精确的覆写入口，避免不必要的整段重写，本项目中有不少武器和护甲因为覆写info导致部分描述缺失至今未修：
+
+1. **覆写 `desc()`**：仅需在主描述文本中插入动态数值（如 `DarkShadowSword`）。
+2. **覆写 `statsInfo()`**：仅需修改效果说明或区分未鉴定/已鉴定文本（如 `Belladonna`、`RottenLance`）：
+   ```java
+   @Override
+   public String statsInfo() {
+       if (isIdentified()) {
+           return Messages.get(this, "stats_desc", 1 + buffedLvl());
+       }
+       return Messages.get(this, "typical_stats_desc", 1);
+   }
+   ```
+3. **覆写 `traitsInfo()`**：需要自定义或增减武器特性词条（快/慢、长柄、精准等）。
+4. **覆写 `info()`**：需要在进入 `super.info()` 前同步武器模式，或在完整面板末尾追加实时状态（如当前充能、形态切换状态）：
+   - **进入前同步状态（参考 `RottenLance`）**：
+     ```java
+     @Override
+     public String info() {
+         syncMode(isEquipped(Dungeon.hero) ? Dungeon.hero : null);
+         return super.info();
+     }
+     ```
+   - **面板末尾追加状态（参考 `BoneSpear`）**：
+     ```java
+     @Override
+     public String info() {
+         String info = super.info();
+         if (isEquipped(Dungeon.hero)) {
+             Charger charger = Dungeon.hero.buff(Charger.class);
+             info += "\n\n" + Messages.get(this, "charge_info",
+                     charger != null ? charger.charges : 0, maxCharges());
+         }
+         return info;
+     }
+     ```
+
+> [!WARNING]
+> 图鉴、未开局或地面预览时也会调用 `info()` / `statsInfo()` / `desc()`。覆写时**必须对 `Dungeon.hero`、`Dungeon.level` 和 `Buff` 判空**，且在 `!isIdentified()` / `!levelKnown` 时不要把 `buffedLvl()` 直接暴露给玩家。
+
+### 6.2 本地化键名
+
+- 键名规则：`items.weapon.melee.<类名全小写>.<键名>`，内部类用 `$` 连接（如 `items.weapon.melee.headcleaver$headcleavertracker.ondeath`）。
+- 中英文文件：`core/src/main/assets/messages/items/items_zh.properties` 与 `items.properties`。
+- 格式化陷阱：
+  - `Messages.get(this, "key")` **无参数**时不走 `String.format`，百分号写 `%`。
+  - `Messages.get(this, "key", arg...)` **有参数**时走 `String.format`，百分号必须写 `%%`。
+  - `_文字_` 会渲染为高亮色，换行使用 `\n`。
+
+### 6.3 常见坑对照表
+
+| 常见错误 | 正确做法 |
+|---|---|
+| `Buff.icon()` 写成返回 `int` | 本项目 `Buff.icon()` 返回 `String`（`BuffIndicator` 常量） |
+| 直接修改 `RCH` / `ACC` / `DLY` 字段 | 分别覆写 `reachFactor` / `accuracyFactor` / `delayFactor` 动态计算 |
+| 覆写 `min/max` 却没覆写 `damageRoll`（或反之） | 动态范围武器需同步覆写 `min`、`max` 与 `damageRoll`，避免面板与实际伤害不一致 |
+| 伤害计算里直接改 `HP` 跳过管线 | 使用 `new DamageInfo(...)` + `target.damage(info)` 走 `DamagePipeline` |
+| `statsInfo()` 对 `Dungeon.hero` 未判空 | 在图鉴/未开局查看物品时 `Dungeon.hero` 可能为 `null`，务必判空提供默认显示 |
+| 仅在 `CharFinalDamageEvent` 清单次攻击标记 | 若伤害被完全减免不会触发 `CharFinalDamageEvent`，需在 `AttackHitEvent` 兜底清理 |
+| 在 `ItemSpriteSheet` 硬编码网格坐标 | 本项目使用 Runtime Atlas，放入 `sprites/items/*.png` 并注册字符串常量 |
+
+---
+
+## 7. 自检清单
+
+1. `./gradlew :core:compileJava` 编译通过（事件注解处理器会同步校验 `@SubscribeEvent`）。
+2. 若新增了图标 PNG，运行 `./gradlew generateRuntimeAtlasManifests` 校验资源清单。
+3. 中英文 `items_zh.properties` / `items.properties` 均已补全，游戏内无 `Ms:` 或 `NTF`。
+4. `Generator` 已注册且 `classes` 与 `probs` 长度一致。
+5. 存档/读档后武器等级与自定义 Buff 状态正常保留。

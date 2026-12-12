@@ -32,7 +32,7 @@ public class Crystal extends Weapon.Enchantment {
     }
 
     /** 结晶：受到的伤害提高。 */
-    public static class Crystallized extends FlavourBuff {
+    public static class Crystallized extends FlavourBuff implements com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier {
 
         {
             type = buffType.NEGATIVE;
@@ -40,8 +40,8 @@ public class Crystal extends Weapon.Enchantment {
         }
 
         @Override
-        public void modifyIncomingAttackDamage( Char attacker, Char defender, DamageInfo info ) {
-            info.addFinalMultModifier( 1.15f, "crystal" );
+        public float finalMultiply(int dmg, DamageInfo info) {
+            return 1.15f;
         }
 
         @Override

@@ -58,22 +58,22 @@ public class DamageInfo {
 	// ========== Modifier列表 ==========
 	
 	/** 直接加算modifier列表 */
-	private List<DamageModifier> flatAdditives = new ArrayList<>();
+	private List<OutgoingDamageModifier> flatAdditives = new ArrayList<>();
 	
 	/** 直接乘算modifier列表 */
-	private List<DamageModifier> directMultiplicatives = new ArrayList<>();
+	private List<OutgoingDamageModifier> directMultiplicatives = new ArrayList<>();
 	
 	/** 叠加乘区modifier列表（百分比累加后一次乘算） */
-	private List<DamageModifier> stackMultiplicatives = new ArrayList<>();
+	private List<OutgoingDamageModifier> stackMultiplicatives = new ArrayList<>();
 	
 	/** 最终乘算modifier列表 */
-	private List<DamageModifier> finalMultiplicatives = new ArrayList<>();
+	private List<OutgoingDamageModifier> finalMultiplicatives = new ArrayList<>();
 
 	/** 最终乘算前加算modifier列表 */
-	private List<DamageModifier> preFinalAdditives = new ArrayList<>();
+	private List<OutgoingDamageModifier> preFinalAdditives = new ArrayList<>();
 
 	/** 最终加算modifier列表 */
-	private List<DamageModifier> finalAdditives = new ArrayList<>();
+	private List<OutgoingDamageModifier> finalAdditives = new ArrayList<>();
 	
 	// ========== 元信息 ==========
 	
@@ -171,20 +171,20 @@ public class DamageInfo {
 		float result = baseDamage;
 		
 		// 阶段1：直接加算
-		for (DamageModifier m : flatAdditives) {
+		for (OutgoingDamageModifier m : flatAdditives) {
 			result += m.getValue();
 		}
 		
 		// 阶段2：叠加乘区（百分比累加后一次乘算）
 		// 例如 +50% 与 +50% 叠加 = 1 + 0.5 + 0.5 = ×2.0
 		float stack = 0f;
-		for (DamageModifier m : stackMultiplicatives) {
+		for (OutgoingDamageModifier m : stackMultiplicatives) {
 			stack += (m.getValue() - 1f);
 		}
 		result *= (1f + stack);
 
 		// 阶段3：直接乘算（依次乘算）
-		for (DamageModifier m : directMultiplicatives) {
+		for (OutgoingDamageModifier m : directMultiplicatives) {
 			result *= m.getValue();
 		}
 
@@ -194,17 +194,17 @@ public class DamageInfo {
 		}
 
 		// 阶段4：最终乘算前加算
-		for (DamageModifier m : preFinalAdditives) {
+		for (OutgoingDamageModifier m : preFinalAdditives) {
 			result += m.getValue();
 		}
 
 		// 阶段5：最终乘算（累乘）
-		for (DamageModifier m : finalMultiplicatives) {
+		for (OutgoingDamageModifier m : finalMultiplicatives) {
 			result *= m.getValue();
 		}
 
 		// 阶段6：最终加算
-		for (DamageModifier m : finalAdditives) {
+		for (OutgoingDamageModifier m : finalAdditives) {
 			result += m.getValue();
 		}
 		
@@ -220,7 +220,7 @@ public class DamageInfo {
 	 * @param source 来源描述
 	 */
 	public DamageInfo addFlatModifier(float value, String source) {
-		flatAdditives.add(DamageModifier.flatAdd(value, source));
+		flatAdditives.add(OutgoingDamageModifier.flatAdd(value, source));
 		return this;
 	}
 	
@@ -228,7 +228,7 @@ public class DamageInfo {
 	 * 添加直接加算modifier（带来源对象）
 	 */
 	public DamageInfo addFlatModifier(float value, String source, Object sourceObject) {
-		flatAdditives.add(DamageModifier.flatAdd(value, source, sourceObject));
+		flatAdditives.add(OutgoingDamageModifier.flatAdd(value, source, sourceObject));
 		return this;
 	}
 	
@@ -238,7 +238,7 @@ public class DamageInfo {
 	 * @param source 来源描述
 	 */
 	public DamageInfo addDirectMultModifier(float value, String source) {
-		directMultiplicatives.add(DamageModifier.directMult(value, source));
+		directMultiplicatives.add(OutgoingDamageModifier.directMult(value, source));
 		return this;
 	}
 	
@@ -246,7 +246,7 @@ public class DamageInfo {
 	 * 添加直接乘算modifier（带来源对象）
 	 */
 	public DamageInfo addDirectMultModifier(float value, String source, Object sourceObject) {
-		directMultiplicatives.add(DamageModifier.directMult(value, source, sourceObject));
+		directMultiplicatives.add(OutgoingDamageModifier.directMult(value, source, sourceObject));
 		return this;
 	}
 
@@ -256,7 +256,7 @@ public class DamageInfo {
 	 * @param source 来源描述
 	 */
 	public DamageInfo addStackMultModifier(float value, String source) {
-		stackMultiplicatives.add(DamageModifier.stackMult(value, source));
+		stackMultiplicatives.add(OutgoingDamageModifier.stackMult(value, source));
 		return this;
 	}
 
@@ -264,7 +264,7 @@ public class DamageInfo {
 	 * 添加叠加乘区modifier（带来源对象）
 	 */
 	public DamageInfo addStackMultModifier(float value, String source, Object sourceObject) {
-		stackMultiplicatives.add(DamageModifier.stackMult(value, source, sourceObject));
+		stackMultiplicatives.add(OutgoingDamageModifier.stackMult(value, source, sourceObject));
 		return this;
 	}
 	
@@ -274,7 +274,7 @@ public class DamageInfo {
 	 * @param source 来源描述
 	 */
 	public DamageInfo addFinalMultModifier(float value, String source) {
-		finalMultiplicatives.add(DamageModifier.finalMult(value, source));
+		finalMultiplicatives.add(OutgoingDamageModifier.finalMult(value, source));
 		return this;
 	}
 	
@@ -282,7 +282,7 @@ public class DamageInfo {
 	 * 添加最终乘算modifier（带来源对象）
 	 */
 	public DamageInfo addFinalMultModifier(float value, String source, Object sourceObject) {
-		finalMultiplicatives.add(DamageModifier.finalMult(value, source, sourceObject));
+		finalMultiplicatives.add(OutgoingDamageModifier.finalMult(value, source, sourceObject));
 		return this;
 	}
 	
@@ -292,7 +292,7 @@ public class DamageInfo {
 	 * @param source 来源描述
 	 */
 	public DamageInfo addPreFinalAddModifier(float value, String source) {
-		preFinalAdditives.add(DamageModifier.preFinalAdd(value, source));
+		preFinalAdditives.add(OutgoingDamageModifier.preFinalAdd(value, source));
 		return this;
 	}
 
@@ -300,12 +300,12 @@ public class DamageInfo {
 	 * 添加最终乘算前加算modifier（带来源对象）
 	 */
 	public DamageInfo addPreFinalAddModifier(float value, String source, Object sourceObject) {
-		preFinalAdditives.add(DamageModifier.preFinalAdd(value, source, sourceObject));
+		preFinalAdditives.add(OutgoingDamageModifier.preFinalAdd(value, source, sourceObject));
 		return this;
 	}
 
 	public DamageInfo addFinalAddModifier(float value, String source) {
-		finalAdditives.add(DamageModifier.finalAdd(value, source));
+		finalAdditives.add(OutgoingDamageModifier.finalAdd(value, source));
 		return this;
 	}
 	
@@ -313,14 +313,14 @@ public class DamageInfo {
 	 * 添加最终加算modifier（带来源对象）
 	 */
 	public DamageInfo addFinalAddModifier(float value, String source, Object sourceObject) {
-		finalAdditives.add(DamageModifier.finalAdd(value, source, sourceObject));
+		finalAdditives.add(OutgoingDamageModifier.finalAdd(value, source, sourceObject));
 		return this;
 	}
 	
 	/**
 	 * 直接添加DamageModifier对象
 	 */
-	public DamageInfo addModifier(DamageModifier modifier) {
+	public DamageInfo addModifier(OutgoingDamageModifier modifier) {
 		switch (modifier.getType()) {
 			case FLAT_ADDITIVE:
 				flatAdditives.add(modifier);
@@ -583,35 +583,35 @@ public class DamageInfo {
 	
 	// ========== Modifier列表访问 ==========
 	
-	public List<DamageModifier> getFlatAdditives() {
+	public List<OutgoingDamageModifier> getFlatAdditives() {
 		return new ArrayList<>(flatAdditives);
 	}
 	
-	public List<DamageModifier> getDirectMultiplicatives() {
+	public List<OutgoingDamageModifier> getDirectMultiplicatives() {
 		return new ArrayList<>(directMultiplicatives);
 	}
 
-	public List<DamageModifier> getStackMultiplicatives() {
+	public List<OutgoingDamageModifier> getStackMultiplicatives() {
 		return new ArrayList<>(stackMultiplicatives);
 	}
 	
-	public List<DamageModifier> getFinalMultiplicatives() {
+	public List<OutgoingDamageModifier> getFinalMultiplicatives() {
 		return new ArrayList<>(finalMultiplicatives);
 	}
 
-	public List<DamageModifier> getPreFinalAdditives() {
+	public List<OutgoingDamageModifier> getPreFinalAdditives() {
 		return new ArrayList<>(preFinalAdditives);
 	}
 
-	public List<DamageModifier> getFinalAdditives() {
+	public List<OutgoingDamageModifier> getFinalAdditives() {
 		return new ArrayList<>(finalAdditives);
 	}
 	
 	/**
 	 * 获取所有modifier
 	 */
-	public List<DamageModifier> getAllModifiers() {
-		List<DamageModifier> all = new ArrayList<>();
+	public List<OutgoingDamageModifier> getAllModifiers() {
+		List<OutgoingDamageModifier> all = new ArrayList<>();
 		all.addAll(flatAdditives);
 		all.addAll(directMultiplicatives);
 		all.addAll(stackMultiplicatives);
@@ -744,23 +744,23 @@ public class DamageInfo {
 		
 		if (!flatAdditives.isEmpty()) {
 			sb.append("  + 直接加算:\n");
-			for (DamageModifier m : flatAdditives) {
+			for (OutgoingDamageModifier m : flatAdditives) {
 				sb.append("    ").append(m.getDescription()).append("\n");
 			}
 		}
 		
 		if (!directMultiplicatives.isEmpty()) {
 			sb.append("  × 直接乘算:\n");
-			for (DamageModifier m : directMultiplicatives) {
+			for (OutgoingDamageModifier m : directMultiplicatives) {
 				sb.append("    ").append(m.getDescription()).append("\n");
 			}
 		}
 
 		if (!stackMultiplicatives.isEmpty()) {
 			float stack = 0f;
-			for (DamageModifier m : stackMultiplicatives) stack += (m.getValue() - 1f);
+			for (OutgoingDamageModifier m : stackMultiplicatives) stack += (m.getValue() - 1f);
 			sb.append("  × 叠加乘区: ×").append(1f + stack).append("\n");
-			for (DamageModifier m : stackMultiplicatives) {
+			for (OutgoingDamageModifier m : stackMultiplicatives) {
 				sb.append("    ").append(m.getDescription()).append("\n");
 			}
 		}
@@ -771,21 +771,21 @@ public class DamageInfo {
 
 		if (!preFinalAdditives.isEmpty()) {
 			sb.append("  + 最终乘算前加算:\n");
-			for (DamageModifier m : preFinalAdditives) {
+			for (OutgoingDamageModifier m : preFinalAdditives) {
 				sb.append("    ").append(m.getDescription()).append("\n");
 			}
 		}
 
 		if (!finalMultiplicatives.isEmpty()) {
 			sb.append("  × 最终乘算:\n");
-			for (DamageModifier m : finalMultiplicatives) {
+			for (OutgoingDamageModifier m : finalMultiplicatives) {
 				sb.append("    ").append(m.getDescription()).append("\n");
 			}
 		}
 		
 		if (!finalAdditives.isEmpty()) {
 			sb.append("  + 最终加算:\n");
-			for (DamageModifier m : finalAdditives) {
+			for (OutgoingDamageModifier m : finalAdditives) {
 				sb.append("    ").append(m.getDescription()).append("\n");
 			}
 		}
@@ -815,22 +815,22 @@ public class DamageInfo {
 		}
 
 		// 复制modifier列表
-		for (DamageModifier m : flatAdditives) {
+		for (OutgoingDamageModifier m : flatAdditives) {
 			copy.flatAdditives.add(m);
 		}
-		for (DamageModifier m : directMultiplicatives) {
+		for (OutgoingDamageModifier m : directMultiplicatives) {
 			copy.directMultiplicatives.add(m);
 		}
-		for (DamageModifier m : stackMultiplicatives) {
+		for (OutgoingDamageModifier m : stackMultiplicatives) {
 			copy.stackMultiplicatives.add(m);
 		}
-		for (DamageModifier m : finalMultiplicatives) {
+		for (OutgoingDamageModifier m : finalMultiplicatives) {
 			copy.finalMultiplicatives.add(m);
 		}
-		for (DamageModifier m : preFinalAdditives) {
+		for (OutgoingDamageModifier m : preFinalAdditives) {
 			copy.preFinalAdditives.add(m);
 		}
-		for (DamageModifier m : finalAdditives) {
+		for (OutgoingDamageModifier m : finalAdditives) {
 			copy.finalAdditives.add(m);
 		}
 		

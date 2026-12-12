@@ -35,7 +35,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.SpiritHawk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.DirectableAlly;
-import com.shatteredpixel.shatteredpixeldungeon.damage.IDamageModifier;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Brimstone;
@@ -262,7 +262,7 @@ public class ShadowClone extends ArmorAbility {
 		}
 
 		@Override
-		protected void collectDamageModifiers(java.util.List<IDamageModifier> out) {
+		protected void collectDamageModifiers(java.util.List<IncomingDamageModifier> out) {
 			super.collectDamageModifiers(out);
 			if (Dungeon.hero != null
 					&& Random.Int(4) < Dungeon.hero.pointsInTalent(Talent.CLONED_ARMOR)) {

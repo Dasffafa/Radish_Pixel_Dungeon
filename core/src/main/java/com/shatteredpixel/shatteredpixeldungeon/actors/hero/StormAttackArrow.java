@@ -38,6 +38,15 @@ public class StormAttackArrow extends MissileWeapon {
     }
 
     @Override
+    public String image() {
+        if (SpiritBow.isBallisticsProfessor()
+                && !com.shatteredpixel.shatteredpixeldungeon.challenge.SnakeBiteChallengeManager.shouldReplaceItemSprite(this)) {
+            return ItemSpriteSheet.CHALK_TIP;
+        }
+        return super.image();
+    }
+
+    @Override
     public Emitter emitter() {
             return super.emitter();
     }

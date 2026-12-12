@@ -56,6 +56,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.EmoIcon;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Flare;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Ripple;
+import com.shatteredpixel.shatteredpixeldungeon.effects.SceneCutEffect;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SpellSprite;
 import com.shatteredpixel.shatteredpixeldungeon.items.Ankh;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
@@ -157,6 +158,12 @@ public class GameScene extends PixelScene {
 
 	private SkinnedBlock water;
 	private DungeonTerrainTilemap tiles;
+
+	/** 供自定义技能 UI 做屏幕命中测试用（当前场景的地图层）。 */
+	public static DungeonTilemap tilemap() {
+		return scene != null ? scene.tiles : null;
+	}
+
 	private GridTileMap visualGrid;
 	private TerrainFeaturesTilemap terrainFeatures;
 	private RaisedTerrainTilemap raisedTerrain;
@@ -203,12 +210,20 @@ public class GameScene extends PixelScene {
 	private AttackIndicator attack;
 	private LootIndicator loot;
 	private ActionIndicator action;
+	private final ArrayList<ActionIndicator> extraActions = new ArrayList<>();
 	private ResumeIndicator resume;
 
 	{
 		inGameScene = true;
 	}
 	
+	@Override
+	public synchronized void draw() {
+		super.draw();
+		// 斩舰刀击杀的整屏劈裂必须画在所有场景元素之上，所以挂在整帧绘制的末尾
+		SceneCutEffect.postDraw();
+	}
+
 	@Override
 	public void create() {
 		
@@ -222,6 +237,8 @@ public class GameScene extends PixelScene {
 		SPDSettings.lastClass(Dungeon.hero.heroClass.ordinal());
 		
 		super.create();
+		// 换场景/重开时丢弃上一局残留的演出与截图纹理
+		SceneCutEffect.reset();
 		Camera.main.zoom( GameMath.gate(minZoom, defaultZoom + SPDSettings.zoom(), maxZoom));
 		Camera.main.edgeScroll.set(1);
 
@@ -410,6 +427,9 @@ public class GameScene extends PixelScene {
 		toolbar = new Toolbar();
 		toolbar.camera = uiCamera;
 		add( toolbar );
+
+		// 奶蛋快捷键（C 收回 / V 快速发射），仅地牢场景内生效
+		add( new com.shatteredpixel.shatteredpixeldungeon.custom.breakball.BreakBallHotkeys() );
 
 		if (uiSize == 2) {
 			inventory = new InventoryPane();
@@ -972,7 +992,7 @@ public class GameScene extends PixelScene {
 			}
 		}
 
-		float pos = scene.toolbar.top();
+		float pos = scene.toolbar.top() - (SPDSettings.moreQuickslots() ? 24 : 0);
 		if (tagsOnLeft && SPDSettings.interfaceSize() > 0){
 			pos = scene.status.top();
 		}
@@ -993,6 +1013,31 @@ public class GameScene extends PixelScene {
 			scene.action.setRect( tagLeft, pos - Tag.SIZE, tagWidth, Tag.SIZE );
 			scene.action.flip(tagsOnLeft);
 			pos = scene.action.top();
+
+			int extraCount = Math.max(0, ActionIndicator.actions.size() - 1);
+			while (scene.extraActions.size() < extraCount) {
+				ActionIndicator extra = new ActionIndicator();
+				scene.add(extra);
+				scene.extraActions.add(extra);
+			}
+			for (int i = 0; i < scene.extraActions.size(); i++) {
+				ActionIndicator extra = scene.extraActions.get(i);
+				if (i < extraCount) {
+					extra.boundAction = ActionIndicator.actions.get(i + 1);
+					extra.visible = extra.active = true;
+					extra.setRect(tagLeft, pos - Tag.SIZE, tagWidth, Tag.SIZE);
+					extra.flip(tagsOnLeft);
+					pos = extra.top();
+				} else {
+					extra.boundAction = null;
+					extra.visible = extra.active = false;
+				}
+			}
+		} else {
+			for (ActionIndicator extra : scene.extraActions) {
+				extra.boundAction = null;
+				extra.visible = extra.active = false;
+			}
 		}
 
 		if (scene.tagResume) {
@@ -1611,6 +1656,7 @@ public class GameScene extends PixelScene {
 		selectCell( defaultCellListener );
 		QuickSlotButton.cancel();
 		InventoryPane.cancelTargeting();
+		ActionIndicator.cancelTargeting();
 		if (scene != null && scene.toolbar != null) scene.toolbar.examining = false;
 		if (tagDisappeared) {
 			tagDisappeared = false;

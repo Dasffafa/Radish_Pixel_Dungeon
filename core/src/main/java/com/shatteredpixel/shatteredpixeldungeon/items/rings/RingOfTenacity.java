@@ -25,7 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
-import com.shatteredpixel.shatteredpixeldungeon.damage.IDamageModifier;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CircleSword;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -92,7 +92,7 @@ public class RingOfTenacity extends Ring {
 		return (float)Math.pow(1.05,gbb);
 	}
 
-	public class Tenacity extends RingBuff implements IDamageModifier {
+	public class Tenacity extends RingBuff implements IncomingDamageModifier {
 
 		// attackMultiplier / damageMultiplier 取的已经是两枚戒指合计的效果等级，
 		// 而同时戴两枚时身上有两个 Tenacity，各算一遍就成了平方。只让第一个生效。

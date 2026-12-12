@@ -73,35 +73,43 @@ public class ShieldMage extends Mob {
     protected String heroKilledMessage() {
         return Messages.capitalize(Messages.get(ShieldMage.class, "kill"));
     }
-    protected boolean canAttack( Char enemy ) {
-        // 相邻、挑战装备的武器距离、精英（索敌 / 巨型）的额外攻击距离都由父类判定
-        return super.canAttack( enemy )
-                || new Ballistica( pos, enemy.pos, Ballistica.MAGIC_BOLT).collisionPos == enemy.pos;
+    private Mob findShieldTarget() {
+        if (Dungeon.level == null || fieldOfView == null) return null;
+        Mob weakestMob = null;
+        for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
+            if (!mob.isAlive()
+                    || mob.alignment != alignment
+                    || mob.shielding() > 0
+                    || !fieldOfView[mob.pos]
+                    || new Ballistica(pos, mob.pos, Ballistica.MAGIC_BOLT).collisionPos != mob.pos) {
+                continue;
+            }
+            if (weakestMob == null || mob.HP < weakestMob.HP) {
+                weakestMob = mob;
+            }
+        }
+        return weakestMob;
     }
-    protected boolean doAttack(Char enemy ) {
 
-        // 弹道被挡住还能进到这里，说明是靠父类的攻击距离够到的，和相邻一样走普通攻击
+    @Override
+    protected boolean canAttack( Char enemy ) {
+        // 相邻或父类攻击距离；远程仅在存在可套盾的无盾友军时才远程施法，否则靠近肉搏
+        return super.canAttack( enemy )
+                || (findShieldTarget() != null
+                    && new Ballistica( pos, enemy.pos, Ballistica.MAGIC_BOLT).collisionPos == enemy.pos);
+    }
+
+    @Override
+    protected boolean doAttack(Char enemy ) {
+        Mob shieldTarget = findShieldTarget();
         if (Dungeon.level.adjacent( pos, enemy.pos )
+                || shieldTarget == null
                 || new Ballistica( pos, enemy.pos, Ballistica.MAGIC_BOLT).collisionPos != enemy.pos) {
 
             return super.doAttack( enemy );
 
         } else {
-            int zapPos = pos;
-            if(Dungeon.hero != null && fieldOfView != null){
-                if(fieldOfView[Dungeon.hero.pos] && !Dungeon.level.adjacent(pos,Dungeon.hero.pos)){
-                    Set<Mob> mobs = Collections.synchronizedSet(Dungeon.level.mobs);
-                    Mob weakestMob = this;
-                    for(Mob mob:mobs){
-                        // 只给友方（同为敌人阵营）套盾，避免治疗玩家或其他敌对生物
-                        if (mob.alignment != alignment) continue;
-                        if(mob.HP < weakestMob.HP && fieldOfView[mob.pos]){
-                            weakestMob = mob;
-                            zapPos = mob.pos;
-                        }
-                    }
-                }
-            }
+            int zapPos = shieldTarget.pos;
             if (sprite != null && (sprite.visible || enemy.sprite.visible)) {
                 sprite.zap( zapPos );
                 return false;
@@ -121,8 +129,8 @@ public class ShieldMage extends Mob {
 
         Char mob = Actor.findChar(cell);
 
-        // 只给友方套盾，绝不治疗敌对目标
-        if (mob != null && mob.alignment == alignment)
+        // 只给无护盾的同阵营友军套盾，绝不给玩家控制单位或已有护盾目标套盾
+        if (mob != null && mob.isAlive() && mob.alignment == alignment && mob.shielding() <= 0)
             Buff.affect(mob, Barrier.class).setShield(15);
 
         Invisibility.dispel(this);

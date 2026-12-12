@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.talents.moonlight.Sh
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CancelAttackBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CancelAttackCooldown;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.KickTracker;
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SnDSFX;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.JutteChampionWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
@@ -366,6 +367,26 @@ abstract public class KindOfWeapon extends EquipableItem {
 
 	public int defenseFactor( Char owner ) {
 		return 0;
+	}
+
+	/** 武器附加暴击率（百分比，如 25 表示 +25%）。 */
+	public float critChanceBonus( Char attacker, Char defender, boolean surprise ) {
+		return 0f;
+	}
+
+	/** 武器附加暴击伤害倍率（如 0.3 表示 +30%）。 */
+	public float critDamageBonus( Char attacker, Char defender, boolean surprise ) {
+		return 0f;
+	}
+
+	/** 是否强制本次攻击必定暴击。 */
+	public boolean forceCritical( Char attacker, Char defender, boolean surprise ) {
+		return false;
+	}
+
+	/** 攻击命中回调入口：透传至三参 proc，新武器可直接覆写此方法往 bundle 追加附加伤害包。 */
+	public int proc( AttackBundle bundle, int damage ) {
+		return proc( bundle.attacker, bundle.defender, damage );
 	}
 
 	public int proc( Char attacker, Char defender, int damage ) {

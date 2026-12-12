@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
@@ -22,7 +23,7 @@ public class SoulRend extends Weapon.Enchantment {
             return damage;
         }
         int extra = Math.max( 1, Math.round( damage * TRUE_DAMAGE_RATIO ) );
-        defender.damage( new DamageInfo( extra, DamageType.TRUE, attacker, weapon, this ) );
+        AttackBundle.enqueue( defender, new DamageInfo( extra, DamageType.TRUE, attacker, weapon, this ) );
         return damage;
     }
 

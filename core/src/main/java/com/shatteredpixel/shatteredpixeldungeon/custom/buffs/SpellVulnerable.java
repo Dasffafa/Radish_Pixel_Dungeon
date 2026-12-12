@@ -2,7 +2,7 @@ package com.shatteredpixel.shatteredpixeldungeon.custom.buffs;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
-import com.shatteredpixel.shatteredpixeldungeon.damage.IDamageModifier;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.utils.Bundle;
@@ -11,7 +11,7 @@ import com.watabou.utils.Bundle;
  * 法术易伤：使目标受到的所有魔法/元素伤害提高。
  * 由“颠茄”命中时施加。
  */
-public class SpellVulnerable extends FlavourBuff implements IDamageModifier {
+public class SpellVulnerable extends FlavourBuff implements IncomingDamageModifier {
 
     public static final float DAMAGE_FACTOR = 1.33f;
 

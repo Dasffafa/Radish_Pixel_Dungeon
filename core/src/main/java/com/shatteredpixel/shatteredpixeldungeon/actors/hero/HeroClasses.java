@@ -40,6 +40,9 @@ public final class HeroClasses {
 	/** 月华的可选皮肤：圆球。数值需大于普通头像皮肤索引。 */
 	public static final int MOONLIGHT_SKIN_SPHERE = 5;
 
+	/** 女猎手的可选皮肤：弹道学教授。数值需大于普通头像皮肤索引。 */
+	public static final int HUNTRESS_SKIN_PROFESSOR = 5;
+
 
 	//存档反序列化
 	public static HeroClass fromSaveName(String name){

@@ -37,19 +37,25 @@ public class Dog extends Mob {
 
     }
 
-    protected int loyalty = 0;
-
-
+    @Override
     public int damageRoll() {
-        for(Mob mob:Dungeon.level.mobs){
-            if(Dungeon.level.adjacent(pos,mob.pos) && mob!=this)
-                loyalty++;
-        }
-        int DamageBoost = loyalty;
-        loyalty = 0;
-        return Random.NormalIntRange( 2, 5 )+DamageBoost;
+        return Random.NormalIntRange( 2, 5 );
     }
 
+    @Override
+    public boolean attack(Char enemy, float dmgMulti, float dmgBonus, float accMulti) {
+        int packBonus = 0;
+        for (Mob mob : Dungeon.level.mobs) {
+            if (mob != this
+                    && mob.isAlive()
+                    && mob.alignment == this.alignment
+                    && Dungeon.level.adjacent(pos, mob.pos)) {
+                packBonus++;
+            }
+        }
+        return super.attack(enemy, dmgMulti, dmgBonus + packBonus, accMulti);
+    }
+    
     @Override
     public int attackSkill( Char target ) {
         return 12;

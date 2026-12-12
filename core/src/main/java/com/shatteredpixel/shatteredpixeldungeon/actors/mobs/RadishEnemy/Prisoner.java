@@ -45,12 +45,12 @@ public class Prisoner extends Mob {
     }
 
     @Override
-    public void die( Object cause ) {
-        // 律法残页 30% 掉落
-        if(Random.Float() < 0.3f){
+    public void rollToDropLoot() {
+        super.rollToDropLoot();
+        // 律法残页 30% 掉落（受等级上限约束）
+        if (Dungeon.hero != null && Dungeon.hero.lvl <= maxLvl + 2 && Random.Float() < 0.3f) {
             Dungeon.level.drop(new LawFragment(), pos).sprite.drop();
         }
-        super.die( cause );
     }
 
     @Override

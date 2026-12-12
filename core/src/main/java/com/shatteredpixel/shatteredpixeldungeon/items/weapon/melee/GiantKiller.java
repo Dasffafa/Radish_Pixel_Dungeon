@@ -19,6 +19,11 @@ public class GiantKiller extends MeleeWeapon {
     }
 
     @Override
+    public boolean forceCritical(Char attacker, Char defender, boolean surprise) {
+        return isMustCrit;
+    }
+
+    @Override
     public int min(int lvl) {
         return 4 + lvl;
     }

@@ -17,6 +17,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ButterflyField;
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.WeaponDamageTypes;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
@@ -71,12 +72,14 @@ public class HolyDecree extends Whip {
 	}
 
 	@Override
-	public int proc(Char attacker, Char defender, int damage) {
+	public int proc(AttackBundle bundle, int damage) {
+		Char attacker = bundle.attacker;
+		Char defender = bundle.defender;
 		if (damage > 0 && defender != null && defender.isAlive()){
 			emitButterflies( defender );
 			// 原设计「每击 50% 精神 / 50% 侵蚀」是伤害类型标签；本项目没有那套接口，
 			// 改为追加 1 点对应类型的伤害，类型统一走 WeaponDamageTypes 的映射。
-			defender.damage( new DamageInfo( 1,
+			bundle.addExtra( defender, new DamageInfo( 1,
 					Random.Int(2) == 0 ? WeaponDamageTypes.PSYCHIC : WeaponDamageTypes.CORROSION,
 					attacker, this, this ) );
 			// 低概率留一小片蝴蝶场地，保留「哀悼」的观感但不需要决斗家武技。
@@ -84,7 +87,7 @@ public class HolyDecree extends Whip {
 				GameScene.add( Blob.seed( defender.pos, 4 + buffedLvl(), ButterflyField.class ) );
 			}
 		}
-		return super.proc( attacker, defender, damage );
+		return super.proc( bundle, damage );
 	}
 
 	/** 本项目没有决斗家，不展示任何武技说明。 */

@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.PulseWand;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ArtifactRecharge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
@@ -66,6 +67,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScrol
 import com.shatteredpixel.shatteredpixeldungeon.items.talentitem.HerbMaker;
 import com.shatteredpixel.shatteredpixeldungeon.items.talentitem.SpellQueue;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ShardOfOblivion;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.PulseWand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
@@ -111,6 +113,10 @@ public class Talent {
 	public String name(){ return name; }
 	public int maxPoints(){ return maxPoints; }
 	public Class<? extends com.watabou.utils.Bundlable> requirement(){ return null; }
+
+	public void onGain(Hero hero) { }
+
+	public void onLoss(Hero hero) { }
 	public boolean removeRequirementOnLoss(){ return false; }
 
 	private static final Class<? extends com.watabou.utils.Bundlable> BELIEF = Belief.class;
@@ -127,43 +133,61 @@ public class Talent {
 	public static final Talent FINE_INTUITION = new Talent("FINE_INTUITION");
 	public static final Talent TESTED_MAINTENANCE = new Talent("TESTED_MAINTENANCE");
 	public static final Talent GENERAL_DISARM = new Talent("GENERAL_DISARM");
-	public static final Talent PULSE_ENERGY = new Talent("PULSE_ENERGY");
+	public static final Talent PULSE_ENERGY = new Talent("PULSE_ENERGY") {
+		@Override public Class<? extends com.watabou.utils.Bundlable> requirement() { return PulseWand.class; }
+	};
 	public static final Talent TOILSOME_MEAL = new Talent("TOILSOME_MEAL");
 	public static final Talent IONIC_LIQUID = new Talent("IONIC_LIQUID");
-	public static final Talent STRONG_PULSE = new Talent("STRONG_PULSE");
+	public static final Talent STRONG_PULSE = new Talent("STRONG_PULSE") {
+		@Override public Class<? extends com.watabou.utils.Bundlable> requirement() { return PulseWand.class; }
+	};
 	public static final Talent RESONANT_SENSING = new Talent("RESONANT_SENSING");
 	public static final Talent APART_ANYTHING = new Talent("APART_ANYTHING");
 	public static final Talent REMOTE_DESTRUCTION = new Talent("REMOTE_DESTRUCTION");
-	public static final Talent DURABLE_MODIFIES = new Talent("DURABLE_MODIFIES");
-	public static final Talent ELECTRONIC_REPAIR = new Talent("ELECTRONIC_REPAIR");
+	public static final Talent DURABLE_MODIFIES = new Talent("DURABLE_MODIFIES", 3);
+	public static final Talent ELECTRONIC_REPAIR = new Talent("ELECTRONIC_REPAIR", 3);
 	public static final Talent IONIZING_RADIATION = new Talent("IONIZING_RADIATION");
 	public static final Talent ACTIVE_REPAIR = new Talent("ACTIVE_REPAIR");
-	public static final Talent MULTI_MODIFY = new Talent("MULTI_MODIFY");
-	public static final Talent PART_RECYCLING = new Talent("PART_RECYCLING");
+	public static final Talent MULTI_MODIFY = new Talent("MULTI_MODIFY", 3);
+	public static final Talent PART_RECYCLING = new Talent("PART_RECYCLING", 3);
 	public static final Talent FAVORITE_WORK = new Talent("FAVORITE_WORK");
-	public static final Talent KINETIC_FRAGMENT = new Talent("KINETIC_FRAGMENT");
-	public static final Talent BACKFIRE = new Talent("BACKFIRE");
+	public static final Talent KINETIC_FRAGMENT = new Talent("KINETIC_FRAGMENT", 4);
+	public static final Talent BACKFIRE = new Talent("BACKFIRE", 3);
 	public static final Talent DIFFRACTION = new Talent("DIFFRACTION");
-	public static final Talent ELECTRIC_CHARGE = new Talent("ELECTRIC_CHARGE");
-	public static final Talent DARK_MAGIC = new Talent("DARK_MAGIC");
+	public static final Talent ELECTRIC_CHARGE = new Talent("ELECTRIC_CHARGE", 3);
+	public static final Talent DARK_MAGIC = new Talent("DARK_MAGIC", 4);
 	public static final Talent CHARISMA = new Talent("CHARISMA");
-	public static final Talent EXPLOSION_PROOF = new Talent("EXPLOSION_PROOF");
-	public static final Talent SHOCKWAVE = new Talent("SHOCKWAVE");
-	public static final Talent ADDED_POWDER = new Talent("ADDED_POWDER");
+	public static final Talent EXPLOSION_PROOF = new Talent("EXPLOSION_PROOF", 3);
+	public static final Talent SHOCKWAVE = new Talent("SHOCKWAVE", 3);
+	public static final Talent ADDED_POWDER = new Talent("ADDED_POWDER", 3);
 	public static final Talent MAGICAL_EXPLOSION = new Talent("MAGICAL_EXPLOSION");
 	public static final Talent BALLISTICA_CALC = new Talent("BALLISTICA_CALC");
-	public static final Talent MECHANICAL_REFINEMENT = new Talent("MECHANICAL_REFINEMENT");
-	public static final Talent MOMENTUM_TRANSFORM = new Talent("MOMENTUM_TRANSFORM");
-	public static final Talent ACTIVE_DEFENSE = new Talent("ACTIVE_DEFENSE");
+	public static final Talent MECHANICAL_REFINEMENT = new Talent("MECHANICAL_REFINEMENT", 4);
+	public static final Talent MOMENTUM_TRANSFORM = new Talent("MOMENTUM_TRANSFORM", 4);
+	public static final Talent ACTIVE_DEFENSE = new Talent("ACTIVE_DEFENSE", 4);
 	public static final Talent REPAIR_ABILITY = new Talent("REPAIR_ABILITY");
 	public static final Talent POWERED_DEVICE = new Talent("POWERED_DEVICE");
-	public static final Talent SKYNET = new Talent("SKYNET");
-	public static final Talent VIOLENT_LEAP = new Talent("VIOLENT_LEAP");
-	public static final Talent ASSAULT = new Talent("ASSAULT");
-	public static final Talent STACKED_CHARGE = new Talent("STACKED_CHARGE");
-	public static final Talent ALCHEMY_CRAFT = new Talent("ALCHEMY_CRAFT");
-	public static final Talent DECOY = new Talent("DECOY");
+	public static final Talent SKYNET = new Talent("SKYNET", 4);
+	public static final Talent VIOLENT_LEAP = new Talent("VIOLENT_LEAP", 4);
+	public static final Talent ASSAULT = new Talent("ASSAULT", 4);
+	public static final Talent STACKED_CHARGE = new Talent("STACKED_CHARGE", 4);
+	public static final Talent ALCHEMY_CRAFT = new Talent("ALCHEMY_CRAFT", 4);
+	public static final Talent DECOY = new Talent("DECOY", 4);
 	public static final Talent PORTABLE_DETONATOR = new Talent("PORTABLE_DETONATOR");
+	//工程师按设计文档新增的天赋：一二阶 2 点，三阶 3 点，四阶 4 点
+	public static final Talent RATION_PLANNING = new Talent("RATION_PLANNING");
+	public static final Talent SCROLL_VIGILANCE = new Talent("SCROLL_VIGILANCE");
+	public static final Talent DISMANTLE_URGE = new Talent("DISMANTLE_URGE");
+	public static final Talent COORDINATED_ACTION = new Talent("COORDINATED_ACTION", 3);
+	public static final Talent WAND_ENGINEERING = new Talent("WAND_ENGINEERING", 3);
+	public static final Talent ATTACHED_PULSE = new Talent("ATTACHED_PULSE", 4) {
+		@Override public Class<? extends com.watabou.utils.Bundlable> requirement() { return PulseWand.class; }
+	};
+	public static final Talent INSTANT_REPAIR = new Talent("INSTANT_REPAIR", 4);
+	public static final Talent ULTIMATE_DESIGN = new Talent("ULTIMATE_DESIGN", 4);
+	public static final Talent LOYAL_SERVANTS = new Talent("LOYAL_SERVANTS", 4);
+	public static final Talent URGENT_DEMOLITION = new Talent("URGENT_DEMOLITION", 4);
+	public static final Talent CRITICAL_OPERATION = new Talent("CRITICAL_OPERATION", 4);
 
 	public static final Talent ARMSMASTERS_INTUITION = new Talent("ARMSMASTERS_INTUITION");
 
@@ -847,6 +871,34 @@ public class Talent {
 	public static final Talent PLACEHOLDER_T4_1 = new Talent("PLACEHOLDER_T4_1", 4);
 	public static final Talent PLACEHOLDER_T4_2 = new Talent("PLACEHOLDER_T4_2", 4);
 
+	public static final Talent REEF_TIER1 = new Talent("REEF_TIER1", 1);
+	public static final Talent REEF_TIER2 = new Talent("REEF_TIER2", 1);
+	public static final Talent REEF_TIER3 = new Talent("REEF_TIER3", 1);
+	public static final Talent REEF_TIER4 = new Talent("REEF_TIER4", 1);
+
+	public static boolean isReef(Talent talent) {
+		return talent == REEF_TIER1 || talent == REEF_TIER2
+				|| talent == REEF_TIER3 || talent == REEF_TIER4;
+	}
+
+	public static Talent reefForTier(int tier) {
+		switch (tier) {
+			case 0: return REEF_TIER1;
+			case 1: return REEF_TIER2;
+			case 2: return REEF_TIER3;
+			case 3: return REEF_TIER4;
+			default: return null;
+		}
+	}
+
+	public static int reefTier(Talent talent) {
+		if (talent == REEF_TIER1) return 0;
+		if (talent == REEF_TIER2) return 1;
+		if (talent == REEF_TIER3) return 2;
+		if (talent == REEF_TIER4) return 3;
+		return -1;
+	}
+
 	public static final Talent ERROR = new Talent("ERROR");
 
 	public static class MagicRootDropped extends CounterBuff{{revivePersists = true;}};
@@ -1153,6 +1205,7 @@ public class Talent {
 			if (cls == HeroClasses.MAGE) return "heroic_energy_mage";
 			if (cls == HeroClasses.ROGUE) return "heroic_energy_rogue";
 			if (cls == HeroClasses.HUNTRESS) return "heroic_energy_huntress";
+			if (cls == HeroClasses.ENGINEER) return "heroic_energy_engineer";
 			return "heroic_energy_warrior";
 		} else {
 			return name().toLowerCase(Locale.ROOT);
@@ -1162,6 +1215,9 @@ public class Talent {
 	public String title(){
 		if (this == HEROIC_ENERGY && Ratmogrify.useRatroicEnergy){
 			return Messages.get(this, name() + ".rat_title");
+		}
+		if (isReef(this)) {
+			return Messages.get(this, "REEF.title");
 		}
 		return Messages.get(this, name() + ".title");
 	}
@@ -1174,8 +1230,20 @@ public class Talent {
 		if (metamorphed){
 			String metaDesc = Messages.get(this, name() + ".meta_desc");
 			if (!metaDesc.equals(Messages.NO_TEXT_FOUND)){
-				return Messages.get(this, name() + ".desc") + "\n\n" + metaDesc;
+				return metaDesc;
 			}
+		}
+		if (isReef(this)) {
+			int tierIdx = reefTier(this);
+			String extra = "";
+			if (Dungeon.hero != null && Dungeon.hero.jumbleLockedTalents != null
+					&& tierIdx >= 0 && tierIdx < Dungeon.hero.jumbleLockedTalents.length) {
+				Talent locked = Dungeon.hero.jumbleLockedTalents[tierIdx];
+				if (locked != null) {
+					extra = "\n\n当前已固定：" + locked.title();
+				}
+			}
+			return Messages.get(this, "REEF.desc", extra);
 		}
 		return Messages.get(this, name() + ".desc");
 	}
@@ -1270,6 +1338,9 @@ public class Talent {
 		}
 
 		handleCardTricksterTalent(hero, talent);
+
+		//工程师「杖构工学」+3：脉冲法杖的充能上限要跟着变
+		PulseWand.onTalentUpgraded( hero, talent );
 	}
 
 	private static void handleCardTricksterTalent(Hero hero, Talent talent) {

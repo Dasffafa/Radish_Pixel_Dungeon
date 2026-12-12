@@ -16,7 +16,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Preparation;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vulnerable;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
-import com.shatteredpixel.shatteredpixeldungeon.damage.OrdinaryAttackDamage;
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue.DeathMark;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -98,28 +98,14 @@ public class Deminion extends Mob {
                 enemy.buff(AfterImage.Blur.class).gainDodge();
             }
 
-            OrdinaryAttackDamage.DamageRoll damageRoll = OrdinaryAttackDamage.rollBaseDamage(this);
-            OrdinaryAttackDamage.CriticalRoll criticalRoll = OrdinaryAttackDamage.rollCritical(this, enemy, damageRoll.damage);
+            AttackBundle.DamageRoll damageRoll = AttackBundle.rollBaseDamage(this);
+            AttackBundle.CriticalRoll criticalRoll = AttackBundle.rollCritical(this, enemy, damageRoll.damage);
             Preparation prep = damageRoll.preparation;
-            DamageInfo attackDamage = OrdinaryAttackDamage.build(this, enemy, Math.round(criticalRoll.damage), criticalRoll.critical,
+            DamageInfo attackDamage = AttackBundle.build(this, enemy, Math.round(criticalRoll.damage), criticalRoll.critical,
                     criticalRoll.multiplier, dmgMulti, dmgBonus);
 
-            int effectiveDamage = enemy.defenseProc( this, attackDamage.getDamage() );
-
-            // created by DoggingDog on 20240718
-            // for Torturer using
-            // 护甲 DR 已移入 DamagePipeline「应用护甲」阶段，此处不再扣除
-            // 黏稠刻印延迟伤害同样改在 DamagePipeline「应用护甲」之后结算，此处不再处理
-
-            //vulnerable specifically applies after armor reductions
-            if ( enemy.buff( Vulnerable.class ) != null){
-                effectiveDamage *= 1.33f;
-            }
-
-            effectiveDamage = attackProc( enemy, effectiveDamage );
-
             DamageInfo firstAttackDamage = attackDamage.copy();
-            firstAttackDamage.addFinalAddModifier(effectiveDamage - firstAttackDamage.getDamage(), "attack post-processing");
+            int effectiveDamage = AttackBundle.foldPostProcessing(this, enemy, firstAttackDamage);
 
             if (visibleFight) {
                 if (effectiveDamage > 0 || !enemy.blockSound(Random.Float(0.96f, 1.05f))) {
@@ -149,11 +135,6 @@ public class Deminion extends Mob {
                 GLog.n( heroKilledMessage() );
             }
 
-            if(enemy.buff(Sigil.class) != null){
-                Buff.prolong(enemy, Sigil.class, Sigil.DURATION);
-                effectiveDamage += 8;
-            }
-
             effectiveDamage = attackProc( enemy, effectiveDamage );
 
             DamageInfo secondAttackDamage = attackDamage.copy();
@@ -171,11 +152,11 @@ public class Deminion extends Mob {
                 return true;
             }
             
-            // Use DeminionCritClass if target has Sigil to show armor-piercing crit icon
             if(enemy.buff(Sigil.class) != null){
-                DamageInfo sigilDamage = new DamageInfo(effectiveDamage, DamageType.PHYSICAL, this, null, new DeminionCritClass())
-                        .setFloatingTextIcon(FloatingText.CRIT_NO_BLOCK);
-                enemy.damage(sigilDamage);
+                Buff.prolong(enemy, Sigil.class, Sigil.DURATION);
+                enemy.damage(secondAttackDamage);
+                enemy.damage(DamageInfo.of(8, DamageType.TRUE, this, new DeminionCritClass())
+                        .setFloatingTextIcon(FloatingText.CRIT_NO_BLOCK));
             } else {
                 enemy.damage(secondAttackDamage);
             }

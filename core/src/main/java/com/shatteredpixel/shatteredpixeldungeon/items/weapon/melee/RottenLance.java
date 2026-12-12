@@ -7,6 +7,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Levitation;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -173,6 +174,8 @@ public class RottenLance extends MeleeWeapon{// idea is from relic pd
             if (target.buff(Burning.class)!=null){
                 detach();
             } else {
+                Buff.prolong(target, Roots.class, Roots.DURATION);
+                target.rooted = true;
                 spend(TICK);
             }
             return true;
@@ -181,6 +184,7 @@ public class RottenLance extends MeleeWeapon{// idea is from relic pd
             if (super.attachTo( target )) {
                 target.rooted = true;
                 if (target.buff(Levitation.class)!=null) Buff.detach(target, Levitation.class);
+                Buff.prolong(target, Roots.class, Roots.DURATION);
                 return true;
             } else {
                 return false;
@@ -189,8 +193,12 @@ public class RottenLance extends MeleeWeapon{// idea is from relic pd
 
         @Override
         public void detach() {
-            target.rooted = false;
             super.detach();
+            if (target.isAlive()) {
+                Buff.prolong(target, Roots.class, Roots.DURATION);
+            }
+            // 解除扎根后仍需保留缠绕提供的定身状态，不能直接把 rooted 置为 false
+            target.rooted = target.buff(Roots.class) != null;
         }
     }
     @Override

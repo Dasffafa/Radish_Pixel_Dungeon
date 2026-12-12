@@ -43,6 +43,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfSharpshooting;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom;
@@ -54,7 +55,11 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
+import com.watabou.noosa.Game;
+import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.utils.Callback;
@@ -79,6 +84,9 @@ public class SpiritBow extends Weapon {
 	
 	public boolean sniperSpecial = false;
 	public float sniperSpecialBonusDamage = 0f;
+
+	private transient Integer previewTarget = null;
+	private transient final ArrayList<Image> previewMarkers = new ArrayList<>();
 
 	public static boolean isBallisticsProfessor() {
 		return Dungeon.hero != null
@@ -127,6 +135,7 @@ public class SpiritBow extends Weapon {
 			
 			curUser = hero;
 			curItem = this;
+			clearPreview();
 			GameScene.selectCell( shooter );
 			
 		}
@@ -771,22 +780,62 @@ public class SpiritBow extends Weapon {
 		}
 	}
 
+	private void clearPreview() {
+		previewTarget = null;
+		for (Image img : previewMarkers) {
+			img.killAndErase();
+		}
+		previewMarkers.clear();
+	}
+
+	private void showPreview(Hero user, int target) {
+		clearPreview();
+		previewTarget = target;
+		if (user == null || user.sprite == null || user.sprite.parent == null) return;
+
+		Ballistica b = new Ballistica(user.pos, target, Ballistica.PROJECTILE);
+		for (int cell : b.subPath(1, b.dist)) {
+			Image marker = Icons.get(Icons.TARGET);
+			if (cell == b.collisionPos) {
+				Char hit = Actor.findChar(cell);
+				marker.hardlight(hit != null && hit != user ? 0xFF4444 : 0x66FF99);
+				marker.alpha(0.95f);
+				marker.point(DungeonTilemap.tileToWorld(cell));
+			} else {
+				marker.hardlight(0x88CCFF);
+				marker.alpha(0.7f);
+				marker.scale.set(0.65f);
+				marker.point(DungeonTilemap.tileCenterToWorld(cell).offset(-marker.width() / 2f, -marker.height() / 2f));
+			}
+			user.sprite.parent.add(marker);
+			previewMarkers.add(marker);
+		}
+	}
+
 	private CellSelector.Listener shooter = new CellSelector.Listener() {
 		@Override
 		public void onSelect( Integer target ) {
 			if (target == null) {
+				clearPreview();
 				return;
 			}
 
-			// 与普通灵能弓完全一致：点哪打哪，没有任何二次确认或预演。
-			// curUser 兜底到 Dungeon.hero：curUser 若在瞄准过程中被别处清空，
-			// cast(null, ...) 会在取值时抛异常被全局捕获，表现成点了完全没反应。
-			Hero user = curUser != null ? curUser : Dungeon.hero;
-			if (user == null) {
-				return;
+			if (isBallisticsProfessor()) {
+				// 弹道学教授：点击空白格时不直接发射，先预演弹道路径，再次点击同一格再发射
+				if (Actor.findChar(target) == null
+						&& !(previewTarget != null && previewTarget.intValue() == target.intValue())) {
+					showPreview(curUser, target);
+					Game.runOnRenderThread(() -> {
+						if (Dungeon.hero != null && Dungeon.hero.isAlive()) {
+							GameScene.selectCell(shooter);
+						}
+					});
+					return;
+				}
+				clearPreview();
 			}
 
-			knockArrow().cast(user, target);
+			knockArrow().cast(curUser, target);
 
 			if(Dungeon.hero != null){
 				if(Dungeon.hero.hasTalent(Talent.STORM_ATTACK)){
@@ -798,6 +847,9 @@ public class SpiritBow extends Weapon {
 		}
 		@Override
 		public String prompt() {
+			if (isBallisticsProfessor() && previewTarget != null) {
+				return Messages.get(SpiritBow.class, "prompt_confirm");
+			}
 			return Messages.get(SpiritBow.class, "prompt");
 		}
 	};

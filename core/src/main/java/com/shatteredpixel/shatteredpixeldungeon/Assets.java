@@ -35,6 +35,10 @@ public class Assets {
 		public static final String PIXEL_EXPLOSION= "effects/cc0/pixel_explosion.png";
 		public static final String SIMPLE_FX      = "effects/cc0/simplefx.png";
 		public static final String CYCLONE        = "effects/cc0/cyclone.png";
+
+		// 斩舰刀：从 GIF 抠出的白色刀光 / 空间撕裂（32x32 帧条，青底已抠成透明）
+		public static final String KILL_BOAT_SLASH = "effects/killboat/slash.png";
+		public static final String KILL_BOAT_TEAR  = "effects/killboat/tear.png";
 	}
 
 	public static class Environment {
@@ -142,7 +146,8 @@ public class Assets {
 		public static final String LOADING_CITY     = "interfaces/loading_city.png";
 		public static final String LOADING_HALLS    = "interfaces/loading_halls.png";
 
-		public static final String TALENT_BUTTON    = "interfaces/talent_button.png";
+		public static final String TALENT_BUTTON        = "interfaces/talent_button.png";
+		public static final String TALENT_BUTTON_RADISH = "interfaces/Rapd_UI/talent_button.png";
 
 		public static final String HERO_ICONS       = "interfaces/hero_icons.png";
 
@@ -289,6 +294,9 @@ public class Assets {
 		//圣宣的命中音效
 		public static final String HOLY_DECREE_HIT = "sounds/holy_decree_hit.mp3";
 
+		/** 破坏球撞墙的「安迪～」喊声（来源：bilibili av116492381258301「安迪～」5.4s 处切片） */
+		public static final String BREAK_BALL_ANDY = "sounds/andy.mp3";
+
 		public static final String[] all = new String[]{
 				CLICK, BADGE, GOLD,
 
@@ -307,6 +315,8 @@ public class Assets {
 
 				//不在这个列表里的音效启动时不会加载，播放时没有任何声音
 				HOLY_DECREE_HIT, CRITICAL,
+				//Added for BreakBall
+				BREAK_BALL_ANDY,
 		};
 	}
 
@@ -352,7 +362,10 @@ public class Assets {
 		public static final String FROG      = "sprites/frog.png";
 		public static final String AMULET   = "sprites/amulet.png";
 
-		public static final String RAT      = "sprites/rat.png";
+		public static final String RAT           = "sprites/rat.png";
+		public static final String BREAK_BALL_1  = "sprites/break_ball_1.png";
+		public static final String BREAK_BALL_2  = "sprites/break_ball_2.png";
+		public static final String BREAK_BALL_EGG = "sprites/break_ball_egg.png";
 		public static final String BRUTE    = "sprites/brute.png";
 		public static final String SPINNER  = "sprites/spinner.png";
 		public static final String DM300    = "sprites/dm300.png";
@@ -484,6 +497,8 @@ public class Assets {
 		public static final String GAMBLER = "sprites/RadishSnDSprite/gambler.png";
 		public static final String AGENT = "sprites/RadishSnDSprite/agent.png";
 		public static final String WANDERER = "sprites/RadishSnDSprite/wanderer.png";
+		public static final String BALLISTICS_PROFESSOR = "sprites/RadishSnDSprite/ballistics_professor.png";
+		public static final String BALLISTICS_PROFESSOR_PORTRAIT = "sprites/RadishSnDSprite/ballistics_professor_portrait.png";
 		public static final String SPHERE = "sprites/RadishSnDSprite/sphere.png";
 		public static final String JUMBLE = "sprites/RadishSnDSprite/jumble.png";
 	}

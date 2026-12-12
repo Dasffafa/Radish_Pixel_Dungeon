@@ -204,6 +204,11 @@ public class ClusteredSkeleton extends Mob {
         public boolean act() {
 
             if (target.HP > 0){
+                if (target instanceof ClusteredSkeleton) {
+                    ClusteredSkeleton cs = (ClusteredSkeleton) target;
+                    cs.state = cs.HUNTING;
+                    cs.isDead = false;
+                }
                 detach();
                 return true;
             }

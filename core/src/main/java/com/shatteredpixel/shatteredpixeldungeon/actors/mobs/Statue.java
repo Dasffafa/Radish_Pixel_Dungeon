@@ -106,7 +106,7 @@ public class Statue extends Mob {
 
 	@Override
 	public int attackSkill( Char target ) {
-		return (int)((9 + Dungeon.depth) * weapon().accuracyFactor(this,target));
+		return 9 + Dungeon.depth;
 	}
 
 	@Override

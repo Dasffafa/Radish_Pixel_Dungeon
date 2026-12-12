@@ -137,6 +137,12 @@ public abstract class HeroDefinition {
 	/** 独立贴图 asset（仅 customSprite 时有效）。 */
 	public String asset() { return null; }
 
+	/** 选人界面立绘贴图（null 表示无立绘，仅使用像素小人）。 */
+	public String portrait() { return null; }
+
+	/** 选人界面是否使用立绘替代像素小人（由作者在对应角色/皮肤定义中切换）。 */
+	public boolean usePortrait() { return false; }
+
 	public int frameW() { return 12; }
 	public int frameH() { return 15; }
 

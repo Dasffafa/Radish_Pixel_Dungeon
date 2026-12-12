@@ -34,7 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
-import com.shatteredpixel.shatteredpixeldungeon.damage.IDamageModifier;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Adrenaline;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
@@ -944,7 +944,7 @@ public abstract class Mob extends Char {
 	}
 
 	@Override
-	protected void collectDamageModifiers(java.util.List<IDamageModifier> out) {
+	protected void collectDamageModifiers(java.util.List<IncomingDamageModifier> out) {
 		super.collectDamageModifiers(out);
 		// 经攻击武器访问器收集：Statue / RoyalGuard 等持有独立武器字段的怪无需再覆写
 		addDamageModifier(out, attackingWeapon());
@@ -1049,7 +1049,7 @@ public abstract class Mob extends Char {
 
 				float Rbelief = Dungeon.hero.lvl <= maxLvl ? 1f+0.2f*Dungeon.depth/5f : 0f;
 				Belief belief = hero.buff(Belief.class);
-				if (belief != null && TalentRequirement.isActive(hero, Belief.class)) {
+				if (belief != null && hero.belongings.getItem(com.shatteredpixel.shatteredpixeldungeon.items.quest.SmallWoodenCross.class) != null) {
 					belief.getBelief(Rbelief);
 					if (hero.hasSubClass(HeroSubClasses.REDCARDINAL) && exp >= 10) {
 						belief.getBelief(1f);
@@ -1801,7 +1801,10 @@ public abstract class Mob extends Char {
 			damage = super.attackProc(enemy,damage);
 			if (mobEquipment.weapon instanceof Weapon) {
 				boolean wasAlive = enemy.isAlive();
-				damage = ((Weapon) mobEquipment.weapon).proc(this, enemy, damage);
+				com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle bundle =
+						com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle.active();
+				Weapon w = (Weapon) mobEquipment.weapon;
+				damage = bundle != null ? w.proc(bundle, damage) : w.proc(this, enemy, damage);
 				//附魔在这里就把英雄打死时，Char.attack 会在「目标已死」处提前返回，走不到它自己的死亡结算，
 				//这一局既不进排行榜也没有击杀提示。原来只有石像和皇家守卫各自补了这一段，这里统一处理。
 				if (wasAlive && !enemy.isAlive() && enemy == Dungeon.hero) {

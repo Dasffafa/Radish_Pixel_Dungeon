@@ -94,7 +94,9 @@ public class Buff extends Actor {
 	public void modifyFinalOutgoingAttackDamage(Char attacker, Char defender, DamageInfo info) {
 	}
 
-	public void modifyIncomingAttackDamage(Char attacker, Char defender, DamageInfo info) {
+	/** 加到英雄潜行值上（Hero.stealth）。 */
+	public float stealthBonus() {
+		return 0f;
 	}
 
 	/**

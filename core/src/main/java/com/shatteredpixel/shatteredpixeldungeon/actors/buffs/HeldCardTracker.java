@@ -39,6 +39,7 @@ public class HeldCardTracker extends Buff implements ActionIndicator.Action {
 		if (ActionIndicator.action instanceof HeldCardTracker) {
 			ActionIndicator.clearAction();
 		}
+		ActionIndicator.cancelTargeting();
 	}
 
 	private Card card() {
@@ -84,6 +85,12 @@ public class HeldCardTracker extends Buff implements ActionIndicator.Action {
 	@Override
 	public int indicatorColor() {
 		return 0x8A3BB8;
+	}
+
+	@Override
+	public boolean useTargeting() {
+		Card c = card();
+		return c != null && CardTargeter.isProjectileCard(c);
 	}
 
 	@Override

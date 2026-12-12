@@ -31,7 +31,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vulnerable;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.ElementalStrike;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
-import com.shatteredpixel.shatteredpixeldungeon.damage.IDamageModifier;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mage.ElementalBlast;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mage.WarpBeacon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalWisp;
@@ -69,7 +69,7 @@ import com.watabou.utils.Random;
 
 import java.util.HashSet;
 
-public class AntiMagic extends Armor.Glyph implements IDamageModifier {
+public class AntiMagic extends Armor.Glyph implements IncomingDamageModifier {
 
 	private static ItemSprite.Glowing TEAL = new ItemSprite.Glowing( 0x88EEFF );
 	
@@ -125,7 +125,7 @@ public class AntiMagic extends Armor.Glyph implements IDamageModifier {
 	
 	@Override
 	public int proc(Armor armor, Char attacker, Char defender, int damage) {
-		// 减伤改由 IDamageModifier 在承伤管线原始相位结算，见 rawAddFlat
+		// 减伤改由 IncomingDamageModifier 在承伤管线原始相位结算，见 rawAddFlat
 		return damage;
 	}
 
