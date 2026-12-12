@@ -129,7 +129,9 @@ public class CombatRoom extends EmptyRoom {
 			if (!mob.isAlive()) {
 				continue;
 			}
-			if (isGuard(mob)) {
+			//守卫只在自己房里才算数：被恐惧吓跑、被击退出门，或者英雄进门之前就自己溜出去的守卫，
+			//不能继续把这扇门锁着。只认 id 不认位置的话，房里空了门也永远打不开。
+			if (isGuard(mob) && contains(level.cellToPoint(mob.pos))) {
 				return true;
 			}
 			//分裂/新生成的敌人没有 guardId，按房间范围补判
@@ -141,6 +143,7 @@ public class CombatRoom extends EmptyRoom {
 	}
 
 	private boolean isGuard(Mob mob) {
+		if (mob.alignment == Char.Alignment.ALLY) return false;
 		int id = mob.id();
 		for (int guardId : guardIds) {
 			if (id == guardId) {
