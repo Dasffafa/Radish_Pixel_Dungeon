@@ -24,18 +24,254 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.bombs;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Haste;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.events.AttackHitEvent;
+import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.MetalPart;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SpaceFragment;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
+import com.watabou.utils.PathFinder;
+import com.watabou.utils.Random;
+
+import java.util.ArrayList;
+import java.util.function.BooleanSupplier;
 
 /**
  * 爆破手的炸弹规则：用零件造炸弹、给炸弹升级、对爆炸伤害的减免。
  */
 public class GrenadierBombs {
 
-	/** 爆破手在金属零件的「合成」里选中零件自身：花零件和炼金能量造一个炸弹。 */
-	public static void craftBomb( Hero hero ) {
+	public static boolean active(Hero hero) {
+		return hero != null && hero.hasSubClass(HeroSubClasses.GRENADIER);
 	}
 
-	/** 「加量赠礼」：在金属零件的「合成」里选中一个炸弹，花零件给它升级。 */
-	public static void upgradeBomb( Hero hero, Bomb bomb ) {
+	private static boolean owns(Hero hero, Item item) {
+		return hero == Dungeon.hero && active(hero) && hero.isAlive() && item != null
+				&& item.quantity() > 0 && hero.belongings.contains(item);
+	}
+
+	private static void give(Hero hero, Bomb bomb) {
+		if (!bomb.collect(hero.belongings.backpack)) Dungeon.level.drop(bomb, hero.pos).sprite.drop();
+		Item.updateQuickslot();
+	}
+
+	private static int startingLevel(Hero hero) {
+		return hero.pointsInTalent(Talent.ADDED_POWDER) >= 3 ? 1 : 0;
+	}
+
+	private static void confirm(Hero hero, String text, BooleanSupplier action) {
+		GameScene.show(new WndOptions(Messages.get(GrenadierBombs.class, "title"), text,
+				Messages.get(GrenadierBombs.class, "yes"), Messages.get(GrenadierBombs.class, "no")) {
+			@Override
+			protected void onSelect(int index) {
+				if (index != 0) return;
+				if (!action.getAsBoolean()) {
+					GLog.w(Messages.get(GrenadierBombs.class, "unavailable"));
+					return;
+				}
+				hero.sprite.operate(hero.pos);
+				hero.spendAndNext(hero.hasTalent(Talent.URGENT_DEMOLITION) ? 0f : 1f);
+			}
+		});
+	}
+
+	public static void offerCraft(Hero hero, MetalPart part) {
+		confirm(hero, Messages.get(GrenadierBombs.class, "craft"), () -> craftBomb(hero, part));
+	}
+
+	public static boolean craftBomb(Hero hero, MetalPart part) {
+		if (!owns(hero, part) || Dungeon.energy < 2 || !part.spendParts(hero, 3)) return false;
+		Dungeon.energy -= 2;
+		Bomb bomb = new Bomb();
+		bomb.setStrength(startingLevel(hero));
+		give(hero, bomb);
+		return true;
+	}
+
+	public static boolean canUpgrade(Hero hero, Bomb bomb) {
+		int rank = hero.pointsInTalent(Talent.ADDED_POWDER);
+		return active(hero) && rank > 0 && bomb.fuse == null && !bomb.temporary()
+				&& bomb.level() < (rank == 1 ? 1 : 3);
+	}
+
+	public static void offerUpgrade(Hero hero, Bomb bomb, MetalPart part) {
+		confirm(hero, Messages.get(GrenadierBombs.class, "upgrade", bomb.name(), bomb.level() + 1),
+				() -> upgradeBomb(hero, bomb, part));
+	}
+
+	public static boolean upgradeBomb(Hero hero, Bomb bomb, MetalPart part) {
+		if (!owns(hero, bomb) || !canUpgrade(hero, bomb) || !owns(hero, part)) return false;
+		if (!part.spendParts(hero, 1)) return false;
+		Bomb single = (Bomb) bomb.detach(hero.belongings.backpack);
+		single.setStrength(single.level() + 1);
+		give(hero, single);
+		return true;
+	}
+
+	public static boolean canEnhance(Hero hero, Bomb bomb) {
+		return active(hero) && bomb.getClass() == Bomb.class && !bomb.temporary() && bomb.fuse == null;
+	}
+
+	public static void chooseReagent(Hero hero, Bomb bomb) {
+		GameScene.selectItem(new WndBag.ItemSelector() {
+			@Override
+			public String textPrompt() {
+				return Messages.get(GrenadierBombs.class, "reagent");
+			}
+
+			@Override
+			public boolean itemSelectable(Item item) {
+				return item != null && item.isIdentified() && Bomb.EnhanceBomb.validIngredients.containsKey(item.getClass());
+			}
+
+			@Override
+			public void onSelect(Item item) {
+				if (!itemSelectable(item)) return;
+				Bomb.EnhanceBomb recipe = new Bomb.EnhanceBomb();
+				ArrayList<Item> inputs = inputs(bomb, item);
+				confirm(hero, Messages.get(GrenadierBombs.class, "enhance", item.name(),
+						recipe.cost(inputs), recipe.sampleOutput(inputs).name()), () -> enhance(hero, bomb, item));
+			}
+		});
+	}
+
+	private static ArrayList<Item> inputs(Bomb bomb, Item item) {
+		ArrayList<Item> inputs = new ArrayList<>();
+		inputs.add(bomb);
+		inputs.add(item);
+		return inputs;
+	}
+
+	public static boolean enhance(Hero hero, Bomb bomb, Item item) {
+		if (!owns(hero, bomb) || !owns(hero, item) || !canEnhance(hero, bomb)) return false;
+		Bomb.EnhanceBomb recipe = new Bomb.EnhanceBomb();
+		ArrayList<Item> inputs = inputs(bomb, item);
+		if (!recipe.testIngredients(inputs) || Dungeon.energy < recipe.cost(inputs)) return false;
+		Bomb result = (Bomb) recipe.sampleOutput(inputs);
+		if (result == null) return false;
+		result.setStrength(Math.max(bomb.level(), startingLevel(hero)));
+		Dungeon.energy -= recipe.cost(inputs);
+		bomb.detach(hero.belongings.backpack);
+		item.detach(hero.belongings.backpack);
+		give(hero, result);
+		return true;
+	}
+
+	public static class PushCooldown extends FlavourBuff { }
+
+	public static int pushBeforeThrow(Hero hero, int cell) {
+		int rank = hero.pointsInTalent(Talent.CRITICAL_OPERATION);
+		if (rank == 0 || !Dungeon.level.adjacent(hero.pos, cell) || hero.buff(PushCooldown.class) != null) return cell;
+		Char target = Actor.findChar(cell);
+		if (target == null || target.alignment != Char.Alignment.ENEMY || target.rooted
+				|| Char.hasProp(target, Char.Property.IMMOVABLE) || SpaceFragment.blocksPassiveDisplacement(target)) return cell;
+		int dest = cell, delta = cell - hero.pos;
+		for (int i = 0; i < (rank >= 3 ? 2 : 1); i++) {
+			int step = dest + delta;
+			if (!Dungeon.level.insideMap(step) || !Dungeon.level.passable[step]
+					|| Dungeon.level.solid[step] || Actor.findChar(step) != null
+					|| Char.hasProp(target, Char.Property.LARGE) && !Dungeon.level.openSpace[step]) break;
+			dest = step;
+		}
+		if (dest == cell) return cell;
+		target.move(dest, false);
+		target.sprite.place(target.pos);
+		Buff.affect(hero, PushCooldown.class, rank >= 3 ? 10f : 15f);
+		return dest;
+	}
+
+	public static void shockwave(Hero hero, Bomb bomb, int center) {
+		int rank = hero.pointsInTalent(Talent.SHOCKWAVE);
+		if (rank == 0) return;
+		for (int offset : PathFinder.NEIGHBOURS9) {
+			Char ch = Actor.findChar(center + offset);
+			if (ch == null || !ch.isAlive()) continue;
+			int source = offset == 0 ? hero.pos : center;
+			if (source == ch.pos) continue;
+			Ballistica ray = new Ballistica(source, ch.pos, Ballistica.STOP_TARGET);
+			if (ray.dist + 1 >= ray.path.size()) continue;
+			int next = ray.path.get(ray.dist + 1);
+			if (!Dungeon.level.insideMap(next)) continue;
+			Ballistica line = new Ballistica(ch.pos, next, Ballistica.MAGIC_BOLT);
+			WandOfBlastWave.throwChar(ch, line, (1 + rank) * (offset == 0 ? 2 : 1), false, false, bomb);
+		}
+	}
+
+	public static int explosionDamage(Hero hero, Char target, int damage, boolean own, boolean thrown, int level) {
+		if (level > 0) damage = Math.round(damage * (1f + 0.25f * level));
+		if (thrown) damage = Math.round(damage * 1.5f);
+		if (hero != null && target == hero) {
+			int rank = hero.pointsInTalent(Talent.EXPLOSION_PROOF);
+			float factor = (rank >= 3 || own && rank > 0) ? 0.5f : 1f;
+			if (hero.pointsInTalent(Talent.CRITICAL_OPERATION) >= 2) factor *= 0.5f;
+			damage = Math.round(damage * factor);
+		}
+		return damage;
+	}
+
+	public static void onKill(Hero hero) {
+		int rank = hero.pointsInTalent(Talent.URGENT_DEMOLITION);
+		if (rank >= 2) Buff.prolong(hero, Haste.class, 3f);
+		if (rank >= 4) {
+			Bomb reward = new Bomb();
+			reward.setStrength(startingLevel(hero));
+			reward.makeTemporary();
+			give(hero, reward);
+			Buff.affect(hero, TemporaryTimer.class);
+		}
+	}
+
+	public static class TemporaryTimer extends Buff {
+		{
+			actPriority = HERO_PRIO + 1;
+		}
+
+		@Override
+		public boolean act() {
+			boolean pending = false;
+			Hero hero = (Hero) target;
+			for (Bomb bomb : hero.belongings.getAllItems(Bomb.class)) {
+				if (!bomb.temporary()) continue;
+				if (bomb.expired()) bomb.detachAll(hero.belongings.backpack);
+				else pending = true;
+			}
+			for (Heap heap : Dungeon.level.heaps.valueList()) {
+				for (Item item : new ArrayList<>(heap.items)) {
+					if (!(item instanceof Bomb) || !((Bomb) item).temporary()) continue;
+					if (((Bomb) item).expired()) heap.remove(item);
+					else pending = true;
+				}
+			}
+			if (pending) spend(TICK);
+			else detach();
+			return true;
+		}
+	}
+
+	@SubscribeEvent(event = AttackHitEvent.class)
+	public static void onHit(AttackHitEvent event) {
+		if (!(event.getAttacker() instanceof Hero) || event.getAttackerWeapon() instanceof MissileWeapon) return;
+		Hero hero = (Hero) event.getAttacker();
+		if (hero.pointsInTalent(Talent.CRITICAL_OPERATION) < 4 || Random.Int(4) != 0) return;
+		Bomb bomb = new Bomb();
+		bomb.setStrength(startingLevel(hero));
+		bomb.detonate(hero, event.getDefender().pos, false);
 	}
 }

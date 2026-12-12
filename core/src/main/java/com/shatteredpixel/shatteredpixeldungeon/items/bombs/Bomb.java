@@ -21,6 +21,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.bombs;
 
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.custom.utils.RangeMap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -79,14 +83,44 @@ public class Bomb extends Item {
 
 	public Fuse fuse;
 
-	//FIXME using a static variable for this is kinda gross, should be a better way
-	private static boolean lightingFuse = false;
+	private boolean lightingFuse;
+	private boolean ownBlast;
+	private boolean thrownBlast;
+	private float expiresAt;
 
-	private static final String AC_LIGHTTHROW = "LIGHTTHROW";
+	public static final String AC_LIGHTTHROW = "LIGHTTHROW";
+	public static final String AC_ENHANCE = "ENHANCE";
+
+	void setStrength(int strength) {
+		level(strength);
+		levelKnown = true;
+	}
+
+	void makeTemporary() {
+		expiresAt = Statistics.duration + Actor.now() + 5f;
+		stackable = false;
+		bones = false;
+	}
+
+	public boolean temporary() {
+		return expiresAt > 0;
+	}
+
+	public boolean expired() {
+		return temporary() && Statistics.duration + Actor.now() >= expiresAt;
+	}
+
+	@Override
+	public Item split(int amount) {
+		Bomb copy = (Bomb) super.split(amount);
+		if (copy != null) copy.lightingFuse = lightingFuse;
+		return copy;
+	}
 
 	@Override
 	public boolean isSimilar(Item item) {
-		return super.isSimilar(item) && this.fuse == ((Bomb) item).fuse;
+		return super.isSimilar(item) && fuse == ((Bomb) item).fuse && level() == item.level()
+				&& !temporary() && !((Bomb) item).temporary();
 	}
 	
 	public boolean explodesDestructively(){
@@ -96,13 +130,20 @@ public class Bomb extends Item {
 	@Override
 	public ArrayList<String> actions(Hero hero) {
 		ArrayList<String> actions = super.actions( hero );
-		actions.add ( AC_LIGHTTHROW );
+		if (temporary()) actions.clear();
+		actions.add(AC_LIGHTTHROW);
+		if (GrenadierBombs.canEnhance(hero, this)) actions.add(AC_ENHANCE);
 		return actions;
 	}
 
 	@Override
 	public void execute(Hero hero, String action) {
 
+		if (expired() || (temporary() && !AC_LIGHTTHROW.equals(action))) return;
+		if (AC_ENHANCE.equals(action) && GrenadierBombs.canEnhance(hero, this)) {
+			GrenadierBombs.chooseReagent(hero, this);
+			return;
+		}
 		if (action.equals(AC_LIGHTTHROW)) {
 			lightingFuse = true;
 			action = AC_THROW;
@@ -112,13 +153,35 @@ public class Bomb extends Item {
 		super.execute(hero, action);
 	}
 
+	@Override
+	public void cast(Hero user, int dst) {
+		if (lightingFuse && GrenadierBombs.active(user)) {
+			int cell = throwPos(user, dst);
+			int moved = GrenadierBombs.pushBeforeThrow(user, cell);
+			if (moved != cell) dst = moved;
+		}
+		super.cast(user, dst);
+	}
+
+	@Override
+	public float castDelay(Char user, int dst) {
+		if (user instanceof Hero && ((Hero) user).pointsInTalent(Talent.URGENT_DEMOLITION) >= 3) return 0f;
+		return super.castDelay(user, dst);
+	}
+
 	protected Fuse createFuse(){
 		return new Fuse();
 	}
 
 	@Override
 	protected void onThrow( int cell ) {
-		if (!Dungeon.level.pit[ cell ] && lightingFuse) {
+		boolean lit = lightingFuse;
+		lightingFuse = false;
+		if (!Dungeon.level.pit[cell] && lit && GrenadierBombs.active(curUser)) {
+			detonate(curUser, cell, true);
+			return;
+		}
+		if (!Dungeon.level.pit[ cell ] && lit) {
 			Actor.addDelayed(fuse = createFuse().ignite(this), 2);
 		}
 		if (Actor.findChar( cell ) != null && !(Actor.findChar( cell ) instanceof Hero) ){
@@ -134,11 +197,38 @@ public class Bomb extends Item {
 
 	@Override
 	public boolean doPickUp(Hero hero, int pos) {
+		if (expired()) return true;
 		if (fuse != null) {
 			GLog.w( Messages.get(this, "snuff_fuse") );
 			fuse = null;
 		}
 		return super.doPickUp(hero, pos);
+	}
+
+	// 只标记本次直接结算，同格堆叠物引发的连锁效果不能继承投掷加成。
+	void detonate(Hero owner, int cell, boolean thrown) {
+		ownBlast = true;
+		thrownBlast = thrown;
+		try {
+			explode(cell);
+			if (thrown && owner.isAlive()) GrenadierBombs.shockwave(owner, this, cell);
+		} finally {
+			ownBlast = false;
+			thrownBlast = false;
+		}
+	}
+
+	protected void hit(Char ch, int damage, DamageType type, Object source, boolean block) {
+		if (!ch.isAlive()) return;
+		Hero hero = Dungeon.hero;
+		damage = GrenadierBombs.explosionDamage(hero, ch, damage, ownBlast, thrownBlast, level());
+		int rolls = block ? 1 : 0;
+		if (ch == hero && ownBlast && hero.pointsInTalent(Talent.EXPLOSION_PROOF) >= 3) rolls = 3;
+		for (int i = 0; i < rolls; i++) damage -= ch.drRoll();
+		if (damage <= 0) return;
+		boolean enemy = ch.alignment == Char.Alignment.ENEMY;
+		ch.damage(new DamageInfo(damage, type, ownBlast ? hero : null, ownBlast ? this : null, source));
+		if (ownBlast && enemy && !ch.isAlive() && hero.isAlive()) GrenadierBombs.onKill(hero);
 	}
 
 	public void explode(int cell){
@@ -158,14 +248,17 @@ public class Bomb extends Item {
 			}
 			
 			boolean terrainAffected = false;
-			for (int n : PathFinder.NEIGHBOURS9) {
-				int c = cell + n;
+			boolean protect = thrownBlast && Dungeon.hero.pointsInTalent(Talent.EXPLOSION_PROOF) >= 2;
+			int radius = 1 + Math.max(0, level());
+			for (int c : RangeMap.centeredRect(cell, radius, radius)) {
 				if (c >= 0 && c < Dungeon.level.length()) {
 					if (Dungeon.level.heroFOV[c]) {
 						CellEmitter.get(c).burst(SmokeParticle.FACTORY, 4);
 					}
 					
-					if (Dungeon.level.flamable[c]) {
+					int terrain = Dungeon.level.map[c];
+					boolean door = terrain == Terrain.DOOR || terrain == Terrain.OPEN_DOOR || terrain == Terrain.SECRET_DOOR;
+					if (Dungeon.level.flamable[c] && !(protect && door)) {
 						//特殊门不会被爆炸摧毁，避免刚被炸开的门又被同一次爆炸烧掉
 						if (!com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors.isIndestructible(c)) {
 							Dungeon.level.destroy(c);
@@ -176,7 +269,7 @@ public class Bomb extends Item {
 					
 					//destroys items / triggers bombs caught in the blast.
 					Heap heap = Dungeon.level.heaps.get(c);
-					if (heap != null)
+					if (!protect && heap != null)
 						heap.explode();
 					
 					Char ch = Actor.findChar(c);
@@ -203,12 +296,8 @@ public class Bomb extends Item {
 					dmg = Math.round(dmg*0.67f);
 				}
 
-				dmg -= ch.drRoll();
+				hit(ch, dmg, DamageType.PHYSICAL_NO_ARMOR, this, true);
 
-				if (dmg > 0) {
-					ch.damage(new DamageInfo(dmg, DamageType.PHYSICAL_NO_ARMOR, null, null, this));
-				}
-				
 				if (ch == Dungeon.hero && !ch.isAlive()) {
 					if (this instanceof ConjuredBomb){
 						Badges.validateDeathFromFriendlyMagic();
@@ -311,11 +400,15 @@ public class Bomb extends Item {
 
 	@Override
 	public int value() {
-		return 20 * quantity;
+		return temporary() ? 0 : 20 * quantity;
 	}
 	
 	@Override
 	public String desc() {
+		if (temporary()) return super.desc() + "\n\n" + Messages.get(Bomb.class, "temporary",
+				Math.max(0, (int) Math.ceil(expiresAt - Statistics.duration - Actor.now())));
+		if (GrenadierBombs.active(Dungeon.hero) && fuse == null)
+			return super.desc() + "\n\n" + Messages.get(Bomb.class, "grenadier", level());
 		if (fuse == null)
 			return super.desc()+ "\n\n" + Messages.get(this, "desc_fuse");
 		else
@@ -328,11 +421,17 @@ public class Bomb extends Item {
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put( FUSE, fuse );
+		if (temporary()) bundle.put("expires_at", expiresAt);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
+		if (bundle.contains("expires_at")) {
+			expiresAt = bundle.getFloat("expires_at");
+			stackable = false;
+			bones = false;
+		}
 		if (bundle.contains( FUSE ))
 			Actor.add( fuse = ((Fuse)bundle.get(FUSE)).ignite(this) );
 	}
@@ -457,7 +556,7 @@ public class Bomb extends Item {
 			
 			for (Item i : ingredients){
 				if (!i.isIdentified()) return false;
-				if (i.getClass().equals(Bomb.class)){
+				if (i.getClass().equals(Bomb.class) && !((Bomb) i).temporary()){
 					bomb = true;
 				} else if (validIngredients.containsKey(i.getClass())){
 					ingredient = true;
@@ -479,15 +578,9 @@ public class Bomb extends Item {
 		
 		@Override
 		public Item brew(ArrayList<Item> ingredients) {
-			Item result = null;
-			
-			for (Item i : ingredients){
-				i.quantity(i.quantity()-1);
-				if (validIngredients.containsKey(i.getClass())){
-					result = Reflection.newInstance(validIngredients.get(i.getClass()));
-				}
-			}
-			
+			Item result = sampleOutput(ingredients);
+			if (result == null) return null;
+			for (Item i : ingredients) i.quantity(i.quantity()-1);
 			return result;
 		}
 		
@@ -495,7 +588,13 @@ public class Bomb extends Item {
 		public Item sampleOutput(ArrayList<Item> ingredients) {
 			for (Item i : ingredients){
 				if (validIngredients.containsKey(i.getClass())){
-					return Reflection.newInstance(validIngredients.get(i.getClass()));
+					Bomb result = Reflection.newInstance(validIngredients.get(i.getClass()));
+					int level = hero != null && hero.pointsInTalent(Talent.ADDED_POWDER) >= 3 ? 1 : 0;
+					for (Item input : ingredients) {
+						if (input instanceof Bomb) level = Math.max(level, input.level());
+					}
+					if (level > 0) result.setStrength(level);
+					return result;
 				}
 			}
 			return null;

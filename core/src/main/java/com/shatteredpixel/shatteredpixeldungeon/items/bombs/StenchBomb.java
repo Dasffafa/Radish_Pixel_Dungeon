@@ -45,7 +45,7 @@ public class StenchBomb extends Bomb {
 		super.explode(cell);
 
 		int centerVolume = 750; //30*25
-		PathFinder.buildDistanceMap( cell, BArray.not( Dungeon.level.solid, null ), 2 );
+		PathFinder.buildDistanceMap( cell, BArray.not( Dungeon.level.solid, null ), 2 + level() );
 		for (int i = 0; i < PathFinder.distance.length; i++) {
 			if (PathFinder.distance[i] < Integer.MAX_VALUE) {
 				GameScene.add( Blob.seed( i, 30, ToxicGas.class ) );

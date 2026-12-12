@@ -28,6 +28,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.GrenadierBombs;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModType;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -105,13 +107,17 @@ public class MetalPart extends Item {
 
 		@Override
 		public boolean itemSelectable(Item item) {
-			return ModState.canModify(Dungeon.hero, item);
+			return ModState.canModify(Dungeon.hero, item)
+					|| item == MetalPart.this && GrenadierBombs.active(Dungeon.hero)
+					|| item instanceof Bomb && GrenadierBombs.canUpgrade(Dungeon.hero, (Bomb) item);
 		}
 
 		@Override
 		public void onSelect(Item item) {
 			if (item == null) return;
-			GameScene.show(new WndModify(item, MetalPart.this));
+			if (item == MetalPart.this) GrenadierBombs.offerCraft(Dungeon.hero, MetalPart.this);
+			else if (item instanceof Bomb) GrenadierBombs.offerUpgrade(Dungeon.hero, (Bomb) item, MetalPart.this);
+			else GameScene.show(new WndModify(item, MetalPart.this));
 		}
 	};
 
