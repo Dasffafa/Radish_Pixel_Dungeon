@@ -95,12 +95,8 @@ abstract public class ClassArmor extends Armor {
 
 		ClassArmor classArmor = null;
 
-		if (owner.heroClass == HeroClasses.WARRIOR) {
+		if (owner.heroClass == HeroClasses.WARRIOR || owner.heroClass == HeroClasses.JUMBLE) {
 			classArmor = new WarriorArmor();
-			BrokenSeal seal = armor.checkSeal();
-			if (seal != null) {
-				classArmor.affixSeal(seal);
-			}
 		} else if (owner.heroClass == HeroClasses.ROGUE) {
 			classArmor = new RogueArmor();
 		} else if (owner.heroClass == HeroClasses.MAGE) {
@@ -117,6 +113,7 @@ abstract public class ClassArmor extends Armor {
 			classArmor = new EngineerArmor();
 		}
 
+		armor.transferToysTo(classArmor);
 		classArmor.level(armor.trueLevel());
 		classArmor.tier = armor.tier;
 		classArmor.augment = armor.augment;

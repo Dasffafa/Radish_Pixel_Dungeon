@@ -399,6 +399,19 @@ public class Armor extends EquipableItem {
 		}
 	}
 
+	// 新护甲已继承原来的实际等级，不能再调用 attachToy 重复加算纹章等级。
+	public void transferToysTo(Armor replacement) {
+		if (replacement == this) return;
+		replacement.attachedToys.clear();
+		for (ItemArmorAttachable toy : attachedToys) {
+			replacement.attachedToys.add(toy);
+			toy.attachToArmor(replacement);
+		}
+		attachedToys.clear();
+		replacement.toyCharge = toyCharge;
+		toyCharge = 0;
+	}
+
 	public int toyCapacity() {
 		int base = Dungeon.hero != null && Dungeon.hero.armorAbility instanceof ToyBackpack
 				? ToyBackpack.attachedToyCapacity(Dungeon.hero) : 2;

@@ -471,6 +471,11 @@ abstract public class MissileWeapon extends Weapon {
 		super.onThrow(cell);
 	}
 
+	public void copyStackFrom(MissileWeapon stack) {
+		quantity(stack.quantity());
+		durability = stack.durability;
+	}
+
 	public float durabilityLeft(){
 		return durability;
 	}

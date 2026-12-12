@@ -157,14 +157,17 @@ public class Ring extends KindofMisc {
 	}
 
 	@Override
+	public void onLoss(Char owner) {
+		if (buff != null) {
+			buff.detach();
+			buff = null;
+		}
+	}
+
+	@Override
 	public boolean doUnequip(Hero hero, boolean collect, boolean single) {
 		if (super.doUnequip(hero, collect, single)) {
-
-			if (buff != null) {
-				buff.detach();
-				buff = null;
-			}
-
+			onLoss(hero);
 			return true;
 
 		} else {

@@ -114,6 +114,11 @@ public class JumbleChangeBuff extends Buff {
 	}
 
 	@Override
+	public String desc() {
+		return super.desc() + "\n\n" + Messages.get(this, "countdown", (int) Math.ceil(turnsRemaining));
+	}
+
+	@Override
 	public float iconFadePercent() {
 		//随倒计时临近逐渐淡出
 		return Math.max(0f, 1f - (turnsRemaining / MAX_INTERVAL));
@@ -152,12 +157,12 @@ public class JumbleChangeBuff extends Buff {
 		final int token;
 		synchronized (STATE_LOCK) {
 			try {
-				transmuteClassSpecificItems(hero);
+				if (!hero.belongings.lostInventory()) transmuteClassSpecificItems(hero);
 			} catch (Throwable t) {
 				logMetamorphError(t);
 			}
 			try {
-				doEquipmentTransmute(hero);
+				if (!hero.belongings.lostInventory()) doEquipmentTransmute(hero);
 			} catch (Throwable t) {
 				logMetamorphError(t);
 			}
@@ -277,16 +282,17 @@ public class JumbleChangeBuff extends Buff {
 			if (item.isClassSpecific()) items.add(item);
 			if (item instanceof Armor) {
 				BrokenSeal seal = ((Armor) item).checkSeal();
-				if (seal != null) {
-					((Armor) item).getToys().remove(seal);
-					items.add(seal);
-				}
+				if (seal != null) items.add(seal);
 			}
 		}
 		for (Item oldItem : items) {
 			try {
 				Item replacement = com.shatteredpixel.shatteredpixeldungeon.items.ChangingProfessionItem.transform(oldItem, hero);
-				if (replacement != null) com.shatteredpixel.shatteredpixeldungeon.items.EquipmentTransmuter.replaceEquipped(hero, oldItem, replacement);
+				if (replacement == null) continue;
+				if (oldItem instanceof BrokenSeal && ((BrokenSeal) oldItem).attachedTo != null) {
+					((BrokenSeal) oldItem).attachedTo.detachSeal(hero);
+				}
+				com.shatteredpixel.shatteredpixeldungeon.items.EquipmentTransmuter.replaceEquipped(hero, oldItem, replacement);
 			} catch (Throwable t) {
 				logMetamorphError(t);
 			}

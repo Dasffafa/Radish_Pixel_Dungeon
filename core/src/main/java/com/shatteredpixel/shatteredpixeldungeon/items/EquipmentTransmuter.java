@@ -1,6 +1,14 @@
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.QuickSlot;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
+import com.watabou.utils.Bundle;
+import com.watabou.utils.Random;
+import com.watabou.utils.Reflection;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
@@ -21,81 +29,65 @@ public final class EquipmentTransmuter {
 	private EquipmentTransmuter() { }
 
 	public static void transmuteAll(Hero hero) {
-		Artifact artifact = hero.belongings.artifact();
-		if (artifact != null && !artifact.isClassSpecific()) {
-			transmuteArtifact(hero, artifact);
-		}
-
-		Ring ring = hero.belongings.ring();
-		if (ring != null) {
-			boolean ringTypeKnown = ring.isKnown();
-			Item result = ScrollOfTransmutation.changeItem(ring);
-			if (result instanceof Ring) {
-				if (ringTypeKnown) ((Ring) result).setKnown();
-				result.cursed = ring.cursed;
-				result.cursedKnown = ring.cursedKnown;
-				result.levelKnown = ring.levelKnown;
-			}
-			replaceEquipped(hero, ring, result);
-		}
-
-		KindofMisc misc = hero.belongings.misc;
-		if (misc instanceof Artifact && !misc.isClassSpecific()) {
-			transmuteArtifact(hero, (Artifact) misc);
-		} else if (misc instanceof Ring) {
-			Ring miscRing = (Ring) misc;
-			boolean ringTypeKnown = miscRing.isKnown();
-			Item result = ScrollOfTransmutation.changeItem(miscRing);
-			if (result instanceof Ring) {
-				if (ringTypeKnown) ((Ring) result).setKnown();
-				result.cursed = miscRing.cursed;
-				result.cursedKnown = miscRing.cursedKnown;
-				result.levelKnown = miscRing.levelKnown;
-			}
-			replaceEquipped(hero, miscRing, result);
-		}
-
-		KindOfWeapon weapon = hero.belongings.weapon();
-		if (weapon != null && !weapon.isClassSpecific()) {
-			Item result = ScrollOfTransmutation.changeItem(weapon);
-			if (weapon instanceof Weapon && result instanceof Weapon) {
-				rerollWeaponEnchant((Weapon) weapon, (Weapon) result);
-			}
-			replaceEquipped(hero, weapon, result);
-		}
-
-		Armor armor = hero.belongings.armor();
-		if (armor != null) {
-			Armor replacement = createTransmutedArmor(armor);
-			if (replacement != null) replaceEquipped(hero, armor, replacement);
-		}
-
-		for (Item item : new ArrayList<>(hero.belongings.backpack.items)) {
-			if (item.isClassSpecific()) continue;
+		if (hero.belongings.lostInventory()) return;
+		ArrayList<Item> items = new ArrayList<>(hero.belongings.backpack.items);
+		items.add(hero.belongings.weapon());
+		items.add(hero.belongings.secondWep());
+		items.add(hero.belongings.armor());
+		items.add(hero.belongings.artifact());
+		items.add(hero.belongings.ring());
+		items.add(hero.belongings.misc());
+		for (Item item : items) {
+			if (item == null || item.isClassSpecific() || item instanceof ClassArmor || item.quantity() <= 0) continue;
+			Item result;
 			if (item instanceof Armor) {
-				Armor replacement = createTransmutedArmor((Armor) item);
-				if (replacement != null) {
-					item.detachAll(hero.belongings.backpack);
-					replacement.collect(hero.belongings.backpack);
-				}
+				result = createTransmutedArmor((Armor) item);
+			} else if (item instanceof Artifact && item.isEquipped(hero)) {
+				result = transmuteArtifact((Artifact) item);
+			} else if (item instanceof Ring && item.isEquipped(hero)) {
+				result = ScrollOfTransmutation.changeItem(item);
+				if (result instanceof Ring && ((Ring) item).isKnown()) ((Ring) result).setKnown();
 			} else if (item instanceof MeleeWeapon || item instanceof MissileWeapon || item instanceof Wand) {
-				Item result = ScrollOfTransmutation.changeItem(item);
-				if (result != null && result != item) {
-					if (item instanceof Weapon && result instanceof Weapon) {
-						rerollWeaponEnchant((Weapon) item, (Weapon) result);
-					}
-					item.detachAll(hero.belongings.backpack);
-					result.collect(hero.belongings.backpack);
+				if (item instanceof MeleeWeapon && (((MeleeWeapon) item).tier < 1
+						|| ((MeleeWeapon) item).tier > Generator.wepTiers.length)) continue;
+				if (item instanceof MissileWeapon && (((MissileWeapon) item).tier < 1
+						|| ((MissileWeapon) item).tier > Generator.misTiers.length)) continue;
+				result = ScrollOfTransmutation.changeItem(item);
+				if (item instanceof Weapon && result instanceof Weapon && result != item) {
+					rerollWeaponEnchant((Weapon) item, (Weapon) result);
 				}
+				if (item instanceof MissileWeapon && result instanceof MissileWeapon) {
+					((MissileWeapon) result).copyStackFrom((MissileWeapon) item);
+				}
+			} else {
+				continue;
 			}
+			if (result == null || result == item) continue;
+			result.cursed = item.cursed;
+			result.cursedKnown = item.cursedKnown;
+			result.levelKnown = item.levelKnown;
+			replaceEquipped(hero, item, result);
 		}
 	}
 
-	private static void transmuteArtifact(Hero hero, Artifact old) {
-		Item replacement = ScrollOfTransmutation.changeItem(old);
-		if (replacement != null && replacement != old) {
-			replaceEquipped(hero, old, replacement);
+	private static Artifact transmuteArtifact(Artifact old) {
+		// 不消耗本局的唯一神器池，也不让神器在池耗尽后退化为零级戒指。
+		ArrayList<Class<?>> choices = new ArrayList<>();
+		for (Class<?> type : Generator.Category.ARTIFACT.classes) {
+			if (type != old.getClass()) choices.add(type);
 		}
+		while (!choices.isEmpty()) {
+			Artifact next = (Artifact) Reflection.newInstance(choices.remove(Random.Int(choices.size())));
+			if (next == null || next.isClassSpecific() || Challenges.isItemBlocked(next)) continue;
+			next.transferUpgrade(old.visiblyUpgraded());
+			if (old instanceof DriedRose) {
+				DriedRose rose = (DriedRose) old;
+				if (rose.ghostWeapon() != null) Dungeon.level.drop(rose.ghostWeapon(), Dungeon.hero.pos);
+				if (rose.ghostArmor() != null) Dungeon.level.drop(rose.ghostArmor(), Dungeon.hero.pos);
+			}
+			return next;
+		}
+		return null;
 	}
 
 	public static Armor createTransmutedArmor(Armor old) {
@@ -120,6 +112,7 @@ public final class EquipmentTransmuter {
 			replacement.glyphHardened = old.glyphHardened;
 			replacement.masteryPotionBonus = old.masteryPotionBonus;
 			replacement.augment = old.augment;
+			ModState.copyTo(old, replacement);
 		}
 		return replacement;
 	}
@@ -147,54 +140,64 @@ public final class EquipmentTransmuter {
 	public static void replaceEquipped(Hero hero, Item oldItem, Item newItem) {
 		if (oldItem == null || newItem == null || oldItem == newItem) return;
 
-		int slot = Dungeon.quickslot.getSlot(oldItem);
-		if (oldItem instanceof EquipableItem && ((EquipableItem) oldItem).isEquipped(hero)) {
-			swapEquippedSlot(hero, (EquipableItem) oldItem, newItem);
+		Bundle bindings = Dungeon.quickslot.bindingsFor(oldItem);
+		boolean equipped = oldItem.isEquipped(hero);
+		if (equipped) {
+			oldItem.onDetach();
+			((EquipableItem) oldItem).onLoss(hero);
+			if (oldItem instanceof Armor) {
+				Armor armor = (Armor) oldItem;
+				if (armor.glyph != null) armor.glyph.onLoss(hero);
+				armor.removeFromWearer(hero);
+			}
 		} else {
 			oldItem.detachAll(hero.belongings.backpack);
-			if (!newItem.collect(hero.belongings.backpack)) {
-				Dungeon.level.drop(newItem, hero.pos);
+		}
+		Dungeon.quickslot.clearItem(oldItem);
+		if (oldItem instanceof Armor && newItem instanceof Armor) {
+			((Armor) oldItem).transferToysTo((Armor) newItem);
+		}
+		if (equipped) {
+			if (hero.belongings.weapon == oldItem) {
+				hero.belongings.weapon = newItem instanceof KindOfWeapon ? (KindOfWeapon) newItem : null;
+			} else if (hero.belongings.secondWep == oldItem) {
+				hero.belongings.secondWep = newItem instanceof KindOfWeapon ? (KindOfWeapon) newItem : null;
+			} else if (oldItem instanceof Armor && newItem instanceof Armor) {
+				hero.belongings.armor = (Armor) newItem;
+			} else if (hero.belongings.artifact == oldItem) {
+				hero.belongings.artifact = newItem instanceof Artifact ? (Artifact) newItem : null;
+			} else if (hero.belongings.ring == oldItem) {
+				hero.belongings.ring = newItem instanceof Ring ? (Ring) newItem : null;
+			} else if (hero.belongings.misc == oldItem) {
+				hero.belongings.misc = newItem instanceof KindofMisc ? (KindofMisc) newItem : null;
 			}
 		}
-
-		if (slot != -1) {
-			Dungeon.quickslot.setSlot(slot, newItem);
-			Item.updateQuickslot();
-		}
-	}
-
-	private static void swapEquippedSlot(Hero hero, EquipableItem oldItem, Item newItem) {
-		oldItem.onLoss(hero);
-		if (hero.belongings.weapon == oldItem) {
-			hero.belongings.weapon = newItem instanceof KindOfWeapon ? (KindOfWeapon) newItem : null;
-			if (hero.belongings.weapon == null && !newItem.collect(hero.belongings.backpack)) {
-				Dungeon.level.drop(newItem, hero.pos);
-			}
-		} else if (hero.belongings.armor == oldItem) {
-			hero.belongings.armor = newItem instanceof Armor ? (Armor) newItem : null;
-			if (hero.belongings.armor == null && !newItem.collect(hero.belongings.backpack)) {
-				Dungeon.level.drop(newItem, hero.pos);
-			}
-		} else if (hero.belongings.artifact == oldItem) {
-			hero.belongings.artifact = newItem instanceof Artifact ? (Artifact) newItem : null;
-			if (hero.belongings.artifact == null && !newItem.collect(hero.belongings.backpack)) {
-				Dungeon.level.drop(newItem, hero.pos);
-			}
-		} else if (hero.belongings.ring == oldItem) {
-			hero.belongings.ring = newItem instanceof Ring ? (Ring) newItem : null;
-			if (hero.belongings.ring == null && !newItem.collect(hero.belongings.backpack)) {
-				Dungeon.level.drop(newItem, hero.pos);
-			}
-		} else if (hero.belongings.misc == oldItem) {
-			hero.belongings.misc = newItem instanceof KindofMisc ? (KindofMisc) newItem : null;
-			if (hero.belongings.misc == null && !newItem.collect(hero.belongings.backpack)) {
-				Dungeon.level.drop(newItem, hero.pos);
-			}
-		}
-		if (newItem instanceof EquipableItem && ((EquipableItem) newItem).isEquipped(hero)) {
+		if (newItem instanceof EquipableItem && newItem.isEquipped(hero)) {
 			((EquipableItem) newItem).activate(hero);
 			((EquipableItem) newItem).onGain(hero);
+		} else if (!newItem.collect(hero.belongings.backpack)) {
+			Dungeon.level.drop(newItem, hero.pos).sprite.drop();
+			newItem = null;
+		} else if (newItem.quantity() == 0) {
+			newItem = hero.belongings.getSimilar(newItem);
 		}
-		hero.updateHT(false);
+		if (equipped) hero.updateHT(false);
+		if (newItem != null && bindings != null) {
+			ArrayList<String> actions = newItem.actions(hero);
+			boolean bound = false;
+			int first = -1;
+			for (int slot = 0; slot < QuickSlot.SIZE; slot++) {
+				String key = String.valueOf(slot);
+				if (!bindings.contains(key)) continue;
+				if (first < 0) first = slot;
+				String action = bindings.getString(key);
+				if (action.isEmpty() || actions.contains(action)) {
+					Dungeon.quickslot.setSlot(slot, newItem, action.isEmpty() ? null : action);
+					bound = true;
+				}
+			}
+			if (!bound && first >= 0) Dungeon.quickslot.setSlot(first, newItem);
+		}
+		Item.updateQuickslot();
 	}
 }

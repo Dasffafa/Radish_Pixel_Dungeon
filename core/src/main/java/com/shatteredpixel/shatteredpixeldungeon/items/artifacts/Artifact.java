@@ -92,6 +92,18 @@ public class Artifact extends KindofMisc {
 	}
 
 	@Override
+	public void onLoss(Char owner) {
+		if (activeBuff != null) {
+			activeBuff.detach();
+			activeBuff = null;
+		}
+		if (passiveBuff != null) {
+			passiveBuff.detach();
+			passiveBuff = null;
+		}
+	}
+
+	@Override
 	public boolean doUnequip( Hero hero, boolean collect, boolean single ) {
 		if (super.doUnequip( hero, collect, single )) {
 
