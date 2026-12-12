@@ -37,9 +37,9 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
-import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.IconTitle;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.audio.Sample;
 
 import java.util.ArrayList;
@@ -88,6 +88,14 @@ public class MetalPart extends Item {
 		return 10 * quantity;
 	}
 
+	public boolean spendParts(Hero hero, int count) {
+		if (count < 1 || quantity() < count || !hero.belongings.contains(this)) return false;
+		if (quantity() == count) detachAll(hero.belongings.backpack);
+		else quantity(quantity() - count);
+		updateQuickslot();
+		return true;
+	}
+
 	private final WndBag.ItemSelector itemSelector = new WndBag.ItemSelector() {
 
 		@Override
@@ -97,7 +105,7 @@ public class MetalPart extends Item {
 
 		@Override
 		public boolean itemSelectable(Item item) {
-			return ModType.Slot.of(item) != null;
+			return ModState.canModify(Dungeon.hero, item);
 		}
 
 		@Override
@@ -118,46 +126,36 @@ public class MetalPart extends Item {
 			add(titlebar);
 
 			float pos = titlebar.bottom() + MARGIN;
-			boolean isCraftsman = Dungeon.hero != null && Dungeon.hero.subClass == HeroSubClasses.CRAFTSMAN;
-
+			Hero hero = Dungeon.hero;
 			for (ModType type : ModType.values()) {
 				if (!type.fits(target)) continue;
-				if (type.craftsmanOnly && !isCraftsman) continue;
-
-				boolean installed = ModState.has(target, type);
-				boolean enoughParts = part.quantity() >= type.parts;
-				boolean enoughEnergy = Dungeon.energy >= type.energy;
-
+				if (type.craftsmanOnly && !hero.hasSubClass(HeroSubClasses.CRAFTSMAN)) continue;
 				String label = type.title() + " (" + type.parts + (type.energy > 0 ? "+" + type.energy + "E" : "") + ")";
 				RedButton btn = new RedButton(label) {
 					@Override
 					protected void onClick() {
-						if (installed) {
-							GLog.w(Messages.get(MetalPart.class, "already_installed"));
-							return;
-						}
-						if (!enoughParts) {
-							GLog.w(Messages.get(MetalPart.class, "no_enough_part"));
-							return;
-						}
-						if (!enoughEnergy) {
-							GLog.w(Messages.get(MetalPart.class, "no_enough_energy"));
-							return;
-						}
-						part.quantity(part.quantity() - type.parts);
-						if (part.quantity() <= 0) {
-							part.detachAll(Dungeon.hero.belongings.backpack);
-						}
-						Dungeon.energy -= type.energy;
-						ModState.ensure(target).add(type, type.life, type.parts, type.energy > 0);
-						updateQuickslot();
-						Dungeon.hero.sprite.operate(Dungeon.hero.pos);
-						Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
-						Dungeon.hero.spendAndNext(1f);
-						hide();
+						String problem = ModState.installProblem(hero, target, type, part);
+						String text = type.desc() + "\n\n" + Messages.get(MetalPart.class, "build_cost",
+								type.parts, type.energy, ModState.lifespan(hero, type));
+						if (problem != null) text += "\n\n" + Messages.get(MetalPart.class, problem);
+						GameScene.show(new WndOptions(type.title(), text,
+								Messages.get(MetalPart.class, "install"), Messages.get(MetalPart.class, "cancel")) {
+							@Override
+							protected boolean enabled(int index) {
+								return index != 0 || problem == null;
+							}
+
+							@Override
+							protected void onSelect(int index) {
+								if (index != 0 || !ModState.install(hero, target, type, part)) return;
+								WndModify.this.hide();
+								hero.sprite.operate(hero.pos);
+								Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
+								hero.spendAndNext(1f);
+							}
+						});
 					}
 				};
-				btn.enable(!installed && enoughParts && enoughEnergy);
 				btn.setRect(0, pos, WIDTH, 18);
 				add(btn);
 				pos = btn.bottom() + MARGIN;

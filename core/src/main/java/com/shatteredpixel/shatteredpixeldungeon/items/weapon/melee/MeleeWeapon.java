@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -390,7 +391,7 @@ public class MeleeWeapon extends Weapon {
 			}
 		}
 
-		return info;
+		return info + ModState.info(this);
 	}
 	
 	public String statsInfo(){

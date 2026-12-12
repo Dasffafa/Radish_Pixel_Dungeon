@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.damage;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
@@ -127,6 +128,7 @@ public final class AttackBundle {
 
 	public int foldPostProcessing() {
 		effectiveDamage = foldPostProcessing(attacker, defender, primaryDamage);
+		ModEffects.addSpellDamage(this);
 		return effectiveDamage;
 	}
 

@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -28,7 +29,6 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.events.CharFinalDamageEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfBenediction;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -82,7 +82,7 @@ public class Kinetic extends Weapon.Enchantment {
 
 		int dmgToAdd = -event.getHpAfter();
 		dmgToAdd -= tracker.conservedDamage;
-		dmgToAdd = Math.round(dmgToAdd * RingOfArcana.enchantPowerMultiplier(attacker) * RingOfBenediction.periodMultiplier(attacker));
+		dmgToAdd = Math.round(dmgToAdd * ModEffects.weaponPower(attacker) * RingOfBenediction.periodMultiplier(attacker));
 		if (dmgToAdd > 0) {
 			Buff.affect(attacker, ConservedDamage.class).setBonus(dmgToAdd);
 		}

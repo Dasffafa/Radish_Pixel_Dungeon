@@ -332,7 +332,7 @@ public abstract class Wand extends Item {
 			}
 		}
 
-		return desc;
+		return desc + ModState.info(this);
 	}
 
 	public String statsDesc(){

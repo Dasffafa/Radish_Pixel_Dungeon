@@ -21,6 +21,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModType;
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -514,7 +517,7 @@ public class Hero extends Char {
 
 
 
-		return STR + strBonus;
+		return STR + strBonus + (ModState.has(belongings.armor(), ModType.EXOSKELETON) ? 1 : 0);
 	}
 
 	@Override
@@ -2190,6 +2193,7 @@ public class Hero extends Char {
 	}
 
  	public void rest( boolean fullRest ) {
+		if (!fullRest) ModEffects.repairOnWait(this);
 
 		// 庇护：原地等待时获得（3+等级）点护盾（覆盖式，不叠加）
 		com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor shelterArmor = belongings.secondaryArmor();
@@ -3419,6 +3423,9 @@ public class Hero extends Char {
 		boolean wasEnemy = enemy.alignment == Alignment.ENEMY
 				|| (enemy instanceof Mimic && enemy.alignment == Alignment.NEUTRAL);
 
+		// 最后一次命中会消耗部件，仍按出手时的改装计算本次攻速。
+		Item startWeapon = attackingWeapon();
+		float modDelay = ModEffects.weaponDelay(startWeapon);
 		boolean hit = attack( enemy );
 
 		Invisibility.dispel();
@@ -3434,6 +3441,7 @@ public class Hero extends Char {
 				multiplier *= jumbleSecond.attackDelayMultiplier(this, enemy, surpriseAttack);
 			}
 			float delay = attackDelay() * multiplier;
+			if (startWeapon == attackingWeapon()) delay *= modDelay / ModEffects.weaponDelay(startWeapon);
 			Talent.CardScrollConditioningTracker conditioning = buff(Talent.CardScrollConditioningTracker.class);
 			if (conditioning != null) {
 				delay *= 0.5f;

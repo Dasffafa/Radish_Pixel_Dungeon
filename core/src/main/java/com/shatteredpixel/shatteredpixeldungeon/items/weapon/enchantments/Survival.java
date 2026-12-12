@@ -21,8 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
@@ -59,6 +59,6 @@ public class Survival extends Weapon.Enchantment {
 		float missingPercent = (owner.HT - owner.HP) / (float)owner.HT * 100f;
 		float step = Math.max(0.01f, 1f - 0.03f * Math.max(0, level));
 		float bonus = missingPercent / step * 0.005f;
-		return bonus * RingOfArcana.enchantPowerMultiplier(owner) * owner.talentProc();
+		return bonus * ModEffects.weaponPower(owner) * owner.talentProc();
 	}
 }

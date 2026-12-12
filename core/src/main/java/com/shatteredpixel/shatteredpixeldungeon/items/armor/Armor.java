@@ -1,5 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModType;
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -21,7 +23,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.curses.ITempLevelCurse;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Muramasa;
-import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfKing;
 import com.shatteredpixel.shatteredpixeldungeon.items.toys.ClumsyShoes;
 import com.shatteredpixel.shatteredpixeldungeon.items.toys.TieredToy;
@@ -795,7 +796,7 @@ public class Armor extends EquipableItem {
 			}
 		}
 
-		return min;
+		return ModState.has(this, ModType.REINFORCE) ? Math.round((min + max) * 0.5f) : min;
 	}
 
 	public float evasionFactor( Char owner, float evasion ){
@@ -826,7 +827,7 @@ public class Armor extends EquipableItem {
 			evasion *= Survival.evasionMultiplier(owner, procLvl());
 		}
 
-		return evasion + augment.evasionFactor(buffedLvl());
+		return (evasion + augment.evasionFactor(buffedLvl())) * ModEffects.evasion(owner, this);
 	}
 
 	public float speedFactor( Char owner, float speed ){
@@ -845,33 +846,33 @@ public class Armor extends EquipableItem {
 					break;
 				}
 			}
-			if (!enemyNear) speed *= (1.2f + 0.04f * procLvl()) * RingOfArcana.enchantPowerMultiplier(owner)*owner.talentProc();
+			if (!enemyNear) speed *= (1.2f + 0.04f * procLvl()) * ModEffects.glyphPower(owner)*owner.talentProc();
 		}
 		if (hasGlyph(Flow.class, owner) && Dungeon.level.water[owner.pos]){
-			speed *= (2f + 0.25f*procLvl()) * RingOfArcana.enchantPowerMultiplier(owner)*owner.talentProc();
+			speed *= (2f + 0.25f*procLvl()) * ModEffects.glyphPower(owner)*owner.talentProc();
 		}
 
 		if (hasGlyph(Bulk.class, owner) &&
 				(Dungeon.level.map[owner.pos] == Terrain.DOOR
 						|| Dungeon.level.map[owner.pos] == Terrain.OPEN_DOOR )) {
-			speed /= 3f * RingOfArcana.enchantPowerMultiplier(owner);
+			speed /= 3f * ModEffects.glyphPower(owner);
 		}
 
 		//沼泽诅咒：移动速度随奥术附魔强度降低（基础30%），湿润buff生效时减速失效
 		if (hasGlyph(Swamp.class, owner)
 				&& owner.buff(Swamp.Waterlogged.class) == null) {
-			float arcana = RingOfArcana.enchantPowerMultiplier(owner);
+			float arcana = ModEffects.glyphPower(owner);
 			speed *= Math.max(0.1f, 1f - 0.3f * arcana);
 		}
 
-		return speed;
+		return speed * ModEffects.speed(owner, this);
 
 	}
 
 	public float stealthFactor( Char owner, float stealth ){
 
 		if (hasGlyph(Obfuscation.class, owner)){
-			stealth += (1 + procLvl()/3f) * RingOfArcana.enchantPowerMultiplier(owner)*owner.talentProc();
+			stealth += (1 + procLvl()/3f) * ModEffects.glyphPower(owner)*owner.talentProc();
 		}
 
 		return stealth;
@@ -1108,7 +1109,7 @@ public class Armor extends EquipableItem {
 			}
 		}
 
-		return info;
+		return info + ModState.info(this);
 	}
 
 	public String statsInfo(){
@@ -1175,7 +1176,7 @@ public class Armor extends EquipableItem {
 		}
 		//沉重/超轻诅咒：力量需求修正
 		req += curseStrReqMod();
-		return req;
+		return req - (ModState.has(this, ModType.EXOSKELETON) ? 1 : 0);
 	}
 
 	public int STRReq(int lvl){
@@ -1269,7 +1270,7 @@ public class Armor extends EquipableItem {
 		public void onLoss(Char owner) { }
 
 		public static float genericProcChanceMultiplier( Char defender ){
-			float multi = RingOfArcana.enchantPowerMultiplier(defender);
+			float multi = ModEffects.glyphPower(defender);
 			if (defender instanceof Hero) {
 				com.shatteredpixel.shatteredpixeldungeon.items.cards.CardEffects.CardGlyphBoost boost =
 						((Hero) defender).buff(com.shatteredpixel.shatteredpixeldungeon.items.cards.CardEffects.CardGlyphBoost.class);
@@ -1312,7 +1313,7 @@ public class Armor extends EquipableItem {
 		public abstract int proc( Armor armor, Char attacker, Char defender, int damage);
 
 		protected float procChanceMultiplier( Char defender ){
-			return RingOfArcana.enchantPowerMultiplier(defender);
+			return ModEffects.glyphPower(defender);
 		}
 
 		public String name() {
