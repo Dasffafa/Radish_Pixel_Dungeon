@@ -11,6 +11,11 @@ import rpdtest.Scenario;
 import java.lang.reflect.Method;
 
 public class FelonGuard implements Scenario {
+	// 排除低伤害被守卫护甲完全挡下的情况。
+	public static class FixedFelon extends LegendaryFelon {
+		@Override public int damageRoll() { return 12; }
+	}
+
 	@Override
 	public String describe() {
 		return "传奇重犯落地与地裂波能伤害敌对的监狱守卫，不误伤同阵营囚犯";
@@ -30,7 +35,7 @@ public class FelonGuard implements Scenario {
 	public void run(H h) {
 		h.newGameInArena(HeroClasses.WARRIOR, "RPDTEST");
 		int center = h.heroPos() + 3;
-		LegendaryFelon boss = h.spawn(new LegendaryFelon(), center + 3);
+		LegendaryFelon boss = h.spawn(new FixedFelon(), center + 3);
 		Guard direct = h.spawn(new Guard(), center);
 		Guard nearby = h.spawn(new Guard(), center + 1);
 		Prisoner prisoner = h.spawn(new Prisoner(), center - 1);
