@@ -23,6 +23,24 @@ public class EngineerDefense implements Scenario {
 		return "英雄能量、力场强化与伤害类型、动能转化的下一击、主动防御和猛烈跃击";
 	}
 
+	public static class LeapTarget extends EngineerTriggers.Target {
+		int leapDamage;
+
+		@Override
+		public void damage(DamageInfo info) {
+			int before = HP;
+			super.damage(info);
+			// 召唤出的机械可能在玩家再次可操作之前补击，同一回合只统计英雄造成的伤害。
+			if (info.getAttacker() == Dungeon.hero) leapDamage += before - HP;
+		}
+
+		@Override
+		protected boolean act() {
+			spend(TICK);
+			return true;
+		}
+	}
+
 	@Override
 	public void run(H h) {
 		h.newGameInArena(HeroClasses.ENGINEER, "RPDTEST");
@@ -69,8 +87,7 @@ public class EngineerDefense implements Scenario {
 		h.rest(1);
 		h.note(h.get(() -> "主动防御后目标相对位置 " + (rat.pos - pos)));
 		h.check(h.get(() -> rat.pos == pos + 6), "主动防御四级把相邻目标再击退五格");
-		Rat second = h.spawn(new EngineerTriggers.Target(), pos - 1);
-		h.affect(second, Paralysis.class, 200);
+		LeapTarget second = h.spawn(new LeapTarget(), pos - 1);
 		h.world("折跃信标与相邻目标", () -> {
 			second.HP = second.HT = 500;
 			armor.charge = 100;
@@ -79,7 +96,8 @@ public class EngineerDefense implements Scenario {
 		});
 		h.useAndWait(armor, armor.defaultAction());
 		h.frames(40);
-		h.check(h.get(() -> second.pos == pos - 2 && second.HP >= 455 && second.HP <= 475),
+		h.note(h.get(() -> "猛烈跃击伤害 " + second.leapDamage + "，总损失 " + (500 - second.HP)));
+		h.check(h.get(() -> second.pos == pos - 2 && second.leapDamage >= 25 && second.leapDamage <= 45),
 				"猛烈跃击四级命中相邻目标并击退一格");
 	}
 }
