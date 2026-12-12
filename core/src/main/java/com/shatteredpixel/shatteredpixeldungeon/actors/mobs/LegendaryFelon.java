@@ -325,10 +325,16 @@ public class LegendaryFelon extends Prisoner {
 		}
 	}
 
+	private boolean canSlam(Char ch) {
+		// 监狱守卫会主动追捕囚犯，双方却都使用 ENEMY 阵营。
+		return ch != null && ch != this && (ch.alignment != alignment
+				|| (alignment == Alignment.ENEMY && ch instanceof Guard));
+	}
+
 	private void impact( int landCell ) {
 		// 200% 攻击力伤害
 		Char ch = Actor.findChar( landCell );
-		if (ch != null && ch != this && ch.alignment != alignment) {
+		if (canSlam(ch)) {
 			int dmg = Math.round( damageRoll() * 2f );
 			ch.damage( new DamageInfo( dmg, DamageType.PHYSICAL, this, null, this ) );
 			// 技能伤害不经过 Char.attack，砸死英雄要自己记录死因，否则这局不会进排行榜
@@ -387,7 +393,7 @@ public class LegendaryFelon extends Prisoner {
 					CellEmitter.get( cell ).burst( EarthParticle.FACTORY, 4 );
 				}
 				Char ch = Actor.findChar( cell );
-				if (ch != null && ch != this && ch.alignment != alignment) {
+				if (canSlam(ch)) {
 					ch.damage( new DamageInfo( damageRoll(), DamageType.PHYSICAL, this, null, this ) );
 					if (ch.isAlive()) {
 						Buff.affect( ch, Cripple.class, 2f );
