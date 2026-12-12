@@ -24,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
@@ -52,6 +53,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.DM175;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Slime;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.stats.DM100H;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamagePipeline;
+import com.shatteredpixel.shatteredpixeldungeon.events.CharFinalDamageEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.HitCheckEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfSirensSong;
@@ -140,14 +144,39 @@ public class EngineerRules {
 	 * 脉冲效果的统一入口：脉冲法杖命中、「附着脉冲」触发都走这里。
 	 * wandLevel 是脉冲法杖当时的等级。
 	 */
+	private static boolean enthrall(Hero hero, Mob target) {
+		AllyBuff.affectAndLoot(target, hero, ScrollOfSirensSong.Enthralled.class);
+		if (target.alignment != Char.Alignment.ALLY) return false;
+		target.clearEnemy();
+		return true;
+	}
+
+	@SubscribeEvent(event = CharFinalDamageEvent.class, priority = 100)
+	public static void onServantKill(CharFinalDamageEvent event) {
+		if (event.getHpAfter() > 0 || !(event.getTarget() instanceof Mob)) return;
+		Hero hero = Dungeon.hero;
+		if (hero == null || hero.pointsInTalent(Talent.DARK_MAGIC) < 4) return;
+		Char attacker = event.getAttacker();
+		DamageInfo info = DamagePipeline.activeInfo();
+		if (attacker == null && info != null) attacker = info.getAttacker();
+		if (attacker == null || attacker.alignment != Char.Alignment.ALLY
+				|| attacker.buff(ScrollOfSirensSong.Enthralled.class) == null) return;
+		Mob victim = (Mob) event.getTarget();
+		if (victim.alignment != Char.Alignment.ENEMY || victim.isImmune(ScrollOfSirensSong.Enthralled.class)
+				|| victim.isAlive() || Random.Float() >= 0.15f) return;
+		// 事件发生在 die 之前，沿用沉沦的掉落与经验结算，避免死亡后再生成一只带奖励的同类。
+		int previousHP = victim.HP;
+		victim.HP = victim.HT;
+		if (!enthrall(hero, victim)) victim.HP = previousHP;
+	}
+
 	public static void applyPulse( Hero src, Char target, int wandLevel ) {
 		if (!target.isAlive() || target.alignment != Char.Alignment.ENEMY) return;
 		EngineerTalents.markCoordinated(target);
 		int dark = src.pointsInTalent(Talent.DARK_MAGIC);
 		if (src.hasSubClass(HeroSubClasses.HACKER) && canEnthrall(src, target)
 				&& Random.Float() < (dark >= 3 ? 0.25f : 0.10f)) {
-			AllyBuff.affectAndLoot((Mob) target, src, ScrollOfSirensSong.Enthralled.class);
-			if (target.alignment == Char.Alignment.ALLY) return;
+			if (enthrall(src, (Mob) target)) return;
 		}
 		float duration = 2f + 1.5f * wandLevel + (src.hasTalent(Talent.STRONG_PULSE) ? 2f : 0f);
 		if (dark >= 1) Buff.prolong(target, Hex.class, duration);
