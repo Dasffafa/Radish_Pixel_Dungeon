@@ -662,7 +662,12 @@ public class Talent {
 
 	public static final Talent MEAL_UTILIZATION = new Talent("MEAL_UTILIZATION");
 
-	public static final Talent STRONG_BODY = new Talent("STRONG_BODY");
+	public static final Talent STRONG_BODY = new Talent("STRONG_BODY") {
+		@Override
+		public void onLoss(Hero hero) {
+			hero.updateHT(false);
+		}
+	};
 
 	public static final Talent HOLY_SPRING = new Talent("HOLY_SPRING");
 

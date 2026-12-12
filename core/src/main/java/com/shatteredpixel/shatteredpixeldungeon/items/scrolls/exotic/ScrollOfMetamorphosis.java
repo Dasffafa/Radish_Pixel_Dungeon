@@ -80,6 +80,7 @@ public class ScrollOfMetamorphosis extends ExoticScroll {
 		Transmuting.show(curUser, oldTalent, newTalent);
 
 		if (Dungeon.hero.hasTalent(newTalent)) {
+			oldTalent.onLoss(Dungeon.hero);
 			// 蜕变不是“花费天赋点”，不得重复触发获得型天赋
 			Talent.suppressGain = true;
 			try {
