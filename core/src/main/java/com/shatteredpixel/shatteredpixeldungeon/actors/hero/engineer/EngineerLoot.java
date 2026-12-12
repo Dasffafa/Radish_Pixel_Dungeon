@@ -27,6 +27,8 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.MetalPart;
@@ -53,12 +55,18 @@ public class EngineerLoot {
 
 	/** 这个来源给多少零件。 */
 	public static int parts( Hero hero, Source src ) {
-		return 1;
+		return hero != null && hero.hasSubClass(HeroSubClasses.CRAFTSMAN) ? 2 : 1;
 	}
 
 	/** 这个来源给多少炼金能量。 */
 	public static int energy( Hero hero, Source src ) {
-		return 0;
+		return src == Source.DISMANTLE_HACKED_TRAP ? parts(hero, src) : 0;
+	}
+
+	public static void onDeath(Hero hero, Mob mob) {
+		if (!EngineerRules.isEngineer(hero) || !EngineerRules.isMechanical(mob)) return;
+		Item loot = new MetalPart().quantity(parts(hero, Source.MECH_KILL));
+		Dungeon.level.drop(loot, mob.pos).sprite.drop();
 	}
 
 	/** 把零件放进背包，放不下就掉在 cell；能量直接加到炼金能量上。不耗回合。 */

@@ -24,22 +24,38 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.wands;
 
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PhysicalEmpower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerLoot.Source;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerLoot;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerPassive;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerRules;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerTalents;
 import com.shatteredpixel.shatteredpixeldungeon.custom.utils.RangeMap;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TrapHack;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.PathFinder;
 
 /**
  * 脉冲法杖：工程师的初始法杖。
@@ -52,6 +68,7 @@ public class PulseWand extends Wand {
 
 	{
 		image = ItemSpriteSheet.PULSE;
+		collisionProperties = Ballistica.PROJECTILE;
 
 		unique = true;
 		bones = false;
@@ -67,102 +84,110 @@ public class PulseWand extends Wand {
 	@Override
 	public void execute(Hero hero, String action) {
 		super.execute(hero, action);
-		if (action.equals(AC_DISARM)) {
-			if ((Dungeon.level.map[hero.pos] == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.INACTIVE_TRAP
-					|| (Dungeon.level.map[hero.pos] == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.PEDESTAL && hero.hasTalent(Talent.APART_ANYTHING)))
-					&& Dungeon.depth != 15) {
-				com.shatteredpixel.shatteredpixeldungeon.levels.Level.set(hero.pos, com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.EMPTY);
-				Dungeon.level.traps.remove(hero.pos);
-				int quantity = 1;
-				for (int i : com.watabou.utils.PathFinder.NEIGHBOURS4) {
-					if (Dungeon.level.map[hero.pos + i] == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.INACTIVE_TRAP) {
-						com.shatteredpixel.shatteredpixeldungeon.levels.Level.set(hero.pos + i, com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.EMPTY);
-						Dungeon.level.traps.remove(hero.pos + i);
-						quantity++;
-					}
+		if (!AC_DISARM.equals(action)) return;
+
+		int cell = hero.pos;
+		int terrain = Dungeon.level.map[cell];
+		Trap trap = Dungeon.level.traps.get(cell);
+		boolean hacked = TrapHack.isHacked(trap);
+		if (Dungeon.depth != 15 && (terrain == Terrain.INACTIVE_TRAP || hacked
+				|| (terrain == Terrain.PEDESTAL && hero.hasTalent(Talent.APART_ANYTHING)))) {
+			Source source = hacked ? Source.DISMANTLE_HACKED_TRAP : Source.DISMANTLE_TRAP;
+			int count = 1;
+			clearCell(cell);
+			for (int offset : PathFinder.NEIGHBOURS4) {
+				int adjacent = cell + offset;
+				if (Dungeon.level.map[adjacent] == Terrain.INACTIVE_TRAP) {
+					clearCell(adjacent);
+					count++;
 				}
-				com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene.updateMap(hero.pos);
-				if (hero.subClass != HeroSubClasses.CRAFTSMAN) quantity = Math.min(quantity, 2);
-				com.shatteredpixel.shatteredpixeldungeon.items.Gold gold = new com.shatteredpixel.shatteredpixeldungeon.items.Gold(quantity * 5);
-				if (!gold.collect()) Dungeon.level.drop(gold, hero.pos).sprite.drop();
-				hero.sprite.operate(hero.pos);
-				com.watabou.noosa.audio.Sample.INSTANCE.play(com.shatteredpixel.shatteredpixeldungeon.Assets.Sounds.UNLOCK);
-				hero.spendAndNext(2f);
-				if (hero.hasTalent(Talent.GENERAL_DISARM)) {
-					Buff.affect(hero, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PhysicalEmpower.class)
-							.set(1 + hero.pointsInTalent(Talent.GENERAL_DISARM), 3);
-				}
-			} else if (hero.hasTalent(Talent.DISMANTLE_URGE)) {
-				int doorCell = findAdjacentDoor(hero.pos);
-				Char mech = hero.pointsInTalent(Talent.DISMANTLE_URGE) >= 2 ? findAdjacentMech(hero.pos) : null;
-				if (mech != null) {
-					Buff.affect(mech, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple.class, 999999f);
-					com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerLoot.give(hero, 1, 0, mech.pos);
-					hero.sprite.operate(mech.pos);
-					com.watabou.noosa.audio.Sample.INSTANCE.play(com.shatteredpixel.shatteredpixeldungeon.Assets.Sounds.UNLOCK);
-					hero.spendAndNext(2f);
-				} else if (doorCell != -1) {
-					com.shatteredpixel.shatteredpixeldungeon.levels.Level.set(doorCell, com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.EMPTY);
-					com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene.updateMap(doorCell);
-					Dungeon.observe();
-					com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerLoot.give(hero, 1, 0, doorCell);
-					hero.sprite.operate(doorCell);
-					com.watabou.noosa.audio.Sample.INSTANCE.play(com.shatteredpixel.shatteredpixeldungeon.Assets.Sounds.UNLOCK);
-					hero.spendAndNext(3f);
-				} else {
-					com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w(com.shatteredpixel.shatteredpixeldungeon.messages.Messages.get(this, "no_trap"));
-				}
-			} else {
-				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w(com.shatteredpixel.shatteredpixeldungeon.messages.Messages.get(this, "no_trap"));
+			}
+			if (hero.hasTalent(Talent.GENERAL_DISARM)) {
+				Buff.affect(hero, PhysicalEmpower.class).set(1 + hero.pointsInTalent(Talent.GENERAL_DISARM), 3);
+			}
+			finishDisarm(hero, source, count, cell, 2f);
+			return;
+		}
+		if (hero.hasTalent(Talent.DISMANTLE_URGE)) {
+			Char mech = hero.pointsInTalent(Talent.DISMANTLE_URGE) >= 2 ? findAdjacentMech(cell) : null;
+			if (mech != null) {
+				Buff.affect(mech, EngineerTalents.Dismantled.class);
+				Buff.prolong(mech, Cripple.class, 999999f);
+				finishDisarm(hero, Source.DISMANTLE_MECH, 1, mech.pos, 2f);
+				return;
+			}
+			int door = findAdjacentDoor(cell);
+			if (door != -1) {
+				clearCell(door);
+				Dungeon.observe();
+				finishDisarm(hero, Source.DISMANTLE_DOOR, 1, door, 3f);
+				return;
 			}
 		}
+		GLog.w(Messages.get(this, "no_trap"));
+	}
+
+	private static void clearCell(int cell) {
+		Level.set(cell, Terrain.EMPTY);
+		GameScene.updateMap(cell);
+	}
+
+	private static void finishDisarm(Hero hero, Source source, int count, int cell, float turns) {
+		EngineerLoot.give(hero, count * EngineerLoot.parts(hero, source), EngineerLoot.energy(hero, source), cell);
+		hero.sprite.operate(cell);
+		Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
+		hero.spendAndNext(turns);
 	}
 
 	private int findAdjacentDoor(int pos) {
-		if (Dungeon.level.map[pos] == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.DOOR
-				|| Dungeon.level.map[pos] == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.OPEN_DOOR) {
-			return pos;
-		}
-		for (int i : com.watabou.utils.PathFinder.NEIGHBOURS4) {
-			int c = pos + i;
-			if (Dungeon.level.map[c] == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.DOOR
-					|| Dungeon.level.map[c] == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.OPEN_DOOR) {
-				return c;
-			}
+		if (ordinaryDoor(pos)) return pos;
+		for (int offset : PathFinder.NEIGHBOURS4) {
+			if (ordinaryDoor(pos + offset)) return pos + offset;
 		}
 		return -1;
 	}
 
+	private boolean ordinaryDoor(int cell) {
+		int terrain = Dungeon.level.map[cell];
+		return (terrain == Terrain.DOOR || terrain == Terrain.OPEN_DOOR)
+				&& SpecialDoors.get(Dungeon.level, cell) == null;
+	}
+
 	private Char findAdjacentMech(int pos) {
-		for (int i : com.watabou.utils.PathFinder.NEIGHBOURS8) {
-			Char ch = Actor.findChar(pos + i);
-			if (ch != null && ch.alignment == Char.Alignment.ENEMY && Char.hasProp(ch, Char.Property.INORGANIC)) {
-				return ch;
-			}
+		for (int offset : PathFinder.NEIGHBOURS8) {
+			Char ch = Actor.findChar(pos + offset);
+			if (EngineerRules.isMechanical(ch) && ch.alignment == Char.Alignment.ENEMY
+					&& ch.buff(EngineerTalents.Dismantled.class) == null) return ch;
 		}
 		return null;
 	}
 
 	@Override
-	public void onZap( Ballistica attack ) {
+	public void onZap(Ballistica attack) {
 		Hero hero = curUser;
 		int cell = attack.collisionPos;
-		int[] cells = hero.subClass == HeroSubClasses.HACKER
-				? RangeMap.centeredRect( cell, 1, 1 ) : new int[]{ cell };
+		int[] cells = hero.hasSubClass(HeroSubClasses.HACKER)
+				? RangeMap.centeredRect(cell, 1, 1) : new int[]{cell};
+		int field = hero.pointsInTalent(Talent.ELECTRIC_CHARGE);
+		Trap repair = null;
 		for (int hit : cells) {
-			if (Dungeon.level.solid[hit]) continue;
-			Char enemy = Actor.findChar( hit );
+			if (!Dungeon.level.insideMap(hit) || Dungeon.level.solid[hit]) continue;
+			Char enemy = Actor.findChar(hit);
 			if (enemy != null && enemy.alignment == Char.Alignment.ENEMY) {
-				EngineerRules.applyPulse( hero, enemy, level() );
+				EngineerRules.applyPulse(hero, enemy, level());
+				partialCharge += 0.05f * hero.pointsInTalent(Talent.BACKFIRE);
 			}
-			Trap trap = Dungeon.level.traps.get( hit );
-			if (trap != null) {
-				if (trap.active) TrapHack.hack( trap );
-				else TrapHack.offerRepair( hero, trap );
+			if (field >= 2 || (field == 1 && hit == cell)) {
+				GameScene.add(Blob.seed(hit, field, Electricity.class));
 			}
+			Trap trap = Dungeon.level.traps.get(hit);
+			if (trap == null) continue;
+			if (trap.active) TrapHack.hack(trap);
+			else if (hit == cell || repair == null) repair = trap;
 		}
-		int shielding = 4 * hero.pointsInTalent( Talent.PULSE_ENERGY );
-		if (shielding > 0) Buff.affect( hero, Barrier.class ).setShield( shielding );
+		if (repair != null) TrapHack.offerRepair(hero, repair);
+		int shielding = 4 * hero.pointsInTalent(Talent.PULSE_ENERGY);
+		if (shielding > 0) Buff.affect(hero, Barrier.class).setShield(shielding);
 	}
 
 	@Override
@@ -177,12 +202,18 @@ public class PulseWand extends Wand {
 
 	@Override
 	public void updateLevel() {
-		maxCharges = Dungeon.hero != null && Dungeon.hero.pointsInTalent( Talent.WAND_ENGINEERING ) >= 3 ? 2 : 1;
+		updateCapacity(Dungeon.hero);
+	}
+
+	private void updateCapacity(Hero owner) {
+		maxCharges = owner != null && owner.pointsInTalent(Talent.WAND_ENGINEERING) >= 3 ? 2 : 1;
 		curCharges = Math.min( curCharges, maxCharges );
 	}
 
 	@Override
 	public void charge( Char owner ) {
+		// 读档时背包先于 Dungeon.hero 恢复，必须从实际持有者取天赋。
+		if (owner instanceof Hero) updateCapacity((Hero) owner);
 		super.charge( owner );
 		charger.setScaleFactor( 0.75f );
 	}
@@ -205,7 +236,7 @@ public class PulseWand extends Wand {
 	public static void onTalentUpgraded( Hero hero, Talent talent ) {
 		if (talent == Talent.WAND_ENGINEERING) {
 			PulseWand wand = hero.belongings.getItem( PulseWand.class );
-			if (wand != null) wand.updateLevel();
+			if (wand != null) wand.updateCapacity(hero);
 		}
 	}
 

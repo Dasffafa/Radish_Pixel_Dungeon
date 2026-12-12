@@ -26,8 +26,10 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hex;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vulnerable;
@@ -35,6 +37,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ArmoredStatue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CausticSlime;
@@ -52,6 +55,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.stats.DM100H;
 import com.shatteredpixel.shatteredpixeldungeon.events.HitCheckEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfSirensSong;
+import com.watabou.utils.Random;
 
 import java.util.HashMap;
 
@@ -137,13 +141,21 @@ public class EngineerRules {
 	 * wandLevel 是脉冲法杖当时的等级。
 	 */
 	public static void applyPulse( Hero src, Char target, int wandLevel ) {
-		float duration = 2f + 1.5f * wandLevel;
+		if (!target.isAlive() || target.alignment != Char.Alignment.ENEMY) return;
+		EngineerTalents.markCoordinated(target);
+		int dark = src.pointsInTalent(Talent.DARK_MAGIC);
+		if (src.hasSubClass(HeroSubClasses.HACKER) && canEnthrall(src, target)
+				&& Random.Float() < (dark >= 3 ? 0.25f : 0.10f)) {
+			AllyBuff.affectAndLoot((Mob) target, src, ScrollOfSirensSong.Enthralled.class);
+			if (target.alignment == Char.Alignment.ALLY) return;
+		}
+		float duration = 2f + 1.5f * wandLevel + (src.hasTalent(Talent.STRONG_PULSE) ? 2f : 0f);
+		if (dark >= 1) Buff.prolong(target, Hex.class, duration);
 		if (isMechanical( target )) {
 			Buff.prolong( target, Amok.class, duration );
 		} else if (target.properties().contains( Char.Property.INORGANIC )) {
 			Buff.prolong( target, Vertigo.class, duration );
 		} else {
-			if (src.hasTalent( Talent.STRONG_PULSE )) duration += 2f;
 			Buff.prolong( target, Paralysis.class, duration );
 		}
 		int engineering = src.pointsInTalent( Talent.WAND_ENGINEERING );
