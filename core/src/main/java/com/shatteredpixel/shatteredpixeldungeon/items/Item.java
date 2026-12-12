@@ -789,6 +789,7 @@ public class Item implements Bundlable {
 
 		Char enemy = Actor.findChar( cell );
 		QuickSlotButton.target(enemy);
+		final boolean rapid = rapidThrow(user, enemy);
 		final MissileWeapon.SplitShot splitShot = this instanceof MissileWeapon
 				? ((MissileWeapon) this).launchSplitProjectiles(user, cell) : null;
 		
@@ -809,7 +810,7 @@ public class Item implements Bundlable {
 							if (i instanceof MissileWeapon) ((MissileWeapon) i).bindSplitShot(splitShot);
 							if (i != null) i.onThrow(cell);
 							if (i instanceof MissileWeapon) ((MissileWeapon) i).finishPendingSplitShot();
-							applyThrowTalents( user, enemy, delay );
+							applyThrowTalents( user, enemy, delay, rapid );
 						}
 					});
 		} else {
@@ -827,7 +828,7 @@ public class Item implements Bundlable {
 							if (i instanceof MissileWeapon) ((MissileWeapon) i).finishPendingSplitShot();
 							//落点重新取一次目标：视野外的敌人没有可见精灵，飞弹按格子落下，
 							//命中谁要以落地那一刻站在这一格上的角色为准，天赋效果也要照常结算
-							applyThrowTalents( user, Actor.findChar(cell), delay );
+							applyThrowTalents( user, Actor.findChar(cell), delay, rapid );
 						}
 					});
 		}
@@ -839,7 +840,7 @@ public class Item implements Bundlable {
 	 * 「追着敌人精灵」与「按格子落点」两条分支共用 —— 视野外的敌人没有可见精灵，
 	 * 走的是落点分支，原来只有看得见的分支结算，导致即兴投掷对视野外的目标不生效。
 	 */
-	private void applyThrowTalents( Hero user, Char enemy, float delay ) {
+	private void applyThrowTalents( Hero user, Char enemy, float delay, boolean rapid ) {
 		if (user.hasTalent(Talent.IMPROVISED_PROJECTILES)
 				&& !(this instanceof MissileWeapon)
 				&& user.buff(Talent.ImprovisedProjectileCooldown.class) == null){
@@ -858,20 +859,9 @@ public class Item implements Bundlable {
 			Buff.affect(enemy, Paralysis.class, turns);
 			Buff.affect(user, Talent.CardRigidCooldown.class, 50f);
 		}
-		// 左弓连射天赋：投掷武器不消耗回合（如果目标有足够中矢层数）
-		if (user.heroClass == HeroClasses.MOONLIGHT
-				&& user.hasSubClass(HeroSubClasses.LITTLE_KNIGHT)
-				&& user.hasTalent(Talent.LEFT_BOW_RAPID)
-				&& enemy != null
-				&& this instanceof MissileWeapon) {
-			PinCushion pc = enemy.buff(PinCushion.class);
-			if (pc != null) {
-				int requiredStacks = 4 - user.pointsInTalent(Talent.LEFT_BOW_RAPID);
-				if (pc.getStuckItems().size() >= requiredStacks) {
-					user.next();
-					return;
-				}
-			}
+		if (rapid) {
+			user.next();
+			return;
 		}
 		if (user.buff(Talent.LethalMomentumTracker.class) != null){
 			float dec_dly;
@@ -884,6 +874,14 @@ public class Item implements Bundlable {
 		} else {
 			user.spendAndNext(delay);
 		}
+	}
+
+	private boolean rapidThrow(Hero user, Char enemy) {
+		if (!(this instanceof MissileWeapon) || enemy == null || !user.hasSubClass(HeroSubClasses.LITTLE_KNIGHT)) return false;
+		int rank = user.pointsInTalent(Talent.LEFT_BOW_RAPID);
+		if (rank <= 0) return false;
+		PinCushion pins = enemy.buff(PinCushion.class);
+		return pins != null && pins.projectileCount() >= 4 - rank;
 	}
 
 	protected boolean throwReadyModification( Hero user, int cell ) {

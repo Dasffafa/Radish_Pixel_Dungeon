@@ -64,6 +64,12 @@ public class PinCushion extends Buff {
 		return item;
 	}
 
+	public int projectileCount() {
+		int count = 0;
+		for (MissileWeapon item : items) count += item.quantity();
+		return count;
+	}
+
 	public ArrayList<MissileWeapon> getStuckItems(){
 		return new ArrayList<>(items);
 	}
