@@ -1,13 +1,17 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Haste;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.TestArenaLevel;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.MetalPart;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.GrenadierBombs;
@@ -15,7 +19,10 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bombs.RegrowthBomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
+import com.watabou.noosa.Game;
 
 import rpdtest.H;
 import rpdtest.Scenario;
@@ -119,5 +126,41 @@ public class EngineerGrenadier implements Scenario {
 		h.check(h.get(() -> bomb(1, true) != null && bomb(0, false) != null), "读档保留未过期临时奖励与原有道具");
 		h.rest(3);
 		h.check(h.get(() -> bomb(1, true) == null && bomb(0, false) != null), "五回合后只移除临时道具");
+		h.world("再次获得临时奖励", () -> GrenadierBombs.onKill(Dungeon.hero));
+		h.checkFatal(h.get(() -> bomb(1, true) != null), "复活前有未过期奖励");
+		h.world("复活并遗失背包", () -> Dungeon.hero.resurrect());
+		h.checkFatal(h.get(() -> Dungeon.hero.belongings.lostInventory() && bomb(1, true) == null),
+				"遗失的物品无法使用");
+		h.rest(6);
+		h.world("找回背包", () -> Buff.detach(Dungeon.hero, LostInventory.class));
+		h.check(h.get(() -> bomb(1, true) == null && bomb(0, false) != null
+				&& Dungeon.hero.buff(GrenadierBombs.TemporaryTimer.class) == null),
+				"找回背包时已清理过期奖励，保留常规物品");
+		int drop = h.get(() -> Dungeon.hero.pos);
+		h.world("同一堆内放入普通物品和临时奖励", () -> {
+			// 测试场地继承 DeadEndLevel，不会自动登记为可返回的已生成楼层。
+			Dungeon.generatedLevels.add(Dungeon.levelKey(Branches.MAIN, Dungeon.depth));
+			GrenadierBombs.onKill(Dungeon.hero);
+			Dungeon.level.drop(new MetalPart(), drop).sprite.drop();
+			Bomb temp = bomb(1, true);
+			Dungeon.level.drop(temp.detachAll(Dungeon.hero.belongings.backpack), drop).sprite.drop();
+		});
+		h.checkFatal(h.get(() -> Dungeon.level.heaps.get(drop).items.size() == 2), "离层前两件物品在同一格");
+		h.gotoLevel(2, TestArenaLevel.class);
+		h.rest(6);
+		h.world("用返回通道载入旧层，不重新生成", () -> {
+			InterlevelScene.mode = InterlevelScene.Mode.RETURN;
+			InterlevelScene.returnBranchId = Branches.MAIN;
+			InterlevelScene.returnDepth = 1;
+			InterlevelScene.returnPos = -1;
+			Game.switchScene(InterlevelScene.class);
+		});
+		h.waitReady();
+		h.checkFatal(h.get(() -> {
+			Heap heap = Dungeon.level.heaps.get(drop);
+			return Dungeon.depth == 1 && !Dungeon.levelJustGenerated && heap != null
+					&& heap.items.stream().anyMatch(item -> item instanceof MetalPart);
+		}), "返回的是原楼层，金属零件仍在原位");
+		h.check(h.get(() -> Dungeon.level.heaps.get(drop).items.size() == 1), "返回旧层时清理同堆已过期的奖励");
 	}
 }

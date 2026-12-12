@@ -238,28 +238,41 @@ public class GrenadierBombs {
 		}
 	}
 
+	public static void resumeTemporaryItems(Hero hero) {
+		if (clearExpired(hero)) Buff.affect(hero, TemporaryTimer.class);
+	}
+
+	private static boolean clearExpired(Hero hero) {
+		boolean pending = false;
+		// 复活时背包暂不可用，过期时间仍在推进。先遍历再移除，避免收纳袋整理改变迭代顺序。
+		ArrayList<Item> expired = new ArrayList<>();
+		for (Item item : hero.belongings) {
+			if (!(item instanceof Bomb) || !((Bomb) item).temporary()) continue;
+			if (((Bomb) item).expired()) expired.add(item);
+			else pending = true;
+		}
+		for (Item item : expired) item.detachAll(hero.belongings.backpack);
+		for (Heap heap : Dungeon.level.heaps.valueList()) {
+			expired.clear();
+			for (Item item : heap.items) {
+				if (!(item instanceof Bomb) || !((Bomb) item).temporary()) continue;
+				if (((Bomb) item).expired()) expired.add(item);
+				else pending = true;
+			}
+			for (Item item : expired) heap.remove(item);
+		}
+		return pending;
+	}
+
 	public static class TemporaryTimer extends Buff {
 		{
 			actPriority = HERO_PRIO + 1;
+			revivePersists = true;
 		}
 
 		@Override
 		public boolean act() {
-			boolean pending = false;
-			Hero hero = (Hero) target;
-			for (Bomb bomb : hero.belongings.getAllItems(Bomb.class)) {
-				if (!bomb.temporary()) continue;
-				if (bomb.expired()) bomb.detachAll(hero.belongings.backpack);
-				else pending = true;
-			}
-			for (Heap heap : Dungeon.level.heaps.valueList()) {
-				for (Item item : new ArrayList<>(heap.items)) {
-					if (!(item instanceof Bomb) || !((Bomb) item).temporary()) continue;
-					if (((Bomb) item).expired()) heap.remove(item);
-					else pending = true;
-				}
-			}
-			if (pending) spend(TICK);
+			if (clearExpired((Hero) target)) spend(TICK);
 			else detach();
 			return true;
 		}

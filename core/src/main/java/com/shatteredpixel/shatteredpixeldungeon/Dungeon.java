@@ -46,6 +46,7 @@ import com.shatteredpixel.shatteredpixeldungeon.events.EventManager;
 import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.GrenadierBombs;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
@@ -619,6 +620,8 @@ public class Dungeon {
 		// 否则每读一次档、每回一次旧楼层都会再生成一批怨灵
 		if (levelJustGenerated) {
 			Talent.onNewFloor(hero);
+		} else {
+			GrenadierBombs.resumeTemporaryItems(hero);
 		}
 
 		observe();
