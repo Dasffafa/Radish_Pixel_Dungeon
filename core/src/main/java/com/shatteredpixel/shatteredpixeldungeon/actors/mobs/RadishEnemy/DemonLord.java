@@ -30,6 +30,7 @@ public class DemonLord extends Mob {
         spriteClass = DemonLordSprite.class;
 
         HP = HT = 120;
+        viewDistance = Light.DISTANCE;
         defenseSkill = 30;
 
 

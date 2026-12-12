@@ -609,6 +609,7 @@ public class Badges {
 
 	//several badges all tie into catalog completion
 	public static void validateCatalogBadges(){
+		if (Dungeon.hero != null && Dungeon.isChallenged(Challenges.TEST_MODE)) return;
 
 		int totalSeen = 0;
 		int totalThings = 0;

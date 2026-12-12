@@ -22,6 +22,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.journal;
 
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.Ankh;
 import com.shatteredpixel.shatteredpixeldungeon.items.ArcaneResin;
@@ -162,9 +164,7 @@ public enum Catalog {
 	//should only be used when initializing
 	private void addItems( Class<?>... items){
 		for (Class<?> item : items){
-			// seen.put(item, false); // Original behavior: unlock after obtaining the item.
-			// TheCatist modified on 2026.8.6: unlock catalog entries by default.
-			seen.put(item, true);
+			seen.put(item, false);
 			useCount.put(item, 0);
 		}
 	}
@@ -178,6 +178,7 @@ public enum Catalog {
 	}
 
 	public int totalSeen(){
+		if (previewAll()) return totalItems();
 		int seenTotal = 0;
 		for (boolean itemSeen : seen.values()){
 			if (itemSeen) seenTotal++;
@@ -311,12 +312,20 @@ public enum Catalog {
 		consumableCatalogs.add(MISC_CONSUMABLES);
 	}
 
+	private static boolean previewAll(){
+		return Dungeon.hero != null && Dungeon.isChallenged(Challenges.TEST_MODE);
+	}
+
 	public static boolean isSeen(Class<?> cls){
-		//TheCatist: 物品图鉴默认全部解锁，不随 debug 模式变化
-		return true;
+		if (previewAll()) return true;
+		for (Catalog cat : values()) {
+			if (Boolean.TRUE.equals(cat.seen.get(cls))) return true;
+		}
+		return false;
 	}
 
 	public static void setSeen(Class<?> cls){
+		if (previewAll()) return;
 		for (Catalog cat : values()) {
 			if (cat.seen.containsKey(cls) && !cat.seen.get(cls)) {
 				cat.seen.put(cls, true);
@@ -340,6 +349,7 @@ public enum Catalog {
 	}
 
 	public static void countUses(Class<?> cls, int uses){
+		if (previewAll()) return;
 		for (Catalog cat : values()) {
 			if (cat.useCount.containsKey(cls) && cat.useCount.get(cls) != Integer.MAX_VALUE) {
 				cat.useCount.put(cls, cat.useCount.get(cls)+uses);
@@ -414,16 +424,15 @@ public enum Catalog {
 
 		if (bundle.contains(CATALOG_CLASSES)){
 			Class<?>[] classes = bundle.getClassArray(CATALOG_CLASSES);
-			// boolean[] seen = bundle.getBooleanArray(CATALOG_SEEN); // Original behavior.
+			boolean[] seen = bundle.getBooleanArray(CATALOG_SEEN);
 			int[] uses = bundle.getIntArray(CATALOG_USES);
 
 			for (int i = 0; i < classes.length; i++){
 				for (Catalog cat : values()) {
 					if (cat.seen.containsKey(classes[i])) {
-						// cat.seen.put(classes[i], seen[i]); // Original behavior.
-						// TheCatist modified on 2026.8.6: do not restore a locked state.
-						// Entries are unlocked by default; preserve usage data only.
-						cat.seen.put(classes[i], true);
+						if (seen == null || i >= seen.length || seen[i]) {
+							cat.seen.put(classes[i], true);
+						}
 						cat.useCount.put(classes[i], uses[i]);
 					}
 				}
