@@ -152,6 +152,8 @@ public class ScrollOfMetamorphosis extends ExoticScroll {
 							current.put(talent, Dungeon.hero.pointsInTalent(talent));
 						}
 					}
+					current.remove(Talent.reefForTier(tier));
+					current.remove(Dungeon.hero.jumbleLockedTalents[tier]);
 					talents.add(current);
 				}
 			} else {

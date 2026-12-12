@@ -95,7 +95,8 @@ public final class JumbleTalents {
 
 	public static void lockTalent(Hero hero, int tier, Talent talent) {
 		if (hero == null || tier < 0 || tier >= Talent.MAX_TALENT_TIERS) return;
-		if (Talent.isReef(talent)) return;
+		if (talent == null || Talent.isReef(talent) || tier >= hero.talents.size()
+				|| !hero.talents.get(tier).containsKey(talent)) return;
 		hero.jumbleLockedTalents[tier] = talent;
 	}
 
@@ -195,71 +196,107 @@ public final class JumbleTalents {
 		return Math.max(0, count - available);
 	}
 
+	// 礁石不占普通槽。先保留锁定天赋和它的缺失额度，再抽其余槽位。
+	private static class TierRoll {
+		final ArrayList<Talent> previous;
+		final ArrayList<Talent> common;
+		final ArrayList<Talent> special;
+		final Talent locked;
+		final int commonCount, specialCount, lockedIndex;
+
+		TierRoll(Hero hero, int tier) {
+			previous = new ArrayList<>(hero.talents.get(tier).keySet());
+			previous.remove(Talent.reefForTier(tier));
+			lockedIndex = previous.indexOf(hero.jumbleLockedTalents[tier]);
+			locked = lockedIndex < 0 ? null : previous.get(lockedIndex);
+			commonCount = tier < 2 ? 4 + tier : 2;
+			specialCount = tier == 3 ? 2 : tier == 2 && hero.jumbleFirst != HeroSubClasses.NONE
+					&& hero.jumbleSecond != HeroSubClasses.NONE ? 3 : 0;
+			common = commonPool(tier);
+			special = specialCount == 0 ? new ArrayList<>() : specialPool(hero, tier);
+			common.removeAll(special);
+			common.remove(locked);
+			special.remove(locked);
+		}
+
+		int budget(Hero hero, Item removed, Class<? extends Item> replacement) {
+			return locked != null && missingClassItem(hero, locked, removed, replacement) ? 0 : 1;
+		}
+
+		int reserve(Hero hero, Item removed, Class<? extends Item> replacement) {
+			return minimumMissing(hero, special, specialCount - (lockedIndex >= commonCount ? 1 : 0),
+					removed, replacement);
+		}
+
+		boolean possible(Hero hero, Item removed, Class<? extends Item> replacement) {
+			int openCommon = commonCount - (lockedIndex >= 0 && lockedIndex < commonCount ? 1 : 0);
+			return minimumMissing(hero, common, openCommon, removed, replacement)
+					<= budget(hero, removed, replacement) - reserve(hero, removed, replacement);
+		}
+
+		LinkedHashMap<Talent, Integer> roll(Hero hero, int tier) {
+			LinkedHashMap<Talent, Integer> old = hero.talents.get(tier);
+			if (!possible(hero, null, null)) return old;
+			LinkedHashMap<Talent, Integer> next = new LinkedHashMap<>();
+			int remaining = budget(hero, null, null);
+			int reserved = reserve(hero, null, null);
+			for (int index = 0; index < commonCount + specialCount; index++) {
+				if (index == lockedIndex) {
+					next.put(locked, old.get(locked));
+					continue;
+				}
+				ArrayList<Talent> pool = index < commonCount ? common : special;
+				int available = remaining - (index < commonCount ? reserved : 0);
+				Talent talent;
+				boolean missing;
+				do {
+					talent = pool.remove(Random.Int(pool.size()));
+					missing = missingClassItem(hero, talent, null, null);
+				} while (missing && available <= 0);
+				if (missing) remaining--;
+				int points = index < previous.size() ? old.get(previous.get(index)) : 0;
+				next.put(talent, Math.min(points, talent.maxPoints()));
+			}
+			Talent reef = Talent.reefForTier(tier);
+			next.put(reef, old.containsKey(reef) ? old.get(reef) : 0);
+			return next;
+		}
+	}
+
 	public static boolean canRollWithReplacement(Hero hero, Item removed, Class<? extends Item> replacement) {
 		if (hero.jumbleFirst == HeroSubClasses.NONE || hero.jumbleSecond == HeroSubClasses.NONE) return true;
+		ensureTiers(hero);
 		for (int tier = 2; tier < 4; tier++) {
-			ArrayList<Talent> special = specialPool(hero, tier);
-			ArrayList<Talent> common = commonPool(tier);
-			common.removeAll(special);
-			int specialMissing = minimumMissing(hero, special, tier == 2 ? 3 : 2, removed, replacement);
-			if (specialMissing > 1 || minimumMissing(hero, common, 2, removed, replacement) > 1 - specialMissing) return false;
+			if (!new TierRoll(hero, tier).possible(hero, removed, replacement)) return false;
 		}
 		return true;
 	}
 
 	public static void metamorph(Hero hero) {
 		int tiers = hero.powerOfImp ? 4 : 3;
-		for (int tier = 0; tier < tiers; tier++) {
-			LinkedHashMap<Talent, Integer> previous = hero.talents.get(tier);
-			LinkedHashMap<Talent, Integer> next = new LinkedHashMap<>();
-			ArrayList<Talent> common = commonPool(tier);
-			ArrayList<Talent> special = tier >= 2 ? specialPool(hero, tier) : common;
-			if (tier >= 2) common.removeAll(special);
-			Talent locked = hero.jumbleLockedTalents[tier];
-			Talent reef = Talent.reefForTier(tier);
-			Integer reefPoints = null;
-			int index = 0;
-			int missingBudget = 1;
-			for (Talent old : previous.keySet()) {
-				if (Talent.isReef(old)) {
-					reefPoints = previous.get(old);
-					continue;
+		ArrayList<LinkedHashMap<Talent, Integer>> previous = new ArrayList<>(hero.talents);
+		ArrayList<LinkedHashMap<Talent, Integer>> rolls = new ArrayList<>();
+		for (int tier = 0; tier < tiers; tier++) rolls.add(new TierRoll(hero, tier).roll(hero, tier));
+
+		// 跨层资源同步只能看到整套新天赋，避免逐层发放再移除。
+		for (int tier = 0; tier < tiers; tier++) hero.talents.set(tier, rolls.get(tier));
+		boolean suppress = Talent.suppressGain;
+		Talent.suppressGain = true;
+		try {
+			for (int tier = 0; tier < tiers; tier++) {
+				LinkedHashMap<Talent, Integer> old = previous.get(tier);
+				LinkedHashMap<Talent, Integer> next = rolls.get(tier);
+				for (Talent talent : old.keySet()) {
+					if (old.get(talent) > 0 && (!next.containsKey(talent) || next.get(talent) == 0)) talent.onLoss(hero);
 				}
-				if (locked != null && old == locked) {
-					next.put(old, previous.get(old));
-					index++;
-					continue;
-				}
-				ArrayList<Talent> pool = tier >= 2 && index >= 2 ? special : common;
-				pool.removeAll(next.keySet());
-				int reserve = tier >= 2 && index < 2
-						? minimumMissing(hero, special, Math.max(0, previous.size() - 2), null, null) : 0;
-				ArrayList<Talent> eligible = new ArrayList<>();
-				for (Talent candidate : pool) {
-					if (!missingClassItem(hero, candidate, null, null) || missingBudget > reserve) eligible.add(candidate);
-				}
-				if (eligible.isEmpty()) throw new IllegalStateException("Insufficient usable Jumble metamorph pool");
-				Talent replacement = eligible.get(Random.Int(eligible.size()));
-				if (missingClassItem(hero, replacement, null, null)) missingBudget--;
-				next.put(replacement, Math.min(previous.get(old), replacement.maxPoints()));
-				old.onLoss(hero);
-				replacement.onGain(hero);
-				index++;
-			}
-			if (reef != null && reefPoints != null) {
-				next.put(reef, reefPoints);
-			}
-			hero.talents.set(tier, next);
-			for (Talent talent : next.keySet()) {
-				if (!previous.containsKey(talent) && next.get(talent) > 0) {
-					Talent.suppressGain = true;
-					try {
-						Talent.onTalentUpgraded(hero, talent);
-					} finally {
-						Talent.suppressGain = false;
-					}
+				for (Talent talent : next.keySet()) {
+					if (next.get(talent) <= 0 || next.get(talent).equals(old.get(talent))) continue;
+					if (!old.containsKey(talent) || old.get(talent) == 0) talent.onGain(hero);
+					Talent.onTalentUpgraded(hero, talent);
 				}
 			}
+		} finally {
+			Talent.suppressGain = suppress;
 		}
 		TalentRequirement.sync(hero);
 	}
@@ -291,7 +328,9 @@ public final class JumbleTalents {
 				if (talent != null) talents.put(talent, 0);
 			}
 			String lockedName = bundle.getString("jumble_locked_" + tier);
-			hero.jumbleLockedTalents[tier] = lockedName.isEmpty() ? null : Talent.byName(lockedName);
+			Talent locked = lockedName.isEmpty() ? null : Talent.byName(lockedName);
+			hero.jumbleLockedTalents[tier] = talents.containsKey(locked) && !Talent.isReef(locked) ? locked : null;
+			if (tier < 3 || hero.powerOfImp) ensureReef(hero, tier);
 		}
 		return true;
 	}

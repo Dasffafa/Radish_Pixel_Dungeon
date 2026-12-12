@@ -103,6 +103,59 @@ public class JumbleTalentsTest {
     }
 
 	@Test
+	public void lockedSlotsSurviveRepeatedRollsAndReload() {
+		Hero previous = Dungeon.hero;
+		try {
+			for (int seed = 0; seed < 24; seed++) {
+				Random.pushGenerator(57001L + seed);
+				try {
+					Hero hero = Dungeon.hero = new Hero();
+					hero.heroClass = HeroClasses.JUMBLE;
+					hero.subClass = HeroSubClasses.JUMBLE;
+					hero.powerOfImp = true;
+					JumbleTalents.initImp(hero);
+					int[] sizes = {5, 6, 6, 5};
+					int[] slots = {3, 4, seed % 5, seed % 4};
+					for (int tier = 0; tier < 4; tier++) {
+						LinkedHashMap<Talent, Integer> map = hero.talents.get(tier);
+						Talent locked = map.keySet().toArray(new Talent[0])[slots[tier]];
+						JumbleTalents.lockTalent(hero, tier, locked);
+						map.put(locked, 1);
+						map.put(Talent.reefForTier(tier), 1);
+					}
+					for (int iteration = 0; iteration < 48; iteration++) {
+						JumbleTalents.metamorph(hero);
+						for (int tier = 0; tier < 4; tier++) {
+							LinkedHashMap<Talent, Integer> map = hero.talents.get(tier);
+							String where = "seed " + seed + ", iteration " + iteration + ", tier " + tier;
+							assertEquals(where, sizes[tier], map.size());
+							Talent locked = hero.jumbleLockedTalents[tier];
+							assertSame(where, locked, map.keySet().toArray(new Talent[0])[slots[tier]]);
+							assertEquals(where, Integer.valueOf(1), map.get(locked));
+							assertEquals(where, Integer.valueOf(1), map.get(Talent.reefForTier(tier)));
+						}
+					}
+					Bundle saved = new Bundle();
+					Talent.storeTalentsInBundle(saved, hero);
+					Hero restored = new Hero();
+					restored.heroClass = HeroClasses.JUMBLE;
+					restored.subClass = HeroSubClasses.JUMBLE;
+					restored.powerOfImp = true;
+					Talent.restoreTalentsFromBundle(saved, restored);
+					assertEquals(hero.talents, restored.talents);
+					assertArrayEquals(hero.jumbleLockedTalents, restored.jumbleLockedTalents);
+					assertSame(hero.jumbleFirst, restored.jumbleFirst);
+					assertSame(hero.jumbleSecond, restored.jumbleSecond);
+				} finally {
+					Random.popGenerator();
+				}
+			}
+		} finally {
+			Dungeon.hero = previous;
+		}
+	}
+
+	@Test
 	public void equipmentCacheRoundTripsIndependentItemState() {
 		Item stored = new MagesStaff();
 		stored.upgrade(4);

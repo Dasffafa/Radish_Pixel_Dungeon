@@ -144,6 +144,11 @@ public class TalentButton extends Button {
 	protected void onClick() {
 		super.onClick();
 
+		if (mode == Mode.UPGRADE && Dungeon.hero != null && Talent.isReef(talent)
+				&& Dungeon.hero.hasTalent(talent) && Dungeon.hero.jumbleLockedTalents[tier - 1] == null) {
+			showReefLockWindow();
+			return;
+		}
 		Window toAdd;
 		if (mode == Mode.UPGRADE
 				&& Dungeon.hero != null
@@ -321,7 +326,7 @@ public class TalentButton extends Button {
 				PixelScene.align(title);
 				add(title);
 
-				RenderedTextBlock desc = PixelScene.renderTextBlock("选择本层一个天赋锁定，使其不再因变身而改变：", 6);
+				RenderedTextBlock desc = PixelScene.renderTextBlock(Messages.get(Talent.class, "reef.choose"), 6);
 				desc.maxWidth(winWidth - 8);
 				desc.setPos(4, title.bottom() + 4);
 				add(desc);
