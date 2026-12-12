@@ -1240,7 +1240,7 @@ public class Talent {
 					&& tierIdx >= 0 && tierIdx < Dungeon.hero.jumbleLockedTalents.length) {
 				Talent locked = Dungeon.hero.jumbleLockedTalents[tierIdx];
 				if (locked != null) {
-					extra = "\n\n当前已固定：" + locked.title();
+					extra = "\n\n" + Messages.get(this, "REEF.locked", locked.title());
 				}
 			}
 			return Messages.get(this, "REEF.desc", extra);

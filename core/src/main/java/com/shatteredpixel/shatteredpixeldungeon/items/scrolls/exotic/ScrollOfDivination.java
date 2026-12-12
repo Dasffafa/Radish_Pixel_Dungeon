@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Identification;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
@@ -95,12 +96,13 @@ public class ScrollOfDivination extends ExoticScroll {
 		});
 	}
 
-	//identifies up to 4 unidentified items of the given type across all of the hero's bags
 	private ArrayList<Item> identifyItems(Class<?> type, boolean excludeRings) {
+		boolean consumables = type == Scroll.class || type == Potion.class;
+		int limit = consumables && curUser.pointsInTalent(Talent.FINE_INTUITION) >= 2 ? 6 : 4;
 		ArrayList<Item> ided = new ArrayList<>();
 		for (Bag bag : curUser.belongings.getBags()) {
 			for (Item item : bag.items) {
-				if (ided.size() >= 4) {
+				if (ided.size() >= limit) {
 					return ided;
 				}
 				if (item == null || item.isIdentified() || !type.isInstance(item)) {

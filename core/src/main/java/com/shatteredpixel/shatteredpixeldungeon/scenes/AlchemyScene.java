@@ -448,7 +448,7 @@ public class AlchemyScene extends PixelScene {
 
 			@Override
 			protected void onClick() {
-				if (Dungeon.hero.subClass == HeroSubClasses.DICE_MAGE && Dungeon.energy > 0){
+				if (Dungeon.hero.hasSubClass(HeroSubClasses.DICE_MAGE) && Dungeon.energy > 0){
 					AlchemyScene.this.addToFront(new WndOptions(Messages.get(AlchemyScene.class, "dice_mage_title"),
 							Messages.get(AlchemyScene.class, "dice_mage_message"),
 							Messages.get(AlchemyScene.class, "dice_mage_convert"),

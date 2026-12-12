@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MoveCount;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -24,9 +25,9 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
-import com.watabou.utils.PathFinder;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 
 public class MagneticCrown extends Artifact {
     {
@@ -94,71 +95,44 @@ public class MagneticCrown extends Artifact {
         return Messages.get(this, "name");
     }
 
-    @Override
-    public String status() {
-        if (cursed || !isEquipped(Dungeon.hero)) {
-            return null;
+    static int pullDestination(Char ch, Ballistica trajectory) {
+        // 普通门可通行但会挡住弹道，落在门上。遇到占位者或狭窄地形时只沿原路回退。
+        for (int i = trajectory.dist; i > 0; i--) {
+            int cell = trajectory.path.get(i);
+            if ((Dungeon.level.passable[cell] || Dungeon.level.avoid[cell])
+                    && Actor.findChar(cell) == null
+                    && (!Char.hasProp(ch, Char.Property.LARGE) || Dungeon.level.openSpace[cell])) {
+                return cell;
+            }
         }
-        return Messages.format("%d/%d", charge, chargeCap);
+        return ch.pos;
     }
 
     public class DragSelector extends CellSelector.Listener {
-        private int range = (int)(3 + level * 0.5f);
+        private final int range = (int)(3 + level * 0.5f);
 
         @Override
         public void onSelect(Integer target) {
-            if (target == null) return;
-
-            int targetPos = target;
-            float minDist = Float.MAX_VALUE;
-            Char nearest = null;
-
-            // 首先检查英雄附近是否有敌人
-            boolean hasNearbyEnemy = false;
-            for (Char ch : Actor.chars()) {
-                if (Dungeon.hero.fieldOfView[ch.pos] && ch.alignment == Char.Alignment.ENEMY) {
-                    if (Dungeon.level.distance(Dungeon.hero.pos, ch.pos) <= range) {
-                        hasNearbyEnemy = true;
-                        break;
-                    }
-                }
+            if (target == null || !Dungeon.level.insideMap(target)) return;
+            if (!Dungeon.hero.fieldOfView[target]) {
+                GLog.w(Messages.get(MagneticCrown.this, "not_visible"));
+                return;
             }
 
-            for (Char ch : Actor.chars()) {
-                if (Dungeon.hero.fieldOfView[ch.pos]) {
-                    if (ch.properties().contains(Char.Property.IMMOVABLE) ||
-                            ch.properties().contains(Char.Property.NPC)) {
-                        continue;
-                    }
+            int targetPos = target;
+            int minDist = Integer.MAX_VALUE;
+            Char nearest = null;
 
-                    float dist = Dungeon.level.distance(targetPos, ch.pos);
-                    if (dist <= range) {
-                        Ballistica trajectory = new Ballistica(ch.pos, targetPos, Ballistica.PROJECTILE);
-
-                        // 检查轨迹是否有效
-                        if (trajectory.collisionPos == targetPos || !Dungeon.level.solid[trajectory.collisionPos]) {
-                            // 如果有附近敌人，只考虑敌人
-                            if (hasNearbyEnemy && ch.alignment != Char.Alignment.ENEMY) {
-                                continue;
-                            }
-
-                            // 如果距离更近，直接更新
-                            if (dist < minDist) {
-                                minDist = dist;
-                                nearest = ch;
-                            }
-                            // 如果距离相等，则按优先级选择
-                            else if (dist == minDist) {
-                                // 定义优先级：敌人 > 玩家 > 友方
-                                int currentPriority = getPriority(ch);
-                                int nearestPriority = getPriority(nearest);
-
-                                if (currentPriority > nearestPriority) {
-                                    nearest = ch;
-                                }
-                            }
-                        }
-                    }
+            Ballistica trajectory = null;
+            for (Char ch : candidates()) {
+                int dist = Dungeon.level.distance(targetPos, ch.pos);
+                if (dist > range || dist > minDist) continue;
+                Ballistica path = new Ballistica(ch.pos, targetPos, Ballistica.PROJECTILE);
+                if (path.collisionPos != targetPos && Dungeon.level.solid[path.collisionPos]) continue;
+                if (nearest == null || dist < minDist || getPriority(ch) > getPriority(nearest)) {
+                    minDist = dist;
+                    nearest = ch;
+                    trajectory = path;
                 }
             }
 
@@ -167,30 +141,8 @@ public class MagneticCrown extends Artifact {
                 return;
             }
 
-            // 计算实际拖拽位置
-            Ballistica trajectory = new Ballistica(nearest.pos, targetPos, Ballistica.PROJECTILE);
-            int newPos = trajectory.collisionPos;
+            int newPos = pullDestination(nearest, trajectory);
 
-            // 如果目标位置被占据，尝试找到最近的可用位置
-            if (Dungeon.level.solid[newPos] || Actor.findChar(newPos) != null) {
-                int bestPos = nearest.pos;
-                float bestDist = Float.MAX_VALUE;
-
-                for (int i : PathFinder.NEIGHBOURS8) {
-                    int checkPos = newPos + i;
-                    if (Dungeon.level.passable[checkPos] && Actor.findChar(checkPos) == null) {
-                        float dist = Dungeon.level.distance(targetPos, checkPos);
-                        if (dist < bestDist) {
-                            bestDist = dist;
-                            bestPos = checkPos;
-                        }
-                    }
-                }
-
-                newPos = bestPos;
-            }
-
-            // 目标被围死、四周没有可落脚的格子时什么都拖不动：不扣充能、不揭示陷阱，按「没有目标」处理
             if (newPos == nearest.pos) {
                 GLog.w(Messages.get(MagneticCrown.this, "no_target"));
                 return;
@@ -199,85 +151,75 @@ public class MagneticCrown extends Artifact {
             charge--;
             updateQuickslot();
 
+            Invisibility.dispel(Dungeon.hero);
             Actor.addDelayed(new Pushing(nearest, nearest.pos, newPos), -1);
             nearest.pos = newPos;
+            Trap trap = Dungeon.level.traps.get(newPos);
+            boolean activeTrap = !nearest.flying && trap != null && trap.active && !trap.mcOnlyUpgrade;
+            boolean pit = !nearest.flying && Dungeon.level.pit[newPos];
             Dungeon.level.occupyCell(nearest);
-            showRange(nearest.pos, range, nearest);
+            if (activeTrap) trap.mcOnlyUpgrade = true;
+            gainExperience(activeTrap ? 15 : pit ? 9 : 3);
             Dungeon.hero.spendAndNext(1f);
-
-            try {
-                Trap t = Dungeon.level.traps.get(target).reveal();
-                if (newPos == t.pos && !t.mcOnlyUpgrade) {
-                    t.mcOnlyUpgrade = true;
-                    onTrapTriggered();
-                }
-            } catch (NullPointerException ignored) {}
 
             CellEmitter.get(nearest.pos).burst(ShadowParticle.UP, 5);
             Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
         }
 
+        private ArrayList<Char> candidates() {
+            ArrayList<Char> result = new ArrayList<>();
+            for (Char ch : Actor.chars()) {
+                if (!Dungeon.hero.fieldOfView[ch.pos] || Char.hasProp(ch, Char.Property.IMMOVABLE)
+                        || Char.hasProp(ch, Char.Property.NPC)) continue;
+                result.add(ch);
+            }
+            return result;
+        }
+
         @Override
         public String prompt() {
-            // 在显示提示时更新范围
-            range = (int)(3 + level * 0.5f);
-            showRange(Dungeon.hero.pos, range, Dungeon.hero);
+            HashSet<Integer> marked = new HashSet<>();
+            for (Char ch : candidates()) {
+                int color = ch.alignment == Char.Alignment.ENEMY ? 0xff0000 : Window.RADISH;
+                for (int i = 0; i < Dungeon.level.length(); i++) {
+                    if (Dungeon.level.distance(ch.pos, i) == range && marked.add(i)) {
+                        Game.scene().addToFront(new TargetedCell(i, color));
+                    }
+                }
+            }
             return Messages.get(MagneticCrown.this, "prompt");
         }
 
-        private void showRange(int center, int range, Char ch) {
-            for (int i = 0; i < Dungeon.level.length(); i++) {
-                // 只显示最外围的范围
-                if (Dungeon.level.distance(center, i) == range) {
-                    Game.scene().addToFront(new TargetedCell(i, ch != Dungeon.hero ? 0xff0000 : Window.RADISH));
-                }
-            }
-        }
-
-        // 辅助方法：获取目标的优先级
         private int getPriority(Char ch) {
-            if (ch.alignment == Char.Alignment.ENEMY) {
-                return 3;  // 敌人优先级最高
-            } else if (ch == Dungeon.hero) {
-                return 2;  // 玩家次之
-            } else if (ch.alignment == Char.Alignment.ALLY) {
-                return 1;  // 友方优先级最低
-            }
+            if (ch.alignment == Char.Alignment.ALLY) return 2;
+            if (ch.alignment == Char.Alignment.ENEMY) return 1;
             return 0;
         }
     }
 
-    public class Recharge extends ArtifactBuff {
-        // 零头充能直接记在神器本身的 partialCharge 上（Artifact 负责存读档）。
-        // 这里不能再声明一个同名字段：它会遮住神器的那个，零头就只活在这个不进存档的状态对象里，读档、穿脱即丢。
+    @Override
+    public void charge(Hero target, float amount) {
+        addCharge(target, 0.25f * amount);
+    }
 
+    private void addCharge(Hero hero, float amount) {
+        if (charge >= chargeCap || cursed || amount <= 0 || hero.buff(MagicImmune.class) != null) return;
+        amount *= RingOfEnergy.artifactChargeMultiplier(hero);
+        MoveCount moves = hero.buff(MoveCount.class);
+        if (moves != null) amount *= moves.chargeMultiplier(hero);
+        partialCharge += amount;
+        while (partialCharge >= 1f && charge < chargeCap) {
+            charge++;
+            partialCharge -= 1f;
+        }
+        if (charge == chargeCap) partialCharge = 0f;
+        updateQuickslot();
+    }
+
+    public class Recharge extends ArtifactBuff {
         @Override
         public boolean act() {
-            if (charge < chargeCap && !cursed && target.buff(MagicImmune.class) == null) {
-                float chargeToGain = 1f / (50f - level());
-
-                chargeToGain *= RingOfEnergy.artifactChargeMultiplier(target);
-
-                if (target.buff(MoveCount.class) != null) {
-                    chargeToGain *= target.buff(MoveCount.class).chargeMultiplier(Dungeon.hero);
-                }
-
-                partialCharge += chargeToGain;
-
-                while (partialCharge >= 1f) {
-                    if (charge < chargeCap) {
-                        charge++;
-                        partialCharge -= 1f;
-                    } else {
-                        partialCharge = 0f;
-                        break;
-                    }
-                }
-            } else {
-                partialCharge = 0f;
-            }
-
-            updateQuickslot();
+            if (target instanceof Hero) addCharge((Hero) target, 1f / (50f - level()));
             spend(TICK);
             return true;
         }
@@ -289,13 +231,14 @@ public class MagneticCrown extends Artifact {
         chargeCap++;
         if (chargeCap > 10) chargeCap = 10;
         charge = chargeCap;
+        partialCharge = 0f;
         return this;
     }
 
-    public void onTrapTriggered() {
+    private void gainExperience(int amount) {
         if (!isEquipped(Dungeon.hero) || cursed) return;
 
-        exp += 10;
+        exp += amount;
         int expNeeded = (50 + 7 * level());
 
         while (exp >= expNeeded && level() < levelCap) {

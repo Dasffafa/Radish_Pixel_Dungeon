@@ -37,7 +37,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.StormAttackArrow;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.TacticalThrowTalen4Battlemage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.AshKing;
@@ -291,19 +290,8 @@ abstract public class MissileWeapon extends Weapon {
 			if (!hit) {
 				rangedMiss( cell );
 			} else {
-
 				rangedHit( enemy, cell );
-
 			}
-
-			if(Dungeon.hero != null){
-				if(Dungeon.hero.hasTalent(Talent.STORM_ATTACK)){
-					StormAttackArrow arrow = new StormAttackArrow();
-					//这次投掷的回合结束之后再射，见 castAfterCurrentAction 的注释
-					arrow.castAfterCurrentAction(Dungeon.hero,cell);
-				}
-			}
-
 		}
 	}
 
@@ -464,7 +452,9 @@ abstract public class MissileWeapon extends Weapon {
 	protected void rangedHit( Char enemy, int cell ){
 		decrementDurability();
 		if (durability > 0){
-			//attempt to stick the missile weapon to the enemy, just drop it if we can't.
+			// 击杀弹无法附着，按中矢相同的概率回收。
+			if (sticky && enemy != null && !enemy.isAlive() && enemy.alignment != Char.Alignment.ALLY
+					&& PinCushion.tryRecover(this, cell)) return;
 			if (sticky && enemy != null && enemy.isActive() && enemy.alignment != Char.Alignment.ALLY){
 				PinCushion p = Buff.affect(enemy, PinCushion.class);
 				if (p.target == enemy){
@@ -479,6 +469,11 @@ abstract public class MissileWeapon extends Weapon {
 	protected void rangedMiss( int cell ) {
 		parent = null;
 		super.onThrow(cell);
+	}
+
+	public void copyStackFrom(MissileWeapon stack) {
+		quantity(stack.quantity());
+		durability = stack.durability;
 	}
 
 	public float durabilityLeft(){

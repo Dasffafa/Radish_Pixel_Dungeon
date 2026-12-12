@@ -592,7 +592,7 @@ public abstract class Char extends Actor {
             acuStat = INFINITE_ACCURACY;
         }
         if (attacker instanceof Hero
-                && ((Hero) attacker).subClass == HeroSubClasses.SHADOW_DANCER
+                && ((Hero) attacker).hasSubClass(HeroSubClasses.SHADOW_DANCER)
                 && attacker.buff(Preparation.class) != null) {
             acuStat = INFINITE_ACCURACY;
         }

@@ -49,6 +49,17 @@ public final class Launcher {
 		return (v == null || v.isEmpty()) ? def : v;
 	}
 
+	private static Scenario.Viewport viewportFor( String scenario ) {
+		try {
+			// 只读取窗口元数据，场景的静态初始化必须等游戏环境就绪。
+			return Class.forName( ScenarioRunner.PACKAGE + scenario, false,
+					Launcher.class.getClassLoader() ).getAnnotation( Scenario.Viewport.class );
+		} catch (ClassNotFoundException | LinkageError e) {
+			// 场景加载异常由 ScenarioRunner 统一报告。
+			return null;
+		}
+	}
+
 	public static void main( String[] args ) {
 		final String scenario = prop( "rpd.scenario", null );
 		final String runDirProp = prop( "rpd.rundir", null );
@@ -82,8 +93,9 @@ public final class Launcher {
 		final float timeScale = Float.parseFloat( prop( "rpd.timescale", "8" ) );
 		final int fps = Integer.parseInt( prop( "rpd.fps", "120" ) );
 		final long timeoutSec = Long.parseLong( prop( "rpd.timeout", "240" ) );
-		final int width = Integer.parseInt( prop( "rpd.width", "480" ) );
-		final int height = Integer.parseInt( prop( "rpd.height", "800" ) );
+		Scenario.Viewport viewport = viewportFor( scenario );
+		final int width = Integer.parseInt( prop( "rpd.width", viewport == null ? "480" : String.valueOf(viewport.width()) ) );
+		final int height = Integer.parseInt( prop( "rpd.height", viewport == null ? "800" : String.valueOf(viewport.height()) ) );
 		final String versionName = prop( "rpd.versionName", "0.0.0" );
 		final int versionCode = Integer.parseInt( prop( "rpd.versionCode", "1" ) );
 

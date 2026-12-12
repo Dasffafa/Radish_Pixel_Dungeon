@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods;
 
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.PulseWand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -110,7 +111,7 @@ public enum ModType {
 	}
 
 	public boolean fits( Item item ) {
-		return Slot.of( item ) == slot;
+		return Slot.of(item) == slot && !(this == FUSION_CORE && item instanceof PulseWand);
 	}
 
 	private String key() {

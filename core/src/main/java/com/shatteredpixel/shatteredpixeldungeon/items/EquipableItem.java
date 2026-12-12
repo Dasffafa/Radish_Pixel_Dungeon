@@ -116,12 +116,12 @@ public abstract class EquipableItem extends Item {
 		if (action.equals( AC_EQUIP )) {
 			//In addition to equipping itself, item reassigns itself to the quickslot
 			//This is a special case as the item is being removed from inventory, but is staying with the hero.
-			int slot = Dungeon.quickslot.getSlot( this );
+			Bundle bindings = Dungeon.quickslot.bindingsFor(this);
 			slotOfUnequipped = -1;
 			doEquip(hero);
 			// 魔武士：装备被诅咒的物品时把诅咒转化为随机附魔
-			if (slot != -1) {
-				Dungeon.quickslot.setSlot( slot, this );
+			if (bindings != null) {
+				Dungeon.quickslot.restoreBindings(this, bindings);
 				updateQuickslot();
 			//if this item wasn't quickslotted, but the item it is replacing as equipped was
 			//then also have the item occupy the unequipped item's quickslot

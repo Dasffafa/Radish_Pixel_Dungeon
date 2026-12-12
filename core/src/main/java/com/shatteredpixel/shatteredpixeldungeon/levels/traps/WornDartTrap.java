@@ -59,13 +59,13 @@ public class WornDartTrap extends Trap {
 			protected boolean act() {
 				Actor.remove(this);
 				Char target = Actor.findChar(pos);
-				if (cardSparesHero(target)) target = null;
+				if (ignoresTarget(target)) target = null;
 
 				//find the closest char that can be aimed at
 				if (target == null){
 					float closestDist = Float.MAX_VALUE;
 					for (Char ch : Actor.chars()){
-						if (!ch.isAlive() || cardSparesHero(ch)) continue;
+						if (!ch.isAlive() || ignoresTarget(ch)) continue;
 						float curDist = Dungeon.level.trueDistance(pos, ch.pos);
 						if (ch.invisible > 0) curDist += 1000;
 						Ballistica bolt = new Ballistica(pos, ch.pos, Ballistica.PROJECTILE);
@@ -77,6 +77,7 @@ public class WornDartTrap extends Trap {
 				}
 
 				if (target != null) {
+					onTargeted(target);
 					final Char finalTarget = target;
 					if (Dungeon.level.heroFOV[pos] || Dungeon.level.heroFOV[target.pos]) {
 						((MissileSprite) ShatteredPixelDungeon.scene().recycle(MissileSprite.class)).

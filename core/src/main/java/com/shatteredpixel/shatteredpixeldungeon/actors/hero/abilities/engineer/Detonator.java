@@ -27,11 +27,10 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
@@ -58,9 +57,6 @@ import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
-
-import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
-import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 public class Detonator extends ArmorAbility {
 
 	{
@@ -70,6 +66,10 @@ public class Detonator extends ArmorAbility {
 	@Override
 	public String targetingPrompt() {
 		return Messages.get(this, "prompt");
+	}
+
+	private float placementCost(Hero hero) {
+		return super.chargeUse(hero);
 	}
 
 	@Override
@@ -85,58 +85,57 @@ public class Detonator extends ArmorAbility {
 
 	@Override
 	protected void activate(ClassArmor armor, Hero hero, Integer target) {
-		if (target == null) return;
-		DetonationMob detonator = getDetonator();
-
-		int dist = Dungeon.level.distance(hero.pos, target);
-		if (dist == 0){
-			//the hero chose himself, explode the detonator
-			if (detonator != null) detonator.damage(new DamageInfo(1, DamageType.PHYSICAL, null, null, Detonator.class));
-			else GLog.w(Messages.get(this, "invalid_pos"));
-
-		} else if (dist <= 1 + hero.pointsInTalent(Talent.PORTABLE_DETONATOR)) {
-			if (Dungeon.level.heroFOV[target] && Dungeon.level.passable[target] && Actor.findChar(target) == null){
-
-				if ( armor.charge < chargeUse(hero)) GLog.w(Messages.get(ClassArmor.class, "low_charge"));
-				else {
-					//the hero chose a new place, set a new detonator
-					if (detonator != null) {
-						detonator.die(Detonator.class);
-						GLog.h(Messages.get(this, "demolish"));
-					}
-					if (armor.charge < chargeUse(hero)){
-						GLog.w(Messages.get(ClassArmor.class, "low_charge"));
-						return;
-					}
-					armor.charge -= chargeUse(hero);
-
-					detonator = new DetonationMob();
-					detonator.pos = target;
-					GameScene.add(detonator);
-					Dungeon.level.occupyCell(detonator);
-
-					hero.sprite.attack(target);
-					hero.spendAndNext(1f);
-
-					Item.updateQuickslot();
-					Sample.INSTANCE.play(Assets.Sounds.BEACON);
-
-				}
-			} else GLog.w(Messages.get(this, "invalid_pos"));
-
-		} else {
-			//the hero chose a far place, demolish the detonator
-			if (detonator == null) GLog.w(Messages.get(this, "too_far"));
+		if (target == null || !Dungeon.level.insideMap(target)) return;
+		DetonationMob device = getDetonator();
+		int distance = Dungeon.level.distance(hero.pos, target);
+		if (distance == 0) {
+			if (device == null) GLog.w(Messages.get(this, "invalid_pos"));
 			else {
-				detonator.die(Detonator.class);
-				hero.sprite.operate(target);
-				GLog.h(Messages.get(this, "demolish"));
+				device.trigger(false);
+				hero.spendAndNext(0f);
 			}
+			return;
 		}
-		hero.next();
+		if (device != null && device.explosionProcess >= 0) {
+			GLog.w(Messages.get(this, "active"));
+			return;
+		}
+		if (distance > 1 + hero.pointsInTalent(Talent.PORTABLE_DETONATOR)
+				|| device != null && device.pos == target) {
+			if (device == null) GLog.w(Messages.get(this, "too_far"));
+			else {
+				device.die(Detonator.class);
+				GLog.h(Messages.get(this, "demolish"));
+				hero.spendAndNext(0f);
+			}
+			return;
+		}
+		if (!Dungeon.level.heroFOV[target] || !Dungeon.level.passable[target] || Actor.findChar(target) != null) {
+			GLog.w(Messages.get(this, "invalid_pos"));
+			return;
+		}
+		// 有装置时菜单费用为零，实际改放必须先确认返还后的能量够支付新装置。
+		float cost = super.chargeUse(hero);
+		float refund = device == null ? 0 : device.refund(hero);
+		if (armor.charge + refund < cost) {
+			GLog.w(Messages.get(ClassArmor.class, "low_charge"));
+			return;
+		}
+		if (device != null) device.die(Detonator.class);
+		armor.charge -= cost;
+		device = new DetonationMob();
+		device.paidCharge = cost;
+		device.pos = target;
+		GameScene.add(device);
+		Dungeon.level.occupyCell(device);
+		hero.sprite.operate(target);
+		hero.spendAndNext(1f);
+		Item.updateQuickslot();
+		Sample.INSTANCE.play(Assets.Sounds.BEACON);
 	}
 
 	private static DetonationMob getDetonator() {
+		if (Dungeon.level == null) return null;
 		for (Mob m : Dungeon.level.mobs.toArray(new Mob[0]))
 			if (m instanceof DetonationMob) return (DetonationMob) m;
 		return null;
@@ -162,6 +161,12 @@ public class Detonator extends ArmorAbility {
 			state = WANDERING;
 		}
 		int explosionProcess = -1;
+		private float paidCharge;
+
+		private float refund(Hero hero) {
+			float cost = paidCharge > 0 ? paidCharge : new Detonator().placementCost(hero);
+			return cost * (4 + hero.pointsInTalent(Talent.PORTABLE_DETONATOR)) / 8f;
+		}
 
 		@Override
 		protected boolean act() {
@@ -182,23 +187,22 @@ public class Detonator extends ArmorAbility {
 
 		@Override
 		public void damage(DamageInfo info) {
-			if (info.getSource() == Detonator.class) {
-				super.damage(info);
-				return;
-			}
-			if (explosionProcess < 0){
-				explosionProcess = 0;
-				timeToNow();
-				if (Dungeon.hero.hasTalent(Talent.DECOY) && info.getSource() != DetonationMob.class){
-					for (Mob m : Dungeon.level.mobs.toArray(new Mob[0]))
-						if (m.alignment != Alignment.ALLY) m.beckon(pos);
-					spendConstant(4 + 4 * Dungeon.hero.pointsInTalent(Talent.DECOY));
+			trigger(true);
+		}
 
-					CellEmitter.center( pos ).start( Speck.factory( Speck.SCREAM ), 0.3f, 3 );
-					Sample.INSTANCE.play( Assets.Sounds.ALERT );
+		private void trigger(boolean attacked) {
+			if (explosionProcess >= 0) return;
+			explosionProcess = 0;
+			timeToNow();
+			if (attacked && Dungeon.hero.hasTalent(Talent.DECOY)) {
+				for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
+					if (mob.alignment == Alignment.ENEMY) mob.beckon(pos);
 				}
-				((DetonatorSprite)sprite).ignite();
+				spendConstant(4 + 4 * Dungeon.hero.pointsInTalent(Talent.DECOY));
+				CellEmitter.center(pos).start(Speck.factory(Speck.SCREAM), 0.3f, 3);
+				Sample.INSTANCE.play(Assets.Sounds.ALERT);
 			}
+			if (sprite instanceof DetonatorSprite) ((DetonatorSprite) sprite).ignite();
 		}
 
 		@Override
@@ -213,10 +217,17 @@ public class Detonator extends ArmorAbility {
 				ClassArmor armor = Dungeon.hero.belongings.getItem(ClassArmor.class);
 				if (armor != null && explosionProcess < 0) {
 					armor.charge = Math.min(100, armor.charge +
-						Dungeon.hero.armorAbility.chargeUse(Dungeon.hero) * (4 + Dungeon.hero.pointsInTalent(Talent.PORTABLE_DETONATOR)) / 8);
+						refund(Dungeon.hero));
 					Item.updateQuickslot();
 				}
 			}
+		}
+
+		@Override
+		public String description() {
+			String status = explosionProcess < 0 ? Messages.get(this, "stats_desc_stable")
+					: Messages.get(this, "stats_desc_explode", explosionProcess);
+			return super.description() + "\n\n" + status;
 		}
 
 		private void processExplode(){
@@ -250,12 +261,11 @@ public class Detonator extends ArmorAbility {
 					die(this);
 
 				spend(1f);
-				next();
 			} else die(this);
 		}
 
 		private void explode(int cell){
-			if (!Dungeon.level.insideMap(cell)) return;
+			if (!Dungeon.level.insideMap(cell) || Dungeon.level.distance(pos, cell) > 2) return;
 
 			Bomb b = new Bomb();
 			if (Random.Int(12) < Dungeon.hero.pointsInTalent(Talent.ALCHEMY_CRAFT)){
@@ -264,12 +274,7 @@ public class Detonator extends ArmorAbility {
 			};
 				b = Random.oneOf(bombs);
 			}
-			if (Dungeon.hero.subClass == HeroSubClasses.GRENADIER){
-				Dungeon.hero.subClass = HeroSubClasses.NONE;
-				b.explode(cell);
-				Dungeon.hero.subClass = HeroSubClasses.GRENADIER;
-
-			} else b.explode(cell);
+			b.explode(cell);
 		}
 
 		@Override
@@ -288,12 +293,14 @@ public class Detonator extends ArmorAbility {
 		public void storeInBundle(Bundle bundle) {
 			super.storeInBundle(bundle);
 			bundle.put(PROCESS, explosionProcess);
+			bundle.put("paid_charge", paidCharge);
 		}
 
 		@Override
 		public void restoreFromBundle(Bundle bundle) {
 			super.restoreFromBundle(bundle);
 			explosionProcess = bundle.getInt(PROCESS);
+			paidCharge = bundle.getFloat("paid_charge");
 		}
 	}
 

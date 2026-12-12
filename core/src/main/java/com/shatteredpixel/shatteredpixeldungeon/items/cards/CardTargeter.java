@@ -154,7 +154,7 @@ public final class CardTargeter {
 		if (card.type == CardType.BLANK) {
 			if (ch == hero) {
 				// 空白卡指定自己：仅收藏家可用（转化为攻击/防御卡）。
-				return hero.subClass == HeroSubClasses.ILLUSIONIST;
+				return hero.hasSubClass(HeroSubClasses.ILLUSIONIST);
 			}
 			if (hero.subClass == HeroSubClasses.JOKER && absorbableTrap(cell)) {
 				// 陷阱师：吸收可见未触发的陷阱

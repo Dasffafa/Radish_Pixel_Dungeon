@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.damage;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
@@ -58,6 +59,7 @@ public final class AttackBundle {
 	private final DamageInfo primaryDamage;
 	private final List<PendingDamage> extraDamages = new ArrayList<>();
 	private int effectiveDamage;
+	private int primaryDealt;
 
 	public AttackBundle(Char attacker, Char defender, DamageInfo primaryDamage,
 						Item attackerWeapon, Item defenderWeapon, Item defenderArmor,
@@ -106,6 +108,11 @@ public final class AttackBundle {
 		return primaryDamage;
 	}
 
+	// 只计主伤害造成的生命损失，不含随后结算的附加伤害。
+	public int getPrimaryDealt() {
+		return primaryDealt;
+	}
+
 	public List<PendingDamage> getExtraDamages() {
 		return Collections.unmodifiableList(extraDamages);
 	}
@@ -120,7 +127,11 @@ public final class AttackBundle {
 	}
 
 	public int foldPostProcessing() {
+		// 只在命中且通过取消判定后扣次数，伤害预览与同一击的附加伤害包不消耗。
+		PhysicalEmpower empower = attacker.buff(PhysicalEmpower.class);
+		if (empower != null) empower.applyToHit(primaryDamage);
 		effectiveDamage = foldPostProcessing(attacker, defender, primaryDamage);
+		ModEffects.addSpellDamage(this);
 		return effectiveDamage;
 	}
 
@@ -130,6 +141,7 @@ public final class AttackBundle {
 	public int applyToTarget() {
 		int hpBefore = defender.HP;
 		defender.damage(primaryDamage);
+		primaryDealt = Math.max(0, hpBefore - defender.HP);
 		for (int i = 0; i < extraDamages.size(); i++) {
 			PendingDamage pending = extraDamages.get(i);
 			if (pending.target != null && pending.target.isAlive() && pending.info != null) {

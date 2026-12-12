@@ -53,7 +53,7 @@ public abstract class DamageWand extends Wand{
 
 	// 骰子法师 4-2 鸡蛋篮子：最小伤害变为 1，最大伤害增加「最小值降低量 × 125% / 150% / 175% / 200%」
 	private static float eggBasketFactor(){
-		if (hero == null || hero.subClass != HeroSubClasses.DICE_MAGE) return 0f;
+		if (hero == null || !hero.hasSubClass(HeroSubClasses.DICE_MAGE)) return 0f;
 		int points = hero.pointsInTalent(Talent.EGG_BASKET);
 		return points > 0 ? 1f + 0.25f * points : 0f;
 	}

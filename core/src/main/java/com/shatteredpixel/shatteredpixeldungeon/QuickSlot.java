@@ -28,6 +28,7 @@ import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Objects;
 
 public class QuickSlot {
 
@@ -49,6 +50,15 @@ public class QuickSlot {
 
 	public void setSlot(int slot, Item item, String action){
 		if (slot < 0 || slot >= SIZE) return;
+		if (item != null) {
+			for (int i = 0; i < SIZE; i++) {
+				if (i != slot && slots[i] == item && Objects.equals(
+						actions[i] == null ? item.defaultAction() : actions[i],
+						action == null ? item.defaultAction() : action)) {
+					clearSlot(i);
+				}
+			}
+		}
 		slots[slot] = item;
 		actions[slot] = action;
 	}
@@ -91,8 +101,31 @@ public class QuickSlot {
 	}
 
 	public void clearItem(Item item){
-		if (contains(item)) {
-			clearSlot(getSlot(item));
+		for (int i = 0; i < SIZE; i++) {
+			if (slots[i] == item) clearSlot(i);
+		}
+	}
+
+	public Bundle bindingsFor(Item item) {
+		Bundle bindings = null;
+		for (int i = 0; i < SIZE; i++) {
+			if (slots[i] == item) {
+				if (bindings == null) bindings = new Bundle();
+				// 空串表示跟随物品的动态默认动作。
+				bindings.put(String.valueOf(i), actions[i] == null ? "" : actions[i]);
+			}
+		}
+		return bindings;
+	}
+
+	public void restoreBindings(Item item, Bundle bindings) {
+		if (bindings == null) return;
+		for (int i = 0; i < SIZE; i++) {
+			String key = String.valueOf(i);
+			if (bindings.contains(key)) {
+				String action = bindings.getString(key);
+				setSlot(i, item, action.isEmpty() ? null : action);
+			}
 		}
 	}
 
@@ -103,7 +136,7 @@ public class QuickSlot {
 	public void replacePlaceholder(Item item) {
 		for (int i = 0; i < SIZE; i++) {
 			if (isPlaceholder(i) && item.isSimilar(getItem(i))) {
-				setSlot(i, item);
+				setSlot(i, item, actions[i]);
 			}
 		}
 	}
@@ -115,7 +148,7 @@ public class QuickSlot {
 			if (placeholder == null) return;
 			
 			for (int i = 0; i < SIZE; i++) {
-				if (getItem(i) == item) setSlot(i, placeholder);
+				if (getItem(i) == item) setSlot(i, placeholder, actions[i]);
 			}
 		}
 	}
@@ -148,6 +181,7 @@ public class QuickSlot {
 			if (isPlaceholder(i)) {
 				placeholders.add(getItem(i));
 				placements[i] = true;
+				if (actions[i] != null) bundle.put("placeholder_action_" + i, actions[i]);
 			}
 		}
 		bundle.put( PLACEHOLDERS, placeholders );
@@ -163,7 +197,8 @@ public class QuickSlot {
 			while (!placements[i]){
 				i++;
 			}
-			setSlot( i, (Item)item );
+			String key = "placeholder_action_" + i;
+			setSlot(i, (Item)item, bundle.contains(key) ? bundle.getString(key) : null);
 			i++;
 		}
 

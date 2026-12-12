@@ -143,6 +143,7 @@ public class CombatRoom extends EmptyRoom {
 	}
 
 	private boolean isGuard(Mob mob) {
+		if (mob.alignment == Char.Alignment.ALLY) return false;
 		int id = mob.id();
 		for (int guardId : guardIds) {
 			if (id == guardId) {

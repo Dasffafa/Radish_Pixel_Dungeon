@@ -50,6 +50,7 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.BArray;
 import com.watabou.utils.PathFinder;
+import com.watabou.utils.Bundle;
 
 import java.util.ArrayList;
 import java.util.Objects;
@@ -117,15 +118,15 @@ abstract public class KindOfWeapon extends EquipableItem {
 					if (index == 0 || index == 1){
 						//In addition to equipping itself, item reassigns itself to the quickslot
 						//This is a special case as the item is being removed from inventory, but is staying with the hero.
-						int slot = Dungeon.quickslot.getSlot( KindOfWeapon.this );
+						Bundle bindings = Dungeon.quickslot.bindingsFor(KindOfWeapon.this);
 						slotOfUnequipped = -1;
 						if (index == 0) {
 							doEquip(hero);
 						} else {
 							equipSecondary(hero);
 						}
-						if (slot != -1) {
-							Dungeon.quickslot.setSlot( slot, KindOfWeapon.this );
+						if (bindings != null) {
+							Dungeon.quickslot.restoreBindings(KindOfWeapon.this, bindings);
 							updateQuickslot();
 						//if this item wasn't quickslotted, but the item it is replacing as equipped was
 						//then also have the item occupy the unequipped item's quickslot

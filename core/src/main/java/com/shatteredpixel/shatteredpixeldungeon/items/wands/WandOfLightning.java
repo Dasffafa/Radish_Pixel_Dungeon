@@ -28,7 +28,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing;
-import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Lightning;
@@ -85,14 +84,14 @@ public class WandOfLightning extends DamageWand {
 			}
 			wandProc(ch, chargesPerCast());
 			if (ch == curUser && ch.isAlive()) {
-				ch.damage(new DamageInfo(Math.round(damageRoll() * multiplier * 0.5f), DamageType.LIGHTNING, curUser, this, this));
+				ch.damage(directDamage(Math.round(damageRoll() * multiplier * 0.5f), DamageType.LIGHTNING));
 				if (!curUser.isAlive()) {
 					Badges.validateDeathFromFriendlyMagic();
 					Dungeon.fail( this );
 					GLog.n(Messages.get(this, "ondeath"));
 				}
 			} else {
-				ch.damage(new DamageInfo(Math.round(damageRoll() * multiplier), DamageType.LIGHTNING, curUser, this, this));
+				ch.damage(directDamage(Math.round(damageRoll() * multiplier), DamageType.LIGHTNING));
 			}
 		}
 	}

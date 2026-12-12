@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade;
@@ -43,7 +44,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.ArcaneBomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.HolyBomb;
-import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPsionicBlast;
@@ -145,8 +145,8 @@ public class AntiMagic extends Armor.Glyph implements IncomingDamageModifier {
 
 	public static int drRoll( Char ch, int level ){
 		return Random.NormalIntRange(
-				Math.round(level * RingOfArcana.enchantPowerMultiplier(ch)*ch.talentProc()),
-				Math.round((3 + (level*1.5f)) * RingOfArcana.enchantPowerMultiplier(ch)*ch.talentProc()));
+				Math.round(level * ModEffects.glyphPower(ch)*ch.talentProc()),
+				Math.round((3 + (level*1.5f)) * ModEffects.glyphPower(ch)*ch.talentProc()));
 	}
 
 	@Override

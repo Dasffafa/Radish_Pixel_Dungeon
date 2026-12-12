@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.food;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerTalents;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -115,7 +116,7 @@ public class Food extends Item {
 				hero.busy();
 				SpellSprite.show( hero, SpellSprite.FOOD );
 				eatSFX();
-				hero.spend( 1f );
+				hero.spend(hero.hasTalent(Talent.TOILSOME_MEAL) ? 0f : 1f);
 				Talent.onFoodEaten(hero, eaten.energy / 2f, eaten);
 				Statistics.foodEaten++;
 				Badges.validateFoodEaten();
@@ -137,7 +138,7 @@ public class Food extends Item {
 			SpellSprite.show( hero, SpellSprite.FOOD );
 			eatSFX();
 			
-			hero.spend( eatingTime() );
+			hero.spend(hero.hasTalent(Talent.TOILSOME_MEAL) ? 0f : eatingTime());
 
 			Talent.onFoodEaten(hero, energy, this);
 			
@@ -191,7 +192,8 @@ public class Food extends Item {
 			GLog.n( Messages.get(Hunger.class, "cursedhorn") );
 		}
 
-		Buff.affect(hero, Hunger.class).satisfy(foodVal);
+		float time = hero.hasTalent(Talent.MEAL_UTILIZATION) ? 1f : eatingTime();
+		EngineerTalents.eat(hero, foodVal, this instanceof MeatPie, time);
 	}
 	
 	@Override

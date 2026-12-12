@@ -29,6 +29,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.events.HeroActEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.PulseWand;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TrapHack;
 import com.watabou.utils.Bundle;
 
 /**
@@ -49,6 +50,7 @@ public class EngineerPassive extends Buff {
 	public boolean act() {
 		if (target instanceof Hero && target.isAlive()) {
 			PulseWand.ensureGranted( (Hero) target );
+			TrapHack.checkNearby((Hero) target);
 		}
 		spend( TICK );
 		return true;
@@ -65,6 +67,8 @@ public class EngineerPassive extends Buff {
 		Hero hero = event.getHero();
 		if (EngineerRules.isEngineer( hero ) && hero.buff( EngineerPassive.class ) == null) {
 			Buff.affect( hero, EngineerPassive.class );
+		} else if (!EngineerRules.isEngineer(hero) && hero.isAlive()) {
+			TrapHack.checkNearby(hero);
 		}
 	}
 

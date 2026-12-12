@@ -716,6 +716,7 @@ public class Item implements Bundlable {
 	private static final String CURSED			= "cursed";
 	private static final String CURSED_KNOWN	= "cursedKnown";
 	private static final String QUICKSLOT		= "quickslotpos";
+	private static final String QUICK_BINDINGS = "quickslot_bindings";
 	private static final String KEPT_LOST       = "kept_lost";
 	
 	@Override
@@ -725,8 +726,10 @@ public class Item implements Bundlable {
 		bundle.put( LEVEL_KNOWN, levelKnown );
 		bundle.put( CURSED, cursed );
 		bundle.put( CURSED_KNOWN, cursedKnown );
-		if (Dungeon.quickslot.contains(this)) {
-			bundle.put( QUICKSLOT, Dungeon.quickslot.getSlot(this) );
+		Bundle bindings = quantity > 0 ? Dungeon.quickslot.bindingsFor(this) : null;
+		if (bindings != null) {
+			bundle.put(QUICK_BINDINGS, bindings);
+			bundle.put(QUICKSLOT, Dungeon.quickslot.getSlot(this));
 		}
 		bundle.put( KEPT_LOST, keptThoughLostInvent );
 	}
@@ -748,7 +751,9 @@ public class Item implements Bundlable {
 
 		//only want to populate slot on first load.
 		if (hero == null) {
-			if (bundle.contains(QUICKSLOT)) {
+			if (bundle.contains(QUICK_BINDINGS)) {
+				Dungeon.quickslot.restoreBindings(this, bundle.getBundle(QUICK_BINDINGS));
+			} else if (bundle.contains(QUICKSLOT)) {
 				Dungeon.quickslot.setSlot(bundle.getInt(QUICKSLOT), this);
 			}
 		}

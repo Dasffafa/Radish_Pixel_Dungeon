@@ -24,12 +24,20 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Adrenaline;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.MetalPart;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.PulseWand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.utils.Bundle;
 
 import java.util.ArrayList;
@@ -253,6 +261,54 @@ public class ModState {
 	public static Entry find( Item item, ModType type ) {
 		ModState state = of( item );
 		return state == null ? null : state.find( type );
+	}
+
+	public static boolean canModify(Hero hero, Item target) {
+		return ModType.Slot.of(target) != null && (!(target instanceof PulseWand)
+				|| hero.pointsInTalent(Talent.STRONG_PULSE) >= 2);
+	}
+
+	public static String installProblem(Hero hero, Item target, ModType type, MetalPart part) {
+		if (hero != Dungeon.hero || hero == null || !hero.isAlive() || !hero.belongings.contains(target)
+				|| !hero.belongings.contains(part) || !canModify(hero, target) || !type.fits(target)
+				|| (type.craftsmanOnly && !hero.hasSubClass(HeroSubClasses.CRAFTSMAN))) return "unavailable";
+		ModState state = of(target);
+		if (state != null) {
+			if (state.has(type)) return "already_installed";
+			if (type == ModType.FUSION_CORE || state.has(ModType.FUSION_CORE)) return "exclusive";
+			if (state.size() >= slots(hero, target)) return "no_slot";
+		}
+		if (part.quantity() < type.parts) return "no_enough_part";
+		if (Dungeon.energy < type.energy) return "no_enough_energy";
+		return null;
+	}
+
+	public static int lifespan(Hero hero, ModType type) {
+		return Math.round(type.life * (1f + hero.pointsInTalent(Talent.DURABLE_MODIFIES) / 6f));
+	}
+
+	public static boolean install(Hero hero, Item target, ModType type, MetalPart part) {
+		if (installProblem(hero, target, type, part) != null) return false;
+		if (!part.spendParts(hero, type.parts)) return false;
+		Dungeon.energy -= type.energy;
+		ensure(target).add(type, lifespan(hero, type), type.parts, type.energy > 0);
+		if (hero.pointsInTalent(Talent.ULTIMATE_DESIGN) >= 4) {
+			Buff.prolong(hero, Adrenaline.class, 10f);
+			Buff.prolong(hero, Bless.class, 10f);
+		}
+		Item.updateQuickslot();
+		return true;
+	}
+
+	public static String info(Item item) {
+		ModState state = of(item);
+		if (state == null) return "";
+		StringBuilder text = new StringBuilder();
+		for (Entry e : state.entries) {
+			text.append("\n\n").append(Messages.get(MetalPart.class, "condition", e.type.title(), e.left, e.max))
+					.append("\n").append(e.type.desc());
+		}
+		return text.toString();
 	}
 
 	/** 这件装备能同时装几项改装：平时 1 项，工匠的「多重改造」依次给护甲、武器、法杖开第 2 项。 */

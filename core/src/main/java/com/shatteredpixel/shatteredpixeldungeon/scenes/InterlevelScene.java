@@ -631,7 +631,7 @@ public class InterlevelScene extends PixelScene {
 			Level level = Dungeon.newLevel();
 			Dungeon.switchLevel( level, -1 );
 		} else {
-			Mob.holdAllies( Dungeon.level );
+			Mob.holdAllies(Dungeon.level, curTransition);
 			
 			// Snake Bite challenge: teleport all monsters to exit before descending
 			//没有向下出口的关卡 exit() 返回 0（地图左上角），那里没有「出口附近」可言，不挪
@@ -682,7 +682,7 @@ public class InterlevelScene extends PixelScene {
 	}
 
 	private void ascend() throws IOException {
-		Mob.holdAllies( Dungeon.level );
+		Mob.holdAllies(Dungeon.level, curTransition);
 		Dungeon.saveAll();
 		travel();
 	}

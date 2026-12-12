@@ -23,6 +23,8 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.traps;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerTalents;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.watabou.noosa.audio.Sample;
@@ -58,6 +60,9 @@ public abstract class Trap implements Bundlable {
 
 	public boolean visible;
 	public boolean active = true;
+	boolean hacked;
+	// 飞镖会在陷阱失效后才选目标，保留本次触发时的敌我关系。
+	private boolean hackedShot;
 	public boolean mcOnlyUpgrade = false;
 	public boolean disarmedByActivation = true;
 	
@@ -73,9 +78,14 @@ public abstract class Trap implements Bundlable {
 	public boolean fromJokerCard = false;
 
 	//陷阱精通 +1：陷阱卡里会自己找目标的陷阱不选英雄
-	protected boolean cardSparesHero(com.shatteredpixel.shatteredpixeldungeon.actors.Char ch){
+	protected boolean ignoresTarget(Char ch) {
+		if (hackedShot && ch != null && ch.alignment != Char.Alignment.ENEMY) return true;
 		return fromJokerCard && ch != null && ch == Dungeon.hero
 				&& Dungeon.hero.pointsInTalent(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent.TRAP_MASTERY) >= 1;
+	}
+
+	protected void onTargeted(Char target) {
+		if (hackedShot) EngineerTalents.markCoordinated(target);
 	}
 
 	public Trap set(int pos){
@@ -104,6 +114,7 @@ public abstract class Trap implements Bundlable {
 			if (Dungeon.level.heroFOV[pos]) {
 				Sample.INSTANCE.play(Assets.Sounds.TRAP);
 			}
+			hackedShot = hacked;
 			if (disarmedByActivation) disarm();
 			Dungeon.level.discover(pos);
 			activate();
@@ -114,6 +125,7 @@ public abstract class Trap implements Bundlable {
 
 	public void disarm(){
 		active = false;
+		hacked = false;
 		Dungeon.level.disarmTrap(pos);
 	}
 
@@ -129,7 +141,7 @@ public abstract class Trap implements Bundlable {
 	}
 
 	public String desc() {
-		return Messages.get(this, "desc");
+		return Messages.get(this, "desc") + (TrapHack.isHacked(this) ? "\n\n" + Messages.get(TrapHack.class, "hacked") : "");
 	}
 
 	private static final String POS	= "pos";
@@ -143,6 +155,7 @@ public abstract class Trap implements Bundlable {
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		pos = bundle.getInt( POS );
+		hacked = bundle.getBoolean("hacked");
 		visible = bundle.getBoolean( VISIBLE );
 		if (bundle.contains(ACTIVE)){
 			active = bundle.getBoolean(ACTIVE);
@@ -158,6 +171,7 @@ public abstract class Trap implements Bundlable {
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		bundle.put( POS, pos );
+		if (hacked) bundle.put("hacked", true);
 		bundle.put( VISIBLE, visible );
 		bundle.put( ACTIVE, active );
 		bundle.put( ONLYREPAIR,onlyRepair);

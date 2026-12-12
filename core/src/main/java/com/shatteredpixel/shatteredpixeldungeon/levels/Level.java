@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TrapHack;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -1029,7 +1030,7 @@ public abstract class Level implements Bundlable {
 	public void buildFlagMaps() {
 
 		for (int i=0; i < length(); i++) {
-			int flags = Terrain.flags[map[i]];
+			int flags = TrapHack.terrainFlags(this, i, map[i]);
 			passable[i]		= (flags & Terrain.PASSABLE) != 0;
 			losBlocking[i]	= (flags & Terrain.LOS_BLOCKING) != 0;
 			flamable[i]		= (flags & Terrain.FLAMABLE) != 0;
@@ -1123,7 +1124,7 @@ public abstract class Level implements Bundlable {
 			level.traps.remove( cell );
 		}
 
-		int flags = Terrain.flags[terrain];
+		int flags = TrapHack.terrainFlags(level, cell, terrain);
 		level.passable[cell]		= (flags & Terrain.PASSABLE) != 0;
 		level.losBlocking[cell]	    = (flags & Terrain.LOS_BLOCKING) != 0;
 		level.flamable[cell]		= (flags & Terrain.FLAMABLE) != 0;
@@ -1435,7 +1436,7 @@ public abstract class Level implements Bundlable {
 		Swiftthistle.TimeBubble bubble =
 				Dungeon.hero.buff(Swiftthistle.TimeBubble.class);
 
-		if (trap != null) {
+		if (trap != null && TrapHack.canTrigger(trap, ch)) {
 			if (bubble != null){
 				Sample.INSTANCE.play(Assets.Sounds.TRAP);
 				discover(cell);

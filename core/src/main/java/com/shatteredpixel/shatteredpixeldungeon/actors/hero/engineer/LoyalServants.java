@@ -24,22 +24,64 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
+import com.watabou.utils.PathFinder;
+import com.watabou.utils.Random;
+
+import java.util.ArrayDeque;
+import java.util.List;
 
 /**
  * 「忠诚仆从」：首次进入新的一层时，把上一层还活着的友方单位带过去。
  */
 public class LoyalServants {
 
-	/** 离开 from 这一层、去往 destDepth / destBranch 之前调用：挑出要带走的单位并从 from 里拿掉。 */
-	public static void hold( Level from, int destDepth, int destBranch ) {
+	public static void hold(Level from, LevelTransition dest, List<Mob> companions) {
+		if (dest == null || dest.destBranch == null || Dungeon.hero == null) return;
+		int rank = Dungeon.hero.pointsInTalent(Talent.LOYAL_SERVANTS);
+		if (rank <= 0 || Dungeon.levelHasBeenGenerated(dest.destDepth, dest.destBranch)) return;
+
+		// 常规随从已由 Mob.holdAllies 收走，余下的友军只在首次正常换层时判定一次。
+		for (Mob mob : from.mobs.toArray(new Mob[0])) {
+			if (mob.alignment != Char.Alignment.ALLY || !mob.isAlive() || mob instanceof Piranha
+					|| Char.hasProp(mob, Char.Property.IMMOVABLE) || Char.hasProp(mob, Char.Property.BOSS)) continue;
+			if (rank >= 4 || Random.Int(4) < rank) {
+				mob.clearEnemy();
+				from.mobs.remove(mob);
+				companions.add(mob);
+			}
+		}
 	}
 
-	/** 英雄在新的一层落位之后调用：把带来的单位放到 heroPos 附近。 */
-	public static void release( Level to, int heroPos ) {
-	}
-
-	/** 这次换层不带人（坠落、传送、读档等）时调用，清掉暂存的单位。 */
-	public static void clear() {
+	// 周边八格被占满时，优先在入口房间内找可达的空位，避免让随从叠在英雄脚下。
+	public static int findSpace(Level level, int origin, Mob ally) {
+		Room room = level instanceof RegularLevel ? ((RegularLevel) level).room(origin) : null;
+		boolean large = Char.hasProp(ally, Char.Property.LARGE);
+		boolean[] visited = new boolean[level.length()];
+		ArrayDeque<Integer> queue = new ArrayDeque<>();
+		queue.add(origin);
+		visited[origin] = true;
+		int fallback = -1;
+		while (!queue.isEmpty()) {
+			int current = queue.removeFirst();
+			for (int offset : PathFinder.NEIGHBOURS8) {
+				int next = current + offset;
+				if (!level.insideMap(next) || visited[next] || !level.passable[next] || level.avoid[next]) continue;
+				visited[next] = true;
+				queue.addLast(next);
+				if ((large && !level.openSpace[next]) || level.findMob(next) != null) continue;
+				if (room == null || room.inside(level.cellToPoint(next))) return next;
+				if (fallback < 0) fallback = next;
+			}
+		}
+		return fallback >= 0 ? fallback : origin;
 	}
 }

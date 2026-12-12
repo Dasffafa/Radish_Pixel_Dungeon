@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModType;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
@@ -43,7 +44,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
-import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfFuror;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfKing;
 import com.shatteredpixel.shatteredpixeldungeon.items.curses.ITempLevelCurse;
@@ -304,7 +304,7 @@ abstract public class Weapon extends KindOfWeapon {
 			encumbrance = STRReq() - ((Hero)owner).STR();
 		}
 
-		float ACC = this.ACC;
+		float ACC = this.ACC * ModEffects.accuracy(owner, this);
 
 		if (owner.buff(Wayward.WaywardBuff.class) != null && enchantment instanceof Wayward){
 			ACC /= 5;
@@ -325,14 +325,14 @@ abstract public class Weapon extends KindOfWeapon {
 	
 	@Override
 	public float delayFactor( Char owner ) {
-		float delay = baseDelay(owner) * (1f/speedMultiplier(owner));
+		float delay = baseDelay(owner) * ModEffects.weaponDelay(this) / speedMultiplier(owner);
 
 		//时速诅咒：等级提高加快效果的触发概率（每级+2.5%，最高75%），
 		//时间倍率n受奥术戒指附魔强度影响，时间变为1/n（加快）或n（减慢）
 		if (hasEnchant(Temporal.class, owner)){
 			int level = Math.max(0, buffedLvl());
 			float fastChance = Math.min(0.75f, 0.5f + 0.025f * level);
-			float n = 2f * RingOfArcana.enchantPowerMultiplier(owner);
+			float n = 2f * ModEffects.weaponPower(owner);
 			delay *= (Random.Float() < fastChance ? 1f/n : n);
 		}
 
@@ -371,7 +371,7 @@ abstract public class Weapon extends KindOfWeapon {
 			if (this instanceof CustomWeapon) {
 				return RCH + 1;
 			}
-			return RCH + Math.round(RingOfArcana.enchantPowerMultiplier(owner));
+			return RCH + Math.round(ModEffects.weaponPower(owner));
 		} else {
 			//天球仪-距离
 			if (this instanceof CelestialSphere) {
@@ -409,7 +409,7 @@ abstract public class Weapon extends KindOfWeapon {
 		}
 		//沉重/超轻诅咒：力量需求修正
 		req += curseStrReqMod();
-		return req;
+		return req + (ModState.has(this, ModType.PNEUMATIC_MODULE) ? 1 : 0);
 	}
 
 	public abstract int STRReq(int lvl);
@@ -697,7 +697,7 @@ abstract public class Weapon extends KindOfWeapon {
 		}
 
 		public static float genericProcChanceMultiplier( Char attacker ){
-			float multi = RingOfArcana.enchantPowerMultiplier(attacker);
+			float multi = ModEffects.weaponPower(attacker);
 			Berserk rage = attacker.buff(Berserk.class);
 			if (rage != null) {
 				multi = rage.enchantFactor(multi);

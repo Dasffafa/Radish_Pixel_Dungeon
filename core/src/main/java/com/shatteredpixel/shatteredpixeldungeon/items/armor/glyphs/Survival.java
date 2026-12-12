@@ -21,9 +21,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
-import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
 /**
@@ -59,6 +59,6 @@ public class Survival extends Armor.Glyph {
 		float missingPercent = (owner.HT - owner.HP) / (float)owner.HT * 100f;
 		float step = Math.max(0.01f, 1f - 0.03f * Math.max(0, level));
 		float bonus = missingPercent / step * 0.005f;
-		return bonus * RingOfArcana.enchantPowerMultiplier(owner) * owner.talentProc();
+		return bonus * ModEffects.glyphPower(owner) * owner.talentProc();
 	}
 }

@@ -20,6 +20,7 @@ import org.junit.Test;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.JumbleChangeBuff;
 import com.watabou.utils.Bundle;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 
 import static org.junit.Assert.*;
@@ -101,6 +102,110 @@ public class JumbleTalentsTest {
         assertTrue(JumbleTalents.canRollWithReplacement(hero, bow, SpiritBow.class));
         assertTrue(JumbleTalents.canRollWithReplacement(hero, new CloakOfShadows(), MagesStaff.class));
     }
+
+	@Test
+	public void lockedSlotsSurviveRepeatedRollsAndReload() {
+		Hero previous = Dungeon.hero;
+		try {
+			for (int seed = 0; seed < 24; seed++) {
+				Random.pushGenerator(57001L + seed);
+				try {
+					Hero hero = Dungeon.hero = new Hero();
+					hero.heroClass = HeroClasses.JUMBLE;
+					hero.subClass = HeroSubClasses.JUMBLE;
+					hero.powerOfImp = true;
+					JumbleTalents.initImp(hero);
+					int[] sizes = {5, 6, 6, 5};
+					int[] slots = {3, 4, seed % 5, seed % 4};
+					for (int tier = 0; tier < 4; tier++) {
+						LinkedHashMap<Talent, Integer> map = hero.talents.get(tier);
+						Talent locked = map.keySet().toArray(new Talent[0])[slots[tier]];
+						JumbleTalents.lockTalent(hero, tier, locked);
+						map.put(locked, 1);
+						map.put(Talent.reefForTier(tier), 1);
+					}
+					for (int iteration = 0; iteration < 48; iteration++) {
+						JumbleTalents.metamorph(hero);
+						for (int tier = 0; tier < 4; tier++) {
+							LinkedHashMap<Talent, Integer> map = hero.talents.get(tier);
+							String where = "seed " + seed + ", iteration " + iteration + ", tier " + tier;
+							assertEquals(where, sizes[tier], map.size());
+							Talent locked = hero.jumbleLockedTalents[tier];
+							assertSame(where, locked, map.keySet().toArray(new Talent[0])[slots[tier]]);
+							assertEquals(where, Integer.valueOf(1), map.get(locked));
+							assertEquals(where, Integer.valueOf(1), map.get(Talent.reefForTier(tier)));
+						}
+					}
+					Bundle saved = new Bundle();
+					Talent.storeTalentsInBundle(saved, hero);
+					Hero restored = new Hero();
+					restored.heroClass = HeroClasses.JUMBLE;
+					restored.subClass = HeroSubClasses.JUMBLE;
+					restored.powerOfImp = true;
+					Talent.restoreTalentsFromBundle(saved, restored);
+					assertEquals(hero.talents, restored.talents);
+					assertArrayEquals(hero.jumbleLockedTalents, restored.jumbleLockedTalents);
+					assertSame(hero.jumbleFirst, restored.jumbleFirst);
+					assertSame(hero.jumbleSecond, restored.jumbleSecond);
+				} finally {
+					Random.popGenerator();
+				}
+			}
+		} finally {
+			Dungeon.hero = previous;
+		}
+	}
+
+	@Test
+	public void allEligibleSubclassPairsKeepBothPoolsAndLocks() {
+		ArrayList<HeroSubClass> pool = new ArrayList<>();
+		for (HeroClass cls : HeroClasses.ALL) {
+			if (cls == HeroClasses.JUMBLE) continue;
+			for (HeroSubClass sub : cls.subClasses()) {
+				if (sub != HeroSubClasses.NONE && sub != HeroSubClasses.JUTTE_CHAMPION
+						&& sub != HeroSubClasses.JOKER && !pool.contains(sub)) pool.add(sub);
+			}
+		}
+		Hero previous = Dungeon.hero;
+		int checked = 0;
+		Random.pushGenerator(70453);
+		try {
+			for (int i = 0; i < pool.size(); i++) {
+				for (int j = i + 1; j < pool.size(); j++) {
+					Hero hero = Dungeon.hero = new Hero();
+					hero.heroClass = HeroClasses.JUMBLE;
+					hero.subClass = HeroSubClasses.JUMBLE;
+					hero.powerOfImp = true;
+					hero.jumbleFirst = pool.get(i);
+					hero.jumbleSecond = pool.get(j);
+					String pair = hero.jumbleFirst.name() + " / " + hero.jumbleSecond.name();
+					assertTrue(pair, JumbleTalents.canRollWithReplacement(hero, null, null));
+					JumbleTalents.initImp(hero);
+					checked++;
+					for (int step = 0; step < 12; step++) {
+						int index3 = 2 + step % 3;
+						int index4 = 2 + step % 2;
+						assertEquals(pair, 6, hero.talents.get(2).size());
+						assertEquals(pair, 5, hero.talents.get(3).size());
+						Talent t3 = hero.talents.get(2).keySet().toArray(new Talent[0])[index3];
+						Talent t4 = hero.talents.get(3).keySet().toArray(new Talent[0])[index4];
+						JumbleTalents.lockTalent(hero, 2, t3);
+						JumbleTalents.lockTalent(hero, 3, t4);
+						JumbleTalents.metamorph(hero);
+						assertSame(pair, t3, hero.talents.get(2).keySet().toArray(new Talent[0])[index3]);
+						assertSame(pair, t4, hero.talents.get(3).keySet().toArray(new Talent[0])[index4]);
+						assertSame(pair, pool.get(i), hero.jumbleFirst);
+						assertSame(pair, pool.get(j), hero.jumbleSecond);
+					}
+				}
+			}
+			assertTrue(pool.size() >= 2);
+			assertEquals(pool.size() * (pool.size() - 1) / 2, checked);
+		} finally {
+			Dungeon.hero = previous;
+			Random.popGenerator();
+		}
+	}
 
 	@Test
 	public void equipmentCacheRoundTripsIndependentItemState() {

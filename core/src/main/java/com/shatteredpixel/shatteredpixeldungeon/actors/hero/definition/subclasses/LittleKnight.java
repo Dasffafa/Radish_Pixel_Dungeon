@@ -46,7 +46,7 @@ public class LittleKnight extends HeroSubClass {
 	public static boolean shieldPoke( Char ch ) {
 		if (!(ch instanceof Hero) || ch != Dungeon.hero) return false;
 		Hero hero = (Hero) ch;
-		if (hero.subClass != HeroSubClasses.LITTLE_KNIGHT || !hero.hasTalent( Talent.SHIELD_POKE )) return false;
+		if (!hero.hasSubClass(HeroSubClasses.LITTLE_KNIGHT) || !hero.hasTalent( Talent.SHIELD_POKE )) return false;
 		KindOfWeapon w = hero.belongings.attackingWeapon();
 		return w instanceof RoundShield || w instanceof Greatshield || w instanceof BladeShield || w instanceof EndGuard;
 	}
@@ -58,7 +58,7 @@ public class LittleKnight extends HeroSubClass {
 
 	/** 伏击伤害 +5/6/7/8。 */
 	public static int ambushBonus( Char attacker ) {
-		if (!(attacker instanceof Hero) || ((Hero) attacker).subClass != HeroSubClasses.LITTLE_KNIGHT) return 0;
+		if (!(attacker instanceof Hero) || !((Hero) attacker).hasSubClass(HeroSubClasses.LITTLE_KNIGHT)) return 0;
 		int pts = ((Hero) attacker).pointsInTalent( Talent.SHIELD_POKE );
 		return pts > 0 ? 4 + pts : 0;
 	}

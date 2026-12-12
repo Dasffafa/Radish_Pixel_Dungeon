@@ -28,8 +28,10 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Waterskin;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -274,18 +276,21 @@ public class QuickSlotButton extends Button {
 
 	public static void set(Item item){
 		for (int i = 0; i < lastVisible; i++) {
-			if (select(i) == null || select(i) == item) {
+			if (select(i) == null) {
 				set(i, item);
 				return;
 			}
 		}
-		set(0, item);
+		int existing = Dungeon.quickslot.getSlot(item);
+		set(existing >= 0 && existing < lastVisible ? existing : 0, item);
 	}
 
 	public static void set(int slotNum, Item item){
 		java.util.ArrayList<String> usableActions = new java.util.ArrayList<>();
 		for (String act : item.actions(Dungeon.hero)) {
-			if (!Item.AC_DROP.equals(act) && !Item.AC_THROW.equals(act)) {
+			if (!Item.AC_DROP.equals(act) && !Item.AC_THROW.equals(act)
+					&& !EquipableItem.AC_UNEQUIP.equals(act) && !ClassArmor.AC_TRANSFER.equals(act)
+					&& !usableActions.contains(act)) {
 				usableActions.add(act);
 			}
 		}

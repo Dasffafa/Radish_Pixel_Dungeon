@@ -21,6 +21,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.LoyalServants;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerLoot;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 import static com.shatteredpixel.shatteredpixeldungeon.items.Item.updateQuickslot;
 
@@ -1185,6 +1188,7 @@ public abstract class Mob extends Char {
 		}
 
 		if (alignment == Alignment.ENEMY){
+			EngineerLoot.onDeath(hero, this);
 			rollToDropLoot();
 			mobEquipment.dropAll();
 
@@ -1698,6 +1702,11 @@ public abstract class Mob extends Char {
 
 	private static ArrayList<Mob> heldAllies = new ArrayList<>();
 
+	public static void holdAllies(Level level, LevelTransition next) {
+		holdAllies(level);
+		LoyalServants.hold(level, next, heldAllies);
+	}
+
 	public static void holdAllies( Level level ){
 		holdAllies(level, Dungeon.hero.pos);
 	}
@@ -1755,7 +1764,7 @@ public abstract class Mob extends Char {
 				if (!candidatePositions.isEmpty()){
 					ally.pos = candidatePositions.remove(0);
 				} else {
-					ally.pos = pos;
+					ally.pos = LoyalServants.findSpace(level, pos, ally);
 				}
 				if (ally.sprite != null) ally.sprite.place(ally.pos);
 

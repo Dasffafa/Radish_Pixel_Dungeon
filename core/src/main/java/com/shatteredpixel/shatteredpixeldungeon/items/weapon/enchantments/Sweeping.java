@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -32,8 +33,7 @@ public class Sweeping extends Weapon.Enchantment {
             return damage;
         }
 
-        float ratio = BASE_RATIO * com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana
-                .enchantPowerMultiplier( attacker );
+        float ratio = BASE_RATIO * ModEffects.weaponPower( attacker );
         int sideDamage = Math.round( damage * ratio );
         if (sideDamage <= 0) {
             return damage;

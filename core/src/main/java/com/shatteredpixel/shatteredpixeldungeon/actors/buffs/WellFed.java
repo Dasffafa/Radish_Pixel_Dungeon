@@ -62,6 +62,11 @@ public class WellFed extends Buff {
 		return true;
 	}
 
+	public void reset(int overflow) {
+		reset();
+		left = Math.max(left, overflow);
+	}
+
 	public void reset(){
 		//heals one HP every 18 turns for 450 turns
 		//25 HP healed in total

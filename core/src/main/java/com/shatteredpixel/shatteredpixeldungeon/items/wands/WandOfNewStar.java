@@ -5,7 +5,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -89,7 +88,7 @@ public class WandOfNewStar extends DamageWand {
             if (isHiddenMimic || target.alignment == Char.Alignment.ENEMY) {
                 wandProc(target, chargesPerCast());
                 // 伤害只掷一次：每掷一次都会消耗一层法杖增伤之类的效果
-                target.damage(DamageInfo.of(Math.max(1, damageRoll()), DamageType.HOLY, curUser, this));
+                target.damage(directDamage(Math.max(1, damageRoll()), DamageType.HOLY));
                 if (target.sprite != null) {
                     target.sprite.burst(0xFFFFFFFF, buffedLvl() / 2 + 2);
                 }

@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.watabou.utils.Bundle;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
@@ -107,7 +108,7 @@ public abstract class KindofMisc extends EquipableItem {
 							//we directly remove the item because we want to have inventory capacity
 							// to unequip the equipped one, but don't want to trigger any other
 							// item detaching logic
-							int slot = Dungeon.quickslot.getSlot(KindofMisc.this);
+							Bundle bindings = Dungeon.quickslot.bindingsFor(KindofMisc.this);
 							slotOfUnequipped = -1;
 							Dungeon.hero.belongings.backpack.items.remove(KindofMisc.this);
 							if (equipped.doUnequip(hero, true, false)) {
@@ -124,8 +125,8 @@ public abstract class KindofMisc extends EquipableItem {
 							} else {
 								Dungeon.hero.belongings.backpack.items.add(KindofMisc.this);
 							}
-							if (slot != -1) {
-								Dungeon.quickslot.setSlot(slot, KindofMisc.this);
+							if (bindings != null) {
+								Dungeon.quickslot.restoreBindings(KindofMisc.this, bindings);
 							} else if (slotOfUnequipped != -1 && defaultAction() != null){
 								Dungeon.quickslot.setSlot(slotOfUnequipped, KindofMisc.this);
 							}

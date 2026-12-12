@@ -16,6 +16,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
@@ -148,7 +149,9 @@ public class WardenPrototype extends Mob implements Callback {
 		if (protoState != INACTIVE) return;
 		Buff.detach( this, Corruption.class );
 		protoState = W_ALLY;
+		progress = 0;
 		alignment = Alignment.ENEMY;
+		beginCombat();
 		if (sprite != null) {
 			sprite.showStatus( 0xFFCC22, Messages.get( this, "activated_warden" ) );
 			activateSprite();
@@ -162,10 +165,19 @@ public class WardenPrototype extends Mob implements Callback {
 		protoState = H_ALLY;
 		progress = 0;
 		alignment = Alignment.ALLY;
+		beginCombat();
 		if (sprite != null) {
 			sprite.showStatus( 0x22CCFF, Messages.get( this, "activated_hero" ) );
 			activateSprite();
 		}
+	}
+
+	private void beginCombat() {
+		// 机体启动不经过自然唤醒判定，也不清除真正的睡眠或恐惧。
+		if (state == FLEEING || buff(Sleep.class) != null) return;
+		clearEnemy();
+		state = HUNTING;
+		if (isWardenAlly() && Dungeon.hero != null) aggro(Dungeon.hero);
 	}
 
 	//蛇咬挑战会把怪物精灵整个换成蛇，那时 sprite 不是 DMPrototypeSprite，不能直接强转
@@ -272,6 +284,7 @@ public class WardenPrototype extends Mob implements Callback {
 		bundle.put( MODEL, model );
 		bundle.put( STATE, protoState );
 		bundle.put( PROGRESS, progress );
+		bundle.put("ai_activated", isActivated());
 		bundle.put( SHIELD_GRANTED, shieldGranted );
 	}
 
@@ -289,6 +302,7 @@ public class WardenPrototype extends Mob implements Callback {
 		if (protoState == W_ALLY) alignment = Alignment.ENEMY;
 		else if (protoState == H_ALLY) alignment = Alignment.ALLY;
 		else alignment = Alignment.NEUTRAL;
+		if (isActivated() && state == SLEEPING && !bundle.contains("ai_activated")) beginCombat();
 	}
 
 	@Override

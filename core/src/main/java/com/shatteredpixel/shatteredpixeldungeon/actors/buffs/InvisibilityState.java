@@ -42,7 +42,7 @@ public final class InvisibilityState {
 		target.invisible++;
 		if (target instanceof Hero) {
 			Hero hero = (Hero) target;
-			if (hero.subClass == HeroSubClasses.ASSASSIN) {
+			if (hero.hasSubClass(HeroSubClasses.ASSASSIN)) {
 				Buff.affect( hero, Preparation.class );
 			}
 			if (hero.hasTalent( Talent.PROTECTIVE_SHADOWS )) {

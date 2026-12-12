@@ -186,7 +186,7 @@ public class WndCardDrawer extends Window {
 			pos = cleanse.bottom() + GAP;
 		}
 
-		if (hero.subClass == HeroSubClasses.ILLUSIONIST) {
+		if (hero.hasSubClass(HeroSubClasses.ILLUSIONIST)) {
 			RedButton compress = new RedButton(Messages.get(this, "compress")) {
 				@Override
 				protected void onClick() {

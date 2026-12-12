@@ -32,7 +32,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RevealedArea;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SnipersMark;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.StormAttackArrow;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.NaturesPower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -664,6 +663,10 @@ public class SpiritBow extends Weapon {
 			Sample.INSTANCE.play( Assets.Sounds.ATK_SPIRITBOW, 1, Random.Float(0.87f, 1.15f) );
 		}
 
+		public boolean canTriggerStorm() {
+			return flurryCount == -1 || flurryCount == 3;
+		}
+
 		int flurryCount = -1;
 		Actor flurryActor = null;
 
@@ -836,14 +839,6 @@ public class SpiritBow extends Weapon {
 			}
 
 			knockArrow().cast(curUser, target);
-
-			if(Dungeon.hero != null){
-				if(Dungeon.hero.hasTalent(Talent.STORM_ATTACK)){
-					StormAttackArrow arrow = new StormAttackArrow();
-					//主箭落地、这一回合结束之后再射，见 castAfterCurrentAction 的注释
-					arrow.castAfterCurrentAction(Dungeon.hero,target);
-				}
-			}
 		}
 		@Override
 		public String prompt() {

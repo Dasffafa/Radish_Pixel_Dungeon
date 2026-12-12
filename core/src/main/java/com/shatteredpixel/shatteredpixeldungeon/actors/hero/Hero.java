@@ -21,6 +21,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModType;
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -520,7 +523,7 @@ public class Hero extends Char {
 
 
 
-		return STR + strBonus;
+		return STR + strBonus + (ModState.has(belongings.armor(), ModType.EXOSKELETON) ? 1 : 0);
 	}
 
 	@Override
@@ -594,7 +597,8 @@ public class Hero extends Char {
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		// Jumble 变身提交也使用此锁，避免存档抓到天赋/装备半提交状态。
-		synchronized (JumbleChangeBuff.STATE_LOCK) {
+		JumbleChangeBuff.STATE_LOCK.lock();
+		try {
 			super.storeInBundle( bundle );
 
 			bundle.put( CLASS, heroClass.name() );
@@ -622,6 +626,8 @@ public class Hero extends Char {
 			TalentRequirement.store(bundle, this);
 			bundle.put( CARD_DECK, cardDeck );
 			if (superstitionCounter != null) bundle.put( SUPERSTITION_CNT, superstitionCounter.cnt );
+		} finally {
+			JumbleChangeBuff.STATE_LOCK.unlock();
 		}
 	}
 
@@ -2196,6 +2202,7 @@ public class Hero extends Char {
 	}
 
  	public void rest( boolean fullRest ) {
+		if (!fullRest) ModEffects.repairOnWait(this);
 
 		// 庇护：原地等待时获得（3+等级）点护盾（覆盖式，不叠加）
 		com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor shelterArmor = belongings.secondaryArmor();
@@ -2311,11 +2318,10 @@ public class Hero extends Char {
 
 		damage = Talent.onAttackProc( this, enemy, damage );
 
-		// 子职业命中钩子：传入真实伤害（原先在 onAttackComplete 里传 0，导致附魔附加伤害/耐久等失效）
-		boolean subWasEnemy = enemy.alignment == Alignment.ENEMY
-				|| (enemy instanceof Mimic && enemy.alignment == Alignment.NEUTRAL);
-		subClass.onAttackProc( this, enemy, damage, true, subWasEnemy );
+		// 子职业命中钩子只在方法末尾统一调用一次；Jumble 的两个子职业这里各自再调一次
 		if (heroClass == HeroClasses.JUMBLE && subClass == HeroSubClasses.JUMBLE) {
+			boolean subWasEnemy = enemy.alignment == Alignment.ENEMY
+					|| (enemy instanceof Mimic && enemy.alignment == Alignment.NEUTRAL);
 			jumbleFirst.onAttackProc(this, enemy, damage, true, subWasEnemy);
 			jumbleSecond.onAttackProc(this, enemy, damage, true, subWasEnemy);
 		}
@@ -2362,7 +2368,8 @@ public class Hero extends Char {
 		}
 
 
-		if (hasSubClass(HeroSubClasses.SNIPER)) {
+		if (hasSubClass(HeroSubClasses.SNIPER)
+				&& !StormAttackArrow.isFollowUp()) {
 
 			if (!(sniperSpecial) && wep instanceof MissileWeapon && !(wep instanceof SpiritBow.SpiritArrow ||wep instanceof SpiritBow.ALTSpiritArrow) && enemy != this) {
 
@@ -2421,9 +2428,12 @@ public class Hero extends Char {
 
 		damage = TieredToyEffects.attackProc(this, enemy, damage);
 
-		// 子职业命中钩子：必须传入真实伤害（魔武士附加魔法伤害、影舞者双重打击等）
+		// 子职业命中钩子：必须传入真实伤害（魔武士附加魔法伤害、影舞者双重打击等）。
+		// 只在这里调用一次：方法前段原先还调用过一次，会导致所有子职业的命中钩子结算两次。
 		if (subClass != null && enemy != null) {
-			subClass.onAttackProc(this, enemy, damage, true, enemy.alignment == Char.Alignment.ENEMY);
+			subClass.onAttackProc(this, enemy, damage, true,
+					enemy.alignment == Char.Alignment.ENEMY
+							|| (enemy instanceof Mimic && enemy.alignment == Char.Alignment.NEUTRAL));
 		}
 
 		return damage;
@@ -3424,6 +3434,9 @@ public class Hero extends Char {
 		boolean wasEnemy = enemy.alignment == Alignment.ENEMY
 				|| (enemy instanceof Mimic && enemy.alignment == Alignment.NEUTRAL);
 
+		// 最后一次命中会消耗部件，仍按出手时的改装计算本次攻速。
+		Item startWeapon = attackingWeapon();
+		float modDelay = ModEffects.weaponDelay(startWeapon);
 		boolean hit = attack( enemy );
 
 		Invisibility.dispel();
@@ -3439,6 +3452,7 @@ public class Hero extends Char {
 				multiplier *= jumbleSecond.attackDelayMultiplier(this, enemy, surpriseAttack);
 			}
 			float delay = attackDelay() * multiplier;
+			if (startWeapon == attackingWeapon()) delay *= modDelay / ModEffects.weaponDelay(startWeapon);
 			Talent.CardScrollConditioningTracker conditioning = buff(Talent.CardScrollConditioningTracker.class);
 			if (conditioning != null) {
 				delay *= 0.5f;

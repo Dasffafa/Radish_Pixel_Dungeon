@@ -247,6 +247,9 @@ public class Assets {
 		public static final String DESCEND  = "sounds/descend.mp3";
 		public static final String EAT      = "sounds/eat.mp3";
 		public static final String READ     = "sounds/read.mp3";
+		public static final String CARD_ATTACK  = "sounds/card_attack.mp3";
+		public static final String CARD_DEFENSE = "sounds/card_defense.mp3";
+		public static final String CARD_SKILL   = "sounds/card_skill.mp3";
 		public static final String LULLABY  = "sounds/lullaby.mp3";
 		public static final String DRINK    = "sounds/drink.mp3";
 		public static final String SHATTER  = "sounds/shatter.mp3";
@@ -305,6 +308,7 @@ public class Assets {
 				HIT, MISS, HIT_SLASH, HIT_STAB, HIT_CRUSH, HIT_MAGIC, HIT_STRONG, HIT_PARRY,
 				HIT_ARROW, ATK_SPIRITBOW, ATK_CROSSBOW, HEALTH_WARN, HEALTH_CRITICAL,
 
+				CARD_ATTACK, CARD_DEFENSE, CARD_SKILL,
 				DESCEND, EAT, READ, LULLABY, DRINK, SHATTER, ZAP, LIGHTNING, LEVELUP, DEATH,
 				CHALLENGE, CURSED, TRAP, EVOKE, TOMB, ALERT, MELD, BOSS, BLAST, PLANT, RAY, BEACON,
 				TELEPORT, CHARMS, MASTERY, PUFF, ROCKS, BURNING, FALLING, GHOST, SECRET, BONES,

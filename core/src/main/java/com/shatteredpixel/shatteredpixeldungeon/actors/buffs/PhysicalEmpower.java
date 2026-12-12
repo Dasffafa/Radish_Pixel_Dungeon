@@ -21,8 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.noosa.Image;
@@ -46,8 +45,7 @@ public class PhysicalEmpower extends Buff {
 
 	@Override
 	public float iconFadePercent() {
-		float max = 1 + Dungeon.hero.pointsInTalent(Talent.STRENGTHENING_MEAL);
-		return Math.max(0, (max-left) / max);
+		return Math.max(0, 1f - left / (float) Math.max(1, initialHits));
 	}
 
 	@Override
@@ -62,22 +60,31 @@ public class PhysicalEmpower extends Buff {
 
 	public int dmgBoost;
 	public int left;
+	private int initialHits;
+
+	public void applyToHit(DamageInfo info) {
+		if (left <= 0 || !info.isPhysical()) return;
+		info.addPreFinalAddModifier(dmgBoost, "physical empower", this);
+		if (--left == 0) detach();
+	}
 
 	public void set(int dmg, int hits){
 		if (dmg*hits > dmgBoost*left) {
 			dmgBoost = dmg;
-			left = hits;
+			initialHits = left = hits;
 		}
 	}
 
 	private static final String BOOST = "boost";
 	private static final String LEFT = "left";
+	private static final String INITIAL_HITS = "initial_hits";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put( BOOST, dmgBoost );
 		bundle.put( LEFT, left );
+		bundle.put(INITIAL_HITS, initialHits);
 	}
 
 	@Override
@@ -85,6 +92,7 @@ public class PhysicalEmpower extends Buff {
 		super.restoreFromBundle(bundle);
 		dmgBoost = bundle.getInt( BOOST );
 		left = bundle.getInt( LEFT );
+		initialHits = Math.max(left, bundle.getInt(INITIAL_HITS));
 	}
 
 }
