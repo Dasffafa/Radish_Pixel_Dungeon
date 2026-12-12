@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -91,6 +92,10 @@ public class MakeshiftSlingshot extends Item {
 		@Override
 		public void onSelect(Integer target) {
 			if (target == null || curUser == null || curItem == null) return;
+			if (target == curUser.pos) {
+				GLog.w(Messages.get(Wand.class, "self_target"));
+				return;
+			}
 			
 			// 获取石头
 			ThrowingStone stone = curUser.belongings.getItem(ThrowingStone.class);
@@ -108,9 +113,6 @@ public class MakeshiftSlingshot extends Item {
 			// 消耗一颗石头和一个投石索
 			stone.detach(curUser.belongings.backpack);
 			curItem.detach(curUser.belongings.backpack);
-
-			// 石头飞行期间英雄不可行动；回合在 onThrowReached 里结束
-			curUser.busy();
 
 			Sample.INSTANCE.play(Assets.Sounds.HIT);
 			MissileSprite missile = (MissileSprite) curUser.sprite.parent.recycle(MissileSprite.class);
