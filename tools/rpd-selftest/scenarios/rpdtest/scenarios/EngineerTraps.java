@@ -16,6 +16,8 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TrapHack;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.WornDartTrap;
+import rpdtest.H;
+import rpdtest.Scenario;
 
 public class EngineerTraps implements Scenario {
 	@Override
