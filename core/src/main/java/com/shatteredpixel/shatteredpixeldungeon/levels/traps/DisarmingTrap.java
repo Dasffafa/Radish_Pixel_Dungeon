@@ -24,9 +24,11 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.traps;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Calm;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CriticalAttack;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.RoyalGuard;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
@@ -54,12 +56,7 @@ public class DisarmingTrap extends Trap{
 
 		if (heap != null && heap.type == Heap.Type.HEAP){
 
-			int cell;
-			do {
-				cell = Dungeon.level.randomRespawnCell(null);
-			} while (cell != -1 && Dungeon.level.heaps.get( pos ) != null
-						&& Dungeon.level.heaps.get( pos ).type != Heap.Type.HEAP);
-
+			int cell = destination(false);
 			if (cell != -1) {
 				Item item = heap.pickUp();
 				Heap dropped = Dungeon.level.drop( item, cell );
@@ -69,52 +66,65 @@ public class DisarmingTrap extends Trap{
 				}
 				for (int i : PathFinder.NEIGHBOURS9) Dungeon.level.visited[cell+i] = true;
 				GameScene.updateFog();
-				Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
-				CellEmitter.get(pos).burst(Speck.factory(Speck.LIGHT), 4);
+				teleportEffect();
 			}
 		}
 
-		if (Actor.findChar(pos) instanceof Statue){
-			Actor.findChar(pos).die(this);
-			Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
-			CellEmitter.get(pos).burst(Speck.factory(Speck.LIGHT), 4);
-		}
-
-		if (Dungeon.hero.pos == pos && !Dungeon.hero.flying){
+		Char target = Actor.findChar(pos);
+		if (target instanceof Statue) {
+			target.die(this);
+			teleportEffect();
+		} else if (target instanceof RoyalGuard && !target.flying) {
+			RoyalGuard guard = (RoyalGuard) target;
+			if (guard.equipment() == null || guard.equipment().cursed) return;
+			int cell = destination(true);
+			if (cell != -1) teleportWeapon(guard.takeWeapon(), cell);
+		} else if (target == Dungeon.hero && !Dungeon.hero.flying) {
 			Hero hero = Dungeon.hero;
 			KindOfWeapon weapon = hero.belongings.weapon;
+			if (weapon == null || weapon.cursed) return;
+			int cell = destination(true);
+			if (cell == -1) return;
+			hero.belongings.weapon = null;
+			Dungeon.quickslot.clearItem(weapon);
+			weapon.updateQuickslot();
 
-			if (weapon != null && !weapon.cursed) {
-
-				int cell;
-				int tries = 20;
-				do {
-					cell = Dungeon.level.randomRespawnCell( null );
-					if (tries-- < 0 && cell != -1) break;
-
-					PathFinder.buildDistanceMap(pos, Dungeon.level.passable);
-				} while (cell == -1 || PathFinder.distance[cell] < 10 || PathFinder.distance[cell] > 20);
-
-				hero.belongings.weapon = null;
-				Dungeon.quickslot.clearItem(weapon);
-				weapon.updateQuickslot();
-
-				Dungeon.level.drop(weapon, cell).seen = true;
-				for (int i : PathFinder.NEIGHBOURS9)
-					Dungeon.level.mapped[cell+i] = true;
-				GameScene.updateFog(cell, 1);
-
-				if(weapon instanceof Taijutsu){
-					if(hero.buff(Calm.class) != null) hero.buff(Calm.class).detach();
-					if(hero.buff(CriticalAttack.class) != null) hero.buff(CriticalAttack.class).detach();
-				}
-
-				GLog.w( Messages.get(this, "disarm") );
-
-				Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
-				CellEmitter.get(pos).burst(Speck.factory(Speck.LIGHT), 4);
-
+			teleportWeapon(weapon, cell);
+			if (weapon instanceof Taijutsu) {
+				if (hero.buff(Calm.class) != null) hero.buff(Calm.class).detach();
+				if (hero.buff(CriticalAttack.class) != null) hero.buff(CriticalAttack.class).detach();
 			}
+			GLog.w(Messages.get(this, "disarm"));
 		}
+	}
+
+	private int destination(boolean weapon) {
+		int fallback = -1;
+		if (weapon) PathFinder.buildDistanceMap(pos, Dungeon.level.passable);
+		for (int i = 0; i < 20; i++) {
+			int cell = Dungeon.level.randomRespawnCell(null);
+			if (cell == -1 || cell == pos || !Dungeon.level.insideMap(cell)
+					|| !Dungeon.level.passable[cell] || Dungeon.level.pit[cell]
+					|| Dungeon.level.traps.get(cell) != null || Actor.findChar(cell) != null) continue;
+			Heap heap = Dungeon.level.heaps.get(cell);
+			if (heap != null && heap.type != Heap.Type.HEAP) continue;
+			if (!weapon) return cell;
+			int distance = PathFinder.distance[cell];
+			if (distance >= 10 && distance <= 20) return cell;
+			if (distance != Integer.MAX_VALUE) fallback = cell;
+		}
+		return fallback;
+	}
+
+	private void teleportWeapon(KindOfWeapon weapon, int cell) {
+		Dungeon.level.drop(weapon, cell).seen = true;
+		for (int i : PathFinder.NEIGHBOURS9) Dungeon.level.mapped[cell+i] = true;
+		GameScene.updateFog(cell, 1);
+		teleportEffect();
+	}
+
+	private void teleportEffect() {
+		Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
+		CellEmitter.get(pos).burst(Speck.factory(Speck.LIGHT), 4);
 	}
 }
