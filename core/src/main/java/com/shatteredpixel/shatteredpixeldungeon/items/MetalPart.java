@@ -140,26 +140,7 @@ public class MetalPart extends Item {
 				RedButton btn = new RedButton(label) {
 					@Override
 					protected void onClick() {
-						String problem = ModState.installProblem(hero, target, type, part);
-						String text = type.desc() + "\n\n" + Messages.get(MetalPart.class, "build_cost",
-								type.parts, type.energy, ModState.lifespan(hero, type));
-						if (problem != null) text += "\n\n" + Messages.get(MetalPart.class, problem);
-						GameScene.show(new WndOptions(type.title(), text,
-								Messages.get(MetalPart.class, "install"), Messages.get(MetalPart.class, "cancel")) {
-							@Override
-							protected boolean enabled(int index) {
-								return index != 0 || problem == null;
-							}
-
-							@Override
-							protected void onSelect(int index) {
-								if (index != 0 || !ModState.install(hero, target, type, part)) return;
-								WndModify.this.hide();
-								hero.sprite.operate(hero.pos);
-								Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
-								hero.spendAndNext(1f);
-							}
-						});
+						confirm(hero, target, type, part);
 					}
 				};
 				btn.setRect(0, pos, WIDTH, 18);
@@ -175,6 +156,51 @@ public class MetalPart extends Item {
 			pos = hint.bottom() + MARGIN;
 
 			resize(WIDTH, (int) pos);
+		}
+
+		private void confirm(Hero hero, Item target, ModType type, MetalPart part) {
+			String problem = ModState.installProblem(hero, target, type, part);
+			String text = type.desc() + "\n\n" + Messages.get(MetalPart.class, "build_cost",
+					type.parts, type.energy, ModState.lifespan(hero, type));
+			int count = problem == null ? ModState.replacementCount(hero, target, type) : 0;
+			ArrayList<ModState.Entry[]> choices = new ArrayList<>();
+			ArrayList<String> labels = new ArrayList<>();
+			if (count == 0) {
+				if (problem != null) text += "\n\n" + Messages.get(MetalPart.class, problem);
+				choices.add(new ModState.Entry[0]);
+				labels.add(Messages.get(MetalPart.class, "install"));
+			} else {
+				text += "\n\n" + Messages.get(MetalPart.class, "replace_warning");
+				ModState state = ModState.of(target);
+				for (ModState.Entry entry : state.entries()) {
+					text += "\n" + Messages.get(MetalPart.class, "condition", entry.type.title(), entry.left, entry.max);
+					if (count == 1) {
+						choices.add(new ModState.Entry[]{entry});
+						labels.add(Messages.get(MetalPart.class, "replace", entry.type.title()));
+					}
+				}
+				if (count > 1) {
+					choices.add(state.entries().toArray(new ModState.Entry[0]));
+					labels.add(Messages.get(MetalPart.class, "replace_all"));
+				}
+			}
+			labels.add(Messages.get(MetalPart.class, "cancel"));
+			GameScene.show(new WndOptions(type.title(), text, labels.toArray(new String[0])) {
+				@Override
+				protected boolean enabled(int index) {
+					return problem == null || index == choices.size();
+				}
+
+				@Override
+				protected void onSelect(int index) {
+					if (index < 0 || index >= choices.size() || problem != null
+							|| !ModState.install(hero, target, type, part, choices.get(index))) return;
+					WndModify.this.hide();
+					hero.sprite.operate(hero.pos);
+					Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
+					hero.spendAndNext(1f);
+				}
+			});
 		}
 	}
 }

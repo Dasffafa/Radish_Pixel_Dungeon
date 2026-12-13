@@ -56,7 +56,7 @@ public class EngineerMods implements Scenario {
 				"安装准确扣款，耐久与终极设计生效");
 		h.check(h.get(() -> !ModState.install(hero, weapon, ModType.LONG_HANDLE, parts)
 				&& !ModState.install(hero, weapon, ModType.WEAPON_CONDUIT, parts)
-				&& parts.quantity() == 45 && Dungeon.energy == 48), "超槽及重复安装无消耗");
+				&& parts.quantity() == 45 && Dungeon.energy == 48), "未指定覆盖目标及重复安装无消耗");
 		h.world("多重改造", () -> hero.talents.get(2).put(Talent.MULTI_MODIFY, 3));
 		h.check(h.get(() -> ModState.install(hero, weapon, ModType.LONG_HANDLE, parts)
 				&& ModState.install(hero, armor, ModType.REINFORCE, parts)

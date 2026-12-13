@@ -272,12 +272,7 @@ public class ModState {
 		if (hero != Dungeon.hero || hero == null || !hero.isAlive() || !hero.belongings.contains(target)
 				|| !hero.belongings.contains(part) || !canModify(hero, target) || !type.fits(target)
 				|| (type.craftsmanOnly && !hero.hasSubClass(HeroSubClasses.CRAFTSMAN))) return "unavailable";
-		ModState state = of(target);
-		if (state != null) {
-			if (state.has(type)) return "already_installed";
-			if (type == ModType.FUSION_CORE || state.has(ModType.FUSION_CORE)) return "exclusive";
-			if (state.size() >= slots(hero, target)) return "no_slot";
-		}
+		if (has(target, type)) return "already_installed";
 		if (part.quantity() < type.parts) return "no_enough_part";
 		if (Dungeon.energy < type.energy) return "no_enough_energy";
 		return null;
@@ -287,11 +282,27 @@ public class ModState {
 		return Math.round(type.life * (1f + hero.pointsInTalent(Talent.DURABLE_MODIFIES) / 6f));
 	}
 
-	public static boolean install(Hero hero, Item target, ModType type, MetalPart part) {
+	public static int replacementCount(Hero hero, Item target, ModType type) {
+		ModState state = of(target);
+		if (state == null) return 0;
+		if (type == ModType.FUSION_CORE || state.has(ModType.FUSION_CORE)) return state.size();
+		return Math.max(0, state.size() + 1 - slots(hero, target));
+	}
+
+	public static boolean install(Hero hero, Item target, ModType type, MetalPart part, Entry... replaced) {
 		if (installProblem(hero, target, type, part) != null) return false;
+		if (replaced.length != replacementCount(hero, target, type)) return false;
+		// 确认框打开后部件可能已变化，只允许覆盖玩家看到并选中的原部件。
+		for (int n = 0; n < replaced.length; n++) {
+			Entry entry = replaced[n];
+			if (entry == null || find(target, entry.type) != entry) return false;
+			for (int j = 0; j < n; j++) if (replaced[j] == entry) return false;
+		}
 		if (!part.spendParts(hero, type.parts)) return false;
 		Dungeon.energy -= type.energy;
-		ensure(target).add(type, lifespan(hero, type), type.parts, type.energy > 0);
+		ModState state = ensure(target);
+		for (Entry old : replaced) state.remove(old);
+		state.add(type, lifespan(hero, type), type.parts, type.energy > 0);
 		if (hero.pointsInTalent(Talent.ULTIMATE_DESIGN) >= 4) {
 			Buff.prolong(hero, Adrenaline.class, 10f);
 			Buff.prolong(hero, Bless.class, 10f);

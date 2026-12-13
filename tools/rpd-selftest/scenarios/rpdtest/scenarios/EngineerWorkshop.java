@@ -29,7 +29,7 @@ public class EngineerWorkshop implements Scenario {
 		return "工程师在背包里实际点选改装、取消、余额变化、爆破手合成、炼制与存档";
 	}
 
-	private static void chooseItem(H h, Item target) {
+	static void chooseItem(H h, Item target) {
 		WndBag initial = h.findWindow(WndBag.class);
 		h.checkFatal(initial != null, "选择物品时打开背包");
 		h.world("选择实际收纳袋", () -> {
@@ -61,7 +61,7 @@ public class EngineerWorkshop implements Scenario {
 		h.frames(3);
 	}
 
-	private static void chooseMod(H h, ModType type) {
+	static void chooseMod(H h, ModType type) {
 		MetalPart.WndModify window = h.findWindow(MetalPart.WndModify.class);
 		h.checkFatal(window != null, "改装面板打开");
 		h.world("选择 " + type.name(), () -> {
