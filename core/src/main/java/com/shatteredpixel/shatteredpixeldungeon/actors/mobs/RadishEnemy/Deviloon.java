@@ -5,17 +5,9 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barkskin;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Berserk;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionHero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Fury;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Light;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Endure;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
@@ -24,16 +16,12 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.ArcaneResin;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
-import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfChallenge;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFireblast;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scythe;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.DeviloonSprite;
@@ -48,7 +36,6 @@ import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 
 public class Deviloon extends Mob {
     {
@@ -74,67 +61,34 @@ public class Deviloon extends Mob {
         typeResistances.put(DamageType.FIRE, 0.5f);
     }
 
-    HashSet<BlastRune> blastRunes = new HashSet<>();
-
     private Ballistica blastRune;
     private int blastTarget = -1;
     private int blastCooldown;
     public boolean blastCharged;
 
     @Override
-    protected boolean canAttack( Char enemy ) {
-
-        if (blastCooldown == 0) {
-            Ballistica aim = new Ballistica(pos, enemy.pos, Ballistica.PROJECTILE);
-
-            if (enemy.invisible == 0 && !isCharmedBy(enemy) && fieldOfView[enemy.pos] && aim.subPath(1, aim.dist).contains(enemy.pos)){
-                blastRune = aim;
-                blastTarget = aim.collisionPos;
-                return true;
-            } else
-                //if the beam is charged, it has to attack, will aim at previous location of target.
-                // 弹道不通时，相邻、挑战装备的武器距离、精英（索敌 / 巨型）的额外攻击距离仍由父类判定
-                return blastCharged || super.canAttack(enemy);
-        } else
-            return super.canAttack(enemy);
+    protected boolean canAttack(Char enemy) {
+        if (blastCharged) return true;
+        if (blastCooldown == 0 && enemy.invisible == 0 && !isCharmedBy(enemy) && fieldOfView[enemy.pos]
+                && new Ballistica(pos, enemy.pos, Ballistica.PROJECTILE).collisionPos == enemy.pos) {
+            return true;
+        }
+        return super.canAttack(enemy);
     }
-
 
     @Override
     protected boolean act() {
-
-        // yep the complexity is O(n^2) , i'll optimize it one day.
-        // Date : 2024-08-10
-        for(Object i:blastRunes.toArray()){
-            if(i==null) continue;
-            if (((BlastRune)i).fuse==null) continue;
-            int item_cnt = 0;
-            for (Heap heap : Dungeon.level.heaps.valueList()) {
-                if(heap.pos==((BlastRune)i).drop_pos){
-                    item_cnt = heap.size();
-                }
-            }
-            if((Actor.findChar(((BlastRune)i).drop_pos)!=null && !(Actor.findChar(((BlastRune)i).drop_pos)instanceof Deviloon )) || item_cnt>=2){
-                Actor.addDelayed(((BlastRune)i).fuse = ((BlastRune)i).fuse.ignite((BlastRune) i), 0);
-                blastRunes.remove(i);
-            }
-
-        }
-
-        if (blastCharged && state != HUNTING){
+        if (blastCharged && state != HUNTING) {
             blastCharged = false;
+            blastTarget = -1;
             sprite.idle();
         }
-        if (blastRune == null && blastTarget != -1) {
-            blastRune = new Ballistica(pos, blastTarget, Ballistica.PROJECTILE);
-            sprite.turnTo(pos, blastTarget);
-        }
-        if (blastCooldown > 0)
-            blastCooldown--;
+        if (blastCooldown > 0) blastCooldown--;
         return super.act();
     }
 
     public void onZapComplete() {
+        if (!blastCharged || blastRune == null) return;
         callOfRune();
         next();
     }
@@ -145,8 +99,7 @@ public class Deviloon extends Mob {
         // 普通攻击只在没蓄力时发生，蓄力完成还进到这里就一定是在释放印记；
         // 不接住的话 blastCharged 永远不复位，之后每次行动都是一次无视距离的普通攻击。
         if (blastCharged) {
-            callOfRune();
-            next();
+            onZapComplete();
         } else {
             super.onAttackComplete();
         }
@@ -160,6 +113,8 @@ public class Deviloon extends Mob {
                 || (!blastCharged && new Ballistica(pos, enemy.pos, Ballistica.PROJECTILE).collisionPos != enemy.pos)) {
             return super.doAttack(enemy);
         } else if (!blastCharged){
+            // 只在蓄力开始时锁定地格，下一回合的索敌不能让弹道追着闪避者转向。
+            blastTarget = enemy.pos;
             if (sprite instanceof DeviloonSprite) {
                 ((DeviloonSprite)sprite).charge( enemy.pos );
             } else if (sprite instanceof SnakeSprite) {
@@ -208,35 +163,25 @@ public class Deviloon extends Mob {
             if (plant != null){
                 plant.wither();
             }
-            Char ch = Actor.findChar( pos );
-            if (ch == null) {
-                continue;
-            }
-
-            if (true) {
-                HashSet<Integer> blast_pos_set = new HashSet<>();
-                while(blast_pos_set.size()<3){
-                    blast_pos_set.add(PathFinder.NEIGHBOURS8[Random.Int(0,8)]);
-                }
-                for(int i:blast_pos_set){
-                    int c =  ch.pos + i;
-                    if (c >= 0 && c < Dungeon.level.length() && !Dungeon.level.solid[c] && !Dungeon.level.pit[c]) {
-                        BlastRune blastRune_tmp = new BlastRune().set_pos(c);
-                        blastRunes.add(blastRune_tmp);
-                        Dungeon.level.drop(blastRune_tmp,c);
-                    }
-                }
-
-
-
-                if (Dungeon.level.heroFOV[pos]) {
-                    ch.sprite.flash();
-                    CellEmitter.center( pos ).burst( MagicMissile.ForceParticle.FACTORY, Random.IntRange( 1, 2 ) );
-                }
-
-            } else {
-                ch.sprite.showStatus( CharSprite.NEUTRAL,  ch.defenseVerb() );
-            }
+        }
+        int impact = blastRune.collisionPos;
+        if (Dungeon.level.heroFOV[impact]) {
+            Char hit = Actor.findChar(impact);
+            if (hit != null && hit.sprite != null) hit.sprite.flash();
+            CellEmitter.center(impact).burst(MagicMissile.ForceParticle.FACTORY, Random.IntRange(1, 2));
+        }
+        ArrayList<Integer> cells = new ArrayList<>();
+        for (int offset : PathFinder.NEIGHBOURS8) {
+            int c = impact + offset;
+            if (!Dungeon.level.insideMap(c) || Dungeon.level.solid[c] || Dungeon.level.pit[c]) continue;
+            Heap heap = Dungeon.level.heaps.get(c);
+            if (heap == null || heap.type == Heap.Type.HEAP) cells.add(c);
+        }
+        for (int n = 0; n < 3 && !cells.isEmpty(); n++) {
+            int cell = cells.remove(Random.Int(cells.size()));
+            BlastRune rune = new BlastRune();
+            rune.casterId = id();
+            Dungeon.level.drop(rune, cell);
         }
 
         if (terrainAffected) {
@@ -265,22 +210,19 @@ public class Deviloon extends Mob {
         if (bundle.contains(BLAST_TARGET))
             blastTarget = bundle.getInt(BLAST_TARGET);
         blastCooldown = bundle.getInt(BLAST_COOLDOWN);
-        blastCharged = bundle.getBoolean(BLAST_CHARGED);
+        blastCharged = bundle.getBoolean(BLAST_CHARGED) && blastTarget >= 0;
     }
-
 
     private class Hunting extends Mob.Hunting{
         @Override
         public boolean act(boolean enemyInFOV, boolean justAlerted) {
-            //even if enemy isn't seen, attack them if the beam is charged
-            if (blastCharged && enemy != null && canAttack(enemy)) {
+            if (blastCharged && enemy != null) {
                 enemySeen = enemyInFOV;
                 return doAttack(enemy);
             }
             return super.act(enemyInFOV, justAlerted);
         }
     }
-
 
     public int damageRoll() {
         return Random.NormalIntRange( 20, 30 );
@@ -297,19 +239,21 @@ public class Deviloon extends Mob {
     }
 
     @Override
-    public void die( Object cause ) {
-        for(BlastRune i:blastRunes){
-            if(i!=null)
-               if(((BlastRune)i).fuse != null)
-                    Actor.addDelayed(((BlastRune)i).fuse = ((BlastRune)i).fuse.ignite((BlastRune) i), 0);
+    public void die(Object cause) {
+        for (Heap heap : Dungeon.level.heaps.valueList()) {
+            for (Item item : heap.items) {
+                if (item instanceof BlastRune && ((BlastRune) item).casterId == id()) {
+                    ((BlastRune) item).ignite(this);
+                }
+            }
         }
-        super.die( cause );
+        super.die(cause);
     }
+
     @Override
     protected String heroKilledMessage() {
         return Messages.capitalize(Messages.get(Deviloon.class, "kill"));
     }
-
 
     public static class DeviloonParticle extends PixelParticle {
 
@@ -361,181 +305,151 @@ public class Deviloon extends Mob {
         }
     }
 
-    public class BlastRune extends Item{
-        public Fuse fuse;
+    public static class BlastRune extends Item {
+        private static final String CASTER = "caster";
+        private static final String TRIGGERED = "triggered";
 
-        public int drop_pos = -1;
+        private int casterId;
+        private Fuse fuse;
 
         {
             dropsDownHeap = true;
             unique = true;
-            fuse = new Fuse();
             image = ItemSpriteSheet.DEVILOON_ITEM;
         }
 
-        public BlastRune set_pos(int pos){
-            drop_pos = pos;
-            return this;
+        @Override
+        public boolean collect(Bag container) {
+            return false;
         }
-
-        public class Fuse extends Actor{
-
-            {
-                actPriority = BLOB_PRIO+1; //after hero, before other actors
-            }
-
-            private BlastRune blastRune;
-            private int fuse_pos = -1;
-
-            public Fuse ignite(BlastRune blastRune){
-                this.blastRune = blastRune;
-                return this;
-            }
-
-            public Fuse set_pos(int pos){
-                this.fuse_pos = pos;
-                return this;
-            }
-
-            @Override
-            protected boolean act() {
-
-                if (blastRune.fuse != this){
-                    Actor.remove( this );
-                    return true;
-                }
-
-                //look for our bomb, remove it from its heap, and blow it up.
-                for (Heap heap : Dungeon.level.heaps.valueList()) {
-                    if (heap.items.contains(blastRune)) {
-
-                        heap.remove(blastRune);
-                        blastRune.explode(heap.pos);
-
-                        diactivate();
-                        Actor.remove(this);
-                        return true;
-                    }
-                }
-
-                //can't find our bomb, something must have removed it, do nothing.
-                blastRune.fuse = null;
-                Actor.remove( this );
-                return true;
-            }
-        }
-
 
         @Override
         public ItemSprite.Glowing glowing() {
-            return fuse != null ? new ItemSprite.Glowing( 0xFF0000, 0.6f) : null;
+            return new ItemSprite.Glowing(0xFF0000, 0.6f);
         }
-
-        public boolean explodesDestructively(){
-            return true;
-        }
-
-        private static final String FUSE = "fuse";
 
         @Override
         public void storeInBundle(Bundle bundle) {
             super.storeInBundle(bundle);
-            bundle.put( FUSE, fuse );
+            bundle.put(CASTER, casterId);
+            bundle.put(TRIGGERED, fuse != null);
         }
 
         @Override
         public void restoreFromBundle(Bundle bundle) {
             super.restoreFromBundle(bundle);
-            if (bundle.contains( FUSE ))
-                Actor.add( fuse = ((Fuse)bundle.get(FUSE)).ignite(this) );
+            casterId = bundle.getInt(CASTER);
+            if (bundle.getBoolean(TRIGGERED)) ignite(null);
         }
 
-        public void explode(int cell){
-            //We're blowing up, so no need for a fuse anymore.
-            this.fuse = null;
+        public static void checkContact(Heap heap, Char occupant) {
+            if (heap == null || (heap.size() < 2 && (occupant == null || occupant instanceof Deviloon))) return;
+            for (Item item : heap.items) {
+                if (item instanceof BlastRune) ((BlastRune) item).ignite(null);
+            }
+        }
 
-            Sample.INSTANCE.play( Assets.Sounds.BLAST );
+        private void ignite(Deviloon caster) {
+            if (fuse == null) {
+                fuse = new Fuse();
+                Actor.add(fuse);
+            }
+            if (caster != null) fuse.caster = caster;
+        }
 
-            if (explodesDestructively()) {
+        // 伤害可能再触发相邻印记或击杀施法者，等堆内物品结算完毕再逐枚引爆。
+        private class Fuse extends Actor {
+            private Deviloon caster;
 
-                ArrayList<Char> affected = new ArrayList<>();
+            {
+                actPriority = BLOB_PRIO + 1;
+            }
 
-                if (Dungeon.level.heroFOV[cell]) {
-                    CellEmitter.center(cell).burst(BlastParticle.FACTORY, 30);
+            @Override
+            protected boolean act() {
+                Actor.remove(this);
+                for (Heap heap : Dungeon.level.heaps.valueList()) {
+                    if (!heap.items.contains(BlastRune.this)) continue;
+                    heap.remove(BlastRune.this);
+                    Actor source = caster != null ? caster : Actor.findById(casterId);
+                    explode(heap.pos, source instanceof Deviloon ? (Deviloon) source : null);
+                    break;
+                }
+                return true;
+            }
+        }
+
+        private void explode(int cell, Deviloon caster) {
+            Sample.INSTANCE.play(Assets.Sounds.BLAST);
+
+            ArrayList<Char> affected = new ArrayList<>();
+
+            if (Dungeon.level.heroFOV[cell]) {
+                CellEmitter.center(cell).burst(BlastParticle.FACTORY, 30);
+            }
+
+            boolean terrainAffected = false;
+            for (int n : PathFinder.NEIGHBOURS9) {
+                int c = cell + n;
+                if (c >= 0 && c < Dungeon.level.length()) {
+                    if (Dungeon.level.heroFOV[c]) {
+                        CellEmitter.get(c).burst(SmokeParticle.FACTORY, 4);
+                    }
+
+                    if (Dungeon.level.flamable[c]) {
+                        Dungeon.level.destroy(c);
+                        GameScene.updateMap(c);
+                        terrainAffected = true;
+                    }
+
+                    Heap heap = Dungeon.level.heaps.get(c);
+                    if (heap != null){
+                        heap.explode();
+                        for (Item item : heap.items) {
+                            if (item instanceof BlastRune) ((BlastRune) item).ignite(null);
+                        }
+                    }
+
+                    Plant plant = Dungeon.level.plants.get( c );
+                    if (plant != null){
+                        plant.wither();
+                    }
+                    Char ch = Actor.findChar(c);
+                    if (ch != null) {
+                        affected.add(ch);
+                    }
+                }
+            }
+
+            for (Char ch : affected){
+
+                if(!ch.isAlive()){
+                    continue;
                 }
 
-                boolean terrainAffected = false;
-                for (int n : PathFinder.NEIGHBOURS9) {
-                    int c = cell + n;
-                    if (c >= 0 && c < Dungeon.level.length()) {
-                        if (Dungeon.level.heroFOV[c]) {
-                            CellEmitter.get(c).burst(SmokeParticle.FACTORY, 4);
-                        }
+                int dmg = Random.NormalIntRange(20,40);
 
-                        if (Dungeon.level.flamable[c]) {
-                            Dungeon.level.destroy(c);
-                            GameScene.updateMap(c);
-                            terrainAffected = true;
-                        }
-
-                        //destroys items / triggers bombs caught in the blast.
-                        Heap heap = Dungeon.level.heaps.get(c);
-                        if (heap != null){
-                            heap.explode();
-                            for(Object i:heap.items.toArray()){
-                                // 引信已经失效的印记（被捡起后又丢下的）没有引信可点，直接解引用会空指针
-                                if(i instanceof BlastRune && ((BlastRune)i).fuse != null){
-                                    Actor.addDelayed(((BlastRune)i).fuse = ((BlastRune)i).fuse.ignite((BlastRune) i), 0);
-                                    blastRunes.remove(i);
-                                }
-                            }
-                        }
-
-                        Plant plant = Dungeon.level.plants.get( c );
-                        if (plant != null){
-                            plant.wither();
-                        }
-                        Char ch = Actor.findChar(c);
-                        if (ch != null) {
-                            affected.add(ch);
-                        }
+                if (dmg > 0) {
+                    if(ch.buff(Deminion.Sigil.class)!=null){
+                        dmg *= 1.3f;
                     }
+                    ch.damage(DamageInfo.of(dmg, DamageType.PHYSICAL, caster, this));
+                }
+                // 被这次伤害打死的角色已经在 damage 里结算过死亡，再调一次 die 会让经验、掉落、击杀数都算两遍；
+                // 只剩 1 点血的仍按原规则处死，并放到英雄死亡结算之前，否则这种死法不进排行榜
+                if(ch.isAlive() && ch.HP <= 1){
+                    ch.die(BlastRune.class);
+                }
+                if (ch == Dungeon.hero && !ch.isAlive()) {
+                    GLog.n(Messages.get(this, "ondeath"));
+                    Dungeon.fail(Bomb.class);
                 }
 
-                for (Char ch : affected){
+            }
 
-                    //if they have already been killed by another bomb
-                    if(!ch.isAlive()){
-                        continue;
-                    }
-
-                    int dmg = Random.NormalIntRange(20,40);
-
-                    if (dmg > 0) {
-                        // Deminion boost
-                        if(ch.buff(Deminion.Sigil.class)!=null){
-                            dmg *= 1.3f;
-                        }
-                        ch.damage(DamageInfo.of(dmg, DamageType.PHYSICAL, Deviloon.this, this));
-                    }
-                    // 被这次伤害打死的角色已经在 damage 里结算过死亡，再调一次 die 会让经验、掉落、击杀数都算两遍；
-                    // 只剩 1 点血的仍按原规则处死，并放到英雄死亡结算之前，否则这种死法不进排行榜
-                    if(ch.isAlive() && ch.HP <= 1){
-                        ch.die(BlastRune.class);
-                    }
-                    if (ch == Dungeon.hero && !ch.isAlive()) {
-                        GLog.n(Messages.get(this, "ondeath"));
-                        Dungeon.fail(Bomb.class);
-                    }
-
-                }
-
-                if (terrainAffected) {
-                    Dungeon.observe();
-                }
+            if (terrainAffected) {
+                Dungeon.observe();
             }
         }
     }
-
-
 }

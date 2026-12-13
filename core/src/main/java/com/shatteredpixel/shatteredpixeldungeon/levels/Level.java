@@ -1183,19 +1183,14 @@ public abstract class Level implements Bundlable {
 			heap = new Heap();
 			heap.seen = Dungeon.level == this && heroFOV[cell];
 			heap.pos = cell;
-		heap.drop(item);
-		if (map[cell] == Terrain.CHASM || (Dungeon.level != null && pit[cell])) {
-			if (!(item instanceof Deviloon.BlastRune)) {
+			heap.drop(item);
+			if (map[cell] == Terrain.CHASM || (Dungeon.level != null && pit[cell])) {
 				Dungeon.dropToChasm(item);
 				GameScene.discard(heap);
 			} else {
 				heaps.put(cell, heap);
 				GameScene.add(heap);
 			}
-		} else {
-			heaps.put( cell, heap );
-			GameScene.add( heap );
-		}
 
 		} else if (heap.type == Heap.Type.LOCKED_CHEST || heap.type == Heap.Type.CRYSTAL_CHEST) {
 
@@ -1209,6 +1204,9 @@ public abstract class Level implements Bundlable {
 			heap.drop(item);
 		}
 
+		if (Dungeon.level == this && (item instanceof Deviloon.BlastRune || heap.size() > 1)) {
+			Deviloon.BlastRune.checkContact(heap, Actor.findChar(cell));
+		}
 		if (Dungeon.level != null && ShatteredPixelDungeon.scene() instanceof GameScene) {
 			pressCell( cell );
 		}
@@ -1334,6 +1332,7 @@ public abstract class Level implements Bundlable {
 	}
 
 	public void occupyCell( Char ch ){
+		Deviloon.BlastRune.checkContact(heaps.get(ch.pos), ch);
 		if (!ch.isImmune(Web.class) && Blob.volumeAt(ch.pos, Web.class) > 0){
 			blobs.get(Web.class).clear(ch.pos);
 			Web.affectChar( ch );
