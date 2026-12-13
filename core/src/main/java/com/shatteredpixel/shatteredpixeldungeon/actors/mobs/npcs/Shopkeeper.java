@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ElmoParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.SilverScaleArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
@@ -186,7 +187,12 @@ public class Shopkeeper extends NPC {
 	}
 
 	//shopkeepers are greedy!
+	public static int buybackPrice(Item item) {
+		return item instanceof SilverScaleArmor ? item.value() : item.value() * 2;
+	}
+
 	public static int sellPrice(Item item){
+		if (item instanceof SilverScaleArmor) return item.value();
 		int ax= 5 * (Dungeon.depth / 5 + 1);
 		if (item instanceof MeleeWeapon){
 
@@ -304,7 +310,7 @@ public class Shopkeeper extends NPC {
 				options[i++] = Messages.get(Shopkeeper.this, "sell");
 				options[i++] = Messages.get(Shopkeeper.this, "talk");
 				for (Item item : buybackItems){
-					options[i] = Messages.get(Heap.class, "for_sale", item.value()*2, Messages.titleCase(item.title()));
+					options[i] = Messages.get(Heap.class, "for_sale", buybackPrice(item), Messages.titleCase(item.title()));
 					if (options[i].length() > maxLen) options[i] = options[i].substring(0, maxLen-3) + "...";
 					i++;
 				}
@@ -319,8 +325,9 @@ public class Shopkeeper extends NPC {
 						} else if (index > 1){
 							GLog.i(Messages.get(Shopkeeper.this, "buyback"));
 							Item returned = buybackItems.remove(index-2);
-							Dungeon.gold -= returned.value()*2;
-							Statistics.goldCollected -= returned.value()*2;
+							int price = buybackPrice(returned);
+							Dungeon.gold -= price;
+							Statistics.goldCollected -= price;
 							if (!returned.doPickUp(Dungeon.hero)){
 								Dungeon.level.drop(returned, Dungeon.hero.pos);
 							}
@@ -330,7 +337,7 @@ public class Shopkeeper extends NPC {
 					@Override
 					protected boolean enabled(int index) {
 						if (index > 1){
-							return Dungeon.gold >= buybackItems.get(index-2).value()*2;
+							return Dungeon.gold >= buybackPrice(buybackItems.get(index-2));
 						} else {
 							return super.enabled(index);
 						}
