@@ -73,7 +73,7 @@ public class Beecomb extends MeleeWeapon{
                     int index = Random.index( respawnPoints );
 
                     Bee b = new Bee();
-                    b.spawn( Dungeon.scalingDepth() );
+                    b.spawnForSummon();
                     b.setPotInfo(-1, null);
                     b.HP = b.HT;
                     b.alignment = Char.Alignment.ALLY;
