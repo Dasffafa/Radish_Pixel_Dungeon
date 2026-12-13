@@ -3,7 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.custom.testmode;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
+import com.shatteredpixel.shatteredpixeldungeon.effects.ShieldHalo;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
 import java.util.ArrayList;
@@ -38,7 +38,7 @@ public class ImmortalShieldAffecter extends TestItem {
         return target.buff(ImmortalShield.class)!=null;
     }
 
-    public static class ImmortalShield extends Buff{
+    public static class ImmortalShield extends Buff implements ShieldHalo.Source {
         {
             type = buffType.NEUTRAL;
             announced = false;
@@ -54,8 +54,7 @@ public class ImmortalShieldAffecter extends TestItem {
 
         @Override
         public void fx(boolean on) {
-            if (on) target.sprite.add(CharSprite.State.SHIELDED);
-            else target.sprite.remove(CharSprite.State.SHIELDED);
+            updateShieldHalo(target, on);
         }
     }
 }

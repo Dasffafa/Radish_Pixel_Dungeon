@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.effects;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.watabou.glwrap.Blending;
 import com.watabou.noosa.Game;
@@ -28,6 +30,20 @@ import com.watabou.noosa.Halo;
 import com.watabou.utils.PointF;
 
 public class ShieldHalo extends Halo {
+
+	public interface Source {
+		default void updateShieldHalo(Char target, boolean on) {
+			if (on) {
+				target.sprite.add(CharSprite.State.SHIELDED);
+			} else {
+				// detach 已先移除当前状态。多种护盾共用一个光环，最后一个来源消失时才能熄灭。
+				for (Buff buff : target.buffs()) {
+					if (buff instanceof Source) return;
+				}
+				target.sprite.remove(CharSprite.State.SHIELDED);
+			}
+		}
+	}
 	
 	private CharSprite target;
 	

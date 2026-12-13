@@ -22,10 +22,10 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
+import com.shatteredpixel.shatteredpixeldungeon.effects.ShieldHalo;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -71,7 +71,7 @@ public class Blocking extends Weapon.Enchantment {
 		return BLUE;
 	}
 	
-	public static class BlockBuff extends ShieldBuff {
+	public static class BlockBuff extends ShieldBuff implements ShieldHalo.Source {
 
 		{
 			type = buffType.POSITIVE;
@@ -91,11 +91,7 @@ public class Blocking extends Weapon.Enchantment {
 
 		@Override
 		public void fx(boolean on) {
-			if (on) {
-				target.sprite.add(CharSprite.State.SHIELDED);
-			} else if (target.buff(Barrier.class) == null) {
-				target.sprite.remove(CharSprite.State.SHIELDED);
-			}
+			updateShieldHalo(target, on);
 		}
 
 		@Override
