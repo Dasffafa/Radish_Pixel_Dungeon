@@ -45,7 +45,7 @@ import java.util.ArrayList;
 
 /**
  * 勾爪 (Grappling Hook)
- * 三阶，力量需求13，初始3~16，成长1~3。
+ * 三阶，初始力量需求15，初始3~16，成长1~3。
  * 你可以点击视野内的一处可抓握地块并与其直线距离内没有阻挡，然后位移至此处（如同虚空锁链）。
  * 但是此过程需要消耗直线距离+1-武器等级*1/3回合。（最低为1）
  * 正常武器正常生成。
@@ -60,6 +60,7 @@ public class GrapplingHook extends MeleeWeapon {
 		hitSoundPitch = 0.9f;
 
 		tier = 3;
+		defaultAction = AC_GRAPPLE;
 	}
 
 	@Override
@@ -159,7 +160,7 @@ public class GrapplingHook extends MeleeWeapon {
 
 	@Override
 	public int STRReq(int lvl) {
-		return 9 + tier * 2; // 3阶=13
+		return super.STRReq(lvl) + 1;
 	}
 
 	@Override
