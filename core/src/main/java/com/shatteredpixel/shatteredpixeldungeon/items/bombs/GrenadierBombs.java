@@ -221,7 +221,7 @@ public class GrenadierBombs {
 
 	public static int explosionDamage(Hero hero, Char target, int damage, boolean own, boolean thrown, int level) {
 		if (level > 0) damage = Math.round(damage * (1f + 0.25f * level));
-		if (thrown) damage = Math.round(damage * 1.5f);
+		if (thrown || (own && active(hero))) damage = Math.round(damage * 1.5f);
 		if (hero != null && target == hero) {
 			int rank = hero.pointsInTalent(Talent.EXPLOSION_PROOF);
 			float factor = (rank >= 3 || own && rank > 0) ? 0.5f : 1f;
