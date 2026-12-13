@@ -23,6 +23,8 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.traps;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
@@ -45,6 +47,7 @@ public class GuardianTrap extends Trap {
 	@Override
 	public void activate() {
 
+		if (hackerActivation) TrapHack.enrage(pos, 3);
 		for (Mob mob : Dungeon.level.mobs) {
 			mob.beckon( pos );
 		}
@@ -63,6 +66,7 @@ public class GuardianTrap extends Trap {
 			if (guardian.pos != -1) {
 				GameScene.add(guardian);
 				guardian.beckon(Dungeon.hero.pos);
+				if (hackerActivation) Buff.prolong(guardian, Amok.class, 50f);
 			}
 		}
 

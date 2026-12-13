@@ -61,8 +61,11 @@ public abstract class Trap implements Bundlable {
 	public boolean visible;
 	public boolean active = true;
 	boolean hacked;
+	boolean waitingForHero;
+	float readyAt;
 	// 飞镖会在陷阱失效后才选目标，保留本次触发时的敌我关系。
 	private boolean hackedShot;
+	protected boolean hackerActivation;
 	public boolean mcOnlyUpgrade = false;
 	public boolean disarmedByActivation = true;
 	
@@ -79,7 +82,8 @@ public abstract class Trap implements Bundlable {
 
 	//陷阱精通 +1：陷阱卡里会自己找目标的陷阱不选英雄
 	protected boolean ignoresTarget(Char ch) {
-		if (hackedShot && ch != null && ch.alignment != Char.Alignment.ENEMY) return true;
+		if (hackedShot && ch != null && (ch.alignment != Char.Alignment.ENEMY
+				|| (hackerActivation && Dungeon.level.distance(pos, ch.pos) > 2))) return true;
 		return fromJokerCard && ch != null && ch == Dungeon.hero
 				&& Dungeon.hero.pointsInTalent(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent.TRAP_MASTERY) >= 1;
 	}
@@ -110,7 +114,14 @@ public abstract class Trap implements Bundlable {
 	}
 
 	public void trigger() {
+		trigger(null);
+	}
+
+	public void trigger(Char source) {
 		if (active) {
+			hackerActivation = hacked && TrapHack.hackerActive();
+			if (hackerActivation && !TrapHack.beginActivation(this)) return;
+			if (hacked && source != null) EngineerTalents.markCoordinated(source);
 			if (Dungeon.level.heroFOV[pos]) {
 				Sample.INSTANCE.play(Assets.Sounds.TRAP);
 			}
@@ -126,6 +137,8 @@ public abstract class Trap implements Bundlable {
 	public void disarm(){
 		active = false;
 		hacked = false;
+		waitingForHero = false;
+		readyAt = 0;
 		Dungeon.level.disarmTrap(pos);
 	}
 
@@ -141,7 +154,7 @@ public abstract class Trap implements Bundlable {
 	}
 
 	public String desc() {
-		return Messages.get(this, "desc") + (TrapHack.isHacked(this) ? "\n\n" + Messages.get(TrapHack.class, "hacked") : "");
+		return Messages.get(this, "desc") + TrapHack.description(this);
 	}
 
 	private static final String POS	= "pos";
@@ -156,6 +169,8 @@ public abstract class Trap implements Bundlable {
 	public void restoreFromBundle( Bundle bundle ) {
 		pos = bundle.getInt( POS );
 		hacked = bundle.getBoolean("hacked");
+		waitingForHero = bundle.getBoolean("waiting_for_hero");
+		readyAt = bundle.getFloat("hack_ready_at");
 		visible = bundle.getBoolean( VISIBLE );
 		if (bundle.contains(ACTIVE)){
 			active = bundle.getBoolean(ACTIVE);
@@ -172,6 +187,8 @@ public abstract class Trap implements Bundlable {
 	public void storeInBundle( Bundle bundle ) {
 		bundle.put( POS, pos );
 		if (hacked) bundle.put("hacked", true);
+		if (waitingForHero) bundle.put("waiting_for_hero", true);
+		if (readyAt > 0) bundle.put("hack_ready_at", readyAt);
 		bundle.put( VISIBLE, visible );
 		bundle.put( ACTIVE, active );
 		bundle.put( ONLYREPAIR,onlyRepair);

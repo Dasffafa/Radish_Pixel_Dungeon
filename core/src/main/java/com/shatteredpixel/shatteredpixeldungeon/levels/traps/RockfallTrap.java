@@ -53,9 +53,7 @@ public class RockfallTrap extends Trap {
 		avoidsHallways = true;
 	}
 	
-	@Override
-	public void activate() {
-		
+	ArrayList<Integer> rockCells() {
 		ArrayList<Integer> rockCells = new ArrayList<>();
 		
 		//determines if the trap is actually in the world, or if it is being spawned for its effect
@@ -83,7 +81,12 @@ public class RockfallTrap extends Trap {
 				}
 			}
 		}
-		
+		return rockCells;
+	}
+
+	@Override
+	public void activate() {
+		ArrayList<Integer> rockCells = rockCells();
 		boolean seen = false;
 		for (int cell : rockCells){
 

@@ -80,6 +80,7 @@ public class GrimTrap extends Trap {
 				}
 
 				if (target != null) {
+					onTargeted(target);
 					final Char finalTarget = target;
 					//instant kill, use a mix of current HP and max HP, just like psi blast (for resistances)
 					int damage = Math.round(finalTarget.HT/2f + finalTarget.HP/2f);

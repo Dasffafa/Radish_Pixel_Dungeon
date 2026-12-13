@@ -117,7 +117,8 @@ public class DistortionTrap extends Trap{
 				case 2:
 					switch (Random.Int(4)){
 						case 0: default:
-							Wraith.spawnAt(point);
+							Wraith wraith = Wraith.spawnAt(point);
+							if (hackerActivation) TrapHack.corrupt(wraith);
 							continue; //wraiths spawn themselves, no need to do more
 						case 1:
 							//yes it's intended that these are likely to die right away
@@ -146,6 +147,7 @@ public class DistortionTrap extends Trap{
 			mob.state = mob.WANDERING;
 			mob.pos = point;
 			GameScene.add(mob, DELAY);
+			if (hackerActivation) TrapHack.corrupt(mob);
 			mobs.add(mob);
 		}
 
@@ -153,7 +155,7 @@ public class DistortionTrap extends Trap{
 		Trap t;
 		for (Mob mob : mobs){
 			//manually trigger traps first to avoid sfx spam
-			if ((t = Dungeon.level.traps.get(mob.pos)) != null && t.active){
+			if ((t = Dungeon.level.traps.get(mob.pos)) != null && t.active && !TrapHack.isHacked(t)){
 				if (t.disarmedByActivation) t.disarm();
 				t.reveal();
 				t.activate();

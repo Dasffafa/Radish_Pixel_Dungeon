@@ -1374,6 +1374,7 @@ public abstract class Level implements Bundlable {
 		}
 
 		com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors.onEntered(ch, ch.pos);
+		if (this == Dungeon.level) TrapHack.onEntered(ch);
 
 		if (ch.isAlive() && ch instanceof Piranha && !water[ch.pos]){
 			((Piranha) ch).dieOnLand();
@@ -1458,7 +1459,7 @@ public abstract class Level implements Bundlable {
 				if (Dungeon.hero.pos == cell) {
 					Dungeon.hero.interrupt();
 				}
-				trap.trigger();
+				trap.trigger(ch);
 
 			}
 		}

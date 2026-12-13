@@ -74,13 +74,14 @@ public class SummoningTrap extends Trap {
 
 		for (Integer point : respawnPoints) {
 			Mob mob = Dungeon.level.createMob();
-			while (Char.hasProp(mob, Char.Property.LARGE) && !Dungeon.level.openSpace[point]){
+			while (mob != null && Char.hasProp(mob, Char.Property.LARGE) && !Dungeon.level.openSpace[point]){
 				mob = Dungeon.level.createMob();
 			}
 			if (mob != null) {
 				mob.state = mob.WANDERING;
 				mob.pos = point;
 				GameScene.add(mob, DELAY);
+				if (hackerActivation) TrapHack.corrupt(mob);
 				mobs.add(mob);
 			}
 		}
@@ -89,7 +90,7 @@ public class SummoningTrap extends Trap {
 		Trap t;
 		for (Mob mob : mobs){
 			//manually trigger traps first to avoid sfx spam
-			if ((t = Dungeon.level.traps.get(mob.pos)) != null && t.active){
+			if ((t = Dungeon.level.traps.get(mob.pos)) != null && t.active && !TrapHack.isHacked(t)){
 				if (t.disarmedByActivation) t.disarm();
 				t.reveal();
 				t.activate();

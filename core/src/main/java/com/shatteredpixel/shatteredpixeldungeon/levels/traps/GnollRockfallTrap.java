@@ -50,8 +50,7 @@ import java.util.ArrayList;
 public class GnollRockfallTrap extends RockfallTrap {
 
 	@Override
-	public void activate() {
-
+	ArrayList<Integer> rockCells() {
 		ArrayList<Integer> rockCells = new ArrayList<>();
 
 		//drop rocks in a 5x5 grid, ignoring cells next to barricades
@@ -70,7 +69,12 @@ public class GnollRockfallTrap extends RockfallTrap {
 				rockCells.add(i);
 			}
 		}
+		return rockCells;
+	}
 
+	@Override
+	public void activate() {
+		ArrayList<Integer> rockCells = rockCells();
 		boolean seen = false;
 		for (int cell : rockCells){
 

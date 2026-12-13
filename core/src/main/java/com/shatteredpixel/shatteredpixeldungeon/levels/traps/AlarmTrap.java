@@ -40,6 +40,7 @@ public class AlarmTrap extends Trap {
 	@Override
 	public void activate() {
 
+		if (hackerActivation) TrapHack.enrage(pos, 2);
 		for (Mob mob : Dungeon.level.mobs) {
 				mob.beckon( pos );
 		}
