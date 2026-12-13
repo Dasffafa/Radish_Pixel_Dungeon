@@ -51,6 +51,15 @@ public class Feedback_TwinKingFall implements Scenario {
 		h.closeWindows();
 		h.require(h.get(() -> Dungeon.depth == 15 && Dungeon.level instanceof GnollKingBossLevel), "实际进入双王层");
 		h.check(h.get(() -> safe(Dungeon.hero.pos) && !Dungeon.level.locked), "落在入口附近，不踩楼梯或提前封场");
+		h.world("在新地图成为活动楼层之前查询楼梯", () -> {
+			Level loaded = Dungeon.level;
+			try {
+				Dungeon.level = new GnollKingBossLevel();
+				h.check(loaded.getTransition(loaded.entrance()) != null, "按被查询地图自身宽度定位楼梯");
+			} finally {
+				Dungeon.level = loaded;
+			}
+		});
 		verify(h);
 		h.saveAndReload();
 		verify(h);

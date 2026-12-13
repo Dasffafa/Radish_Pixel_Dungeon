@@ -685,7 +685,8 @@ public abstract class Level implements Bundlable {
 
 	public LevelTransition getTransition(int cell){
 		for (LevelTransition transition : transitions){
-			if (transition.inside(cell)){
+			// 生成和预览期间 Dungeon.level 可能仍指向另一张地图。
+			if (transition.inside(cellToPoint(cell))){
 				return transition;
 			}
 		}
