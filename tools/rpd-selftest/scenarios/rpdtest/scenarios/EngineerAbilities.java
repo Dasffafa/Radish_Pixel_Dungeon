@@ -89,8 +89,9 @@ public class EngineerAbilities implements Scenario {
 			reloaded.charge = 100;
 		});
 		h.useAndWait(reloaded, reloaded.defaultAction());
-		h.check(h.get(() -> Dungeon.level.mobs.stream().filter(m -> EngineerRules.isMechanical(m)
-				&& m.buff(ScrollOfSirensSong.Enthralled.class) != null).map(m -> m.pos).distinct().count() == 2),
-				"基础信标生成两名互不重叠的沉沦机械");
+		h.rest(2);
+		long machines = h.get(() -> Dungeon.level.mobs.stream().filter(m -> EngineerRules.isMechanical(m)
+				&& m.buff(ScrollOfSirensSong.Enthralled.class) != null).map(m -> m.pos).distinct().count());
+		h.check(machines >= 2 && machines <= 3, "基础信标延迟后生成两到三名互不重叠的沉沦机械");
 	}
 }

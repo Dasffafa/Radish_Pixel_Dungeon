@@ -21,13 +21,18 @@ import rpdtest.Scenario;
 public class EngineerDefense implements Scenario {
 	@Override
 	public String describe() {
-		return "英雄能量、力场强化与伤害类型、动能转化的下一击、主动防御和猛烈跃击";
+		return "英雄能量、力场强化与伤害类型、动能转换的下一击、主动防御和暴力折跃";
 	}
 
 	public static class FixedSword extends Shortsword {
 		@Override
 		public int damageRoll(Char owner) {
 			return 10;
+		}
+
+		@Override
+		public float critChanceBonus(Char attacker, Char defender, boolean surprise) {
+			return -attacker.baseCritSkill();
 		}
 	}
 
@@ -81,7 +86,7 @@ public class EngineerDefense implements Scenario {
 			h.check(absorbed >= 25 && absorbed <= 40, "强化后吸收二十五至四十点");
 			int bonus = absorbed;
 			hero.attack(rat, 1f, 0f, Float.POSITIVE_INFINITY);
-			h.check(rat.HP == 490 - bonus && hero.buff(ForceField.Momentum.class) == null, "下一次实际命中追加全部吸收量，随后消失");
+			h.check(rat.HP == 490 - bonus && hero.buff(ForceField.Momentum.class) == null, "下一次实际命中追加全部吸收量，随后消失。吸收 " + bonus + "，实际伤害 " + (500 - rat.HP));
 			int hp = hero.HP;
 			hero.damage(new DamageInfo(10, DamageType.PHYSICAL, hero));
 			hero.damage(new DamageInfo(10, DamageType.BLEEDING, rat));
@@ -104,9 +109,14 @@ public class EngineerDefense implements Scenario {
 			hero.talents.get(3).put(Talent.VIOLENT_LEAP, 4);
 		});
 		h.useAndWait(armor, armor.defaultAction());
+		h.rest(1);
+		h.check(h.get(() -> second.leapDamage == 0 && second.pos == pos - 1), "暴力折跃在信标生效前不触发");
+		h.rest(1);
 		h.frames(40);
-		h.note(h.get(() -> "猛烈跃击伤害 " + second.leapDamage + "，总损失 " + (500 - second.HP)));
+		h.note(h.get(() -> "暴力折跃伤害 " + second.leapDamage + "，总损失 " + (500 - second.HP)));
 		h.check(h.get(() -> second.pos == pos - 2 && second.leapDamage >= 25 && second.leapDamage <= 45),
-				"猛烈跃击四级命中相邻目标并击退一格");
+				"暴力折跃四级命中相邻目标并击退一格");
+		h.check(h.get(() -> second.buff(Paralysis.class) != null && second.buff(Paralysis.class).cooldown() == 5),
+				"暴力折跃四级麻痹五回合");
 	}
 }
