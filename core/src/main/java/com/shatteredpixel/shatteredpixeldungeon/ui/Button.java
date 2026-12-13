@@ -44,6 +44,7 @@ public class Button extends Component {
 	protected static Button pressedButton;
 	protected float pressTime;
 	protected boolean clickReady;
+	protected boolean cancelOnDrag;
 
 	@Override
 	protected void createChildren() {
@@ -56,9 +57,17 @@ public class Button extends Component {
 				Button.this.onPointerDown();
 			}
 			@Override
+			protected void onDrag(PointerEvent event) {
+				if (cancelOnDrag && pressedButton == Button.this && ScrollPane.isDrag(event)) {
+					pressedButton = null;
+					clickReady = false;
+				}
+			}
+			@Override
 			protected void onPointerUp( PointerEvent event ) {
 				if (pressedButton == Button.this){
 					pressedButton = null;
+					if (cancelOnDrag && ScrollPane.isDrag(event)) clickReady = false;
 				} else {
 					//cancel any potential click, only one button can be activated at a time
 					clickReady = false;

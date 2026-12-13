@@ -452,7 +452,7 @@ public class WndRanking extends WndTabbed {
 					@Override
 					protected void onClick() {
 						super.onClick();
-						ShatteredPixelDungeon.scene().add(
+						ShatteredPixelDungeon.scene().addToFront(
 								new WndMessage(Messages.get(textSource, challenge+"_desc"))
 						);
 					}

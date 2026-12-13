@@ -69,10 +69,9 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 		blocker = new PointerArea( 0, 0, PixelScene.uiCamera.width, PixelScene.uiCamera.height ) {
 			@Override
 			protected void onClick( PointerEvent event ) {
-				if (Window.this.parent != null && !Window.this.chrome.overlapsScreenPoint(
-					(int) event.current.x,
-					(int) event.current.y )) {
-					
+				if (Window.this.parent != null && !ScrollPane.isDrag(event)
+						&& !Window.this.chrome.overlapsScreenPoint((int) event.start.x, (int) event.start.y)
+						&& !Window.this.chrome.overlapsScreenPoint((int) event.current.x, (int) event.current.y)) {
 					onBackPressed();
 				}
 			}

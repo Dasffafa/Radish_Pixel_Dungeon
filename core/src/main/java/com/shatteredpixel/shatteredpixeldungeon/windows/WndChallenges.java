@@ -139,7 +139,7 @@ public class WndChallenges extends Window {
 				@Override
 				protected void onClick() {
 					super.onClick();
-					ShatteredPixelDungeon.scene().add(
+					ShatteredPixelDungeon.scene().addToFront(
 							new WndMessage(M.L(textSource, challenge + "_desc"))
 					);
 				}

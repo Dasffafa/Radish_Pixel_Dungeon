@@ -325,8 +325,8 @@ public class WndBag extends WndTabbed {
 			{
 				// InventorySlot 的 PointerArea 默认 BLOCK_WHEN_ACTIVE，会吞掉 DOWN 事件，
 				// 手指按在格子上时 ScrollPane 收不到按下，整个列表就拖不动。
-				// 这里只解开“阻断”，点击/长按/右键都照旧。
 				hotArea.blockLevel = PointerArea.NEVER_BLOCK;
+				cancelOnDrag = true;
 			}
 
 			@Override

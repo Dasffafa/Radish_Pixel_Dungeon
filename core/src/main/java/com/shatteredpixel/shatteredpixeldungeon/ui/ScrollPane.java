@@ -237,13 +237,14 @@ public class ScrollPane extends Component {
 	public void onClick( float x, float y ) {
 	}
 
-	public class PointerController extends ScrollArea {
+	static boolean isDrag(PointerEvent event) {
+		return PointF.distance(event.current, event.start) > PixelScene.defaultZoom * 8;
+	}
 
-		private float dragThreshold;
+	public class PointerController extends ScrollArea {
 
 		public PointerController() {
 			super( 0, 0, 0, 0 );
-			dragThreshold = PixelScene.defaultZoom * 8;
 			// 不阻挡点击：内容里的按钮/物品格必须能收到 DOWN/UP
 			blockLevel = NEVER_BLOCK;
 		}
@@ -276,6 +277,8 @@ public class ScrollPane extends Component {
 
 		@Override
 		protected void onPointerUp( PointerEvent event ) {
+			// 指针从别处移入时也会收到松开事件，不能把它当成本面板的点击。
+			if (curEvent != event) return;
 			if (thumbDragging) {
 				thumbDragging = false;
 				showThumb();
@@ -287,8 +290,7 @@ public class ScrollPane extends Component {
 				dragging = false;
 				showThumb();
 
-			} else {
-
+			} else if (!isDrag(event) && overlapsScreenPoint((int) event.current.x, (int) event.current.y)) {
 				PointF p = content.camera.screenToCamera( (int) event.current.x, (int) event.current.y );
 				ScrollPane.this.onClick( p.x, p.y );
 
@@ -325,7 +327,7 @@ public class ScrollPane extends Component {
 				scroll(event.current);
 				showThumb();
 
-			} else if (PointF.distance( event.current, event.start ) > dragThreshold) {
+			} else if (isDrag(event)) {
 
 				dragging = true;
 				lastPos.set( event.current );
