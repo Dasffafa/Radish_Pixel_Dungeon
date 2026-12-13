@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.features;
 
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -58,6 +59,12 @@ public class HighGrass {
 	//prevents items dropped from grass, from trampling that same grass.
 	//yes this is a bit ugly, oh well.
 	private static boolean freezeTrample = false;
+
+	public static int growthTerrain(int terrain) {
+		if (!Dungeon.isChallenged(Challenges.NO_HERBALISM)) return terrain;
+		int region = Math.min(4, Math.max(0, (Dungeon.scalingDepth() - 1) / 5));
+		return Random.Float(0, 100f) < 50f + 10f * region ? Terrain.FURROWED_GRASS : terrain;
+	}
 
 	public static void trample( Level level, int pos ) {
 		
