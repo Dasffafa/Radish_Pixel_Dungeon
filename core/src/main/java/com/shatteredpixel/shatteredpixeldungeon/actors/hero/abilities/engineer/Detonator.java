@@ -36,16 +36,8 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
-import com.shatteredpixel.shatteredpixeldungeon.items.bombs.AdrenalineBomb;
-import com.shatteredpixel.shatteredpixeldungeon.items.bombs.ArcaneBomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
-import com.shatteredpixel.shatteredpixeldungeon.items.bombs.FlashBangBomb;
-import com.shatteredpixel.shatteredpixeldungeon.items.bombs.FrostBomb;
-import com.shatteredpixel.shatteredpixeldungeon.items.bombs.HolyBomb;
-import com.shatteredpixel.shatteredpixeldungeon.items.bombs.RegrowthBomb;
-import com.shatteredpixel.shatteredpixeldungeon.items.bombs.StenchBomb;
-import com.shatteredpixel.shatteredpixeldungeon.items.bombs.TimeBomb;
-import com.shatteredpixel.shatteredpixeldungeon.items.bombs.WoollyBomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Noisemaker;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -57,25 +49,24 @@ import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
+import com.watabou.utils.Reflection;
+
+import java.util.ArrayList;
+
 public class Detonator extends ArmorAbility {
 
 	{
-		baseChargeUse = 65;
+		baseChargeUse = 100;
 	}
 
 	@Override
 	public String targetingPrompt() {
-		return Messages.get(this, "prompt");
-	}
-
-	private float placementCost(Hero hero) {
-		return super.chargeUse(hero);
+		return getDetonator() == null ? Messages.get(this, "prompt") : null;
 	}
 
 	@Override
 	public float chargeUse(Hero hero) {
-		if (getDetonator() != null) return 0;
-		else return super.chargeUse(hero);
+		return getDetonator() == null ? super.chargeUse(hero) : 0;
 	}
 
 	@Override
@@ -87,49 +78,37 @@ public class Detonator extends ArmorAbility {
 	protected void activate(ClassArmor armor, Hero hero, Integer target) {
 		if (target == null || !Dungeon.level.insideMap(target)) return;
 		DetonationMob device = getDetonator();
-		int distance = Dungeon.level.distance(hero.pos, target);
-		if (distance == 0) {
-			if (device == null) GLog.w(Messages.get(this, "invalid_pos"));
-			else {
-				device.trigger(false);
+		if (device != null) {
+			if (device.explosionProcess < 0) {
+				device.trigger();
 				hero.spendAndNext(0f);
+			} else {
+				GLog.w(Messages.get(this, "active"));
 			}
 			return;
 		}
-		if (device != null && device.explosionProcess >= 0) {
-			GLog.w(Messages.get(this, "active"));
-			return;
-		}
-		if (distance > 1 + hero.pointsInTalent(Talent.PORTABLE_DETONATOR)
-				|| device != null && device.pos == target) {
-			if (device == null) GLog.w(Messages.get(this, "too_far"));
-			else {
-				device.die(Detonator.class);
-				GLog.h(Messages.get(this, "demolish"));
-				hero.spendAndNext(0f);
-			}
+		if (Dungeon.level.distance(hero.pos, target) > 1) {
+			GLog.w(Messages.get(this, "too_far"));
 			return;
 		}
 		if (!Dungeon.level.heroFOV[target] || !Dungeon.level.passable[target] || Actor.findChar(target) != null) {
 			GLog.w(Messages.get(this, "invalid_pos"));
 			return;
 		}
-		// 有装置时菜单费用为零，实际改放必须先确认返还后的能量够支付新装置。
 		float cost = super.chargeUse(hero);
-		float refund = device == null ? 0 : device.refund(hero);
-		if (armor.charge + refund < cost) {
+		if (armor.charge < cost) {
 			GLog.w(Messages.get(ClassArmor.class, "low_charge"));
 			return;
 		}
-		if (device != null) device.die(Detonator.class);
 		armor.charge -= cost;
 		device = new DetonationMob();
 		device.paidCharge = cost;
 		device.pos = target;
 		GameScene.add(device);
 		Dungeon.level.occupyCell(device);
+		hero.busy();
+		hero.spend(Actor.TICK);
 		hero.sprite.operate(target);
-		hero.spendAndNext(1f);
 		Item.updateQuickslot();
 		Sample.INSTANCE.play(Assets.Sounds.BEACON);
 	}
@@ -157,21 +136,49 @@ public class Detonator extends ArmorAbility {
 			properties.add(Property.IMMOVABLE);
 			properties.add(Property.STATIC);
 
-			actPriority = MOB_PRIO + 1;
+			defenseSkill = 0;
+			actPriority = HERO_PRIO + 1;
 			state = WANDERING;
 		}
 		int explosionProcess = -1;
 		private float paidCharge;
 
-		private float refund(Hero hero) {
-			float cost = paidCharge > 0 ? paidCharge : new Detonator().placementCost(hero);
-			return cost * (4 + hero.pointsInTalent(Talent.PORTABLE_DETONATOR)) / 8f;
+		private int delay;
+		private int alertIn;
+		private ArrayList<Integer> repeats = new ArrayList<>();
+
+		@Override
+		public boolean interact(Char ch) {
+			if (ch != Dungeon.hero) return true;
+			if (explosionProcess >= 0) {
+				GLog.w(Messages.get(Detonator.class, "active"));
+				return true;
+			}
+			ClassArmor armor = Dungeon.hero.belongings.getItem(ClassArmor.class);
+			if (armor != null) {
+				// 最早的存档没有实付字段，当时装置的基础费用为 65。
+				float cost = paidCharge > 0 ? paidCharge : 65 * (float) Math.pow(0.8804, Dungeon.hero.pointsInTalent(Talent.HEROIC_ENERGY));
+				armor.charge = Math.min(100, armor.charge + cost / 2);
+			}
+			die(Detonator.class);
+			Item.updateQuickslot();
+			GLog.h(Messages.get(Detonator.class, "demolish"));
+			return true;
 		}
 
 		@Override
 		protected boolean act() {
-			if (explosionProcess >= 0) processExplode();
-			else diactivate();
+			if (explosionProcess < 0) {
+				diactivate();
+			} else if (delay > 0 && --delay > 0) {
+				if (--alertIn == 0) {
+					alert(pos);
+					alertIn = 3;
+				}
+				spendConstant(TICK);
+			} else {
+				processExplode();
+			}
 			return true;
 		}
 
@@ -187,22 +194,29 @@ public class Detonator extends ArmorAbility {
 
 		@Override
 		public void damage(DamageInfo info) {
-			trigger(true);
+			trigger();
 		}
 
-		private void trigger(boolean attacked) {
+		private void trigger() {
 			if (explosionProcess >= 0) return;
 			explosionProcess = 0;
 			timeToNow();
-			if (attacked && Dungeon.hero.hasTalent(Talent.DECOY)) {
-				for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
-					if (mob.alignment == Alignment.ENEMY) mob.beckon(pos);
-				}
-				spendConstant(4 + 4 * Dungeon.hero.pointsInTalent(Talent.DECOY));
-				CellEmitter.center(pos).start(Speck.factory(Speck.SCREAM), 0.3f, 3);
-				Sample.INSTANCE.play(Assets.Sounds.ALERT);
+			int rank = Dungeon.hero.pointsInTalent(Talent.DECOY);
+			if (rank > 0) {
+				delay = 1 + 2 * rank;
+				alertIn = 3;
+				alert(pos);
+				spendConstant(TICK);
 			}
 			if (sprite instanceof DetonatorSprite) ((DetonatorSprite) sprite).ignite();
+		}
+
+		private void alert(int cell) {
+			for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
+				if (mob.alignment == Alignment.ENEMY) mob.beckon(cell);
+			}
+			CellEmitter.center(cell).start(Speck.factory(Speck.SCREAM), 0.3f, 3);
+			Sample.INSTANCE.play(Assets.Sounds.ALERT);
 		}
 
 		@Override
@@ -211,70 +225,58 @@ public class Detonator extends ArmorAbility {
 		}
 
 		@Override
-		public void die(Object cause) {
-			super.die(cause);
-			if (cause == Detonator.class){
-				ClassArmor armor = Dungeon.hero.belongings.getItem(ClassArmor.class);
-				if (armor != null && explosionProcess < 0) {
-					armor.charge = Math.min(100, armor.charge +
-						refund(Dungeon.hero));
-					Item.updateQuickslot();
-				}
-			}
-		}
-
-		@Override
 		public String description() {
-			String status = explosionProcess < 0 ? Messages.get(this, "stats_desc_stable")
-					: Messages.get(this, "stats_desc_explode", explosionProcess);
+			String status;
+			if (explosionProcess < 0) status = Messages.get(this, "stats_desc_stable");
+			else if (delay > 0) status = Messages.get(this, "stats_desc_countdown", delay);
+			else status = Messages.get(this, "stats_desc_explode", explosionProcess);
 			return super.description() + "\n\n" + status;
 		}
 
-		private void processExplode(){
-			if (explosionProcess < 2 + Dungeon.hero.pointsInTalent(Talent.STACKED_CHARGE)){
-				switch (explosionProcess){
-					case 0: default:
-						explode(pos);
-						GLog.w(Messages.get(this, "explode"));
-						break;
-					case 1:
-						for (int i : PathFinder.NEIGHBOURS4) explode(pos + i);
-						break;
-					case 2:
-						for (int i = 0; i < PathFinder.CIRCLE4.length; i++)
-							explode(pos + PathFinder.CIRCLE4[i] + PathFinder.CIRCLE4[(i + 1)%4]);
-						break;
-					case 3:
-						for (int i : PathFinder.NEIGHBOURS4) explode(pos + 2 * i);
-						break;
-					case 4:
-						for (int i = 0; i < PathFinder.CIRCLE4.length; i++)
-							explode(pos + 2 * (PathFinder.CIRCLE4[i] + PathFinder.CIRCLE4[(i + 1)%4]));
-						break;
-					case 5:
-						for (int i = 0; i < PathFinder.CIRCLE8.length; i++)
-							explode(pos + PathFinder.CIRCLE8[i] + PathFinder.CIRCLE8[(i + 1)%8]);
-						break;
-				}
-				explosionProcess ++;
-				if (explosionProcess >= 2 + Dungeon.hero.pointsInTalent(Talent.STACKED_CHARGE))
-					die(this);
-
-				spend(1f);
-			} else die(this);
+		private void processExplode() {
+			// 本轮新产生的重复点只能进入下一回合，不能在遍历中再次触发。
+			ArrayList<Integer> pending = repeats;
+			repeats = new ArrayList<>();
+			switch (explosionProcess) {
+				case 0:
+					explode(pos);
+					GLog.w(Messages.get(this, "explode"));
+					break;
+				case 1:
+				case 3:
+					for (int offset : PathFinder.NEIGHBOURS4) {
+						explode(pos + (explosionProcess == 1 ? 1 : 2) * offset);
+					}
+					break;
+				case 2:
+				case 4:
+					for (int i = 0; i < PathFinder.CIRCLE4.length; i++) {
+						int offset = PathFinder.CIRCLE4[i] + PathFinder.CIRCLE4[(i + 1) % 4];
+						explode(pos + (explosionProcess == 2 ? 1 : 2) * offset);
+					}
+					break;
+			}
+			if (explosionProcess < 5) explosionProcess++;
+			for (int cell : pending) explode(cell);
+			if (explosionProcess >= 5 && repeats.isEmpty()) die(this);
+			else spendConstant(TICK);
 		}
 
-		private void explode(int cell){
+		private void explode(int cell) {
 			if (!Dungeon.level.insideMap(cell) || Dungeon.level.distance(pos, cell) > 2) return;
-
-			Bomb b = new Bomb();
-			if (Random.Int(12) < Dungeon.hero.pointsInTalent(Talent.ALCHEMY_CRAFT)){
-				Bomb[] bombs = new Bomb[]{
-					new AdrenalineBomb(), new ArcaneBomb(), new FlashBangBomb(), new FrostBomb(), new HolyBomb(), new RegrowthBomb(), new StenchBomb(), new TimeBomb(), new WoollyBomb()
-			};
-				b = Random.oneOf(bombs);
+			int stacked = Dungeon.hero.pointsInTalent(Talent.STACKED_CHARGE);
+			if (stacked > 0 && Random.Int(20) < stacked) repeats.add(cell);
+			int alchemy = Dungeon.hero.pointsInTalent(Talent.ALCHEMY_CRAFT);
+			Bomb bomb;
+			if (alchemy > 0 && Random.Int(40) < alchemy) {
+				bomb = Reflection.newInstance(Random.element(Bomb.EnhanceBomb.validIngredients.values()));
+				if (bomb instanceof Noisemaker) alert(cell);
+				// 部分炼金效果本身不含普通爆炸，另行结算一次基础爆炸。
+				if (!bomb.explodesDestructively()) new Bomb().explode(cell);
+			} else {
+				bomb = new Bomb();
 			}
-			b.explode(cell);
+			bomb.explode(cell);
 		}
 
 		@Override
@@ -294,6 +296,11 @@ public class Detonator extends ArmorAbility {
 			super.storeInBundle(bundle);
 			bundle.put(PROCESS, explosionProcess);
 			bundle.put("paid_charge", paidCharge);
+			bundle.put("delay", delay);
+			bundle.put("alert_in", alertIn);
+			int[] points = new int[repeats.size()];
+			for (int i = 0; i < points.length; i++) points[i] = repeats.get(i);
+			bundle.put("repeats", points);
 		}
 
 		@Override
@@ -301,6 +308,12 @@ public class Detonator extends ArmorAbility {
 			super.restoreFromBundle(bundle);
 			explosionProcess = bundle.getInt(PROCESS);
 			paidCharge = bundle.getFloat("paid_charge");
+			delay = bundle.getInt("delay");
+			alertIn = bundle.getInt("alert_in");
+			repeats.clear();
+			if (bundle.contains("repeats")) {
+				for (int cell : bundle.getIntArray("repeats")) repeats.add(cell);
+			}
 		}
 	}
 
