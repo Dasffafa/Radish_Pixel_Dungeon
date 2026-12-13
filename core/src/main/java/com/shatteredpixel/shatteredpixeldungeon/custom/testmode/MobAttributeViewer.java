@@ -191,18 +191,23 @@ public class MobAttributeViewer extends TestItem{
         @Override
         protected void layout() {
 
-            name.maxWidth((int) width - GAP*2);
-            name.setPos( GAP, GAP);
+            float innerWidth = width - GAP * 2;
+            name.maxWidth((int) innerWidth);
+            name.setPos(GAP, GAP);
 
-            health.setRect( GAP, name.bottom() + GAP, width - GAP * 2, health.height());
-
+            float bottom = name.bottom();
             if (buffs != null) {
-                buffs.setPos(
-                    name.right() + GAP - 1,
-                    name.bottom() - BuffIndicator.SIZE_SMALL - 2
-                );
+                int size = BuffIndicator.SIZE_SMALL + 1;
+                float left = name.right() + GAP;
+                // 图标条的宽度限制的是最后一个图标的左边缘，右侧要留出一个完整图标。
+                float available = width - GAP - left - size;
+                buffs.setRect(left, bottom - size - 1, Math.max(1, available), size);
+                if ((available < 1 && buffs.length > 0) || !buffs.allBuffsVisible()) {
+                    buffs.setRect(GAP, bottom, innerWidth - size, size);
+                    bottom = buffs.bottom() + 1;
+                }
             }
-
+            health.setRect(GAP, bottom + GAP, innerWidth, health.height());
             height = health.bottom();
         }
     }
