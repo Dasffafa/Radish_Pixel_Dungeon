@@ -132,6 +132,7 @@ public abstract class RegularPainter extends Painter {
 		}
 		
 		paintDoors( level, rooms );
+		HighGrass.dryPreplacedGrass(level);
 
 		//use a separate RNG here so that extra painting variance doesn't affect the rest of levelgen
 		//e.g. this minimizes mossy clump's effect on levelgen

@@ -66,6 +66,21 @@ public class HighGrass {
 		return Random.Float(0, 100f) < 50f + 10f * region ? Terrain.FURROWED_GRASS : terrain;
 	}
 
+	// 房间模板直接写地图。普通铺草之前单独判定，避免重复抽取或挪动后续水域、陷阱和掉落的随机序列。
+	public static void dryPreplacedGrass(Level level) {
+		if (!Dungeon.isChallenged(Challenges.NO_HERBALISM)) return;
+		Random.pushGenerator(Dungeon.seedCurDepth() + 3);
+		try {
+			for (int cell = 0; cell < level.length(); cell++) {
+				if (level.map[cell] == Terrain.HIGH_GRASS) {
+					level.map[cell] = growthTerrain(Terrain.HIGH_GRASS);
+				}
+			}
+		} finally {
+			Random.popGenerator();
+		}
+	}
+
 	public static void trample( Level level, int pos ) {
 		
 		if (freezeTrample) return;

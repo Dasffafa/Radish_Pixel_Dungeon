@@ -17,6 +17,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.HighGrass;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -201,6 +202,7 @@ public class GnollKingBossLevel extends Level {
     protected boolean build() {
         setSize(WIDTH, HEIGHT);
         map = code_map.clone();
+        HighGrass.dryPreplacedGrass(this);
 
         LevelTransition ecne = new LevelTransition(this, GATE_POS, LevelTransition.Type.REGULAR_ENTRANCE);
         transitions.add(ecne);
