@@ -64,14 +64,9 @@ public class WndDruidSkills extends Window {
 		return COSTS[index];
 	}
 
-	// 说明文字里写的是基础消耗；天赋改变了消耗时在末尾补一行当前的实际数值
 	private String descOf( int index ) {
-		String desc = Messages.get( this, KEYS[index] + ".desc" );
-		int cost = realCost( index );
-		if (cost != COSTS[index]) {
-			desc += "\n\n" + Messages.get( this, "cost_talent", cost );
-		}
-		return desc;
+		return Messages.get( this, KEYS[index] + ".desc" )
+				+ "\n\n" + Messages.get( this, "cost", realCost( index ) );
 	}
 
 	private final Druid.DruidEnergy energy;
@@ -190,9 +185,7 @@ public class WndDruidSkills extends Window {
 		@Override
 		protected void onClick() {
 			if (info) {
-				GameScene.show( new WndTitledMessage( new HeroIcon( ICONS[index] ),
-						Messages.titleCase( Messages.get( WndDruidSkills.this, KEYS[index] ) ),
-						descOf( index ) ) );
+				showInfo();
 				return;
 			}
 			hide();
@@ -205,10 +198,19 @@ public class WndDruidSkills extends Window {
 
 		@Override
 		protected boolean onLongClick() {
+			showInfo();
+			return true;
+		}
+
+		@Override
+		protected void onRightClick() {
+			showInfo();
+		}
+
+		private void showInfo() {
 			GameScene.show( new WndTitledMessage( new HeroIcon( ICONS[index] ),
 					Messages.titleCase( Messages.get( WndDruidSkills.this, KEYS[index] ) ),
 					descOf( index ) ) );
-			return true;
 		}
 
 		@Override
