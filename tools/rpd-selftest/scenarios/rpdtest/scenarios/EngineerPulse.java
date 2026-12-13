@@ -78,7 +78,7 @@ public class EngineerPulse implements Scenario {
 			Dungeon.level.setTrap(new AlarmTrap().reveal(), cell).active = false;
 		});
 		for (int option : new int[]{1, 0}) {
-			h.world("补充工具包", () -> kit.curCharges = 2);
+			h.world("补充脉冲法杖", () -> kit.curCharges = 2);
 			h.useOn(kit, Wand.AC_ZAP, cell);
 			h.checkFatal(h.findWindow(WndOptions.class) != null, "显示修复选项");
 			h.chooseOption(option);

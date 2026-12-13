@@ -17,6 +17,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModType;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.PulseWand;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MultiTool;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Shortsword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingStone;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
@@ -75,17 +76,20 @@ public class EngineerTriggers implements Scenario {
 	public void run(H h) {
 		h.newGameInArena(HeroClasses.ENGINEER, "RPDTEST");
 		int pos = h.heroPos();
-		PulseWand kit = h.get(() -> Dungeon.hero.belongings.getItem(PulseWand.class));
+		MultiTool tool = h.get(() -> Dungeon.hero.belongings.getItem(MultiTool.class));
 		h.world("二级拆除天赋与失效陷阱", () -> {
 			Hero hero = Dungeon.hero;
 			hero.talents.get(0).put(Talent.GENERAL_DISARM, 2);
 			Level.set(pos, Terrain.INACTIVE_TRAP);
+		});
+		h.useOn(tool, MultiTool.AC_DISARM, pos);
+		h.world("切换为固定伤害测试用武器", () -> {
+			Hero hero = Dungeon.hero;
 			hero.belongings.weapon.onLoss(hero);
 			hero.belongings.weapon = new Shortsword();
 			hero.belongings.weapon.activate(hero);
 			hero.STR = 24;
 		});
-		h.useAndWait(kit, PulseWand.AC_DISARM);
 		h.checkFatal(h.get(() -> hitsLeft() == 3 && Dungeon.hero.buff(PhysicalEmpower.class).dmgBoost == 3),
 				"拆除后获得三次各三点的体能增幅");
 		Target dummy = h.spawn(new Target(), pos + 1);
@@ -121,7 +125,7 @@ public class EngineerTriggers implements Scenario {
 				h.check(!pulse(hero, target, false), "未充满时不会附带脉冲");
 				wand.curCharges = wand.maxCharges;
 				h.check(pulse(hero, target, false), "满充时普通攻击能附带脉冲");
-				h.check(pulse(hero, target, true) && wand.curCharges == wand.maxCharges, "投掷同样触发且不扣工具包充能");
+				h.check(pulse(hero, target, true) && wand.curCharges == wand.maxCharges, "投掷同样触发且不扣脉冲法杖充能");
 			} finally {
 				Random.popGenerator();
 			}

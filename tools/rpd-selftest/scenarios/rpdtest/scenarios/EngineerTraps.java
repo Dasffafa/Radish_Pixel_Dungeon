@@ -10,6 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.PulseWand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MultiTool;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors;
@@ -70,7 +71,8 @@ public class EngineerTraps implements Scenario {
 			Dungeon.hero.talents.get(1).put(Talent.DISMANTLE_URGE, 1);
 		});
 		float time = h.now();
-		h.use(kit, PulseWand.AC_DISARM);
+		h.use(h.get(() -> Dungeon.hero.belongings.getItem(MultiTool.class)), MultiTool.AC_DISARM);
+		h.tryTap(cell);
 		h.check(h.now() == time && h.get(() -> Dungeon.level.map[cell] == Terrain.DOOR
 				&& SpecialDoors.get(Dungeon.level, cell) != null), "特殊门不能被拆解绕过");
 	}

@@ -24,7 +24,6 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.wands;
 
-import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -32,30 +31,18 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PhysicalEmpower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerLoot.Source;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerLoot;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerPassive;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerRules;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerTalents;
 import com.shatteredpixel.shatteredpixeldungeon.custom.utils.RangeMap;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
-import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
-import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
-import com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TrapHack;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
-import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
-import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.watabou.noosa.audio.Sample;
-import com.watabou.utils.PathFinder;
 
 /**
  * 脉冲法杖：工程师的初始法杖。
@@ -64,102 +51,12 @@ import com.watabou.utils.PathFinder;
  */
 public class PulseWand extends Wand {
 
-	public static final String AC_DISARM = "disarm";
-
 	{
 		image = ItemSpriteSheet.PULSE;
 		collisionProperties = Ballistica.PROJECTILE;
 
 		unique = true;
 		bones = false;
-	}
-
-	@Override
-	public java.util.ArrayList<String> actions(Hero hero) {
-		java.util.ArrayList<String> actions = super.actions(hero);
-		actions.add(AC_DISARM);
-		return actions;
-	}
-
-	@Override
-	public void execute(Hero hero, String action) {
-		super.execute(hero, action);
-		if (!AC_DISARM.equals(action)) return;
-
-		int cell = hero.pos;
-		int terrain = Dungeon.level.map[cell];
-		Trap trap = Dungeon.level.traps.get(cell);
-		boolean hacked = TrapHack.isHacked(trap);
-		if (Dungeon.depth != 15 && (terrain == Terrain.INACTIVE_TRAP || hacked
-				|| (terrain == Terrain.PEDESTAL && hero.hasTalent(Talent.APART_ANYTHING)))) {
-			Source source = hacked ? Source.DISMANTLE_HACKED_TRAP : Source.DISMANTLE_TRAP;
-			int count = 1;
-			clearCell(cell);
-			for (int offset : PathFinder.NEIGHBOURS4) {
-				int adjacent = cell + offset;
-				if (Dungeon.level.map[adjacent] == Terrain.INACTIVE_TRAP) {
-					clearCell(adjacent);
-					count++;
-				}
-			}
-			if (hero.hasTalent(Talent.GENERAL_DISARM)) {
-				Buff.affect(hero, PhysicalEmpower.class).set(1 + hero.pointsInTalent(Talent.GENERAL_DISARM), 3);
-			}
-			finishDisarm(hero, source, count, cell, 2f);
-			return;
-		}
-		if (hero.hasTalent(Talent.DISMANTLE_URGE)) {
-			Char mech = hero.pointsInTalent(Talent.DISMANTLE_URGE) >= 2 ? findAdjacentMech(cell) : null;
-			if (mech != null) {
-				Buff.affect(mech, EngineerTalents.Dismantled.class);
-				Buff.prolong(mech, Cripple.class, 999999f);
-				finishDisarm(hero, Source.DISMANTLE_MECH, 1, mech.pos, 2f);
-				return;
-			}
-			int door = findAdjacentDoor(cell);
-			if (door != -1) {
-				clearCell(door);
-				Dungeon.observe();
-				finishDisarm(hero, Source.DISMANTLE_DOOR, 1, door, 3f);
-				return;
-			}
-		}
-		GLog.w(Messages.get(this, "no_trap"));
-	}
-
-	private static void clearCell(int cell) {
-		Level.set(cell, Terrain.EMPTY);
-		GameScene.updateMap(cell);
-	}
-
-	private static void finishDisarm(Hero hero, Source source, int count, int cell, float turns) {
-		EngineerLoot.give(hero, count * EngineerLoot.parts(hero, source), EngineerLoot.energy(hero, source), cell);
-		hero.sprite.operate(cell);
-		Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
-		hero.spendAndNext(turns);
-	}
-
-	private int findAdjacentDoor(int pos) {
-		if (ordinaryDoor(pos)) return pos;
-		for (int offset : PathFinder.NEIGHBOURS4) {
-			if (ordinaryDoor(pos + offset)) return pos + offset;
-		}
-		return -1;
-	}
-
-	private boolean ordinaryDoor(int cell) {
-		int terrain = Dungeon.level.map[cell];
-		return (terrain == Terrain.DOOR || terrain == Terrain.OPEN_DOOR)
-				&& SpecialDoors.get(Dungeon.level, cell) == null;
-	}
-
-	private Char findAdjacentMech(int pos) {
-		for (int offset : PathFinder.NEIGHBOURS8) {
-			Char ch = Actor.findChar(pos + offset);
-			if (EngineerRules.isMechanical(ch) && ch.alignment == Char.Alignment.ENEMY
-					&& ch.buff(EngineerTalents.Dismantled.class) == null) return ch;
-		}
-		return null;
 	}
 
 	@Override

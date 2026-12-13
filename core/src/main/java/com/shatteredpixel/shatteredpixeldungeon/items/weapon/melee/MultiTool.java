@@ -21,134 +21,139 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
-import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerLoot;
-
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PhysicalEmpower;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Recharging;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.engineer.ForceField;
-import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
-import com.shatteredpixel.shatteredpixeldungeon.effects.Transmuting;
-import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
-import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerLoot;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerLoot.Source;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerRules;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerTalents;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TrapHack;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
-import com.watabou.utils.Bundle;
-import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 
 public class MultiTool extends MeleeWeapon {
 
-    public static final String AC_DISARM = "disarm";
+	public static final String AC_DISARM = "disarm";
 
-    public ConductiveLoot loot = null;
+	{
+		image = ItemSpriteSheet.MULTITOOL;
+		hitSound = Assets.Sounds.HIT_STAB;
+		hitSoundPitch = 1.1f;
+		tier = 1;
+		unique = true;
+		bones = false;
+	}
 
-    {
-        image = ItemSpriteSheet.MULTITOOL;
-        hitSound = Assets.Sounds.HIT_STAB;
-        hitSoundPitch = 1.1f;
+	@Override
+	public int max(int lvl) {
+		return 7 + 2 * lvl;
+	}
 
-        tier = 1;
+	@Override
+	public int proc(Char attacker, Char defender, int damage) {
+		Buff.affect(defender, Bleeding.class).set(
+				Math.round((min() + 1) * Random.NormalFloat(1f, 1.5f)), attacker.getClass());
+		return super.proc(attacker, defender, damage);
+	}
 
-        unique = true;
-        bones = false;
-    }
+	@Override
+	public String statsInfo() {
+		int bleed = (levelKnown ? min() : min(0)) + 1;
+		return Messages.get(this, levelKnown ? "stats_desc" : "typical_stats_desc", bleed, Math.round(bleed * 1.5f))
+				+ "\n\n" + Messages.get(this, "dismantle_desc");
+	}
 
-    @Override
-    public int max(int lvl) {
-        return 7 + 2 * lvl;
-    }
+	@Override
+	public ArrayList<String> actions(Hero hero) {
+		ArrayList<String> actions = super.actions(hero);
+		actions.add(AC_DISARM);
+		return actions;
+	}
 
-    @Override
-    public int proc(Char attacker, Char defender, int damage) {
-        Buff.affect(defender, Bleeding.class).set(Math.round((min() + 1) * Random.NormalFloat(1f, 1.5f)), attacker.getClass());
+	@Override
+	public void execute(Hero hero, String action) {
+		super.execute(hero, action);
+		if (!AC_DISARM.equals(action)) return;
 
-        return super.proc( attacker, defender, damage );
-    }
+		GameScene.selectCell(new CellSelector.Listener() {
+			@Override
+			public String prompt() {
+				return Messages.get(MultiTool.class, "prompt");
+			}
 
-    @Override
-    public ArrayList<String> actions(Hero hero) {
-        return super.actions( hero );
-    }
+			@Override
+			public void onSelect(Integer cell) {
+				if (cell == null || !hero.belongings.contains(MultiTool.this)) return;
+				if (!dismantle(hero, cell)) GLog.w(Messages.get(MultiTool.class, "no_trap"));
+			}
+		});
+	}
 
-    @Override
-    public void execute(Hero hero, String action) {
-        super.execute(hero, action);
-    }
+	private boolean dismantle(Hero hero, int cell) {
+		Level level = Dungeon.level;
+		if (!level.insideMap(cell) || level.distance(hero.pos, cell) > 1) return false;
 
-    @Override
-    public boolean collect(Bag container){
-        if (super.collect(container)){
+		int terrain = level.map[cell];
+		boolean hacked = TrapHack.isHacked(level.traps.get(cell));
+		// 矿洞首领房借用失效陷阱地形标记导电地板。
+		boolean spent = terrain == Terrain.INACTIVE_TRAP && !(level instanceof CavesBossLevel);
+		Source source;
+		if (spent || hacked || (terrain == Terrain.PEDESTAL && hero.hasTalent(Talent.APART_ANYTHING))) {
+			source = hacked ? Source.DISMANTLE_HACKED_TRAP : Source.DISMANTLE_TRAP;
+			if (hero.hasTalent(Talent.GENERAL_DISARM)) {
+				Buff.affect(hero, PhysicalEmpower.class).set(1 + hero.pointsInTalent(Talent.GENERAL_DISARM), 3);
+			}
+		} else if (hero.hasTalent(Talent.DISMANTLE_URGE)
+				&& (terrain == Terrain.DOOR || terrain == Terrain.OPEN_DOOR)
+				&& SpecialDoors.get(level, cell) == null) {
+			source = Source.DISMANTLE_DOOR;
+		} else {
+			Char mech = Actor.findChar(cell);
+			if (hero.pointsInTalent(Talent.DISMANTLE_URGE) < 2 || !EngineerRules.isMechanical(mech)
+					|| mech.alignment != Char.Alignment.ENEMY || !mech.isAlive()
+					|| mech.buff(EngineerTalents.Dismantled.class) != null) return false;
+			Buff.affect(mech, EngineerTalents.Dismantled.class);
+			Buff.prolong(mech, Cripple.class, 999999f);
+			source = Source.DISMANTLE_MECH;
+		}
 
-            if (container.owner != null){
-                if (loot != null) {
-                    if (loot.target != null) loot.detach();
-                    loot = null;
-                }
-                loot = new ConductiveLoot();
-                loot.attachTo(container.owner);
-            }
-            return true;
-        } else return false;
-    }
+		if (source != Source.DISMANTLE_MECH) {
+			Level.set(cell, Terrain.EMPTY);
+			GameScene.updateMap(cell);
+			if (source == Source.DISMANTLE_DOOR) Dungeon.observe();
+		}
+		EngineerLoot.give(hero, EngineerLoot.parts(hero, source), EngineerLoot.energy(hero, source), cell);
+		hero.sprite.operate(cell);
+		Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
+		hero.spendAndNext(source == Source.DISMANTLE_MECH ? 2f : 3f);
+		return true;
+	}
 
-    @Override
-    public void onDetach( ) {
-        if (loot != null) {
-            loot.detach();
-            loot = null;
-        }
-    }
-
-    public class ConductiveLoot extends Buff {
-
-        {
-            revivePersists = true;
-            actPriority = HERO_PRIO + 1;
-        }
-
-        @Override
-        public boolean attachTo( Char target ) {
-            if (super.attachTo( target )) {
-                //if we're loading in and the hero has partially spent a turn, delay for 1 turn
-                if (target instanceof Hero && Dungeon.hero == null && cooldown() == 0 && target.cooldown() > 0) {
-                    spend(TICK);
-                }
-                return true;
-            }
-            return false;
-        }
-
-        @Override
-        public boolean act() {
-            spendConstant(1);
-            return true;
-        }
-
-    }
-
-
+	// 兼容旧存档中军刀放进背包时附加的空增益。
+	public static class ConductiveLoot extends Buff {
+		@Override
+		public boolean act() {
+			detach();
+			return true;
+		}
+	}
 }

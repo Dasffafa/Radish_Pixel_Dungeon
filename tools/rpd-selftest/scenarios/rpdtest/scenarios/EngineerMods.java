@@ -41,7 +41,7 @@ public class EngineerMods implements Scenario {
 		h.check(h.get(() -> !ModState.install(hero, weapon, ModType.PNEUMATIC_MODULE, parts)
 				&& !ModState.install(hero, kit, ModType.STATIC, parts)
 				&& !ModState.install(hero, wand, ModType.REINFORCE, parts)
-				&& parts.quantity() == 50 && Dungeon.energy == 50), "限制工匠专属、工具包与错误部位");
+				&& parts.quantity() == 50 && Dungeon.energy == 50), "限制工匠专属、脉冲法杖与错误部位");
 		h.world("工匠天赋", () -> {
 			hero.subClass = HeroSubClasses.CRAFTSMAN;
 			Talent.initSubclassTalents(hero);
@@ -65,7 +65,7 @@ public class EngineerMods implements Scenario {
 		h.check(h.get(() -> !ModState.install(hero, kit, ModType.FUSION_CORE, parts)
 				&& ModState.install(hero, kit, ModType.STATIC, parts)
 				&& ModState.install(hero, wand, ModType.FUSION_CORE, parts)
-				&& !ModState.install(hero, wand, ModType.FINCH_THROAT, parts)), "工具包解锁常规改装，熔核互斥");
+				&& !ModState.install(hero, wand, ModType.FINCH_THROAT, parts)), "脉冲法杖解锁常规改装，熔核互斥");
 		h.check(h.get(() -> weapon.info().contains("38/38") && armor.info().contains("45/45")
 				&& wand.info().contains("23/23")), "装备均显示当前耐久");
 		h.saveAndReload();
