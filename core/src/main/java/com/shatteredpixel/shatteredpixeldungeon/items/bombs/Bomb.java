@@ -178,7 +178,7 @@ public class Bomb extends Item {
 		boolean lit = lightingFuse;
 		lightingFuse = false;
 		if (!Dungeon.level.pit[cell] && lit && GrenadierBombs.active(curUser)) {
-			detonate(curUser, cell, true);
+			onGrenadierThrow(curUser, cell);
 			return;
 		}
 		if (!Dungeon.level.pit[ cell ] && lit) {
@@ -206,6 +206,10 @@ public class Bomb extends Item {
 	}
 
 	// 只标记本次直接结算，同格堆叠物引发的连锁效果不能继承投掷加成。
+	protected void onGrenadierThrow(Hero hero, int cell) {
+		detonate(hero, cell, true);
+	}
+
 	void detonate(Hero owner, int cell, boolean thrown) {
 		ownBlast = true;
 		thrownBlast = thrown;

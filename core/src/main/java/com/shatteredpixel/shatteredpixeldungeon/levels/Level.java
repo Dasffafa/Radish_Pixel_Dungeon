@@ -68,6 +68,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Stylus;
 import com.shatteredpixel.shatteredpixeldungeon.items.Torch;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Noisemaker;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Starlight;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfStrength;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
@@ -1374,7 +1375,10 @@ public abstract class Level implements Bundlable {
 		}
 
 		com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors.onEntered(ch, ch.pos);
-		if (this == Dungeon.level) TrapHack.onEntered(ch);
+		if (this == Dungeon.level) {
+			TrapHack.onEntered(ch);
+			Noisemaker.checkContact(ch);
+		}
 
 		if (ch.isAlive() && ch instanceof Piranha && !water[ch.pos]){
 			((Piranha) ch).dieOnLand();
