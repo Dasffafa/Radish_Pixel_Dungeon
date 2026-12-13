@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.traps;
 import static com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.WALL;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Bones;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SnDBGM;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -11,6 +12,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.GnollKing
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.GnollShamanKing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -23,6 +26,9 @@ import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Callback;
 import com.watabou.utils.PathFinder;
+import com.watabou.utils.Random;
+
+import java.util.ArrayList;
 
 public class GnollKingBossLevel extends Level {
 
@@ -207,7 +213,41 @@ public class GnollKingBossLevel extends Level {
     }
 
 
+    @Override
     protected void createItems() {
+        Random.pushGenerator(Random.Long());
+        try {
+            int cell = fallingItemCell();
+            if (cell == -1) return;
+            ArrayList<Item> bones = Bones.get();
+            if (bones == null) return;
+            for (Item item : bones) drop(item, cell).setHauntedIfCursed().type = Heap.Type.REMAINS;
+        } finally {
+            Random.popGenerator();
+        }
+    }
+
+    @Override
+    public int fallCell(boolean fallIntoPit) {
+        return fallingItemCell();
+    }
+
+    @Override
+    public int fallingItemCell() {
+        // 离入口三格即封场。战后入口会移动，不能写死初始楼梯的位置。
+        int center = entrance();
+        ArrayList<Integer> empty = new ArrayList<>();
+        ArrayList<Integer> occupied = new ArrayList<>();
+        for (int cell = 0; cell < length(); cell++) {
+            if (distance(center, cell) > 2 || getTransition(cell) != null || !passable[cell]
+                    || pit[cell] || traps.get(cell) != null || findMob(cell) != null
+                    || (Dungeon.level == this && Actor.findChar(cell) != null)) continue;
+            Heap heap = heaps.get(cell);
+            if (heap == null) empty.add(cell);
+            else if (heap.type == Heap.Type.HEAP) occupied.add(cell);
+        }
+        if (!empty.isEmpty()) return Random.element(empty);
+        return occupied.isEmpty() ? -1 : Random.element(occupied);
     }
 
     @Override

@@ -1318,6 +1318,10 @@ public abstract class Level implements Bundlable {
 		return false;
 	}
 
+	public int fallingItemCell() {
+		return randomRespawnCell(null);
+	}
+
 	public int fallCell( boolean fallIntoPit ) {
 		int result;
 		do {
