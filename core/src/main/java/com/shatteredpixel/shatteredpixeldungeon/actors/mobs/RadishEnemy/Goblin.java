@@ -1,28 +1,14 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy;
 
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
-
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barkskin;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Berserk;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionHero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Fury;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
-import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Endure;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
-import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfChallenge;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scythe;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.TheGreatDead;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MakeshiftSlingshot;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingStone;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
@@ -30,6 +16,7 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.GoblinSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
@@ -89,7 +76,7 @@ public class Goblin extends Mob {
 
         } else{
             StoneRemain --;
-            if (sprite != null && (sprite.visible || enemy.sprite.visible)) {
+            if (sprite != null && sprite.parent != null && (sprite.visible || (enemy.sprite != null && enemy.sprite.visible))) {
                 // 回合由 GoblinSprite.zap 的投掷物落地回调 onZapComplete() 里的 next() 结束
                 sprite.zap( enemy.pos );
                 return false;
@@ -100,12 +87,24 @@ public class Goblin extends Mob {
         }
     }
 
+    protected boolean projectileHit(Char target, MissileWeapon projectile) {
+        boolean hit = hit(this, target, true);
+        if ((sprite != null && sprite.visible) || (target.sprite != null && target.sprite.visible)) {
+            if (hit) projectile.hitSound(1f);
+            else Sample.INSTANCE.play(Assets.Sounds.MISS);
+        }
+        if (!hit && target.sprite != null) target.sprite.showStatus(CharSprite.NEUTRAL, target.defenseVerb());
+        return hit;
+    }
+
     private void zap() {
         spend(1f);
         Invisibility.dispel(this);
-        if (hit(this, enemy, true)) {
+        if (enemy == null || !enemy.isAlive()) return;
+        ThrowingStone stone = new ThrowingStone();
+        if (projectileHit(enemy, stone)) {
             DamageInfo stoneDmg = AttackBundle.build(this, enemy, Random.NormalIntRange(2, 4), false, 1f, 1f, 0f);
-            stoneDmg.setSource(new ThrowingStone());
+            stoneDmg.setSource(stone);
             AttackBundle.foldPostProcessing(this, enemy, stoneDmg);
             if (!enemy.isAlive()) {
                 return;
@@ -117,18 +116,7 @@ public class Goblin extends Mob {
                 GLog.n(Messages.get(this, "rock_punk_kill"));
             }
         } else {
-            enemy.sprite.showStatus(CharSprite.NEUTRAL, enemy.defenseVerb());
-            Item dropStone = new ThrowingStone();
-            Item greatStone = new TheGreatDead();
-//            if(Dungeon.hero != null){
-//                if (Dungeon.hero.heroClass == HeroClasses.WARRIOR && Random.Int(0,10)>8)
-//                    Dungeon.level.drop(greatStone,enemy.pos).sprite.drop();
-//                else
-//                    Dungeon.level.drop(dropStone,enemy.pos).sprite.drop();
-//            }
-//            else
-//                Dungeon.level.drop(dropStone,enemy.pos).sprite.drop();
-                Dungeon.level.drop(dropStone,enemy.pos).sprite.drop();
+            Dungeon.level.drop(stone, enemy.pos).sprite.drop();
         }
     }
 

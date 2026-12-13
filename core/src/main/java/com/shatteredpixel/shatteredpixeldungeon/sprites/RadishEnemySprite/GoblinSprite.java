@@ -6,7 +6,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSt
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MobSprite;
 import com.watabou.noosa.TextureFilm;
-import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Callback;
 
 public class GoblinSprite extends MobSprite {
@@ -51,6 +50,5 @@ public class GoblinSprite extends MobSprite {
                         ((Goblin)ch).onZapComplete();
                     }
                 } );
-        Sample.INSTANCE.play( Assets.Sounds.HIT );
     }
 }

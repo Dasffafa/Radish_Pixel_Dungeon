@@ -77,7 +77,7 @@ trace:
 **本仓库已发生两次**：
 
 1. `GoblinRider` 远程投矛后卡死 —— `GoblinRider.onZapComplete()` 因 `CharSprite.onComplete` 不认 `zap` 而永不执行。
-   修复：`GoblinRiderSprite` 覆写 `onComplete`，`if (anim == zap) { idle(); onZapComplete(); }`。提交 `7e5200787`。
+   修复：`GoblinRiderSprite` 覆写 `onComplete`，`if (anim == zap) { idle(); onZapComplete(); }`。提交 `7e5200787`。投矛现分两段，出手动画结束时发射，投射物抵达固定格后由 `landSpear()` 判定、播放命中或闪避音效，并执行一次 `spend()/next()`。目标消失也要结束回合，出手时已脱离场景则直接结算。
 2. `WardenPrototype` 同类卡死（2026-11-04 用户提供的 dump）。
 
 **自查：提交前必须能回答「谁在哪个回调里调了 `next()`」** —— 答不出来就是 §3.3 的事故。

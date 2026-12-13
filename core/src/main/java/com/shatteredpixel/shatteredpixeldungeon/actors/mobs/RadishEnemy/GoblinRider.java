@@ -9,15 +9,12 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.GoldenKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.FishingSpear;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingStone;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.GoblinRiderSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
-import com.watabou.utils.Callback;
 import com.watabou.utils.Random;
 
 /**
@@ -89,12 +86,11 @@ public class GoblinRider extends Goblin {
 
     /**
      * 近战走标准流程（sprite.attack），远程走投矛流程（sprite.zap）。
-     * 两者都必须返回 false 让动画先播，并在动画结束时统一由
-     * onAttackComplete / onZapComplete 结算并 spend()，否则回合不结束会卡死。
+     * 可见的投矛要等飞行结束才结算；视野外不等待动画。
      */
     @Override
     protected boolean doAttack(Char enemy) {
-        boolean visible = sprite != null && (sprite.visible || enemy.sprite.visible);
+        boolean visible = sprite != null && sprite.parent != null && (sprite.visible || (enemy.sprite != null && enemy.sprite.visible));
 
         // 相邻，或矛已投完 / 弹道被挡但仍在攻击距离内（精英的隔空攻击）：近战
         if (Dungeon.level.adjacent(pos, enemy.pos) || !canThrowAt(enemy)) {
@@ -118,7 +114,7 @@ public class GoblinRider extends Goblin {
             sprite.zap(enemy.pos);
             return false;
         } else {
-            resolveSpear(spearCell);
+            resolveSpear(spearCell, new FishingSpear());
             spearCell = -1;
             Invisibility.dispel(this);
             spend(attackDelay());
@@ -131,7 +127,7 @@ public class GoblinRider extends Goblin {
     public void onAttackComplete() {
         if (rangedAttack) {
             // 远程分支理论上不会走到这里，保底结算，避免回合不结束
-            finishRanged();
+            onZapComplete();
         } else {
             super.onAttackComplete();
         }
@@ -139,66 +135,46 @@ public class GoblinRider extends Goblin {
 
     @Override
     public void onZapComplete() {
-        if (rangedAttack) {
-            finishRanged();
+        if (!rangedAttack || spearCell < 0) return;
+        int cell = spearCell;
+        spearCell = -1;
+        FishingSpear spear = new FishingSpear();
+        if (sprite == null || sprite.parent == null) {
+            landSpear(cell, spear);
         } else {
-            spend(attackDelay());
-            next();
+            // 绑定固定落点，不依赖目标精灵存活。重复的出手回调不能再发射第二支矛。
+            ((MissileSprite) sprite.parent.recycle(MissileSprite.class)).reset(
+                    sprite, cell, spear, () -> landSpear(cell, spear));
         }
     }
 
-    /**
-     * 投矛结算：算伤害 → 放一个纯视觉的飞行物 → 无条件结束本回合。
-     * 这里绝不能再把 spend()/next() 交给 MissileSprite 的回调：
-     * 回调一旦丢失（精灵被回收、中途切层、目标死亡）就会永远不结束回合，表现为骑手原地空转、玩家卡死。
-     */
-    private void finishRanged() {
+    private void landSpear(int cell, FishingSpear spear) {
+        if (!rangedAttack) return;
         rangedAttack = false;
-        int cell = spearCell >= 0 ? spearCell : pos;
-        spearCell = -1;
-
-        resolveSpear(cell);
+        resolveSpear(cell, spear);
         Invisibility.dispel(this);
-
-        if (sprite != null && sprite.parent != null) {
-            ((MissileSprite) sprite.parent.recycle(MissileSprite.class)).reset(
-                    sprite, cell, new FishingSpear(), new Callback() {
-                        @Override
-                        public void call() {
-                            // 仅视觉，不承担任何结算
-                        }
-                    });
-        }
-
         spend(attackDelay());
         next();
     }
 
-    /**
-     * 投矛结算：只对落点上的敌对单位判定命中/闪避，矛本身不落地。
-     * 与 Headcrab 的远程箭矢同一套虚拟投掷物写法。
-     */
-    private void resolveSpear(int cell) {
+    private void resolveSpear(int cell, FishingSpear spear) {
         if (!isAlive()) return;
 
         Char target = Actor.findChar(cell);
-        if (target == null || target == this || target.alignment == alignment) {
+        if (target == null || !target.isAlive() || target == this || target.alignment == alignment) {
             return;
         }
 
-        if (hit(this, target, true)) {
+        if (projectileHit(target, spear)) {
             int dmg = Random.NormalIntRange(3, 6);
             dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
             dmg = target.defenseProc(this, dmg);
-            dmg = Math.max(0, dmg - target.drRoll());
-            target.damage(DamageInfo.of(dmg, DamageType.PHYSICAL, this, new ThrowingStone()));
+            target.damage(DamageInfo.of(dmg, DamageType.PHYSICAL, this, spear));
 
             if (!target.isAlive() && target == Dungeon.hero) {
                 Dungeon.fail(getClass());
                 GLog.n(Messages.get(this, "kill"));
             }
-        } else {
-            target.sprite.showStatus(CharSprite.NEUTRAL, target.defenseVerb());
         }
     }
 
