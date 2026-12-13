@@ -210,7 +210,8 @@ public class Warden extends Mob {
 		WardenPrototype best = null;
 		int bestDist = Integer.MAX_VALUE;
 		for (Mob m : Dungeon.level.mobs) {
-			if (m instanceof WardenPrototype && m.isAlive() && ((WardenPrototype) m).isInactive()) {
+			if (m instanceof WardenPrototype && ((WardenPrototype) m).isInactive()
+					&& m.invisible <= 0 && fieldOfView[m.pos]) {
 				int d = Dungeon.level.distance( pos, m.pos );
 				if (d < bestDist) {
 					bestDist = d;

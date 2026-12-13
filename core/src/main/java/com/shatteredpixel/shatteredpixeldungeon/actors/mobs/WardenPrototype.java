@@ -24,6 +24,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SparkParticle;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
+import com.shatteredpixel.shatteredpixeldungeon.challenge.SnakeBiteChallengeManager;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.DMPrototypeSprite;
@@ -115,6 +116,12 @@ public class WardenPrototype extends Mob implements Callback {
 		CharSprite sprite = super.sprite();
 		sprite.linkVisuals( this );
 		return sprite;
+	}
+
+	@Override
+	public String description() {
+		if (!isActivated() || SnakeBiteChallengeManager.shouldReplaceMobText()) return super.description();
+		return Messages.get(this, isHeroAlly() ? "desc_hero" : "desc_warden");
 	}
 
 	public boolean isInactive() {

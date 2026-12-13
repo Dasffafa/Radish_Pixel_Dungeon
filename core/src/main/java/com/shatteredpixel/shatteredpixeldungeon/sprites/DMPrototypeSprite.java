@@ -5,6 +5,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.WardenPrototype;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Lightning;
+import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
+import com.watabou.noosa.Image;
 import com.watabou.noosa.TextureFilm;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.PointF;
@@ -12,6 +14,7 @@ import com.watabou.utils.PointF;
 public class DMPrototypeSprite extends MobSprite {
 
 	private int model = 100;
+	private Image ownerIcon;
 	private boolean activated = false;
 
 	public DMPrototypeSprite() {
@@ -110,6 +113,32 @@ public class DMPrototypeSprite extends MobSprite {
 		//激活发生在逻辑线程，这两步之间隔得越久，渲染线程越可能画出一整条贴图
 		texture( tx );
 		play( idle );
+	}
+
+	@Override
+	public void draw() {
+		super.draw();
+		if (!visible || !activated || !(ch instanceof WardenPrototype) || !ch.isAlive()) return;
+		if (ownerIcon == null) {
+			boolean ally = ((WardenPrototype) ch).isHeroAlly();
+			ownerIcon = Icons.get(ally ? Icons.COMPASS : Icons.SKULL);
+			if (ally) ownerIcon.tint(0x29DCFF, 0.9f);
+			else ownerIcon.hardlight(0xFFB632);
+		}
+		ownerIcon.camera = camera();
+		ownerIcon.alpha(alpha());
+		ownerIcon.x = Math.round(x + width() - ownerIcon.width() / 2f);
+		ownerIcon.y = Math.round(y - 3 - ownerIcon.height());
+		ownerIcon.draw();
+	}
+
+	@Override
+	public void destroy() {
+		if (ownerIcon != null) {
+			ownerIcon.destroy();
+			ownerIcon = null;
+		}
+		super.destroy();
 	}
 
 	public void zap( int pos ) {
