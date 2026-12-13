@@ -11,6 +11,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Beecomb;
 import com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
 import rpdtest.H;
 import rpdtest.Scenario;
 
@@ -29,8 +30,10 @@ public class ConvictBees implements Scenario {
 		shatter(h, "主线入口层", 8);
 		travel(h, Branches.CONVICT, 1);
 		h.require(h.get(() -> Dungeon.level instanceof ConvictLevel), "进入实际的重犯竞技场");
+		h.check(h.get(() -> InterlevelScene.lastRegion == 2), "重犯副本使用监狱过场");
 		shatter(h, "副本", 8);
 		h.saveAndReload();
+		h.check(h.get(() -> InterlevelScene.lastRegion == 2), "读档仍使用监狱过场");
 		h.check(h.get(() -> Dungeon.depth == 1 && Dungeon.scalingDepth() == 1
 				&& Branches.CONVICT.equals(Dungeon.branchId)
 				&& Dungeon.level.mobs.stream().anyMatch(m -> m instanceof Bee && m.HT == 40)),
@@ -49,6 +52,7 @@ public class ConvictBees implements Scenario {
 		shatter(h, "副本中的登顶挑战", 26);
 		h.detach(Dungeon.hero, AscensionChallenge.class);
 		travel(h, Branches.MAIN, 8);
+		h.check(h.get(() -> InterlevelScene.lastRegion == 2), "回到主线第八层仍按主线地域过场");
 		shatter(h, "返回主线", 8);
 	}
 

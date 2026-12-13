@@ -119,6 +119,7 @@ public class InterlevelScene extends PixelScene {
 
 		String loadingAsset;
 		int loadingDepth;
+		String loadingBranch = Dungeon.branchId;
 		fadeTime = NORM_FADE;
 
 		long seed = Dungeon.seed;
@@ -127,16 +128,23 @@ public class InterlevelScene extends PixelScene {
 				loadingDepth = Dungeon.depth;
 				break;
 			case CONTINUE:
-				loadingDepth = GamesInProgress.check(GamesInProgress.curSlot).depth;
-				seed = GamesInProgress.check(GamesInProgress.curSlot).seed;
+				GamesInProgress.Info save = GamesInProgress.check(GamesInProgress.curSlot);
+				loadingDepth = save.depth;
+				loadingBranch = save.branchId;
+				seed = save.seed;
 				break;
 			case DESCEND:
 				if (Dungeon.hero == null){
 					loadingDepth = 1;
+					loadingBranch = Branches.MAIN;
 					fadeTime = SLOW_FADE;
 				} else {
-					if (curTransition != null)  loadingDepth = curTransition.destDepth;
-					else                        loadingDepth = Dungeon.depth+1;
+					if (curTransition != null) {
+						loadingDepth = curTransition.destDepth;
+						loadingBranch = curTransition.destBranch;
+					} else {
+						loadingDepth = Dungeon.depth + 1;
+					}
 					if (Statistics.deepestFloor >= loadingDepth) {
 						fadeTime = FAST_FADE;
 					} else if (loadingDepth == 6 || loadingDepth == 11
@@ -150,16 +158,21 @@ public class InterlevelScene extends PixelScene {
 				break;
 			case ASCEND:
 				fadeTime = FAST_FADE;
-				if (curTransition != null)  loadingDepth = curTransition.destDepth;
-				else                        loadingDepth = Dungeon.depth-1;
+				if (curTransition != null) {
+					loadingDepth = curTransition.destDepth;
+					loadingBranch = curTransition.destBranch;
+				} else {
+					loadingDepth = Dungeon.depth - 1;
+				}
 				break;
 			case RETURN:
 				loadingDepth = returnDepth;
+				loadingBranch = returnBranchId;
 				break;
 		}
 
 		//flush the texture cache whenever moving between regions, helps reduce memory load
-		int region = (int)Math.ceil(loadingDepth / 5f);
+		int region = Branches.CONVICT.equals(loadingBranch) ? 2 : (int)Math.ceil(loadingDepth / 5f);
 		if (region != lastRegion){
 			TextureCache.clear();
 			lastRegion = region;

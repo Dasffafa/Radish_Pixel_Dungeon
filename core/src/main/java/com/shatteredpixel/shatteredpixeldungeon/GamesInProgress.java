@@ -136,6 +136,7 @@ public class GamesInProgress {
 		info.slot = slot;
 		
 		info.depth = Dungeon.depth;
+		info.branchId = Dungeon.branchId;
 		info.challenges = Dungeon.challenges;
 
 		info.seed = Dungeon.seed;
@@ -173,6 +174,7 @@ public class GamesInProgress {
 		public int slot;
 		
 		public int depth;
+		public String branchId;
 		public int version;
 		public int challenges;
 
