@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM200;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Eye;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Frog;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Golem;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Guard;
@@ -94,6 +95,7 @@ public class AscensionChallenge extends Buff {
 		modifiers.put(Rat.class,            10f);
 		modifiers.put(Snake.class,          9f);
 		modifiers.put(Gnoll.class,          9f);
+		modifiers.put(Frog.class,           9f);
 		modifiers.put(Swarm.class,          8.5f);
 		modifiers.put(Crab.class,           8f);
 		modifiers.put(Slime.class,          8f);
