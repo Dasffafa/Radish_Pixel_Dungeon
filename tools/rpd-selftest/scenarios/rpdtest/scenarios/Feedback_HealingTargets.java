@@ -1,0 +1,77 @@
+package rpdtest.scenarios;
+
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Healing;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Vampiric;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.HealingDart;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass;
+import com.watabou.utils.Random;
+import rpdtest.Reflect;
+
+import rpdtest.H;
+import rpdtest.Scenario;
+
+public class Feedback_HealingTargets implements Scenario {
+
+	@Override
+	public String describe() {
+		return "伤痛难愈只限制英雄自身，治疗队友不削减总量和每回合回复";
+	}
+
+	private int remaining(Char target) {
+		return Reflect.get(target.buff(Healing.class), "healingLeft");
+	}
+
+	private int drain(Char attacker, Char defender) {
+		int start = attacker.HP;
+		for (int n = 0; n < 100 && attacker.HP == start; n++) {
+			new Vampiric().proc(null, attacker, defender, 20);
+		}
+		return attacker.HP - start;
+	}
+
+	@Override
+	public void run(H h) {
+		Arena.start(h);
+		Rat ally = h.spawn(new Rat(), Arena.c(11, 10));
+		h.world("比较英雄与友方实际回复", () -> {
+			Char hero = Dungeon.hero;
+			ally.alignment = Char.Alignment.ALLY;
+			hero.HT = ally.HT = 100;
+			hero.HP = ally.HP = 10;
+			Dungeon.challenges |= Challenges.DAMAGE_NO;
+			PotionOfHealing.heal(hero);
+			PotionOfHealing.heal(ally);
+			h.check(remaining(hero) == 18 && remaining(ally) == 94, "药水只削减英雄的治疗总量");
+			hero.buff(Healing.class).act();
+			ally.buff(Healing.class).act();
+			h.check(hero.HP == 11 && ally.HP == 34, "英雄首回合回复一点，盟友正常回复二十四点");
+			Buff.detach(hero, Healing.class);
+			Buff.detach(ally, Healing.class);
+			new HealingDart().proc(hero, ally, 1);
+			new HealingDart().proc(ally, hero, 1);
+			h.check(remaining(hero) == 16 && remaining(ally) == 80, "治疗飞镖按受益者判断");
+			for (Char target : new Char[]{hero, ally}) {
+				Sungrass grass = new Sungrass();
+				grass.pos = target.pos;
+				grass.activate(target);
+				int amount = Reflect.get(target.buff(Sungrass.Health.class), "level");
+				h.check(amount == (target == hero ? 20 : 100), "阳春草的总回复量 " + amount);
+			}
+			Random.pushGenerator(599L);
+			try {
+				h.check(drain(ally, hero) == 10 && drain(hero, ally) == 1, "吸血附魔只限制英雄");
+			} finally {
+				Random.popGenerator();
+			}
+			Dungeon.challenges = 0;
+			PotionOfHealing.heal(hero);
+			h.check(remaining(hero) == 94, "关闭挑战后英雄恢复正常");
+		});
+	}
+}

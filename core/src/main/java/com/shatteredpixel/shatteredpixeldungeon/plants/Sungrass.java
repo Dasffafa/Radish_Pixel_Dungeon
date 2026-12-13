@@ -50,7 +50,7 @@ public class Sungrass extends Plant {
 	public void activate( Char ch ) {
 		
 		if (ch != null){
-			if(Dungeon.isChallenged(Challenges.DAMAGE_NO)){
+			if(Challenges.limitsHealing(ch)){
 				Buff.affect(ch, Health.class).boost(ch.HT/5);
 			} else {
                 if (ch instanceof Hero && ((Hero) ch).hasSubClass(HeroSubClasses.WARDEN)) {

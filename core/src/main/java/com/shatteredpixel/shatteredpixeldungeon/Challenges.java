@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 
 public class Challenges {
@@ -74,6 +75,10 @@ public class Challenges {
 		}
 		if (Dungeon.isChallenged(TEST_MODE)) chCount--;
 		return chCount;
+	}
+
+	public static boolean limitsHealing(Char target) {
+		return target == Dungeon.hero && Dungeon.isChallenged(DAMAGE_NO);
 	}
 
 	public static boolean isItemBlocked( Item item ){

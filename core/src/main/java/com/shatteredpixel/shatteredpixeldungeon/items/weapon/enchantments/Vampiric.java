@@ -22,7 +22,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
@@ -53,7 +52,7 @@ public class Vampiric extends Weapon.Enchantment {
 			healAmt = Math.min( healAmt, attacker.HT - attacker.HP );
 			
 			if (healAmt > 0 && attacker.isAlive()) {
-				if (Dungeon.isChallenged(Challenges.DAMAGE_NO)) {
+				if (Challenges.limitsHealing(attacker)) {
 					attacker.heal(1);
 				}  else {
 					attacker.heal(healAmt);

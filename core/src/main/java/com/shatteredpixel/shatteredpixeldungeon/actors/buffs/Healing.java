@@ -87,7 +87,7 @@ public class Healing extends Buff {
 		int heal = (int)GameMath.gate(1, Math.round(healingLeft * percentHealPerTick) + flatHealPerTick,
 				healingLeft);
 
-		if (Dungeon.isChallenged(Challenges.DAMAGE_NO)){
+		if (Challenges.limitsHealing(target)){
 			heal = 1;
 		}
 		return heal;
