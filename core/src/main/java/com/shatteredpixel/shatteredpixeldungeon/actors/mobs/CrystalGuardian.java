@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Doom;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerRules.PulseEnthralled;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
@@ -136,7 +137,7 @@ public class CrystalGuardian extends Mob{
 			HP = 1;
 
 			for (Buff b : buffs()){
-				if (!(b instanceof Doom || b instanceof Cripple)) {
+				if (!(b instanceof Doom || b instanceof Cripple || b instanceof PulseEnthralled)) {
 					b.detach();
 				}
 			}
@@ -151,6 +152,11 @@ public class CrystalGuardian extends Mob{
 			}
 		}
 		return super.isAlive();
+	}
+
+	@Override
+	public boolean isImmune(Class effect) {
+		return effect != PulseEnthralled.class && super.isImmune(effect);
 	}
 
 	@Override

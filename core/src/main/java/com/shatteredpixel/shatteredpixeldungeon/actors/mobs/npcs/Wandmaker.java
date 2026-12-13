@@ -385,7 +385,7 @@ public class Wandmaker extends NPC {
 			} else if (type == 2){
 				//hero has summoned the newborn elemental
 				for (Mob m : Dungeon.level.mobs) {
-					if (m instanceof Elemental.NewbornFireElemental) {
+					if (m instanceof Elemental.NewbornFireElemental && m.alignment == Char.Alignment.ENEMY) {
 						return true;
 					}
 				}

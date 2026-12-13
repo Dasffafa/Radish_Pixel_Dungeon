@@ -100,14 +100,17 @@ public class EngineerRules {
 		return ch != null && isMechanicalClass( ch.getClass() );
 	}
 
-	/**
-	 * 脉冲法杖（骇客）能否把这个目标沉沦。
-	 * 头目与小头目免疫一切「变成友军」的效果，在免疫检查那一步就被挡掉，
-	 * 所以新生火元素、水晶守卫虽然在名单里，实际上沉沦不了。
-	 */
+	// 仅给设计指定的两类小头目使用独立的沉沦效果，保留其它来源的友军转化免疫。
+	public static class PulseEnthralled extends ScrollOfSirensSong.Enthralled { }
+
+	private static Class<? extends ScrollOfSirensSong.Enthralled> enthrallEffect(Char target) {
+		return target instanceof CrystalGuardian || target instanceof Elemental.NewbornFireElemental
+				? PulseEnthralled.class : ScrollOfSirensSong.Enthralled.class;
+	}
+
 	public static boolean canEnthrall( Hero hero, Char target ) {
 		if (!(target instanceof Mob) || target.alignment != Char.Alignment.ENEMY) return false;
-		if (target.isImmune( ScrollOfSirensSong.Enthralled.class )) return false;
+		if (target.isImmune(enthrallEffect(target))) return false;
 
 		if (isMechanical( target )) return true;
 		//召唤守卫是活化石像的子类，一并算；装甲石像除外
@@ -145,9 +148,12 @@ public class EngineerRules {
 	 * wandLevel 是脉冲法杖当时的等级。
 	 */
 	private static boolean enthrall(Hero hero, Mob target) {
-		AllyBuff.affectAndLoot(target, hero, ScrollOfSirensSong.Enthralled.class);
+		AllyBuff.affectAndLoot(target, hero, enthrallEffect(target));
 		if (target.alignment != Char.Alignment.ALLY) return false;
 		target.clearEnemy();
+		if (target instanceof Elemental.NewbornFireElemental) {
+			((Elemental.NewbornFireElemental) target).onPulseEnthralled();
+		}
 		return true;
 	}
 
@@ -160,7 +166,7 @@ public class EngineerRules {
 		DamageInfo info = DamagePipeline.activeInfo();
 		if (attacker == null && info != null) attacker = info.getAttacker();
 		if (attacker == null || attacker.alignment != Char.Alignment.ALLY
-				|| attacker.buff(ScrollOfSirensSong.Enthralled.class) == null) return;
+				|| attacker.buffs(ScrollOfSirensSong.Enthralled.class).isEmpty()) return;
 		Mob victim = (Mob) event.getTarget();
 		if (victim.alignment != Char.Alignment.ENEMY || victim.isImmune(ScrollOfSirensSong.Enthralled.class)
 				|| victim.isAlive() || Random.Float() >= 0.15f) return;

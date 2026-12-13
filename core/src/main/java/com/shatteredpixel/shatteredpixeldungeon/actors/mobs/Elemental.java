@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerRules.PulseEnthralled;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
@@ -401,25 +402,37 @@ public abstract class Elemental extends Mob {
 		}
 
 		@Override
+		public boolean isImmune(Class effect) {
+			return effect != PulseEnthralled.class && super.isImmune(effect);
+		}
+
+		public void onPulseEnthralled() {
+			targetingPos = -1;
+			if (!summonedALly) dropEmbers();
+		}
+
+		@Override
 		public void die(Object cause) {
 			super.die(cause);
-			if (alignment == Alignment.ENEMY) {
-				Dungeon.level.drop( new Embers(), pos ).sprite.drop();
-				Statistics.questScores[1] = 2000;
-				Game.runOnRenderThread(new Callback() {
-					@Override
-					public void call() {
-						Music.INSTANCE.fadeOut(1f, new Callback() {
-							@Override
-							public void call() {
-								if (Dungeon.level != null) {
-									Dungeon.level.playLevelMusic();
-								}
+			if (alignment == Alignment.ENEMY) dropEmbers();
+		}
+
+		private void dropEmbers() {
+			Dungeon.level.drop( new Embers(), pos ).sprite.drop();
+			Statistics.questScores[1] = 2000;
+			Game.runOnRenderThread(new Callback() {
+				@Override
+				public void call() {
+					Music.INSTANCE.fadeOut(1f, new Callback() {
+						@Override
+						public void call() {
+							if (Dungeon.level != null) {
+								Dungeon.level.playLevelMusic();
 							}
-						});
-					}
-				});
-			}
+						}
+					});
+				}
+			});
 		}
 
 		@Override
@@ -431,7 +444,7 @@ public abstract class Elemental extends Mob {
 		public String description() {
 			String desc = super.description();
 
-			if (summonedALly){
+			if (alignment == Alignment.ALLY || summonedALly){
 				desc += " " + Messages.get(this, "desc_ally");
 			} else {
 				desc += " " + Messages.get(this, "desc_boss");

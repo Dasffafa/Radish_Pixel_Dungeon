@@ -24,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.wands;
 
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -37,12 +38,17 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerPassive;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerRules;
 import com.shatteredpixel.shatteredpixeldungeon.custom.utils.RangeMap;
+import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Lightning;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SparkParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TrapHack;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
+import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.Callback;
 
 /**
  * 脉冲法杖：工程师的初始法杖。
@@ -60,15 +66,43 @@ public class PulseWand extends Wand {
 	}
 
 	@Override
+	public int collisionProperties(int target) {
+		if (cursed || Dungeon.hero == null || Dungeon.hero.hasSubClass(HeroSubClasses.HACKER)) {
+			return super.collisionProperties(target);
+		}
+		return Ballistica.STOP_TARGET | Ballistica.STOP_SOLID;
+	}
+
+	@Override
+	public int targetingPos(Hero user, int dst) {
+		return new Ballistica(user.pos, dst, collisionProperties(dst)).collisionPos;
+	}
+
+	@Override
+	public void fx(Ballistica bolt, Callback callback) {
+		if (curUser.hasSubClass(HeroSubClasses.HACKER)) {
+			super.fx(bolt, callback);
+		} else {
+			curUser.sprite.parent.addToFront(new Lightning(curUser.sprite.center(), bolt.collisionPos, null));
+			Sample.INSTANCE.play(Assets.Sounds.LIGHTNING);
+			callback.call();
+		}
+	}
+
+	@Override
 	public void onZap(Ballistica attack) {
 		Hero hero = curUser;
 		int cell = attack.collisionPos;
-		int[] cells = hero.hasSubClass(HeroSubClasses.HACKER)
+		boolean hacker = hero.hasSubClass(HeroSubClasses.HACKER);
+		int[] cells = hacker
 				? RangeMap.centeredRect(cell, 1, 1) : new int[]{cell};
 		int field = hero.pointsInTalent(Talent.ELECTRIC_CHARGE);
 		Trap repair = null;
 		for (int hit : cells) {
 			if (!Dungeon.level.insideMap(hit) || Dungeon.level.solid[hit]) continue;
+			if (hacker && Dungeon.level.heroFOV[hit]) {
+				CellEmitter.center(hit).burst(SparkParticle.FACTORY, 3);
+			}
 			Char enemy = Actor.findChar(hit);
 			if (enemy != null && enemy.alignment == Char.Alignment.ENEMY) {
 				EngineerRules.applyPulse(hero, enemy, level());
