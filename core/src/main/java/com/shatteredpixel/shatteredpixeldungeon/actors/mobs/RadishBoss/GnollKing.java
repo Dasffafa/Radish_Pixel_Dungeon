@@ -6,11 +6,15 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM100;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGuard;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -77,6 +81,10 @@ public class GnollKing extends Mob {
 
     @Override
     protected boolean act() {
+        if (paralysed > 0 || buff(Amok.class) != null || buff(Terror.class) != null
+                || buff(Dread.class) != null || buff(Sleep.class) != null) {
+            return super.act();
+        }
 
         boolean result = super.act();
 
@@ -87,7 +95,7 @@ public class GnollKing extends Mob {
 
         AiState lastState = state;
 
-        if (paralysed <= 0) leapCooldown --;
+        leapCooldown--;
 
         if (!(lastState == WANDERING && state == HUNTING)) {
             if (enemy != null) {
