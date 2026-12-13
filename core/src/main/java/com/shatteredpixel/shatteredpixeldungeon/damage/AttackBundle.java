@@ -7,6 +7,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.engineer.ForceField;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.FatedDraw;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.skins.SphereSkin;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.LittleKnight;
@@ -130,7 +131,9 @@ public final class AttackBundle {
 		// 只在命中且通过取消判定后扣次数，伤害预览与同一击的附加伤害包不消耗。
 		PhysicalEmpower empower = attacker.buff(PhysicalEmpower.class);
 		if (empower != null) empower.applyToHit(primaryDamage);
+		ForceField.Momentum momentum = attacker.buff(ForceField.Momentum.class);
 		effectiveDamage = foldPostProcessing(attacker, defender, primaryDamage);
+		if (momentum != null) momentum.finishHit(attackerWeapon);
 		ModEffects.addSpellDamage(this);
 		return effectiveDamage;
 	}

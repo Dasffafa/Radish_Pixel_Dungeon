@@ -3,7 +3,6 @@ package rpdtest.scenarios;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PhysicalEmpower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
@@ -60,8 +59,8 @@ public class EngineerAbilities implements Scenario {
 		h.check(h.get(() -> hero.buff(ForceField.Field.class) != null && armor.charge < 100), "力场激活并扣能量");
 		h.world("固定物理攻击", () -> hit(hero, rat, DamageType.PHYSICAL));
 		h.note(h.get(() -> "受击后生命 " + hero.HP));
-		h.check(h.get(() -> hero.HP >= 465 && hero.HP <= 475 && hero.buff(PhysicalEmpower.class) != null),
-				"实际吸收五至十五点物理伤害并转为增伤");
+		h.check(h.get(() -> hero.HP >= 465 && hero.HP <= 480 && hero.buff(ForceField.Momentum.class) != null),
+				"实际吸收五至二十点物理伤害并转为增伤");
 		int hp = h.get(() -> hero.HP);
 		h.world("对照魔法攻击", () -> hit(hero, rat, DamageType.MAGICAL));
 		h.check(h.get(() -> hero.HP == hp - 40), "魔法伤害不享受力场");

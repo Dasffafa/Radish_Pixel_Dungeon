@@ -29,7 +29,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PhysicalEmpower;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vulnerable;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
@@ -42,6 +44,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.ShieldHalo;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Kinetic;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
@@ -81,6 +84,41 @@ public class ForceField extends ArmorAbility {
 		return new Talent[]{Talent.MECHANICAL_REFINEMENT, Talent.MOMENTUM_TRANSFORM, Talent.ACTIVE_DEFENSE, Talent.HEROIC_ENERGY};
 	}
 
+	public static class Momentum extends Kinetic.ConservedDamage {
+		private Item weapon;
+
+		private boolean matches(Item item) {
+			Hero hero = (Hero) target;
+			if (weapon == null) weapon = hero.belongings.weapon;
+			return item != null && item == weapon && item == hero.belongings.weapon;
+		}
+
+		private void store(Item item, int amount) {
+			setBonus(amount + (matches(item) ? damageBonus() : 0));
+			weapon = item;
+		}
+
+		@Override
+		public void modifyOutgoingAttackDamage(Char attacker, Char defender, DamageInfo info) {
+			if (matches(attacker.attackingWeapon())) info.addFlatModifier(damageBonus(), "kinetic");
+		}
+
+		public void finishHit(Item item) {
+			if (!matches(item)) return;
+			// 恒动附魔不能把这次释放的力场蓄能再次当成溢出伤害储存。
+			Kinetic.KineticTracker tracker = target.buff(Kinetic.KineticTracker.class);
+			if (tracker != null) tracker.conservedDamage += damageBonus();
+			detach();
+		}
+
+		@Override
+		public boolean act() {
+			if (matches(((Hero) target).belongings.weapon)) return super.act();
+			detach();
+			return true;
+		}
+	}
+
 	public static class Field extends FlavourBuff implements IncomingDamageModifier, ShieldHalo.Source {
 
 		{
@@ -95,7 +133,7 @@ public class ForceField extends ArmorAbility {
 		}
 
 		private int max(){
-			return 15 + 5 * Dungeon.hero.pointsInTalent(Talent.MECHANICAL_REFINEMENT);
+			return 20 + 5 * Dungeon.hero.pointsInTalent(Talent.MECHANICAL_REFINEMENT);
 		}
 
 		@Override
@@ -142,15 +180,17 @@ public class ForceField extends ArmorAbility {
 			for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
 				if (mob.alignment != Char.Alignment.ENEMY || !mob.isAlive()
 						|| Dungeon.level.distance(hero.pos, mob.pos) > 2) continue;
-				if (new Ballistica(hero.pos, mob.pos, Ballistica.PROJECTILE).collisionPos != mob.pos
-						&& new Ballistica(mob.pos, hero.pos, Ballistica.PROJECTILE).collisionPos != hero.pos) continue;
 				Buff.prolong(mob, Blindness.class, 5f);
 				Buff.prolong(mob, Vertigo.class, 5f);
-				if (hero.hasTalent(Talent.ACTIVE_DEFENSE)) {
+				int defense = hero.pointsInTalent(Talent.ACTIVE_DEFENSE);
+				if (defense > 0 && Dungeon.level.adjacent(hero.pos, mob.pos)) {
+					if (defense >= 2) Buff.prolong(mob, Cripple.class, 5f);
+					if (defense >= 3) Buff.prolong(mob, Weakness.class, 5f);
+					if (defense >= 4) Buff.prolong(mob, Vulnerable.class, 5f);
 					Ballistica ray = new Ballistica(hero.pos, mob.pos, Ballistica.STOP_TARGET);
 					if (ray.dist + 1 < ray.path.size()) {
 						Ballistica line = new Ballistica(mob.pos, ray.path.get(ray.dist + 1), Ballistica.MAGIC_BOLT);
-						WandOfBlastWave.throwChar(mob, line, 1 + hero.pointsInTalent(Talent.ACTIVE_DEFENSE), true, false, hero);
+						WandOfBlastWave.throwChar(mob, line, 2, true, false, hero);
 					}
 				}
 			}
@@ -169,8 +209,10 @@ public class ForceField extends ArmorAbility {
 			if (info.getType() != DamageType.PHYSICAL && info.getType() != DamageType.PHYSICAL_NO_ARMOR) return damage;
 			Hero hero = (Hero) target;
 			int absorbed = Math.min(damage, Random.IntRange(min(), max()));
-			int bonus = Math.round(absorbed * hero.pointsInTalent(Talent.MOMENTUM_TRANSFORM) / 5f);
-			if (bonus > 0) Buff.affect(hero, PhysicalEmpower.class).set(bonus, 1);
+			int bonus = Math.round(absorbed * hero.pointsInTalent(Talent.MOMENTUM_TRANSFORM) / 4f);
+			if (bonus > 0 && hero.belongings.weapon != null) {
+				Buff.affect(hero, Momentum.class).store(hero.belongings.weapon, bonus);
+			}
 			if (canDetach) discharge(hero);
 			return damage - absorbed;
 		}
