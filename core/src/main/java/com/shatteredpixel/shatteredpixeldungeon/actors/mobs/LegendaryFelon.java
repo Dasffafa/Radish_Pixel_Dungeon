@@ -167,14 +167,29 @@ public class LegendaryFelon extends Prisoner {
 		super.die( cause );
 	}
 
+	@Override
+	public void aggro(Char ch) {
+		// 镜像等友军命中时会强制转移仇恨，但已经预告的落点不能随之重置。
+		if (state == CHARGING || state == QUAKING) {
+			enemy = ch;
+		} else {
+			super.aggro(ch);
+		}
+	}
+
+	@Override
+	protected Char chooseEnemy() {
+		// 寻敌时的激怒效果也会把状态切回追击，等落地后再选目标。
+		return state == CHARGING ? enemy : super.chooseEnemy();
+	}
+
 	// 狩猎时若技能就绪且能看到目标，则改为蓄力
 	protected class FelonHunting extends Hunting {
 		@Override
 		public boolean act( boolean enemyInFOV, boolean justAlerted ) {
 			// 技能锁定英雄，而不是被召唤物带偏
 			Char target = null;
-			if (Dungeon.hero != null && Dungeon.hero.isAlive()
-					&& fieldOfView[Dungeon.hero.pos]) {
+			if (canSeeEnemy(Dungeon.hero)) {
 				target = Dungeon.hero;
 			} else if (enemyInFOV && enemy != null && enemy.isAlive()) {
 				target = enemy;
@@ -252,7 +267,7 @@ public class LegendaryFelon extends Prisoner {
 		warningId++;
 		markedCell = -1;
 		quakeRing = 0;
-		skillCd = 10;
+		skillCd = 9 + Random.Int(2) + Random.Int(2);
 		state = HUNTING;
 	}
 

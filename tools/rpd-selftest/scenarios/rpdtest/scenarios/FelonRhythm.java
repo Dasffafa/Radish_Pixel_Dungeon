@@ -86,7 +86,8 @@ public class FelonRhythm implements Scenario {
 		h.check(h.get(() -> ring() == 3 && warnings() == 24), "冻伤期间下一回合仍预告第三圈");
 		h.rest(1);
 		h.frames(5);
-		h.check(h.get(() -> ring() == 0 && warnings() == 0 && (int) rpdtest.Reflect.get(boss(), "skillCd") == 10),
-				"第三圈后清空预警并进入十回合冷却");
+		int cooldown = h.get(() -> rpdtest.Reflect.get(boss(), "skillCd"));
+		h.check(h.get(() -> ring() == 0 && warnings() == 0) && cooldown >= 9 && cooldown <= 11,
+				"第三圈后清空预警并进入 9 至 11 回合冷却");
 	}
 }
