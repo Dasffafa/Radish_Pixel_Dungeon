@@ -51,11 +51,13 @@ public class EngineerTrapSummons implements Scenario {
 	@Override
 	public void run(H h) {
 		h.newGame(HeroClasses.ENGINEER, "RPDTEST");
-		for (Trap trap : new Trap[]{new SummoningTrap(), new DistortionTrap(), new SummoningTrap()}) {
+		Trap[] traps = {new SummoningTrap(), new DistortionTrap(), new SummoningTrap()};
+		for (int index = 0; index < traps.length; index++) {
+			Trap trap = traps[index];
+			boolean hacker = index < 2;
 			int cell = h.get(EngineerTrapSummons::placement);
 			h.spawn(new Rat(), cell + 1);
 			h.world("检查 " + trap.name(), () -> {
-				boolean hacker = !Dungeon.hero.hasSubClass(HeroSubClasses.CRAFTSMAN);
 				Dungeon.hero.subClass = hacker ? HeroSubClasses.HACKER : HeroSubClasses.CRAFTSMAN;
 				HashSet<Mob> prior = new HashSet<>(Dungeon.level.mobs);
 				install(cell, trap);
@@ -74,8 +76,9 @@ public class EngineerTrapSummons implements Scenario {
 							&& mob.alignment == (hacker ? Char.Alignment.ALLY : Char.Alignment.ENEMY),
 							"腐化状态与阵营一致 " + mob.getClass().getSimpleName());
 				}
-				if (trap instanceof DistortionTrap) Dungeon.hero.subClass = HeroSubClasses.CRAFTSMAN;
 			});
+			// 重构出的单位有时会排入位移动画，等控制权回到英雄再布置下一组。
+			h.waitReady();
 		}
 	}
 }
