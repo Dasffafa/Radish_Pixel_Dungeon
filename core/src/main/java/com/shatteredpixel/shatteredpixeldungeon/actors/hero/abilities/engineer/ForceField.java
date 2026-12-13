@@ -59,7 +59,6 @@ public class ForceField extends ArmorAbility {
 	@Override
 	protected void activate(ClassArmor armor, Hero hero, Integer target) {
 
-		hero.sprite.operate(hero.pos);
 		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
 
 		Field field = hero.buff(Field.class);
@@ -69,7 +68,9 @@ public class ForceField extends ArmorAbility {
 		}
 		Buff.prolong(hero, Field.class, 15);
 		armor.charge -= chargeUse(hero);
-		hero.spendAndNext(Actor.TICK);
+		hero.busy();
+		hero.spend(Actor.TICK);
+		hero.sprite.operate(hero.pos);
 		Item.updateQuickslot();
 
 	}

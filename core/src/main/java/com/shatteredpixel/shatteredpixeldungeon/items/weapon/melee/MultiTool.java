@@ -142,9 +142,10 @@ public class MultiTool extends MeleeWeapon {
 			if (source == Source.DISMANTLE_DOOR) Dungeon.observe();
 		}
 		EngineerLoot.give(hero, EngineerLoot.parts(hero, source), EngineerLoot.energy(hero, source), cell);
+		hero.busy();
+		hero.spend(source == Source.DISMANTLE_MECH ? 2f : 3f);
 		hero.sprite.operate(cell);
 		Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
-		hero.spendAndNext(source == Source.DISMANTLE_MECH ? 2f : 3f);
 		return true;
 	}
 

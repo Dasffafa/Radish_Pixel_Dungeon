@@ -86,8 +86,13 @@ public class GrenadierBombs {
 					GLog.w(Messages.get(GrenadierBombs.class, "unavailable"));
 					return;
 				}
-				hero.sprite.operate(hero.pos);
-				hero.spendAndNext(hero.hasTalent(Talent.URGENT_DEMOLITION) ? 0f : 1f);
+				if (hero.hasTalent(Talent.URGENT_DEMOLITION)) {
+					hero.playAnimationNoTime(() -> hero.sprite.operate(hero.pos, hero::finishAnimationNoTime));
+				} else {
+					hero.busy();
+					hero.spend(1f);
+					hero.sprite.operate(hero.pos);
+				}
 			}
 		});
 	}

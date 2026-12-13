@@ -196,9 +196,10 @@ public class MetalPart extends Item {
 					if (index < 0 || index >= choices.size() || problem != null
 							|| !ModState.install(hero, target, type, part, choices.get(index))) return;
 					WndModify.this.hide();
+					hero.busy();
+					hero.spend(1f);
 					hero.sprite.operate(hero.pos);
 					Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
-					hero.spendAndNext(1f);
 				}
 			});
 		}
