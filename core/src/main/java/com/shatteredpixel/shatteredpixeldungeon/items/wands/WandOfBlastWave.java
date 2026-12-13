@@ -224,6 +224,9 @@ public class WandOfBlastWave extends DamageWand {
 				}
 				int oldPos = ch.pos;
 				ch.pos = newPos;
+				if (ch == Dungeon.hero && cause instanceof WandOfBlastWave) {
+					Dungeon.hero.interrupt();
+				}
 				if (finalCollided && ch.isActive()) {
 					int baseDamage = Random.NormalIntRange(finalDist, 2*finalDist);
 					int boostedDamage = Math.round(baseDamage * damageMultiplier);
