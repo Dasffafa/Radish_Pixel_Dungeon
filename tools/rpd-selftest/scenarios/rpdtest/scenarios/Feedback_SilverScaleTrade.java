@@ -48,6 +48,7 @@ public class Feedback_SilverScaleTrade implements Scenario {
 			Dungeon.gold = 0;
 			WndTradeItem.sell(armor, shop);
 		});
+		h.waitReady();
 		h.check(h.get(() -> Dungeon.gold == 5 && shop.buybackItems.contains(armor)), "卖出收到五金并留下回购记录");
 		int goldCollected = h.get(() -> Statistics.goldCollected);
 		h.world("用五金回购原件", () -> {
@@ -67,6 +68,7 @@ public class Feedback_SilverScaleTrade implements Scenario {
 			menu.hide();
 			Reflect.call(menu, "onSelect", types, 2);
 		});
+		h.waitReady();
 		h.check(h.get(() -> Dungeon.gold == 0 && Statistics.goldCollected == goldCollected - 5
 				&& shop.buybackItems.isEmpty() && Dungeon.hero.belongings.contains(armor)), "回购扣五金并归还原件");
 	}
