@@ -1078,8 +1078,8 @@ public abstract class Char extends Actor {
 
         int hpBefore = HP;
         if (this.buff(ImmortalShieldAffecter.ImmortalShield.class) == null) {
-            if (dmg > 0 && dmg >= HP && this instanceof Hero && ((Hero) this).resistWithPainScar()) {
-                dmg = 0;
+            if (dmg > 0 && dmg >= HP && this instanceof Hero) {
+                dmg = ((Hero) this).reduceLethalDamage(dmg);
             }
             HP -= Math.max(dmg, 0);
         }

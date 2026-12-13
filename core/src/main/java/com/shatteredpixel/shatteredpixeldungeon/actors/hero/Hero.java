@@ -491,6 +491,11 @@ public class Hero extends Char {
 		HP = Math.min(HP, HT);
 	}
 
+	public int reduceLethalDamage(int damage) {
+		if (TieredToyEffects.preventDeath(this, damage)) return HP - 1;
+		return resistWithPainScar() ? 0 : damage;
+	}
+
 	public boolean resistWithPainScar() {
 		int points = pointsInTalent(Talent.PAIN_SCAR);
 		if (points == 0) {
@@ -2490,6 +2495,7 @@ public class Hero extends Char {
 
 	@Override
 	protected void collectDamageModifiers(List<IncomingDamageModifier> out) {
+		if (Dungeon.isChallenged(Challenges.BAD_POINT)) out.add(badPointFloor);
 		super.collectDamageModifiers(out);
 		addDamageModifier(out, belongings.armor());
 		collectArmorGlyphs(out, belongings.armor(), this);
@@ -2501,21 +2507,20 @@ public class Hero extends Char {
 		for (Item it : belongings) {
 			if (it instanceof Trinket) addDamageModifier(out, it);
 		}
-		if (Dungeon.isChallenged(Challenges.BAD_POINT)) out.add(badPointFloor);
 	}
 
-	// 物理减免在 Hero.damage 之后结算。护甲可触发保底，免疫和护盾仍能抵消伤害。
+	// 保底在抗性和最终乘算后生效，必须早于黏稠、力场等对结算结果的分摊或吸收。
 	private final IncomingDamageModifier badPointFloor = new IncomingDamageModifier() {
 		@Override
-		public float finalAddFlat(int dmg, DamageInfo info) {
+		public int onAllCalculationFinished(int dmg, DamageInfo info) {
 			if (info.getType() != DamageType.PHYSICAL || info.getDamage() <= 0
 					|| (!(info.getSource() instanceof Mob) && !(info.getAttacker() instanceof Mob))
 					|| isImmuneTo(DamageType.PHYSICAL) || isImmune(info.getSource().getClass())) {
-				return 0f;
+				return dmg;
 			}
 			int depth = Dungeon.scalingDepth();
 			int minDmg = depth > 20 ? 15 : depth > 15 ? 10 : depth > 10 ? 6 : depth > 5 ? 3 : 1;
-			return Math.max(0, minDmg - dmg);
+			return Math.max(dmg, minDmg);
 		}
 	};
 
@@ -2607,9 +2612,6 @@ public class Hero extends Char {
 		int preHP = HP + shielding();
 		int preTrueHP = HP;
 
-		if (TieredToyEffects.preventDeath(this, dmg)) {
-			dmg = Math.max(0, HP + shielding() - 1);
-		}
 		super.damage( DamageInfo.of( dmg, info.getType(), info.getAttacker(), src ) );
 		com.shatteredpixel.shatteredpixeldungeon.actors.buffs.TieredToyBuff toyState = buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.TieredToyBuff.class);
 		if (dmg > 0 && isAlive() && TieredToyEffects.has(com.shatteredpixel.shatteredpixeldungeon.items.toys.TieredToy.Spinach.class)

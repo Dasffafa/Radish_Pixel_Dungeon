@@ -23,8 +23,8 @@ public class TieredToyBuff extends Buff {
 		type = buffType.POSITIVE;
 	}
 
-	@Override
-	public boolean act() {
+	// 新楼层第一次受击可能早于此 Buff 的第一次行动。
+	private void syncFloor() {
 		if (floorDepth != Dungeon.depth) {
 			floorDepth = Dungeon.depth;
 			floorTurns = 0;
@@ -32,6 +32,11 @@ public class TieredToyBuff extends Buff {
 			spinachUsed = false;
 			terrariumGrowth = 0;
 		}
+	}
+
+	@Override
+	public boolean act() {
+		syncFloor();
 		floorTurns++;
 		periodicTurns++;
 		if (target instanceof Hero) {
@@ -47,7 +52,7 @@ public class TieredToyBuff extends Buff {
 		return true;
 	}
 
-	public int floorTurns() { return floorTurns; }
+	public int floorTurns() { syncFloor(); return floorTurns; }
 	public void startSponge() { spongeTurns = 3; }
 	public int spongeTurns() { return spongeTurns; }
 	public float chainMultiplier(com.shatteredpixel.shatteredpixeldungeon.actors.Char enemy) {
@@ -60,13 +65,14 @@ public class TieredToyBuff extends Buff {
 		return multiplier;
 	}
 	public int growTerrariumShield() {
+		syncFloor();
 		int bonus = terrariumGrowth;
 		terrariumGrowth = Math.min(10, terrariumGrowth + 1);
 		return bonus;
 	}
-	public boolean determinationUsed() { return determinationUsed; }
+	public boolean determinationUsed() { syncFloor(); return determinationUsed; }
 	public void useDetermination() { determinationUsed = true; }
-	public boolean spinachUsed() { return spinachUsed; }
+	public boolean spinachUsed() { syncFloor(); return spinachUsed; }
 	public void useSpinach() { spinachUsed = true; }
 
 	@Override public String icon() { return BuffIndicator.NONE; }

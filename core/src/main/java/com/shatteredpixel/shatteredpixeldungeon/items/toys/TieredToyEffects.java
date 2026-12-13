@@ -86,9 +86,10 @@ public final class TieredToyEffects {
 	}
 
 	public static boolean preventDeath(Hero hero, int damage) {
-		com.shatteredpixel.shatteredpixeldungeon.actors.buffs.TieredToyBuff buff = hero.buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.TieredToyBuff.class);
-		if (has(TieredToy.Determination.class) && buff != null && !buff.determinationUsed()
-				&& damage >= hero.HP + hero.shielding()) {
+		// 此时仅剩实际扣血量。真实伤害等可直接绕过尚未耗尽的护盾。
+		TieredToyBuff buff = hero.buff(TieredToyBuff.class);
+		if (hero.HP > 0 && damage >= hero.HP && buff != null && has(TieredToy.Determination.class)
+				&& !buff.determinationUsed()) {
 			buff.useDetermination();
 			return true;
 		}
