@@ -96,7 +96,7 @@ public class QuickSlotButton extends Button {
 					int cell = autoAim(lastTarget, select(slotNum));
 
 					if (cell != -1){
-						GameScene.handleCell(cell);
+						GameScene.handleAutoAim(cell);
 					} else {
 						//couldn't auto-aim, just target the position and hope for the best.
 						GameScene.handleCell( lastTarget.pos );

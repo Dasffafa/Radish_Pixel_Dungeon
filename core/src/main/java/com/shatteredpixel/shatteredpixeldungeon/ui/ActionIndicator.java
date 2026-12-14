@@ -185,7 +185,7 @@ public class ActionIndicator extends Tag {
 			if (targetingIndicator == this && QuickSlotButton.lastTarget != null) {
 				int cell = QuickSlotButton.autoAim(QuickSlotButton.lastTarget);
 				if (cell != -1) {
-					GameScene.handleCell(cell);
+					GameScene.handleAutoAim(cell);
 				} else {
 					GameScene.handleCell(QuickSlotButton.lastTarget.pos);
 				}
