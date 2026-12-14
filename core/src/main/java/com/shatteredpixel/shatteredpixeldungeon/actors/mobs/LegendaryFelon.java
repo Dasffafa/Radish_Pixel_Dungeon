@@ -168,6 +168,19 @@ public class LegendaryFelon extends Prisoner {
 	}
 
 	@Override
+	public void damage(DamageInfo info) {
+		boolean aboveHalf = HP * 2 > HT;
+		boolean leaping = state == CHARGING || state == QUAKING;
+		boolean wasAlerted = alerted;
+		super.damage(info);
+		// 大跳的两个状态仍在战斗中，不能因离开了通用狩猎状态就把受击当作初次发现敌人。
+		if (leaping) alerted = wasAlerted;
+		if (aboveHalf && isAlive() && HP * 2 <= HT) {
+			GLog.w(Messages.get(this, "half_health"));
+		}
+	}
+
+	@Override
 	public void aggro(Char ch) {
 		// 镜像等友军命中时会强制转移仇恨，但已经预告的落点不能随之重置。
 		if (state == CHARGING || state == QUAKING) {
