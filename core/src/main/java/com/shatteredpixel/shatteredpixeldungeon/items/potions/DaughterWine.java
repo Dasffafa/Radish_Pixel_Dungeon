@@ -6,6 +6,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.potions;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -55,9 +56,13 @@ public class DaughterWine extends Potion {
 	public void apply( Hero hero ) {
 		identify();
 
-		hero.HP = Math.min( hero.HT, hero.HP + HEAL );
-		if (hero.sprite != null) {
-			hero.sprite.showStatus( CharSprite.POSITIVE, "+" + HEAL );
+		int limit = Dungeon.isChallenged(Challenges.DAMAGE_NO) ? 1 : HEAL;
+		int healed = Math.min(limit, hero.HT - hero.HP);
+		if (healed > 0) {
+			hero.HP += healed;
+			if (hero.sprite != null) {
+				hero.sprite.showStatus(CharSprite.POSITIVE, "+" + healed);
+			}
 		}
 		Buff.affect( hero, AdrenalineSurge.class ).reset( 2, 1000f );
 

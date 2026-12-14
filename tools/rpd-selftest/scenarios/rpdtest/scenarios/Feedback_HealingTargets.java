@@ -3,11 +3,13 @@ package rpdtest.scenarios;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AdrenalineSurge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Healing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.DaughterWine;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfShielding;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Vampiric;
@@ -41,7 +43,7 @@ public class Feedback_HealingTargets implements Scenario {
 	@Override
 	public void run(H h) {
 		Arena.start(h);
-		h.world("体质合剂在普通和伤痛难愈下的效果", () -> {
+		h.world("体质合剂和女儿红在普通和伤痛难愈下的效果", () -> {
 			Hero hero = Dungeon.hero;
 			hero.updateHT(false);
 			for (boolean challenge : new boolean[]{false, true}) {
@@ -52,6 +54,16 @@ public class Feedback_HealingTargets implements Scenario {
 				int gain = hero.HT - old;
 				h.check(gain >= 4 && gain <= 7 && hero.buff(Poison.class) == null, "上限提升且不中毒 " + challenge);
 				h.check(hero.HP == 5 + (challenge ? 1 : gain), "体质合剂当前血量 " + challenge);
+
+				hero.HP = 1;
+				new DaughterWine().apply(hero);
+				h.check(hero.HP == (challenge ? 2 : 21), "女儿红按挑战限制回复 " + challenge);
+				h.check(hero.buff(AdrenalineSurge.class).boost() == 2, "女儿红仍增加两点力量 " + challenge);
+				Buff.detach(hero, AdrenalineSurge.class);
+				hero.HP = hero.HT;
+				new DaughterWine().apply(hero);
+				h.check(hero.HP == hero.HT, "满血饮用不会超过生命上限 " + challenge);
+				Buff.detach(hero, AdrenalineSurge.class);
 			}
 		});
 		Rat ally = h.spawn(new Rat(), Arena.c(11, 10));
