@@ -21,7 +21,6 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
 
-import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -34,7 +33,6 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
@@ -113,8 +111,6 @@ public class MakeshiftSlingshot extends Item {
 			// 消耗一颗石头和一个投石索
 			stone.detach(curUser.belongings.backpack);
 			curItem.detach(curUser.belongings.backpack);
-
-			Sample.INSTANCE.play(Assets.Sounds.HIT);
 			MissileSprite missile = (MissileSprite) curUser.sprite.parent.recycle(MissileSprite.class);
 			// The consumed stone supplies the projectile sprite.
 			// 结束回合放在回调里，保证动画走完一定解除忙碌状态

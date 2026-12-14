@@ -404,7 +404,7 @@ public class GameScene extends PixelScene {
 		resume.camera = uiCamera;
 		add( resume );
 
-		action = new ActionIndicator();
+		action = new ActionIndicator(0);
 		action.camera = uiCamera;
 		add( action );
 
@@ -818,7 +818,7 @@ public class GameScene extends PixelScene {
 	public static volatile boolean updateItemDisplays = false;
 
 	public static boolean tagDisappeared = false;
-	public static boolean updateTags = false;
+	public static volatile boolean updateTags = false;
 	
 	@Override
 	public synchronized void update() {
@@ -905,7 +905,7 @@ public class GameScene extends PixelScene {
 		if (updateTags){
 			tagAttack = attack.active;
 			tagLoot = loot.visible;
-			tagAction = action.visible;
+			tagAction = ActionIndicator.action != null;
 			tagResume = resume.visible;
 
 			layoutTags();
@@ -922,7 +922,7 @@ public class GameScene extends PixelScene {
 
 			tagAttack = attack.active;
 			tagLoot = loot.visible;
-			tagAction = action.visible;
+			tagAction = ActionIndicator.action != null;
 			tagResume = resume.visible;
 
 			//if a new tag appears, re-layout tags immediately
@@ -1019,28 +1019,28 @@ public class GameScene extends PixelScene {
 			scene.action.flip(tagsOnLeft);
 			pos = scene.action.top();
 
-			int extraCount = Math.max(0, ActionIndicator.actions.size() - 1);
+			int extraCount = Math.max(0, ActionIndicator.count() - 1);
 			while (scene.extraActions.size() < extraCount) {
-				ActionIndicator extra = new ActionIndicator();
+				ActionIndicator extra = new ActionIndicator(scene.extraActions.size() + 1);
+				extra.camera = scene.action.camera;
 				scene.add(extra);
 				scene.extraActions.add(extra);
 			}
 			for (int i = 0; i < scene.extraActions.size(); i++) {
 				ActionIndicator extra = scene.extraActions.get(i);
 				if (i < extraCount) {
-					extra.boundAction = ActionIndicator.actions.get(i + 1);
 					extra.visible = extra.active = true;
 					extra.setRect(tagLeft, pos - Tag.SIZE, tagWidth, Tag.SIZE);
 					extra.flip(tagsOnLeft);
 					pos = extra.top();
 				} else {
-					extra.boundAction = null;
+					if (ActionIndicator.targetingIndicator == extra) ActionIndicator.cancelTargeting();
 					extra.visible = extra.active = false;
 				}
 			}
 		} else {
 			for (ActionIndicator extra : scene.extraActions) {
-				extra.boundAction = null;
+				if (ActionIndicator.targetingIndicator == extra) ActionIndicator.cancelTargeting();
 				extra.visible = extra.active = false;
 			}
 		}

@@ -36,25 +36,35 @@ import com.watabou.noosa.Visual;
 
 public class ActionIndicator extends Tag {
 
-	private boolean needsLayout = false;
 
-	Image icon;
 	Visual primaryVis;
 	Visual secondVis;
 	private Image crossB;
 	private Image crossM;
 
-	public static Action action;
-	public static final java.util.ArrayList<Action> actions = new java.util.ArrayList<>();
-	public static ActionIndicator instance;
+	public static volatile Action action;
+	private static final java.util.ArrayList<Action> actions = new java.util.ArrayList<>();
 	public static ActionIndicator targetingIndicator = null;
 
-	public Action boundAction;
+	private final int slot;
+	private Action displayed;
+	private static int revision;
+	private int renderedRevision = -1;
 
-	public ActionIndicator() {
+	public static synchronized int count() {
+		return actions.size();
+	}
+
+	private Action current() {
+		synchronized (ActionIndicator.class) {
+			int index = actions.size() - 1 - slot;
+			return index < 0 ? null : actions.get(index);
+		}
+	}
+
+	public ActionIndicator(int slot) {
 		super( 0 );
-
-		instance = this;
+		this.slot = slot;
 
 		setSize( SIZE, SIZE );
 		visible = false;
@@ -69,7 +79,7 @@ public class ActionIndicator extends Tag {
 	
 	@Override
 	public GameAction keyAction() {
-		return SPDAction.TAG_ACTION;
+		return slot == 0 ? SPDAction.TAG_ACTION : null;
 	}
 	
 	@Override
@@ -78,7 +88,6 @@ public class ActionIndicator extends Tag {
 		if (targetingIndicator == this) {
 			cancelTargeting();
 		}
-		instance = null;
 	}
 	
 	@Override
@@ -110,22 +119,22 @@ public class ActionIndicator extends Tag {
 		}
 	}
 	
-	private boolean needsRefresh = false;
 	
 	@Override
 	public void update() {
 		super.update();
 
 		synchronized (ActionIndicator.class) {
+			Action action = current();
+			if (displayed != action && targetingIndicator == this) cancelTargeting();
 			if (!visible && action != null) {
 				visible = true;
-				needsRefresh = true;
 				flash();
 			} else {
 				visible = action != null;
 			}
 
-			if (needsRefresh) {
+			if (displayed != action || renderedRevision != revision) {
 				if (primaryVis != null) {
 					primaryVis.destroy();
 					primaryVis.killAndErase();
@@ -149,7 +158,8 @@ public class ActionIndicator extends Tag {
 				}
 
 				layout();
-				needsRefresh = false;
+				displayed = action;
+				renderedRevision = revision;
 			}
 
 			if (!Dungeon.hero.ready) {
@@ -161,11 +171,6 @@ public class ActionIndicator extends Tag {
 			}
 		}
 
-		if (needsLayout){
-			layout();
-			needsLayout = false;
-		}
-
 		if (targetingIndicator == this && QuickSlotButton.lastTarget != null && QuickSlotButton.lastTarget.sprite != null) {
 			crossM.point(QuickSlotButton.lastTarget.sprite.center(crossM));
 		}
@@ -175,7 +180,8 @@ public class ActionIndicator extends Tag {
 	@Override
 	protected void onClick() {
 		super.onClick();
-		if (action != null && Dungeon.hero.ready) {
+		Action action = current();
+		if (action != null && action == displayed && Dungeon.hero.ready) {
 			if (targetingIndicator == this && QuickSlotButton.lastTarget != null) {
 				int cell = QuickSlotButton.autoAim(QuickSlotButton.lastTarget);
 				if (cell != -1) {
@@ -188,7 +194,7 @@ public class ActionIndicator extends Tag {
 			QuickSlotButton.cancel();
 			InventoryPane.cancelTargeting();
 			action.doAction();
-			if (action.useTargeting()) {
+			if (action == current() && action.useTargeting()) {
 				useTargeting();
 			}
 		}
@@ -232,6 +238,7 @@ public class ActionIndicator extends Tag {
 
 	@Override
 	protected String hoverText() {
+		Action action = current();
 		String text = (action == null ? null : action.actionName());
 		if (text != null){
 			return Messages.titleCase(text);
@@ -240,55 +247,38 @@ public class ActionIndicator extends Tag {
 		}
 	}
 
-	public static void setAction(Action action){
-		synchronized (ActionIndicator.class) {
-			if (action != null && !actions.contains(action)) {
-				actions.add(action);
-			}
-			ActionIndicator.action = action;
-			refresh();
+	// 最后激活的动作占主键，其余按钮按逆序取同一份列表。
+	public static synchronized void setAction(Action next) {
+		if (next == null) {
+			clearAction();
+			return;
 		}
+		if (action != next) {
+			actions.remove(next);
+			actions.add(next);
+			action = next;
+			GameScene.updateTags = true;
+		}
+		refresh();
 	}
 
-	public static void clearAction(){
+	public static void clearAction() {
 		clearAction(null);
 	}
 
-//	public static void updateIcon(){
-//		if (instance != null){
-//			synchronized (instance) {
-//				if (instance.icon != null) {
-//					instance.icon.killAndErase();
-//					instance.icon = null;
-//				}
-//				if (action != null) {
-//					instance.icon = action.actionIcon();
-//					instance.needsLayout = true;
-//				}
-//			}
-//		}
-//	}
-
-	public static void clearAction(Action action){
-		synchronized (ActionIndicator.class) {
-			if (action == null) {
-				actions.clear();
-				ActionIndicator.action = null;
-			} else {
-				actions.remove(action);
-				if (ActionIndicator.action == action) {
-					ActionIndicator.action = actions.isEmpty() ? null : actions.get(actions.size() - 1);
-				}
-			}
+	public static synchronized void clearAction(Action removed) {
+		if (removed == null) {
+			actions.clear();
+		} else if (!actions.remove(removed)) {
+			return;
 		}
+		action = actions.isEmpty() ? null : actions.get(actions.size() - 1);
+		GameScene.updateTags = true;
+		refresh();
 	}
 
-	public static void refresh(){
-		synchronized (ActionIndicator.class) {
-			if (instance != null) {
-				instance.needsRefresh = true;
-			}
-		}
+	public static synchronized void refresh() {
+		revision++;
 	}
 
 	public interface Action {
