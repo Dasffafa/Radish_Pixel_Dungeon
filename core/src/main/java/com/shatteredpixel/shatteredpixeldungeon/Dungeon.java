@@ -253,6 +253,7 @@ public class Dungeon {
 	public static long seed;
 	
 	public static void init() {
+		ActionIndicator.clearAction();
 
 		// 初始化事件系统（自动扫描并注册订阅类）
 		EventManager.init();

@@ -23,8 +23,6 @@ package com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic;
 
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -43,17 +41,16 @@ public class PotionOfShielding extends ExoticPotion {
 	public void apply(Hero hero) {
 		identify();
 
-		if (Dungeon.isChallenged(Challenges.DAMAGE_NO)){
-			Buff.affect(hero, Poison.class).set(4 + hero.lvl/2f);
-			GLog.n( Messages.get(this, "poison") );
-		} else {
-			int amount = Random.NormalIntRange(4, 7);
-			hero.HTBoost += amount;
-			hero.updateHT(true);
-			if (hero.sprite != null) {
-				hero.sprite.showStatus(CharSprite.POSITIVE, "+" + amount);
-			}
-			GLog.p( Messages.get(this, "msg", amount) );
+		int amount = Random.NormalIntRange(4, 7);
+		int previousHP = hero.HP;
+		hero.HTBoost += amount;
+		hero.updateHT(true);
+		if (Dungeon.isChallenged(Challenges.DAMAGE_NO)) {
+			hero.HP = Math.min(hero.HP, previousHP + 1);
 		}
+		if (hero.sprite != null) {
+			hero.sprite.showStatus(CharSprite.POSITIVE, "+" + amount);
+		}
+		GLog.p(Messages.get(this, "msg", amount));
 	}
 }

@@ -5,8 +5,11 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Healing;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfShielding;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Vampiric;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.HealingDart;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass;
@@ -38,6 +41,19 @@ public class Feedback_HealingTargets implements Scenario {
 	@Override
 	public void run(H h) {
 		Arena.start(h);
+		h.world("体质合剂在普通和伤痛难愈下的效果", () -> {
+			Hero hero = Dungeon.hero;
+			hero.updateHT(false);
+			for (boolean challenge : new boolean[]{false, true}) {
+				if (challenge) Dungeon.challenges |= Challenges.DAMAGE_NO;
+				hero.HP = 5;
+				int old = hero.HT;
+				new PotionOfShielding().apply(hero);
+				int gain = hero.HT - old;
+				h.check(gain >= 4 && gain <= 7 && hero.buff(Poison.class) == null, "上限提升且不中毒 " + challenge);
+				h.check(hero.HP == 5 + (challenge ? 1 : gain), "体质合剂当前血量 " + challenge);
+			}
+		});
 		Rat ally = h.spawn(new Rat(), Arena.c(11, 10));
 		h.world("比较英雄与友方实际回复", () -> {
 			Char hero = Dungeon.hero;

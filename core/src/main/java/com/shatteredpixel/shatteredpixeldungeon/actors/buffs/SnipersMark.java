@@ -60,8 +60,9 @@ public class SnipersMark extends FlavourBuff implements ActionIndicator.Action {
 
 	@Override
 	public boolean attachTo(Char target) {
+		if (!super.attachTo(target)) return false;
 		ActionIndicator.setAction(this);
-		return super.attachTo(target);
+		return true;
 	}
 
 	@Override
