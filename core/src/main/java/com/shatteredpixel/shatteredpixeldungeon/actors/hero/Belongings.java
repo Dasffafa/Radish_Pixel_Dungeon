@@ -94,6 +94,9 @@ public class Belongings implements Iterable<Item> {
 	//used when thrown weapons temporary become the current weapon
 	public KindOfWeapon thrownWeapon = null;
 
+	// 卡片没有武器实体，命中与伏击判定不能回退到手持武器。
+	public boolean attackingWithCard;
+
 	//used to ensure that the duelist always uses the weapon she's using the ability of
 	public KindOfWeapon abilityWeapon = null;
 
@@ -106,6 +109,7 @@ public class Belongings implements Iterable<Item> {
 
 	//normally the primary equipped weapon, but can also be a thrown weapon or an ability's weapon
 	public KindOfWeapon attackingWeapon(){
+		if (attackingWithCard) return null;
 		if (thrownWeapon != null) return thrownWeapon;
 		if (abilityWeapon != null) return abilityWeapon;
 		return weapon();

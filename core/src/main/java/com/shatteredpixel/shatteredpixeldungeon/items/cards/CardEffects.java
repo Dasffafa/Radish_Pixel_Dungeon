@@ -617,10 +617,20 @@ public final class CardEffects {
 	}
 
 	private static void dealCardDamage(Hero hero, Char ch, Card card, int dmg) {
+		boolean previous = hero.belongings.attackingWithCard;
+		hero.belongings.attackingWithCard = true;
+		try {
+			resolveCardDamage(hero, ch, card, dmg);
+		} finally {
+			hero.belongings.attackingWithCard = previous;
+		}
+	}
+
+	private static void resolveCardDamage(Hero hero, Char ch, Card card, int dmg) {
 		// 伤害型卡片等效投掷武器：相邻命中下降、远距离命中加成；不享受神射戒指。
 		float acc = Dungeon.level.adjacent(hero.pos, ch.pos) ? 0.5f : 1.5f;
 		if (!Char.hit(hero, ch, acc, false)) {
-			ch.sprite.showStatus(CharSprite.NEUTRAL, Messages.get(CardEffects.class, "miss"));
+			ch.sprite.showStatus(CharSprite.NEUTRAL, ch.defenseVerb());
 			return;
 		}
 
