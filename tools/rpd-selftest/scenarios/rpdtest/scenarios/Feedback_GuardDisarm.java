@@ -11,6 +11,11 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.DisarmingTrap;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.utils.Signal;
+
+import java.util.ArrayList;
 
 import rpdtest.H;
 import rpdtest.Scenario;
@@ -36,31 +41,43 @@ public class Feedback_GuardDisarm implements Scenario {
 		h.placeHero(Arena.c(9, 10));
 		int cell = Arena.c(12, 10);
 		RoyalGuard guard = h.spawn(new RoyalGuard(), cell);
-		h.world("诅咒、无可用落点与正常传送", () -> {
-			Greatsword sword = new Greatsword();
-			guard.mobEquipment.weapon = sword;
-			DisarmingTrap trap = new DisarmingTrap();
-			trap.set(cell);
-			sword.cursed = true;
-			trap.activate();
-			h.check(guard.equipment() == sword && swords() == 0, "诅咒武器不被缴械");
-			sword.cursed = false;
-			int landing = Dungeon.level.entrance();
-			Dungeon.level.pit[landing] = true;
-			trap.activate();
-			h.check(guard.equipment() == sword && swords() == 0, "无落点时不移除武器");
-			Dungeon.level.pit[landing] = false;
-			trap.activate();
-			h.check(guard.isAlive() && guard.attackingWeapon() == null && swords() == 1, "空手存活且本层只有一把武器");
-			h.check(Dungeon.level.heaps.valueList().stream().anyMatch(heap -> heap.items.contains(sword)
-					&& heap.pos != cell && heap.seen && Dungeon.level.mapped[heap.pos] && !Dungeon.level.pit[heap.pos]),
-					"原件传到有标记的安全落点");
-			trap.activate();
-			h.check(swords() == 1, "重复触发不复制武器");
-			String verb = new Skeleton().defenseVerb();
-			h.check(verb.equals(guard.defenseVerb()) && verb.equals(new StoneSpirit().defenseVerb())
-					&& verb.equals(new ClusteredSkeleton().defenseVerb()), "三种敌人使用与骷髅一致的格挡文字");
-		});
+		ArrayList<String> alerts = new ArrayList<>();
+		Signal.Listener<String> monitor = line -> {
+			if (line.equals(GLog.WARNING + Messages.get(DisarmingTrap.class, "guard_disarm"))) alerts.add(line);
+			return false;
+		};
+		GLog.update.add(monitor);
+		try {
+			h.world("诅咒、无可用落点与正常传送", () -> {
+				Greatsword sword = new Greatsword();
+				guard.mobEquipment.weapon = sword;
+				DisarmingTrap trap = new DisarmingTrap();
+				trap.set(cell);
+				sword.cursed = true;
+				trap.activate();
+				h.check(guard.equipment() == sword && swords() == 0, "诅咒武器不被缴械");
+				sword.cursed = false;
+				int landing = Dungeon.level.entrance();
+				Dungeon.level.pit[landing] = true;
+				trap.activate();
+				h.check(guard.equipment() == sword && swords() == 0, "无落点时不移除武器");
+				h.check(alerts.isEmpty(), "缴械失败不提示");
+				Dungeon.level.pit[landing] = false;
+				trap.activate();
+				h.check(guard.isAlive() && guard.attackingWeapon() == null && swords() == 1, "空手存活且本层只有一把武器");
+				h.check(Dungeon.level.heaps.valueList().stream().anyMatch(heap -> heap.items.contains(sword)
+						&& heap.pos != cell && heap.seen && Dungeon.level.mapped[heap.pos] && !Dungeon.level.pit[heap.pos]),
+						"原件传到有标记的安全落点");
+				trap.activate();
+				h.check(swords() == 1, "重复触发不复制武器");
+				h.check(alerts.size() == 1, "只有成功传送卫兵武器时提示一次");
+				String verb = new Skeleton().defenseVerb();
+				h.check(verb.equals(guard.defenseVerb()) && verb.equals(new StoneSpirit().defenseVerb())
+						&& verb.equals(new ClusteredSkeleton().defenseVerb()), "三种敌人使用与骷髅一致的格挡文字");
+			});
+		} finally {
+			GLog.update.remove(monitor);
+		}
 		h.saveAndReload();
 		h.world("读档后检查攻击、防御、说明和战利品", () -> {
 			RoyalGuard loaded = (RoyalGuard) Actor.findChar(cell);
