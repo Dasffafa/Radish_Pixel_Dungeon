@@ -93,10 +93,7 @@ public class Drake extends Mob {
         if (alignment != Alignment.NEUTRAL || c != Dungeon.hero) {
             return super.interact(c);
         }
-        if(!isStopHiding){
-            stopHiding();
-            isStopHiding = true;
-        }
+        stopHiding();
         if (Dungeon.hero.invisible <= 0
                 && Dungeon.hero.buff(Swiftthistle.TimeBubble.class) == null
                 && Dungeon.hero.buff(TimekeepersHourglass.timeFreeze.class) == null){
@@ -126,7 +123,6 @@ public class Drake extends Mob {
             }
             if(ultimatum < 0 && !isStopHiding){
                 stopHiding();
-                isStopHiding = true;
             }
         }
         return super.act();
@@ -191,8 +187,10 @@ public class Drake extends Mob {
         return buffAdd;
     }
     public void stopHiding(){
-        //受伤、中负面状态现身时也要置位：否则贴身倒计时走完会再钻地一次，存档里也仍是「未现身」
+        // 出土动画和等待期间也可能收到减益，开始出土时就结束潜伏。
+        if (isStopHiding) return;
         isStopHiding = true;
+        if (alignment == Alignment.NEUTRAL) alignment = Alignment.ENEMY;
         state = HUNTING;
         if (sprite != null) sprite.idle();
         if (Actor.chars().contains(this) && Dungeon.level.heroFOV[pos]) {
@@ -230,7 +228,8 @@ public class Drake extends Mob {
                             int strength = 2;
                             //这里的 getClass() 是匿名回调类，排行榜查不到它的文案，死因要写亚龙本身
                             throwChar(ch, trajectory, strength, false, true, Drake.class);
-                            ch.damage(DamageInfo.of(Random.Int(10,25), DamageType.LIGHTNING, drake, this));
+                            //钻地拱出的土石是物理伤害：原来标成 LIGHTNING 会被棱镜护铠当成远程法术反射
+                            ch.damage(DamageInfo.of(Random.Int(10,25), DamageType.PHYSICAL, drake, this));
                                 GLog.w("\n"+Messages.get(Drake.class, "shock",ch.name()) );
                                 if(Dungeon.hero != null){
                                     //只在这次被掀飞的就是英雄且因此死亡时结算一次：对范围内每个角色都判一遍的话，英雄死后会重复提交排行榜记录
