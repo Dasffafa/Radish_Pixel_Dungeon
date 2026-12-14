@@ -19,6 +19,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.StoneSpiritSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
 public class StoneSpirit extends Mob {
@@ -39,6 +40,21 @@ public class StoneSpirit extends Mob {
     }
 
     private boolean isNoticed = false;
+
+    private static final String ANNOUNCED = "boost_announced";
+
+    @Override
+    public void storeInBundle(Bundle bundle) {
+        super.storeInBundle(bundle);
+        bundle.put(ANNOUNCED, isNoticed);
+    }
+
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        isNoticed = bundle.getBoolean(ANNOUNCED);
+    }
+
 
     private boolean isStandingOnPure() {
         return Dungeon.level != null && Dungeon.level.map[pos] == Terrain.EMPTY;
