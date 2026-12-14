@@ -57,7 +57,6 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
-import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.particles.Emitter;
@@ -817,27 +816,17 @@ public class SpiritBow extends Weapon {
 
 	private CellSelector.Listener shooter = new CellSelector.Listener() {
 		@Override
-		public void onSelect( Integer target ) {
-			if (target == null) {
-				clearPreview();
-				return;
-			}
+		public boolean preview(int cell) {
+			if (!isBallisticsProfessor() || Actor.findChar(cell) != null
+					|| (previewTarget != null && previewTarget == cell)) return false;
+			showPreview(curUser, cell);
+			return true;
+		}
 
-			if (isBallisticsProfessor()) {
-				// 弹道学教授：点击空白格时不直接发射，先预演弹道路径，再次点击同一格再发射
-				if (Actor.findChar(target) == null
-						&& !(previewTarget != null && previewTarget.intValue() == target.intValue())) {
-					showPreview(curUser, target);
-					Game.runOnRenderThread(() -> {
-						if (Dungeon.hero != null && Dungeon.hero.isAlive()) {
-							GameScene.selectCell(shooter);
-						}
-					});
-					return;
-				}
-				clearPreview();
-			}
-
+		@Override
+		public void onSelect(Integer target) {
+			clearPreview();
+			if (target == null) return;
 			knockArrow().cast(curUser, target);
 		}
 		@Override

@@ -1603,14 +1603,22 @@ public class GameScene extends PixelScene {
 		cellSelector.select( cell, PointerEvent.LEFT );
 	}
 	
+	public static void handleAutoAim(int cell) {
+		cellSelector.select(cell, PointerEvent.LEFT, true);
+	}
+
 	public static void selectCell( CellSelector.Listener listener ) {
 		if (cellSelector.listener != null && cellSelector.listener != defaultCellListener){
 			cellSelector.listener.onSelect(null);
 		}
 		cellSelector.listener = listener;
 		cellSelector.enabled = Dungeon.hero.ready;
+		refreshCellPrompt();
+	}
+
+	static void refreshCellPrompt() {
 		if (scene != null) {
-			scene.prompt(listener.prompt());
+			scene.prompt(cellSelector.listener.prompt());
 		}
 	}
 	

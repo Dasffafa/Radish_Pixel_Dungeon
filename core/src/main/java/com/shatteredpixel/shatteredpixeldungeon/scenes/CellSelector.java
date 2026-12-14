@@ -169,6 +169,10 @@ public class CellSelector extends ScrollArea {
 	}
 	
 	public void select( int cell, int button ) {
+		select(cell, button, false);
+	}
+
+	void select(int cell, int button, boolean autoAim) {
 		// PointerArea 的事件传播已经由 UI 控件的 blockLevel 和窗口 blocker 负责；
 		// 这里不要再次扫描窗口状态，否则同一个触碰事件会被两套路由规则重复裁决。
 		if (enabled && Dungeon.hero.ready
@@ -176,6 +180,10 @@ public class CellSelector extends ScrollArea {
 
 			switch (button){
 				default:
+					if (!autoAim && listener.preview(cell)) {
+						GameScene.refreshCellPrompt();
+						return;
+					}
 					listener.onSelect( cell );
 					break;
 				case PointerEvent.RIGHT:
@@ -550,6 +558,9 @@ public class CellSelector extends ScrollArea {
 	}
 	
 	public static abstract class Listener {
+		// 返回 true 时保留当前选格状态，避免 ready() 立即取消预览。
+		public boolean preview(int cell) { return false; }
+
 		public abstract void onSelect( Integer cell );
 
 		public void onRightClick( Integer cell ){} //do nothing by default

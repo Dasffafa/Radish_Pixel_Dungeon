@@ -111,7 +111,7 @@ public class Toolbar extends Component {
 					int cell = QuickSlotButton.autoAim(QuickSlotButton.lastTarget, Dungeon.quickslot.getItem(QuickSlotButton.targetingSlot));
 
 					if (cell != -1){
-						GameScene.handleCell(cell);
+						GameScene.handleAutoAim(cell);
 					} else {
 						//couldn't auto-aim, just target the position and hope for the best.
 						GameScene.handleCell( QuickSlotButton.lastTarget.pos );
