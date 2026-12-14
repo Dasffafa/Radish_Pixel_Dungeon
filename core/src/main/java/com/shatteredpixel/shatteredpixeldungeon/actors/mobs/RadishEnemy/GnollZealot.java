@@ -29,6 +29,7 @@ import com.shatteredpixel.shatteredpixeldungeon.events.HeroHealEvent;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.GnollZealotSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
 
@@ -47,6 +48,21 @@ public class GnollZealot extends Mob {
     }
 
     private boolean isFirstSeen = false;
+
+    private static final String ANNOUNCED = "rage_announced";
+
+    @Override
+    public void storeInBundle(Bundle bundle) {
+        super.storeInBundle(bundle);
+        bundle.put(ANNOUNCED, isFirstSeen);
+    }
+
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        isFirstSeen = bundle.getBoolean(ANNOUNCED);
+    }
+
     @Override
     protected boolean act() {
         if(Dungeon.hero != null && fieldOfView!= null){
