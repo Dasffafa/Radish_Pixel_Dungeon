@@ -99,6 +99,9 @@ public class Item implements Bundlable {
 	
 	public boolean stackable = false;
 	protected int quantity = 1;
+	// 赎回品可能并入普通物品堆，按件记录才能只排除重复卖出的那部分。
+	private int redeemed;
+
 	public boolean dropsDownHeap = false;
 	
 	public int level = 0;
@@ -282,6 +285,8 @@ public class Item implements Bundlable {
 	//takes two items and merges them (if possible)
 	public Item merge( Item other ){
 		if (isSimilar( other )){
+			redeemed = Math.min(redeemed, quantity) + Math.min(other.redeemed, other.quantity);
+			other.redeemed = 0;
 			quantity += other.quantity;
 			other.quantity = 0;
 		}
@@ -378,6 +383,9 @@ public class Item implements Bundlable {
 			this.storeInBundle(copy);
 			split.restoreFromBundle(copy);
 			split.quantity(amount);
+			// 单件出售优先取回购品，避免反复买卖同一件时刷取回血。
+			split.redeemed = Math.min(amount, redeemed);
+			redeemed = Math.min(redeemed, quantity) - split.redeemed;
 			quantity -= amount;
 			
 			return split;
@@ -670,12 +678,21 @@ public class Item implements Bundlable {
 		return Messages.get(this, "desc");
 	}
 	
+	public void markRedeemed() {
+		redeemed = quantity;
+	}
+
+	public boolean hasUnredeemedUnits() {
+		return quantity > redeemed;
+	}
+
 	public int quantity() {
 		return quantity;
 	}
 	
 	public Item quantity( int value ) {
 		quantity = value;
+		redeemed = Math.min(redeemed, Math.max(0, value));
 		return this;
 	}
 
@@ -710,6 +727,7 @@ public class Item implements Bundlable {
 		GameScene.updateItemDisplays = true;
 	}
 	
+	private static final String REDEEMED = "redeemed_units";
 	private static final String QUANTITY		= "quantity";
 	private static final String LEVEL			= "level";
 	private static final String LEVEL_KNOWN		= "levelKnown";
@@ -722,6 +740,7 @@ public class Item implements Bundlable {
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		bundle.put( QUANTITY, quantity );
+		if (redeemed > 0) bundle.put(REDEEMED, redeemed);
 		bundle.put( LEVEL, level );
 		bundle.put( LEVEL_KNOWN, levelKnown );
 		bundle.put( CURSED, cursed );
@@ -737,6 +756,7 @@ public class Item implements Bundlable {
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		quantity	= bundle.getInt( QUANTITY );
+		redeemed = Math.min(quantity, bundle.getInt(REDEEMED));
 		levelKnown	= bundle.getBoolean( LEVEL_KNOWN );
 		cursedKnown	= bundle.getBoolean( CURSED_KNOWN );
 		
