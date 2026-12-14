@@ -39,5 +39,20 @@ public class Feedback_BlastPath implements Scenario {
 		h.check(h.heroPos() == pushed, "在击退落点等待输入，不走完旧路径");
 		h.check(h.get(() -> Dungeon.hero.curAction == null && Dungeon.hero.lastAction == walk),
 				"原路径仅可由玩家手动继续");
+
+		HeroAction.Move next = new HeroAction.Move(Arena.c(11, 16));
+		h.input("通过震爆法杖的范围效果推动寻路中的英雄", () -> {
+			Hero hero = Dungeon.hero;
+			hero.lastAction = null;
+			hero.curAction = next;
+			hero.busy();
+			wand.onZap(new Ballistica(hero.pos, hero.pos - 1, Ballistica.PROJECTILE));
+			hero.spendAndNext(1);
+		});
+		h.waitReady();
+		h.frames(20);
+		h.check(h.heroPos() == Arena.c(12, 10), "震爆后停在实际落点");
+		h.check(h.get(() -> Dungeon.hero.curAction == null && Dungeon.hero.lastAction == next),
+				"范围击退只保留这一次的待继续路径");
 	}
 }
