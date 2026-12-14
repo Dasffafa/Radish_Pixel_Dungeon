@@ -328,6 +328,7 @@ public class Shopkeeper extends NPC {
 							int price = buybackPrice(returned);
 							Dungeon.gold -= price;
 							Statistics.goldCollected -= price;
+							returned.markRedeemed();
 							if (!returned.doPickUp(Dungeon.hero)){
 								Dungeon.level.drop(returned, Dungeon.hero.pos);
 							}

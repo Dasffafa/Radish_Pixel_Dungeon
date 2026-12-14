@@ -232,7 +232,7 @@ public class WndTradeItem extends WndInfoItem {
 		//selling items in the sell interface doesn't spend time
 		hero.spend(-hero.cooldown());
 
-		new Gold( Shopkeeper.buybackPrice(item) ).doPickUp( hero );
+		new Gold(Shopkeeper.buybackPrice(item)).collectSale(hero, item);
 
 		if (shop != null){
 			shop.buybackItems.add(item);
@@ -259,7 +259,7 @@ public class WndTradeItem extends WndInfoItem {
 			//selling items in the sell interface doesn't spend time
 			hero.spend(-hero.cooldown());
 
-			new Gold( Shopkeeper.buybackPrice(item) ).doPickUp( hero );
+			new Gold(Shopkeeper.buybackPrice(item)).collectSale(hero, item);
 
 			if (shop != null){
 				shop.buybackItems.add(item);
