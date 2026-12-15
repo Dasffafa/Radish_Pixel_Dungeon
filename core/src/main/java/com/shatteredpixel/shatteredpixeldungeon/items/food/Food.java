@@ -165,6 +165,10 @@ public class Food extends Item {
 		}
 	}
 	
+	protected static void healFromFood(Hero hero, int amount) {
+		hero.heal(Challenges.limitsHealing(hero) ? Math.min(1, amount) : amount);
+	}
+
 	protected void satisfy( Hero hero ){
 		satisfyBase(hero, energy);
 	}
