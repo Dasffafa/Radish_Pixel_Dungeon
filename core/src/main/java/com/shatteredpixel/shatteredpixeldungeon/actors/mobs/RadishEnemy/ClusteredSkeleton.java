@@ -113,7 +113,7 @@ public class ClusteredSkeleton extends Mob {
     }
     @Override
     public float lootChance() {
-        return super.lootChance() * ((float) 1 /(1+Dungeon.LimitedDrops.GRUDGE_WEP.count));
+        return super.lootChance() / (1 + Dungeon.LimitedDrops.CLUSTERED_SKELETON_WEP.count);
     }
     @Override
     public synchronized boolean isAlive() {
@@ -154,7 +154,7 @@ public class ClusteredSkeleton extends Mob {
 
         // 聚合骷髅 100% 掉落 2～4 个残骨堆
         if(Dungeon.hero != null){
-            Dungeon.level.drop(new BonePile().quantity(Random.Int(2, 4)), pos).sprite.drop();
+            Dungeon.level.drop(new BonePile().quantity(Random.IntRange(2, 4)), pos).sprite.drop();
         }
 
         CellEmitter.get(pos).burst(Speck.factory(Speck.BONE), 10);
@@ -174,7 +174,8 @@ public class ClusteredSkeleton extends Mob {
                 }
             }
             int spawnPos = pos + PathFinder.NEIGHBOURS8[i];
-            if (Terrain.flags[Dungeon.level.map[spawnPos]] == Terrain.PASSABLE
+            if (Dungeon.level.passable[spawnPos] && !Dungeon.level.solid[spawnPos]
+                    && !Dungeon.level.secret[spawnPos] && Dungeon.level.map[spawnPos] != Terrain.OPEN_DOOR
                     && findChar(spawnPos) == null) {
                 if (Random.Int(3) < 2) {
                     Necromancer.NecroSkeleton mySkeleton = new Necromancer.NecroSkeleton();
