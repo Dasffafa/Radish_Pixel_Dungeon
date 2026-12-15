@@ -44,7 +44,6 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.Holiday;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoArmorAbility;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.Game;
-import com.watabou.utils.Callback;
 
 public class RatKing extends NPC {
 
@@ -135,57 +134,44 @@ public class RatKing extends NPC {
 			yell( Messages.get(this, "not_sleeping") );
 			state = WANDERING;
 		} else if (crown != null){
-			if (Dungeon.hero.belongings.armor() == null){
-				yell( Messages.get(RatKing.class, "crown_clothes") );
+			boolean sale = Dungeon.hero.powerOfImp;
+			if (!sale && Dungeon.hero.belongings.armor() == null) {
+				yell(Messages.get(RatKing.class, "crown_clothes"));
+			} else if (!sale && Dungeon.hero.heroClass == HeroClasses.RECTOR) {
+				yell(Messages.get(RatKing.class, "no_skills"));
 			} else {
-				if(Dungeon.hero.heroClass == HeroClasses.RECTOR){
-					yell(Messages.get(RatKing.class,"no_skills"));
-				} else {
-					Badges.validateRatmogrify();
-					Game.runOnRenderThread(new Callback() {
+				if (!sale) Badges.validateRatmogrify();
+				Game.runOnRenderThread(() -> {
+					String yes = Messages.get(RatKing.class, "crown_yes");
+					String no = Messages.get(RatKing.class, "crown_no");
+					GameScene.show(new WndOptions(sprite(), Messages.titleCase(name()),
+							Messages.get(RatKing.class, sale ? "crown_sale" : "crown_desc"),
+							sale ? new String[]{yes, no} : new String[]{yes, Messages.get(RatKing.class, "crown_info"), no}) {
 						@Override
-						public void call() {
-							GameScene.show(new WndOptions(
-									sprite(),
-									Messages.titleCase(name()),
-									Messages.get(RatKing.class, "crown_desc"),
-									Messages.get(RatKing.class, "crown_yes"),
-									Messages.get(RatKing.class, "crown_info"),
-									Messages.get(RatKing.class, "crown_no")
-							){
-								@Override
-								protected void onSelect(int index) {
-									if (index == 0){
-										if (!Dungeon.hero.powerOfImp) {
-											crown.upgradeArmor(Dungeon.hero, Dungeon.hero.belongings.armor(), new Ratmogrify());
-											if (sprite instanceof RatKingSprite){
-												((RatKingSprite) sprite).resetAnims();
-											} else if (sprite instanceof SnakeSprite){
-												((SnakeSprite) sprite).resetAnims();
-											}
-
-											yell(Messages.get(RatKing.class, "crown_thankyou"));
-										}else {
-											crown.detach(Dungeon.hero.belongings.backpack);
-											yell(Messages.get(RatKing.class,"crown_gold"));
-											if (sprite instanceof RatKingSprite){
-												((RatKingSprite) sprite).resetAnims();
-											} else if (sprite instanceof SnakeSprite){
-												((SnakeSprite) sprite).resetAnims();
-											}
-											Dungeon.level.drop(new Gold(10000),Dungeon.hero.pos);
-										}
-									} else if (index == 1) {
-										GameScene.show(new WndInfoArmorAbility(Dungeon.hero.heroClass, new Ratmogrify()));
-									} else {
-										yell(Messages.get(RatKing.class, "crown_fine"));
-									}
+						protected void onSelect(int index) {
+							if (index == 0) {
+								if (sale) {
+									if (crown.detach(Dungeon.hero.belongings.backpack) == null) return;
+									Dungeon.level.drop(new Gold(10000), Dungeon.hero.pos);
+									yell(Messages.get(RatKing.class, "crown_gold"));
+								} else {
+									crown.upgradeArmor(Dungeon.hero, Dungeon.hero.belongings.armor(), new Ratmogrify());
+									yell(Messages.get(RatKing.class, "crown_thankyou"));
 								}
-							});
+								if (sprite instanceof RatKingSprite) {
+									((RatKingSprite) sprite).resetAnims();
+								} else if (sprite instanceof SnakeSprite) {
+									((SnakeSprite) sprite).resetAnims();
+								}
+							} else if (!sale && index == 1) {
+								GameScene.show(new WndInfoArmorAbility(Dungeon.hero.heroClass, new Ratmogrify()));
+							} else {
+								yell(Messages.get(RatKing.class, "crown_fine"));
+							}
 						}
 					});
-				}
-				}
+				});
+			}
 		} else if (Dungeon.hero.armorAbility instanceof Ratmogrify) {
 			yell( Messages.get(RatKing.class, "crown_after") );
 		} else {

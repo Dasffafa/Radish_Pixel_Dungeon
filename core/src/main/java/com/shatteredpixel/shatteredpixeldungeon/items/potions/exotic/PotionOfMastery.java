@@ -42,7 +42,12 @@ public class PotionOfMastery extends ExoticPotion {
 	public void apply(Hero hero) {
 		identify();
 
-		Buff.affect(hero, Mastery.class);
+		Mastery mastery = hero.buff(Mastery.class);
+		if (mastery == null) {
+			Buff.affect(hero, Mastery.class);
+		} else {
+			mastery.addDose();
+		}
 
 		GLog.p( Messages.get(this, "msg") );
 	}

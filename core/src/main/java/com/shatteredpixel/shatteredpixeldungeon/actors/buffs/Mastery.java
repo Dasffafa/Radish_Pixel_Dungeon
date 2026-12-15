@@ -28,6 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
+import com.watabou.utils.Bundle;
 
 //Permanent bonus from the Potion of Mastery. Increases the damage dealt with
 //melee and thrown weapons by (10 - weapon tier)%, so low tier weapons benefit more.
@@ -37,6 +38,24 @@ public class Mastery extends Buff {
 		type = buffType.POSITIVE;
 		announced = true;
 		revivePersists = true;
+	}
+
+	private int doses = 1;
+
+	public void addDose() {
+		doses++;
+	}
+
+	@Override
+	public void storeInBundle(Bundle bundle) {
+		super.storeInBundle(bundle);
+		bundle.put("doses", doses);
+	}
+
+	@Override
+	public void restoreFromBundle(Bundle bundle) {
+		super.restoreFromBundle(bundle);
+		doses = Math.max(1, bundle.getInt("doses"));
 	}
 
 	@Override
@@ -57,7 +76,7 @@ public class Mastery extends Buff {
 
 		int bonus = Math.max(0, 10 - tier);
 		if (bonus > 0) {
-			info.addStackMultModifier(1f + bonus / 100f, "mastery");
+			info.addStackMultModifier(1f + bonus * doses / 100f, "mastery");
 		}
 	}
 
@@ -68,6 +87,6 @@ public class Mastery extends Buff {
 
 	@Override
 	public String desc() {
-		return Messages.get(this, "desc");
+		return Messages.get(this, "desc", doses);
 	}
 }
