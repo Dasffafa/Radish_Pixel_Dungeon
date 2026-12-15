@@ -22,7 +22,9 @@
 package com.shatteredpixel.shatteredpixeldungeon.android;
 
 import android.annotation.SuppressLint;
+import android.content.ContentResolver;
 import android.content.Context;
+import android.net.Uri;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
@@ -38,7 +40,9 @@ import com.badlogic.gdx.backends.android.AsynchronousAndroidAudio;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeType;
 import com.badlogic.gdx.utils.GdxNativesLoader;
 import com.google.firebase.FirebaseApp;
+import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndSaveBackup;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.services.news.News;
 import com.shatteredpixel.shatteredpixeldungeon.services.news.NewsImpl;
@@ -141,6 +145,27 @@ public class AndroidLauncher extends AndroidApplication {
 		
 		initialize(new ShatteredPixelDungeon(support), config);
 		
+	}
+
+	@Override
+	public void onActivityResult(int request, int result, Intent data) {
+		super.onActivityResult(request, result, data);
+		int slot = request - AndroidPlatformSupport.EXPORT_SAVE;
+		boolean importing = request == AndroidPlatformSupport.IMPORT_SAVE;
+		if (!importing && (slot < 1 || slot > GamesInProgress.MAX_SLOTS)) return;
+		if (result == RESULT_CANCELED) return;
+
+		Uri uri = data == null ? null : data.getData();
+		if (result != RESULT_OK || uri == null || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) {
+			WndSaveBackup.failed();
+			return;
+		}
+		ContentResolver resolver = getContentResolver();
+		if (importing) {
+			WndSaveBackup.importFrom(() -> resolver.openInputStream(uri));
+		} else {
+			WndSaveBackup.exportTo(slot, () -> resolver.openOutputStream(uri));
+		}
 	}
 
 	@Override

@@ -39,6 +39,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.StyledButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.update.RDChangesButton;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndSaveBackup;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndSettings;
 import com.watabou.glwrap.Blending;
 import com.watabou.noosa.BitmapText;
@@ -196,8 +197,16 @@ public class TitleScene extends PixelScene {
 		add(seed);
 
 		final int BTN_HEIGHT = 20;
-		final int seedWidth = Math.max(40, (int)Math.ceil(seed.reqWidth()) + 8);
-		final int seedHeight = Math.max(20, (int)Math.ceil(seed.reqHeight()) + 4);
+		StyledButton restore = null;
+		if (WndSaveBackup.available()) {
+			restore = new StyledButton(GREY_TR, WndSaveBackup.text("import"), 8) {
+				@Override
+				protected void onClick() {
+					WndSaveBackup.chooseImport();
+				}
+			};
+			add(restore);
+		}
 		int GAP = (int)(h - topRegion - (landscape() ? 3 : 6)*BTN_HEIGHT)/3;
 		GAP /= landscape() ? 3 : 5;
 		GAP = Math.max(GAP, 2);
@@ -259,6 +268,12 @@ public class TitleScene extends PixelScene {
 			btnSeedAnalysis.setRect(left + halfW + 2, btnSeedTest.top(), halfW, BTN_HEIGHT);
 
 			seed.setRect(left, btnSeedTest.bottom() + GAP, contentWidth, BTN_HEIGHT);
+		}
+
+		if (restore != null) {
+			float width = (seed.width() - 2) / 2;
+			restore.setRect(seed.left(), seed.top(), width, BTN_HEIGHT);
+			seed.setRect(restore.right() + 2, restore.top(), width, BTN_HEIGHT);
 		}
 
 		if (DeviceCompat.isDesktop()) {
