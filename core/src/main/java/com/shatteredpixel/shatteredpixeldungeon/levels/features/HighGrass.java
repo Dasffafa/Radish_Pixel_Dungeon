@@ -62,7 +62,7 @@ public class HighGrass {
 
 	public static int growthTerrain(int terrain) {
 		if (!Dungeon.isChallenged(Challenges.NO_HERBALISM)) return terrain;
-		int region = Math.min(4, Math.max(0, (Dungeon.scalingDepth() - 1) / 5));
+		int region = Dungeon.challengeRegion() - 1;
 		return Random.Float(0, 100f) < 50f + 10f * region ? Terrain.FURROWED_GRASS : terrain;
 	}
 

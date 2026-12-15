@@ -14,6 +14,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.watabou.utils.Random;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import rpdtest.H;
 import rpdtest.Scenario;
 
@@ -56,6 +57,12 @@ public class Feedback_BarrenGrass implements Scenario {
 							"第 " + Dungeon.depth + " 层枯草 " + dry + "/5000");
 				}
 				Dungeon.depth = 1;
+				String branch = Dungeon.branchId;
+				Dungeon.branchId = Branches.CONVICT;
+				h.check(Math.abs(sample(cell, 5000) - 3000) < 150, "重犯支线枯草率60%");
+				Dungeon.branchId = Branches.MINING;
+				h.check(Math.abs(sample(cell, 5000) - 3500) < 150, "矿洞支线枯草率70%");
+				Dungeon.branchId = branch;
 				Buff.affect(Dungeon.hero, AscensionChallenge.class);
 				int dry = sample(cell, 5000);
 				h.check(Math.abs(dry - 4500) < 150, "返程一层枯草 " + dry + "/5000");

@@ -558,6 +558,15 @@ public class Dungeon {
 		}
 	}
 
+	// 支线深度从 1 重新计数，仅按区域结算的挑战沿用所属主线区域。
+	public static int challengeRegion() {
+		int d = scalingDepth();
+		if (d > 20) return 5;
+		if (Branches.CONVICT.equals(branchId)) return 2;
+		if (Branches.MINING.equals(branchId)) return 3;
+		return Math.max(1, (d - 1) / 5 + 1);
+	}
+
 	public static boolean interfloorTeleportAllowed(){
 		if (depth==0 || !branchId.equals(Branches.MAIN)) return false;
 		if (Dungeon.level.locked

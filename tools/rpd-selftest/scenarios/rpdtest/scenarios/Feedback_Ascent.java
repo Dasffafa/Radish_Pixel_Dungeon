@@ -12,6 +12,7 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import rpdtest.H;
 import rpdtest.Scenario;
 
@@ -41,6 +42,13 @@ public class Feedback_Ascent implements Scenario {
 			hero.belongings.weapon = null;
 			h.check(loss(hero, DamageType.PHYSICAL, 1, frog) == 0, "关闭挑战时可以完全格挡");
 			Dungeon.challenges |= Challenges.BAD_POINT;
+			String branch = Dungeon.branchId;
+			Dungeon.depth = 1;
+			Dungeon.branchId = Branches.CONVICT;
+			h.check(loss(hero, DamageType.PHYSICAL, 1, frog) == 3, "重犯支线按二区保底");
+			Dungeon.branchId = Branches.MINING;
+			h.check(loss(hero, DamageType.PHYSICAL, 1, frog) == 6, "矿洞支线按三区保底");
+			Dungeon.branchId = branch;
 			int[] floors = {1, 3, 6, 10, 15};
 			for (int region = 0; region < floors.length; region++) {
 				Dungeon.depth = 1 + region * 5;
