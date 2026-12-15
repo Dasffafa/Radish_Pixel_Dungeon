@@ -152,12 +152,24 @@ public class WndGameInProgress extends Window {
 			}
 		};
 
-		cont.icon(Icons.get(Icons.ENTER));
-		cont.setRect(0, pos, WIDTH/2 -1, 20);
+		int buttonWidth = WIDTH / 2 - 1;
+		if (WndSaveBackup.available()) {
+			buttonWidth = (WIDTH - 4) / 3;
+			RedButton backup = new RedButton(WndSaveBackup.text("export"), 8) {
+				@Override
+				protected void onClick() {
+					WndSaveBackup.chooseExport(slot);
+				}
+			};
+			backup.setRect(buttonWidth + 2, pos, WIDTH - 2 * buttonWidth - 4, 20);
+			add(backup);
+		} else {
+			cont.icon(Icons.get(Icons.ENTER));
+			erase.icon(Icons.get(Icons.CLOSE));
+		}
+		cont.setRect(0, pos, buttonWidth, 20);
 		add(cont);
-
-		erase.icon(Icons.get(Icons.CLOSE));
-		erase.setRect(WIDTH/2 + 1, pos, WIDTH/2 - 1, 20);
+		erase.setRect(WIDTH - buttonWidth, pos, buttonWidth, 20);
 		add(erase);
 		
 		resize(WIDTH, (int)cont.bottom()+1);
