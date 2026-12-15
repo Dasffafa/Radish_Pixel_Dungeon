@@ -1744,7 +1744,7 @@ public class Hero extends Char {
 				if (item == null && !heap.isEmpty()) {
 					//多物品堆自动拾取：弹出选择窗口，选择要自动拾取哪个物品
 					//商品堆不弹窗：窗口会把商品也列出来，改为从上往下一件件捡
-					if (heap.size() > 1 && forSale == null) {
+					if (heap.size() > 1 && forSale == null && SPDSettings.pickupPrompt()) {
 						pendingPickupItem = null;
 						pickupWindowCell = -1;
 						final Heap fHeap = heap;
@@ -1764,7 +1764,7 @@ public class Hero extends Char {
 				} else if (item.doPickUp( this )) {
 					heap.pickUp(item);
 
-					if (windowPick && !heap.isEmpty()) {
+					if (windowPick && !heap.isEmpty() && SPDSettings.pickupPrompt()) {
 						pickupWindowCell = pos;
 					} else {
 						pickupWindowCell = -1;
