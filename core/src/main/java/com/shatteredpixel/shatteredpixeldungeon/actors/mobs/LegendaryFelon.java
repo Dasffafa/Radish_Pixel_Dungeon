@@ -19,7 +19,11 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.EarthParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.DaughterWine;
+import com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.FelonSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
@@ -120,9 +124,9 @@ public class LegendaryFelon extends Prisoner {
 				Dungeon.level.seal();
 				GLog.n( Messages.get( this, "seal" ) );
 			}
-			if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel) {
+			if (Dungeon.level instanceof ConvictLevel) {
 				// 玩家还没走进竞技场时不锁门（否则会被关在外面卡死），进门那一刻才锁
-				((com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel) Dungeon.level).sealBossDoor();
+				((ConvictLevel) Dungeon.level).sealBossDoor();
 			}
 		}
 		// 落地后的地裂波按世界回合推进，不能被 Mob 的麻痹跳过或被冻伤减速。
@@ -160,8 +164,8 @@ public class LegendaryFelon extends Prisoner {
 		if (Dungeon.level != null) {
 			Dungeon.level.unseal();
 			// 传奇重犯副本：击败后打开那扇上锁的门
-			if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel) {
-				((com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel) Dungeon.level).openBossDoor();
+			if (Dungeon.level instanceof ConvictLevel) {
+				((ConvictLevel) Dungeon.level).openBossDoor();
 			}
 		}
 		super.die( cause );
@@ -280,8 +284,12 @@ public class LegendaryFelon extends Prisoner {
 		warningId++;
 		markedCell = -1;
 		quakeRing = 0;
-		skillCd = 9 + Random.Int(2) + Random.Int(2);
+		resetLeapCooldown();
 		state = HUNTING;
+	}
+
+	public void resetLeapCooldown() {
+		skillCd = 9 + Random.Int(2) + Random.Int(2);
 	}
 
 	@Override
@@ -321,7 +329,7 @@ public class LegendaryFelon extends Prisoner {
 			for (int x = Math.max(1, cx - ring); x <= Math.min(w - 2, cx + ring); x++) {
 				if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) != ring) continue;
 				int cell = x + y * w;
-				if (!Dungeon.level.solid[cell]) cells.add(cell);
+				if (!Dungeon.level.solid[cell] || ConvictLevel.breakableWall(cell)) cells.add(cell);
 			}
 		}
 		return cells;
@@ -385,7 +393,18 @@ public class LegendaryFelon extends Prisoner {
 	}
 
 	private void doQuake(int ring) {
+		boolean terrainChanged = false;
 		for (int cell : cellsInRing(ring)) {
+			if (Dungeon.level.solid[cell]) {
+				terrainChanged |= ConvictLevel.shakeWall(cell);
+				continue;
+			}
+			int tile = Dungeon.level.map[cell];
+			if (tile == Terrain.HIGH_GRASS || tile == Terrain.FURROWED_GRASS) {
+				Level.set(cell, Terrain.GRASS);
+				GameScene.updateMap(cell);
+				terrainChanged = true;
+			}
 			if (Dungeon.level.heroFOV[cell]) CellEmitter.get(cell).burst(EarthParticle.FACTORY, 4);
 			Char ch = Actor.findChar(cell);
 			if (!canSlam(ch)) continue;
@@ -397,6 +416,7 @@ public class LegendaryFelon extends Prisoner {
 				GLog.n(Messages.capitalize(Messages.get(Char.class, "kill", name())));
 			}
 		}
+		if (terrainChanged) Dungeon.observe();
 		Sample.INSTANCE.play(Assets.Sounds.ROCKS);
 		PixelScene.shake(1f, 0.4f);
 	}

@@ -30,6 +30,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.GooWarn;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ElmoParticle;
+import com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.BArray;
@@ -66,9 +67,17 @@ public class ArcaneBomb extends Bomb {
 		
 		ArrayList<Char> affected = new ArrayList<>();
 		
-		PathFinder.buildDistanceMap( cell, BArray.not( Dungeon.level.solid, null ), 2 + level() );
+		int radius = 2 + level();
+		PathFinder.buildDistanceMap( cell, BArray.not( Dungeon.level.solid, null ), radius );
+		boolean opened = false;
 		for (int i = 0; i < PathFinder.distance.length; i++) {
 			if (PathFinder.distance[i] < Integer.MAX_VALUE) {
+				// 距离场不含墙，只炸开从原有通路再走一步仍在范围内的墙。
+				if (Dungeon.level instanceof ConvictLevel && PathFinder.distance[i] < radius) {
+					for (int offset : PathFinder.NEIGHBOURS8) {
+						opened |= ConvictLevel.blastWall(i + offset);
+					}
+				}
 				if (Dungeon.level.heroFOV[i]) {
 					CellEmitter.get(i).burst(ElmoParticle.FACTORY, 10);
 				}
@@ -79,6 +88,7 @@ public class ArcaneBomb extends Bomb {
 			}
 		}
 		
+		if (opened) Dungeon.observe();
 		for (Char ch : affected){
 			// 100%/83%/67% bomb damage based on distance, but pierces armor.
 			int damage = Math.round(Char.combatRoll( Dungeon.scalingDepth()+5, 10 + Dungeon.scalingDepth() * 2 ));

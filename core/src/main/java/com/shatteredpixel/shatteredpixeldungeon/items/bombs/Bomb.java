@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.bombs;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.custom.utils.RangeMap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
@@ -260,6 +261,7 @@ public class Bomb extends Item {
 						CellEmitter.get(c).burst(SmokeParticle.FACTORY, 4);
 					}
 					
+					terrainAffected |= ConvictLevel.blastWall(c);
 					int terrain = Dungeon.level.map[c];
 					boolean door = terrain == Terrain.DOOR || terrain == Terrain.OPEN_DOOR || terrain == Terrain.SECRET_DOOR;
 					if (Dungeon.level.flamable[c] && !(protect && door)) {
