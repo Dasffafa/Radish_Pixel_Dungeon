@@ -29,11 +29,11 @@ public class InfusedArmband extends SecondaryArmor {
 	}
 
 	private int damageBoost() {
-		return 1 + level() / 2;
+		return 1 + buffedLvl() / 2;
 	}
 
 	private int barrierAmount() {
-		return 2 + level();
+		return 2 + buffedLvl();
 	}
 
 	@Override

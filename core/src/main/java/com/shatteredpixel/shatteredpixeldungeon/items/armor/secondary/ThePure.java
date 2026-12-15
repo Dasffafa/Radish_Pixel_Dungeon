@@ -10,7 +10,7 @@ public class ThePure extends SecondaryArmor {
 
 	@Override
 	public Object[] effectArgs() {
-		return new Object[]{ Math.round( 2 + 0.2f * level() ) };
+		return new Object[]{ Math.round( 2 + 0.2f * buffedLvl() ) };
 	}
 
 

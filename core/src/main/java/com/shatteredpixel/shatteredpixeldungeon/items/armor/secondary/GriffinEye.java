@@ -24,7 +24,7 @@ public class GriffinEye extends SecondaryArmor {
 	}
 
 	private int lightningBonus() {
-		return 25 + 15 * level();
+		return 25 + 15 * buffedLvl();
 	}
 
 	@Override

@@ -2220,7 +2220,7 @@ public class Hero extends Char {
 				&& STR() >= shelterArmor.STRReq()) {
 			com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff.affect(
 					this, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier.class)
-					.setShield(3 + shelterArmor.level());
+					.setShield(3 + shelterArmor.buffedLvl());
 		}
 		// 圆球皮肤：等待时若角度不正确，用至多 1 回合的等待时间旋转回正确方向
 		if (isSphereSkin()){
@@ -2277,8 +2277,8 @@ public class Hero extends Char {
 				&& STR() >= blackBelt.STRReq()
 				&& belongings.weapon() == null && enemy != null) {
 			com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff.affect(
-					enemy, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple.class, 2 + blackBelt.level());
-			damage += 2 + blackBelt.level();
+					enemy, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple.class, 2 + blackBelt.buffedLvl());
+			damage += 2 + blackBelt.buffedLvl();
 		}
 
 		// 冠军腰带：对精英与 Boss 的伤害 +（10+5*等级）%
@@ -2288,7 +2288,7 @@ public class Hero extends Char {
 				&& (enemy.properties.contains(Char.Property.BOSS)
 					|| enemy.properties.contains(Char.Property.MINIBOSS)
 					|| !enemy.buffs(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy.class).isEmpty())) {
-			damage = Math.round(damage * (1f + (10 + 5 * champBelt.level()) / 100f));
+			damage = Math.round(damage * (1f + (10 + 5 * champBelt.buffedLvl()) / 100f));
 		}
 
 		if (buff(Talent.SpiritBladesTracker.class) != null
@@ -2577,13 +2577,13 @@ public class Hero extends Char {
 		if (secArmor != null && STR() >= secArmor.STRReq()) {
 			if (secArmor instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.Greaves
 					&& info.getType() == com.shatteredpixel.shatteredpixeldungeon.damage.DamageType.PHYSICAL) {
-				dmg = Math.max(0, Math.round(dmg * (1f - (10 + 2 * secArmor.level) / 100f)));
+				dmg = Math.max(0, Math.round(dmg * (1f - (10 + 2 * secArmor.buffedLvl()) / 100f)));
 			}
 			// 饥饿伤害每次只有 1 点，一并减掉的话没有状态时就永远饿不死，所以不减饥饿伤害
 			if (secArmor instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.ThePure
 					&& info.getType() != DamageType.HUNGER
 					&& buffs().stream().noneMatch(buff -> buff.type != com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff.buffType.NEUTRAL)) {
-				dmg = Math.max(0, dmg - Math.round(2 + 0.2f * secArmor.level));
+				dmg = Math.max(0, dmg - Math.round(2 + 0.2f * secArmor.buffedLvl()));
 			}
 			if (secArmor instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.WebBelt
 					&& info.getType() == DamageType.PHYSICAL && dmg > 0

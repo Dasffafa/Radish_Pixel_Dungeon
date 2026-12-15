@@ -9,6 +9,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfKing;
+import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.InfusedArmbandBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -34,8 +36,18 @@ public abstract class SecondaryArmor extends EquipableItem {
 		this.strReq = strReq;
 	}
 
+	private int kingBonus() {
+		Hero hero = Dungeon.hero;
+		return hero != null && isEquipped(hero) ? RingOfKing.updateMultiplier(hero) : 0;
+	}
+
+	@Override
+	public int buffedLvl() {
+		return level() + kingBonus();
+	}
+
 	public int growth() {
-		return GROWTH[Math.min(Math.max(level, 0), GROWTH.length - 1)];
+		return GROWTH[Math.min(Math.max(buffedLvl(), 0), GROWTH.length - 1)];
 	}
 
 	public int DRMin() {
@@ -47,7 +59,7 @@ public abstract class SecondaryArmor extends EquipableItem {
 	}
 
 	public int STRReq() {
-		return strReq;
+		return strReq + kingBonus();
 	}
 
 	@Override
@@ -68,6 +80,7 @@ public abstract class SecondaryArmor extends EquipableItem {
 		if (hero.belongings.secondaryArmor == null
 				|| hero.belongings.secondaryArmor.doUnequip(hero, true, false)) {
 			hero.belongings.secondaryArmor = this;
+			Catalog.setSeen(getClass());
 			return true;
 		} else {
 			collect(hero.belongings.backpack);
@@ -139,7 +152,7 @@ public abstract class SecondaryArmor extends EquipableItem {
 
 	@Override
 	public int buffedVisiblyUpgraded() {
-		return level;
+		return buffedLvl();
 	}
 
 	@Override
