@@ -56,6 +56,13 @@ public class PickupSettings implements Scenario {
 					&& extra.bottom() < flip.top(), "更多快捷栏可点击且与相邻选项分开");
 			Reflect.call(extra, "onClick", new Class<?>[0]);
 			h.check(SPDSettings.moreQuickslots(), "更多快捷栏已开启");
+			Object scene = com.watabou.noosa.Game.scene();
+			Component bar = Reflect.get(scene, "toolbar");
+			Component log = Reflect.get(scene, "log");
+			Component[] slots = Reflect.get(bar, "btnQuick");
+			h.check(slots[6].visible && log.top() <= slots[6].top(), "第二排快捷栏不遮住最新一行日志");
+			Reflect.call(extra, "onClick", new Class<?>[0]);
+			h.check(!slots[6].visible && log.top() == bar.top() - 2, "关掉第二排时日志回到原位");
 		});
 		h.closeWindows();
 		h.waitReady();

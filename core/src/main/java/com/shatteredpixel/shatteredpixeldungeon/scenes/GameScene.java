@@ -982,7 +982,8 @@ public class GameScene extends PixelScene {
 		float tagWidth = Tag.SIZE + (tagsOnLeft ? insets.left : insets.right);
 		float tagLeft = tagsOnLeft ? 0 : uiCamera.width - tagWidth;
 
-		float y = SPDSettings.interfaceSize() == 0 ? scene.toolbar.top()-2 : scene.status.top()-2;
+		float pos = scene.toolbar.top() - (SPDSettings.moreQuickslots() ? 24 : 0);
+		float y = (SPDSettings.interfaceSize() == 0 ? pos : scene.status.top()) - 2;
 		if (SPDSettings.interfaceSize() == 0){
 			if (tagsOnLeft) {
 				scene.log.setRect(tagWidth, y, uiCamera.width - tagWidth - insets.right, 0);
@@ -997,7 +998,6 @@ public class GameScene extends PixelScene {
 			}
 		}
 
-		float pos = scene.toolbar.top() - (SPDSettings.moreQuickslots() ? 24 : 0);
 		if (tagsOnLeft && SPDSettings.interfaceSize() > 0){
 			pos = scene.status.top();
 		}
