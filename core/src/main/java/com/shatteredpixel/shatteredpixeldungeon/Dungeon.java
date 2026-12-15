@@ -564,12 +564,14 @@ public class Dungeon {
 		if (d > 20) return 5;
 		if (Branches.CONVICT.equals(branchId)) return 2;
 		if (Branches.MINING.equals(branchId)) return 3;
+		if (Branches.VAULT.equals(branchId)) return 4;
 		return Math.max(1, (d - 1) / 5 + 1);
 	}
 
 	public static boolean interfloorTeleportAllowed(){
 		if (depth==0 || !branchId.equals(Branches.MAIN)) return false;
 		if (Dungeon.level.locked
+				|| Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel
 				|| Dungeon.level instanceof MiningLevel
 				|| (Dungeon.hero != null && Dungeon.hero.belongings.getItem(Amulet.class) != null)){
 			return false;

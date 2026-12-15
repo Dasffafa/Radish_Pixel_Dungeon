@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -86,7 +87,7 @@ public class Frost extends FlavourBuff {
 			target.paralysed++;
 			Buff.detach( target, Chill.class );
 
-			if (target instanceof Hero) {
+			if (target instanceof Hero && !(Dungeon.level instanceof VaultLevel)) {
 
 				Hero hero = (Hero)target;
 

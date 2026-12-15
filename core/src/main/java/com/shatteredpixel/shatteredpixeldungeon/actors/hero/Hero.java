@@ -21,6 +21,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.DwarfToken;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModType;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
@@ -1563,6 +1566,7 @@ public class Hero extends Char {
 		}
 
 		GameScene.ready();
+		if (Dungeon.level instanceof VaultLevel && HP * 3 < HT) ((VaultLevel) Dungeon.level).warnInjured();
 
 		// 明灯附魔：未失明时至少拥有 3+等级 格视野；放下武器后恢复基础视野
 		if (Dungeon.level != null && buff( com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness.class ) == null) {
@@ -1770,6 +1774,7 @@ public class Hero extends Char {
 							|| item instanceof TimekeepersHourglass.sandBag
 							|| item instanceof DriedRose.Petal
 							|| item instanceof Key
+							|| (item instanceof DwarfToken && Imp.Quest.mirrorUsed)
 							|| item instanceof Guidebook) {
 					} else if (item instanceof DarkGold) {
 						DarkGold existing = belongings.getItem(DarkGold.class);

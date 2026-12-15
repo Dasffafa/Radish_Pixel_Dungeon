@@ -23,6 +23,17 @@
 - `scenes/InterlevelScene.java`：加载、生成、验证和切换目标层。
 - `Dungeon.java`：根据分支和层数加载或生成楼层。
 
+### 小恶魔宝库
+
+主线第 17 至 19 层之一生成委托房间。入口和返回点共享 `vault:main-<入口层数>`，宝库本身固定为 `vault:1`。入口层数由 `Imp.Quest.entranceDepth` 保存。宝库内的返回点供传送定位，离开时使用脱逃水晶，以便先完成选物、恢复原装备与快捷栏。
+
+任务和房间生成基于 [Shattered Pixel Dungeon v4.0.3](https://github.com/00-Evan/shattered-pixel-dungeon/tree/0fbf411d7e785c4cd99e2459d5361e2c534d65f6)，沿用上游 GPL 许可。旧存档中已生成小恶魔且没有 `old_quest` 字段时继续使用代币任务。
+
+- 宝库按探索、徽记、开门和首领已损失的生命比例计分。拿到雕像得 4000 分。机关扣分只影响排行，商店依据扣分前的分数判断，至少需要 1000 分。
+- 带回雕像时，任务暂存选定物品。与原楼层的小恶魔交谈后，交还雕像可获得物品并开启商店。已专精且没有护甲技能的英雄还可选择杀死小恶魔，直接获得恶魔之力，失去物品和商店。暂缓决定时保留待选状态。
+- 镜像对战士、法师、盗贼和女猎手使用对应奖励。其余职业暂用宝库专属附魔大剑，不可带出。
+- 定向回归场景为 `ImpVault`、`ImpVaultReward`、`ImpVaultLegacy`、`ImpVaultPartial`、`ImpVaultMirror`、`ImpVaultRetreat`。
+
 ## 1. 注册新分支
 
 假设添加一个两层的花园支线。

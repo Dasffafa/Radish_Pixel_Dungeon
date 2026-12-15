@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -235,22 +236,7 @@ public class WndImp extends Window{
 			hide();
 			return;
 		}
-		{
-			hero.powerOfImp=true;
-			Buff.affect(hero, powerGainTracker.class);
-			hero.spend(Actor.TICK);
-			hero.busy();
-			Talent.initT4Talents(hero);
-
-			hero.sprite.operate(hero.pos);
-			Sample.INSTANCE.playDelayed(Assets.Sounds.LEVELUP, 0.3f, 0.7f, 1.2f);
-			Sample.INSTANCE.playDelayed(Assets.Sounds.LEVELUP, 0.6f, 0.7f, 1.2f);
-
-			Emitter e = hero.sprite.centerEmitter();
-			e.pos(e.x - 2, e.y - 6, 4, 4);
-			e.start(Speck.factory(Speck.MASK), 0.05f, 20);
-
-		}
+		grantPower(hero);
 		hide();
 
 		tokens.detachAll( Dungeon.hero.belongings.backpack );
@@ -258,6 +244,54 @@ public class WndImp extends Window{
 
 		Imp.Quest.complete();
 	}
+	private static void grantPower(Hero hero) {
+		hero.powerOfImp=true;
+		Buff.affect(hero, powerGainTracker.class);
+		hero.spend(Actor.TICK);
+		hero.busy();
+		Talent.initT4Talents(hero);
+
+		hero.sprite.operate(hero.pos);
+		Sample.INSTANCE.playDelayed(Assets.Sounds.LEVELUP, 0.3f, 0.7f, 1.2f);
+		Sample.INSTANCE.playDelayed(Assets.Sounds.LEVELUP, 0.6f, 0.7f, 1.2f);
+
+		Emitter e = hero.sprite.centerEmitter();
+		e.pos(e.x - 2, e.y - 6, 4, 4);
+		e.start(Speck.factory(Speck.MASK), 0.05f, 20);
+
+	}
+
+	public static void chooseStatue(Imp imp) {
+		if (!Imp.Quest.pendingStatue || !Dungeon.level.mobs.contains(imp)) return;
+		GameScene.show(new WndOptions(imp.sprite(), Messages.titleCase(imp.name()),
+				Imp.Quest.reward == null ? Messages.get(WndImp.class, "statue_empty")
+						: Messages.get(WndImp.class, "statue_choice", Imp.Quest.reward.title()),
+				Messages.get(WndImp.class, "return_statue"), Messages.get(WndImp.class, "kill_imp"),
+				Messages.get(WndImp.class, "later")) {
+			@Override
+			protected void onSelect(int index) {
+				Hero hero = Dungeon.hero;
+				if (!Dungeon.level.mobs.contains(imp)) return;
+				if (index == 0 && Imp.Quest.resolveStatue(false)) {
+					Item reward = Imp.Quest.reward;
+					Imp.Quest.reward = null;
+					if (reward != null && !reward.collect()) Dungeon.level.drop(reward, imp.pos).sprite.drop();
+					imp.flee();
+				} else if (index == 1) {
+					if (!canGainPotential() || hero.powerOfImp) {
+						GLog.w(Messages.get(WndImp.class, heroHasSubClass() ? "deny_armor" : "deny"));
+						return;
+					}
+					if (!Imp.Quest.resolveStatue(true)) return;
+					GLog.n(Messages.get(WndImp.class, "statue_used"));
+					imp.destroy();
+					imp.sprite.die();
+					grantPower(hero);
+				}
+			}
+		});
+	}
+
 	public static class powerGainTracker extends Buff {
 
 	}

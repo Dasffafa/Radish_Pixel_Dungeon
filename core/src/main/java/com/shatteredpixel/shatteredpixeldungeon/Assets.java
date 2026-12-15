@@ -92,6 +92,8 @@ public class Assets {
 		public static final String CAVES_QUEST      = "environment/custom_tiles/caves_quest.png";
 		public static final String CAVES_BOSS       = "environment/custom_tiles/caves_boss.png";
 		public static final String CITY_BOSS        = "environment/custom_tiles/city_boss.png";
+		public static final String CITY_QUEST = "environment/custom_tiles/vault.png";
+		public static final String CARPET = "environment/custom_tiles/vault_carpet.png";
 		public static final String HALLS_SP         = "environment/custom_tiles/halls_special.png";
 	}
 	
@@ -428,6 +430,9 @@ public class Assets {
 		public static final String LOTUS    = "sprites/lotus.png";
 		public static final String NINJA_LOG        = "sprites/ninja_log.png";
 		public static final String SPIRIT_HAWK      = "sprites/spirit_hawk.png";
+		public static final String SENTRY = "sprites/vault_sentries.png";
+		public static final String VAULT_MIRROR = "sprites/vault_mirror.png";
+		public static final String VAULT_TOKENS_DOOR = "sprites/vault_door.png";
 		public static final String RED_SENTRY       = "sprites/red_sentry.png";
 		public static final String CRYSTAL_WISP     = "sprites/crystal_wisp.png";
 		public static final String CRYSTAL_GUARDIAN = "sprites/crystal_guardian.png";

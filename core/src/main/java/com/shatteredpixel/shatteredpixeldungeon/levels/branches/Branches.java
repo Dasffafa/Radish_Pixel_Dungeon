@@ -5,6 +5,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.branches;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
@@ -38,6 +39,7 @@ public class Branches {
     // 预定义的分支 ID 常量
     public static final String MAIN = "main";
     public static final String MOSS = "moss";
+    public static final String VAULT = "vault";
     public static final String MINING = "mining";
     public static final String CONVICT = "convict";
     public static final String TEST = "test";
@@ -56,6 +58,7 @@ public class Branches {
         
         // 采矿分支
         register(createMiningBranch());
+        register(createVaultBranch());
         
         // 传奇重犯副本分支
         register(createConvictBranch());
@@ -151,6 +154,12 @@ public class Branches {
         return new Branch(MOSS, 2, "branch_moss", levels);
     }
     
+    private static Branch createVaultBranch() {
+        @SuppressWarnings("unchecked")
+        Class<? extends Level>[] levels = new Class[]{DeadEndLevel.class, VaultLevel.class};
+        return new Branch(VAULT, 1, "branch_vault", levels);
+    }
+
     private static Branch createMiningBranch() {
         // 采矿分支：1 层（巨魔铁匠任务）
         // 从主线 11-14 层的黑smith房间进入
