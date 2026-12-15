@@ -599,8 +599,6 @@ public class VaultBossElemental extends Mob {
 		}
 	}
 
-	// 火焰形态
-
 	public void setupFireBall( Char enemy ){
 
 		if (Dungeon.level.adjacent(enemy.pos, lastEnemyPos)){
@@ -850,8 +848,6 @@ public class VaultBossElemental extends Mob {
 			left = bundle.getInt(LEFT);
 		}
 	}
-
-	// 冰霜形态
 
 	public void setupFrostCone( Char enemy ){
 
@@ -1186,8 +1182,6 @@ public class VaultBossElemental extends Mob {
 		}
 
 	}
-
-	// 雷电形态
 
 	private int lightningOfs;
 
