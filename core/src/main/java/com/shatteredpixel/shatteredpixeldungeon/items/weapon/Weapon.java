@@ -636,7 +636,7 @@ abstract public class Weapon extends KindOfWeapon {
 		public static final Class<?>[] common = new Class<?>[]{
 				Blazing.class, Chilling.class, Shocking.class, Lamprey.class,
 				FlowingLight.class, Midas.class, BlazingFury.class, Crystal.class,
-				Pulse.class, Seeking.class, Sweeping.class, Projecting.class};
+				Pulse.class, Seeking.class, Sweeping.class, Projecting.class, Resonance.class};
 
 		public static final Class<?>[] uncommon = new Class<?>[]{
 				Combos.class, Insight.class, Clash.class, Distortion.class, Propulsion.class,
