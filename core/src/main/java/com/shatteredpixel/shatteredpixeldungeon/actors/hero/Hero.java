@@ -2518,8 +2518,8 @@ public class Hero extends Char {
 					|| isImmuneTo(DamageType.PHYSICAL) || isImmune(info.getSource().getClass())) {
 				return dmg;
 			}
-			int depth = Dungeon.scalingDepth();
-			int minDmg = depth > 20 ? 15 : depth > 15 ? 10 : depth > 10 ? 6 : depth > 5 ? 3 : 1;
+			int region = Dungeon.challengeRegion();
+			int minDmg = region == 5 ? 15 : region == 4 ? 10 : region == 3 ? 6 : region == 2 ? 3 : 1;
 			return Math.max(dmg, minDmg);
 		}
 	};
