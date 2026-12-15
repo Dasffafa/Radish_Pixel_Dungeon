@@ -173,6 +173,7 @@ public class Deviloon extends Mob {
         ArrayList<Integer> cells = new ArrayList<>();
         for (int offset : PathFinder.NEIGHBOURS8) {
             int c = impact + offset;
+            if (Dungeon.hero != null && c == Dungeon.hero.pos) continue;
             if (!Dungeon.level.insideMap(c) || Dungeon.level.solid[c] || Dungeon.level.pit[c]) continue;
             Heap heap = Dungeon.level.heaps.get(c);
             if (heap == null || heap.type == Heap.Type.HEAP) cells.add(c);

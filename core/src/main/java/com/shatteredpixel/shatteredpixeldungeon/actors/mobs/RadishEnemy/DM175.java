@@ -82,7 +82,7 @@ public class DM175 extends Mob {
 
     @Override
     protected boolean act() {
-        if(!onlyShield  && Dungeon.level.heroFOV[pos]){
+        if (state != SLEEPING && !onlyShield && Dungeon.level.heroFOV[pos]){
             Buff.affect(this, Barrier.class).setShield(60);
             onlyShield = true;
         }

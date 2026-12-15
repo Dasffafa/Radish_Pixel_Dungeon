@@ -57,7 +57,7 @@ public class StoneSpirit extends Mob {
 
 
     private boolean isStandingOnPure() {
-        return Dungeon.level != null && Dungeon.level.map[pos] == Terrain.EMPTY;
+        return state != SLEEPING && Dungeon.level != null && Dungeon.level.map[pos] == Terrain.EMPTY;
     }
 
     public int damageRoll() {
