@@ -237,6 +237,32 @@ public class Belongings implements Iterable<Item> {
 		if (secondWep() != null)    secondWep().activate(owner);
 	}
 
+	// 宝库返程时英雄已存在，只有还原原背包的这段反序列化应重新绑定快捷栏。
+	private static final ThreadLocal<Boolean> restoringVault = new ThreadLocal<>();
+
+	public static boolean restoringVaultItems() {
+		return Boolean.TRUE.equals(restoringVault.get());
+	}
+
+	public void restoreVaultItems(Bundle bundle) {
+		restoringVault.set(true);
+		try {
+			restoreFromBundle(bundle);
+		} finally {
+			restoringVault.remove();
+		}
+	}
+
+	public void clearForVault() {
+		backpack.clear();
+		weapon = secondWep = thrownWeapon = abilityWeapon = null;
+		armor = null;
+		secondaryArmor = null;
+		artifact = null;
+		misc = null;
+		ring = null;
+	}
+
 	public static void preview( GamesInProgress.Info info, Bundle bundle ) {
 		if (bundle.contains( ARMOR )){
 			Armor armor = ((Armor)bundle.get( ARMOR ));

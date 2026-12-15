@@ -1367,6 +1367,9 @@ public class GameScene extends PixelScene {
 	
 	public static void updateMap( int cell ) {
 		if (scene != null) {
+			if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel) {
+				com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault.VaultDoorTiles.refresh();
+			}
 			scene.tiles.updateMapCell( cell );
 			scene.visualGrid.updateMapCell( cell );
 			scene.terrainFeatures.updateMapCell( cell );

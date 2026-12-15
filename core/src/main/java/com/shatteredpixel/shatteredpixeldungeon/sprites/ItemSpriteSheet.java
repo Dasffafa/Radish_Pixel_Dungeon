@@ -604,6 +604,8 @@ public class ItemSpriteSheet {
 	public static final String EMBER = "ember";
 	public static final String PICKAXE = "pickaxe";
 	public static final String ORE = "ore";
+	public static final String IMP_STATUE = "imp_statue";
+	public static final String ESCAPE_CRYSTAL = "escape_crystal";
 	public static final String TOKEN = "token";
 	public static final String BLOB = "blob";
 	public static final String SHARD = "shard";

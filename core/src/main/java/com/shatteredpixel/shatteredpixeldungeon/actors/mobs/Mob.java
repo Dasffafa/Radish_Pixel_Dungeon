@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.LoyalServants;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerLoot;
@@ -235,7 +236,10 @@ public abstract class Mob extends Char {
 
 		super.storeInBundle( bundle );
 
-		if (state == SLEEPING) {
+		if (patrol != null) patrol.store(bundle);
+		if (patrol != null && state == patrol.search) {
+			bundle.put(STATE, "VAULT_SEARCH");
+		} else if (state == SLEEPING) {
 			bundle.put( STATE, Sleeping.TAG );
 		} else if (state == WANDERING) {
 			bundle.put( STATE, Wandering.TAG );
@@ -266,7 +270,10 @@ public abstract class Mob extends Char {
 		super.restoreFromBundle( bundle );
 
 		String state = bundle.getString( STATE );
-		if (state.equals( Sleeping.TAG )) {
+		if (patrol != null) patrol.restore(bundle);
+		if (patrol != null && state.equals("VAULT_SEARCH")) {
+			this.state = patrol.search;
+		} else if (state.equals( Sleeping.TAG )) {
 			this.state = SLEEPING;
 		} else if (state.equals( Wandering.TAG )) {
 			this.state = WANDERING;
@@ -1066,6 +1073,9 @@ public abstract class Mob extends Char {
 
 				}
 
+				if (exp == 0 && Dungeon.level instanceof VaultLevel && Dungeon.hero.belongings.ring() != null) {
+					Dungeon.hero.belongings.ring().onHeroGainExp(0.2f, Dungeon.hero);
+				}
 				Dungeon.hero.earnExp(hero.rectorDeadKngithDeadMode ? 0 : exp, getClass());
 
 				if (Dungeon.hero.hasSubClass(HeroSubClasses.MONK)){
@@ -1418,6 +1428,115 @@ public abstract class Mob extends Char {
 		boolean act( boolean enemyInFOV, boolean justAlerted );
 	}
 
+	// 宝库守卫沿预设路线巡逻，发现英雄后先调查一回合。
+	private VaultPatrol patrol;
+
+	protected void enableVaultPatrol() {
+		boolean asleep = state == SLEEPING;
+		boolean wandering = state == WANDERING;
+		patrol = new VaultPatrol();
+		WANDERING = patrol;
+		SLEEPING = new Sleeping() {
+			@Override
+			protected void awaken(boolean inView) {
+				super.awaken(inView);
+				if (state == HUNTING) patrol.investigate();
+			}
+		};
+		if (asleep) state = SLEEPING;
+		if (wandering) state = WANDERING;
+	}
+
+	public void setupStealthGameplayWanderPositions(int[] cells, int index) {
+		if (patrol == null) enableVaultPatrol();
+		patrol.cells = cells;
+		patrol.index = index;
+	}
+
+	public boolean investigatingVault() {
+		return patrol != null && state == patrol.search;
+	}
+
+	private class VaultPatrol extends Wandering {
+		int[] cells;
+		int index, turns, previous = -1;
+
+		void store(Bundle b) {
+			if (cells != null) b.put("patrol_cells", cells);
+			b.put("patrol_index", index);
+			b.put("patrol_turns", turns);
+			b.put("patrol_previous", previous);
+		}
+
+		void restore(Bundle b) {
+			if (b.contains("patrol_cells")) cells = b.getIntArray("patrol_cells");
+			index = b.getInt("patrol_index");
+			turns = b.getInt("patrol_turns");
+			previous = b.getInt("patrol_previous");
+		}
+
+		final AiState search = new Wandering() {
+			@Override
+			public boolean act(boolean inView, boolean justAlerted) {
+				if (inView) {
+					target = enemy.pos;
+					float chance = 1f / (distance(enemy) / 2f + enemy.stealth());
+					if (++turns == 1 && chance <= 1) chance -= 0.33f;
+					if (justAlerted || Random.Float() < chance) return noticeEnemy();
+				} else {
+					turns = 0;
+					if (target < 0 || Dungeon.level.distance(pos, target) <= 1) {
+						sprite.showLost();
+						state = WANDERING;
+						target = patrol.randomDestination();
+						spend(TICK);
+						return true;
+					}
+				}
+				return continueWandering();
+			}
+		};
+
+		void investigate() {
+			state = search;
+			alerted = false;
+			turns = 0;
+			sprite.showLost();
+		}
+
+		@Override
+		protected int randomDestination() {
+			if (cells == null || cells.length == 0) return pos;
+			index = (index + 1) % cells.length;
+			return cells[index];
+		}
+
+		@Override
+		public boolean act(boolean inView, boolean justAlerted) {
+			if (inView && (justAlerted || Random.Float() < detection())) {
+				noticeEnemy();
+				investigate();
+				spend(TICK);
+				return true;
+			}
+			previous = pos;
+			return continueWandering();
+		}
+
+		private float detection() {
+			float d = distance(enemy), stealth = enemy.stealth();
+			if (previous < 0 || !Dungeon.level.adjacent(previous, pos)) return 1f / (d + stealth);
+			int width = Dungeon.level.width();
+			double heading = Math.atan2(pos / width - previous / width, pos % width - previous % width);
+			double bearing = Math.atan2(enemy.pos / width - pos / width, enemy.pos % width - pos % width);
+			double angle = Math.toDegrees(Math.acos(Math.cos(heading - bearing)));
+			if (angle <= 37.5 && d <= 6) return 1f / (d / 2 + stealth);
+			if (angle <= 75) return 1f / (d + stealth);
+			float chance = 1f / (float)Math.pow(d + stealth, 3);
+			return chance < 0.1f ? 0 : chance;
+		}
+	}
+
 	protected class Sleeping implements AiState {
 
 		public static final String TAG	= "SLEEPING";
@@ -1446,7 +1565,8 @@ public abstract class Mob extends Char {
 					}
 				}
 
-				if (Random.Float( distance( enemy ) + enemyStealth ) < 1) {
+				float range = distance(enemy) + enemyStealth;
+				if (patrol == null ? Random.Float(range) < 1 : range * range <= 10 && Random.Float(range * range) < 1) {
 					awaken(enemyInFOV);
 					if (state == SLEEPING){
 						spend(TICK); //wait if we can't wake up for some reason

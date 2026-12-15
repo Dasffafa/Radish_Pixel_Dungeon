@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -770,7 +771,7 @@ public class Item implements Bundlable {
 		cursed	= bundle.getBoolean( CURSED );
 
 		//only want to populate slot on first load.
-		if (hero == null) {
+		if (hero == null || Belongings.restoringVaultItems()) {
 			if (bundle.contains(QUICK_BINDINGS)) {
 				Dungeon.quickslot.restoreBindings(this, bundle.getBundle(QUICK_BINDINGS));
 			} else if (bundle.contains(QUICKSLOT)) {

@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -63,6 +64,10 @@ public class Artifact extends KindofMisc {
 
 	@Override
 	public boolean doEquip( final Hero hero ) {
+		if (Dungeon.level instanceof VaultLevel && !unique) {
+			GLog.w(Messages.get(Artifact.class, "cannot_wear_vault"));
+			return false;
+		}
 
 		if (wearingType(hero, getClass())) {
 			GLog.w( Messages.get(Artifact.class, "cannot_wear_two") );

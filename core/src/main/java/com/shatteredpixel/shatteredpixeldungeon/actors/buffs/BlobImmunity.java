@@ -75,6 +75,7 @@ public class BlobImmunity extends FlavourBuff {
 		typeImmunities.add(DamageType.LIGHTNING);
 		typeImmunities.add(DamageType.TOXIC);
 		immunities.add( Web.class );
+		immunities.add(com.shatteredpixel.shatteredpixeldungeon.actors.blobs.VaultFlameTraps.class);
 
 		typeImmunities.add(DamageType.FIRE);
 	}
