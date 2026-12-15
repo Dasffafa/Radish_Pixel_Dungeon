@@ -65,7 +65,7 @@ public class GnollZealot extends Mob {
 
     @Override
     protected boolean act() {
-        if(Dungeon.hero != null && fieldOfView!= null){
+        if (state != SLEEPING && Dungeon.hero != null && fieldOfView != null) {
             if(!isFirstSeen && fieldOfView[Dungeon.hero.pos]){
                 isFirstSeen = true;
                 GLog.n('\n'+ Messages.get(GnollZealot.class, "rage",GnollZealot.this.name()));
@@ -86,7 +86,7 @@ public class GnollZealot extends Mob {
 
         for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
             if (mob instanceof GnollZealot
-                    && mob.isAlive()
+                    && mob.state != mob.SLEEPING && mob.isAlive()
                     && mob.fieldOfView != null
                     && mob.fieldOfView[Dungeon.hero.pos]) {
                 mob.heal(healAmount);
