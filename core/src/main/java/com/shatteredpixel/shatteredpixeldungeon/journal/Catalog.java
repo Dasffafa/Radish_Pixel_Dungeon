@@ -203,6 +203,7 @@ public enum Catalog {
 		ARMOR.addItems(Generator.Category.ARM_T4.classes);
 		ARMOR.addItems(Generator.Category.ARM_T5.classes);
 		ARMOR.addItems(Generator.Category.ARM_T5_NATURE.classes);
+		ARMOR.addItems(Generator.secondaryArmorClasses());
 
 		THROWN_WEAPONS.addItems(Generator.Category.MIS_T1.classes);
 		THROWN_WEAPONS.addItems(Generator.Category.MIS_T2.classes);

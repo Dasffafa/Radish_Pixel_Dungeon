@@ -10,7 +10,7 @@ public class Greaves extends SecondaryArmor {
 
 	@Override
 	public Object[] effectArgs() {
-		return new Object[]{ 10 + 2 * level() };
+		return new Object[]{ 10 + 2 * buffedLvl() };
 	}
 
 

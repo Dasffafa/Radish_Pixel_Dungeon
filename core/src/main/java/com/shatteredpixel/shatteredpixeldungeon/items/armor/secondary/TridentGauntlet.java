@@ -26,7 +26,7 @@ public class TridentGauntlet extends SecondaryArmor {
 	}
 
 	private int elementalBonus() {
-		return 20 + 10 * level();
+		return 20 + 10 * buffedLvl();
 	}
 
 	@Override

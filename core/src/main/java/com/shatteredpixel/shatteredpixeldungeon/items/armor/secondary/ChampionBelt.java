@@ -10,7 +10,7 @@ public class ChampionBelt extends SecondaryArmor {
 
 	@Override
 	public Object[] effectArgs() {
-		return new Object[]{ 10 + 5 * level() };
+		return new Object[]{ 10 + 5 * buffedLvl() };
 	}
 
 
