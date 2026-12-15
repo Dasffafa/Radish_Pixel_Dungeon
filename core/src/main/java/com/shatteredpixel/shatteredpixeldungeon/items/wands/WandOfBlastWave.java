@@ -224,7 +224,7 @@ public class WandOfBlastWave extends DamageWand {
 				}
 				int oldPos = ch.pos;
 				ch.pos = newPos;
-				if (ch == Dungeon.hero && cause instanceof WandOfBlastWave) {
+				if (ch == Dungeon.hero && (cause instanceof WandOfBlastWave || cause == WandOfShockBomb.class)) {
 					Dungeon.hero.interrupt();
 				}
 				if (finalCollided && ch.isActive()) {
