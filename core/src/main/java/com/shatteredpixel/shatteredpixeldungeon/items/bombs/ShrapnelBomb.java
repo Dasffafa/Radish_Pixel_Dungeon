@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
+import com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.Point;
@@ -54,8 +55,10 @@ public class ShrapnelBomb extends Bomb {
 		
 		ArrayList<Char> affected = new ArrayList<>();
 		
+		boolean opened = false;
 		for (int i = 0; i < FOV.length; i++) {
 			if (FOV[i]) {
+				opened |= ConvictLevel.blastWall(i);
 				if (Dungeon.level.heroFOV[i] && !Dungeon.level.solid[i]) {
 					CellEmitter.center( i ).burst( BlastParticle.FACTORY, 5 );
 				}
@@ -66,6 +69,7 @@ public class ShrapnelBomb extends Bomb {
 			}
 		}
 		
+		if (opened) Dungeon.observe();
 		for (Char ch : affected){
 			//regular bomb damage, which falls off at a rate of 5% per tile of distance
 			int damage = Math.round(Char.combatRoll( Dungeon.scalingDepth()+5, 10 + Dungeon.scalingDepth() * 2 ));

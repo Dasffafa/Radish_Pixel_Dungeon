@@ -12,6 +12,7 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
+import com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -209,6 +210,7 @@ public class WandOfShockBomb extends DamageWand {
 
         private static void runExplode(int damage, int cell, int center) {
             if (Dungeon.level.insideMap(cell)) {
+                ConvictLevel.shakeWall(cell);
                 Char ch = Actor.findChar(cell);
                 if (ch != null) {
                     if (takesBlastDamage(ch)) {
