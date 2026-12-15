@@ -11,6 +11,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.custom.dict.Dict;
+import com.shatteredpixel.shatteredpixeldungeon.custom.dict.DictionaryJournal;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.FrozenCarpaccio;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.Pasty;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.PhantomMeat;
@@ -20,6 +22,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfShielding;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Vampiric;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.HealingDart;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Holiday;
 import com.watabou.utils.Random;
@@ -50,6 +53,9 @@ public class Feedback_HealingTargets implements Scenario {
 	@Override
 	public void run(H h) {
 		Arena.start(h);
+		h.check(h.get(() -> DictionaryJournal.ALCHEMY.keyList().contains("phantom_meat")
+				&& !Messages.get(Dict.class, "phantom_meat").equals(Messages.NO_TEXT_FOUND)
+				&& !Messages.get(Dict.class, "phantom_meat_d").equals(Messages.NO_TEXT_FOUND)), "神秘指南能查到幻影鱼肉及说明");
 		h.world("体质合剂、女儿红和幻影鱼肉在普通和伤痛难愈下的效果", () -> {
 			Hero hero = Dungeon.hero;
 			hero.updateHT(false);
