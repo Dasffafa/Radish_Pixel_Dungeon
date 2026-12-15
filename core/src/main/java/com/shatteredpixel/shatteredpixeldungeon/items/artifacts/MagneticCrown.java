@@ -120,13 +120,15 @@ public class MagneticCrown extends Artifact {
             }
 
             int targetPos = target;
-            int minDist = Integer.MAX_VALUE;
+            float minDist = Float.POSITIVE_INFINITY;
             Char nearest = null;
 
             Ballistica trajectory = null;
             for (Char ch : candidates()) {
-                int dist = Dungeon.level.distance(targetPos, ch.pos);
-                if (dist > range || dist > minDist) continue;
+                // 范围与预览都按方格数，范围内按到落点的直线距离排序。
+                if (Dungeon.level.distance(targetPos, ch.pos) > range) continue;
+                float dist = Dungeon.level.trueDistance(targetPos, ch.pos);
+                if (dist > minDist) continue;
                 Ballistica path = new Ballistica(ch.pos, targetPos, Ballistica.PROJECTILE);
                 if (path.collisionPos != targetPos && Dungeon.level.solid[path.collisionPos]) continue;
                 if (nearest == null || dist < minDist || getPriority(ch) > getPriority(nearest)) {
