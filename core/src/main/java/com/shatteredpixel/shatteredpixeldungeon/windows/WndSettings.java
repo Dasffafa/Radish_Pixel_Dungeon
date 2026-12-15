@@ -421,6 +421,7 @@ public class WndSettings extends WndTabbed {
 		CheckBox origri_map;
 		RedButton btnStatusStyle;
 		CheckBox chkDetourPrompt;
+		CheckBox chkPickupPrompt;
 		CheckBox chkGraphicStats;
 
 		@Override
@@ -545,12 +546,13 @@ public class WndSettings extends WndTabbed {
 								chkQuickSwapper.checked(SPDSettings.quickSwapper());
 								add(chkQuickSwapper);
 
-								chkMoreQuickslots = new CheckBox("更多快捷栏") {
+								chkMoreQuickslots = new CheckBox(Messages.get(WndSettings.UITab.this, "more_quickslots")) {
 									@Override
 									protected void onClick() {
 										super.onClick();
 										SPDSettings.moreQuickslots(checked());
 										Toolbar.updateLayout();
+										GameScene.layoutTags();
 									}
 								};
 								chkMoreQuickslots.checked(SPDSettings.moreQuickslots());
@@ -597,12 +599,13 @@ public class WndSettings extends WndTabbed {
 
 								swapperDesc.maxWidth(width);
 								swapperDesc.setPos(0, chkQuickSwapper.bottom()+1);
+								chkMoreQuickslots.setRect(0, swapperDesc.bottom() + GAP, width, BTN_HEIGHT);
 
 								if (width > 200) {
-									chkFlipToolbar.setRect(0, swapperDesc.bottom() + GAP, width / 2 - 1, BTN_HEIGHT);
+									chkFlipToolbar.setRect(0, chkMoreQuickslots.bottom() + GAP, width / 2 - 1, BTN_HEIGHT);
 									chkFlipTags.setRect(chkFlipToolbar.right() + GAP, chkFlipToolbar.top(), width / 2 - 1, BTN_HEIGHT);
 								} else {
-									chkFlipToolbar.setRect(0, swapperDesc.bottom() + GAP, width, BTN_HEIGHT);
+									chkFlipToolbar.setRect(0, chkMoreQuickslots.bottom() + GAP, width, BTN_HEIGHT);
 									chkFlipTags.setRect(0, chkFlipToolbar.bottom() + GAP, width, BTN_HEIGHT);
 								}
 
@@ -712,6 +715,16 @@ public class WndSettings extends WndTabbed {
 			chkDetourPrompt.checked(SPDSettings.detourPrompt());
 			add(chkDetourPrompt);
 
+			chkPickupPrompt = new CheckBox(Messages.get(this, "pickup_prompt")){
+				@Override
+				protected void onClick() {
+					super.onClick();
+					SPDSettings.pickupPrompt(checked());
+				}
+			};
+			chkPickupPrompt.checked(SPDSettings.pickupPrompt());
+			add(chkPickupPrompt);
+
 			chkGraphicStats = new CheckBox(Messages.get(this, "graphic_stats")){
 				@Override
 				protected void onClick() {
@@ -788,6 +801,7 @@ public class WndSettings extends WndTabbed {
 				origri_map.setRect(0, chkVibrate.bottom(), width/2-1, BTN_HEIGHT);
 				btnStatusStyle.setRect(origri_map.right()+2, origri_map.top(), width/2-1, BTN_HEIGHT);
 				chkDetourPrompt.setRect(0, btnStatusStyle.bottom() + GAP, width/2-1, BTN_HEIGHT);
+				chkPickupPrompt.setRect(chkDetourPrompt.right()+2, chkDetourPrompt.top(), width/2-1, BTN_HEIGHT);
 				chkGraphicStats.setRect(0, chkDetourPrompt.bottom() + GAP, width/2-1, BTN_HEIGHT);
             } else {
 				chkFont.setRect(0, sep2.y + 1 + GAP, width, BTN_HEIGHT);
@@ -795,7 +809,8 @@ public class WndSettings extends WndTabbed {
 				origri_map.setRect(0, chkVibrate.bottom() + GAP, width, BTN_HEIGHT);
 				btnStatusStyle.setRect(0, origri_map.bottom() + GAP, width, BTN_HEIGHT);
 				chkDetourPrompt.setRect(0, btnStatusStyle.bottom() + GAP, width, BTN_HEIGHT);
-				chkGraphicStats.setRect(0, chkDetourPrompt.bottom() + GAP, width, BTN_HEIGHT);
+				chkPickupPrompt.setRect(0, chkDetourPrompt.bottom() + GAP, width, BTN_HEIGHT);
+				chkGraphicStats.setRect(0, chkPickupPrompt.bottom() + GAP, width, BTN_HEIGHT);
             }
             height = chkGraphicStats.bottom();
         }
