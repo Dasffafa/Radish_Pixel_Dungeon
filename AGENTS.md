@@ -24,6 +24,7 @@ Radish Pixel Dungeon 是基于 Shattered Pixel Dungeon 的 roguelike 游戏。
 - **测试版（beta）**：`bash gradlew :android:assembleBeta`（使用 `android/keystores/beta.jks`，包名自动追加 `.beta`，应用名为 `Radish Pixel Dungeon Test Version`，图标带扳手角标）
 - **签名密码配置**：从 `android/.env`（已被 `.gitignore`）读取 `KEYSTORE_PASSWORD`；首次缺失时可通过 `-PkeystorePassword=<密码>` 传入并自动写入 `android/.env`。
 - **Firebase 配置**：`release` 版启用 Firebase，打包前会强制校验 `android/google-services.json`（已被 `.gitignore`）是否存在；`beta` 版不会引入Firebase文件。
+- **包名隔离（禁止硬编码包名）**：测试版包名会自动追加 `.beta`，因此 `AndroidManifest.xml` 里凡是以包名为前缀的声明都必须用 `${applicationId}` 占位符跟随实际包名，禁止写死正式包名 `com.shatteredpixel.radishpixeldungeon`。典型是 `FileProvider` 的 `android:authorities` 必须写成 `${applicationId}.fileprovider`：正式版解析为 `com.shatteredpixel.radishpixeldungeon.fileprovider`，测试版解析为 `com.shatteredpixel.radishpixeldungeon.beta.fileprovider`；硬编码成正式包名会违反 Android authority 唯一性，与正式版同机安装时冲突报错。代码侧一律用 `context.getPackageName() + ".fileprovider"`（见 `AndroidPlatformSupport`），不要拼常量。新增 provider、permission、deep link 等声明时同理，只允许写 `${applicationId}`。
 
 ## 开发文档
 
