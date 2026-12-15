@@ -85,16 +85,16 @@ public class WndSaveBackup extends Window {
 						if (in == null) throw new IOException();
 						restored = SaveBackup.restore(in);
 					}
-					Game.runOnRenderThread(() -> complete(restored));
+					Game.runOnRenderThread(() -> imported(restored));
 				} else {
 					try (OutputStream out = destination.open()) {
 						if (out == null) throw new IOException();
 						SaveBackup.write(slot, out);
 					}
-					Game.runOnRenderThread(() -> complete(0));
+					Game.runOnRenderThread(() -> notifyResult("exported"));
 				}
 			} catch (IOException | RuntimeException e) {
-				Game.runOnRenderThread(() -> complete(-1));
+				Game.runOnRenderThread(() -> notifyResult(source != null ? "import_failed" : "export_failed"));
 			}
 		}, "RadishSaveBackup").start();
 	}
@@ -103,19 +103,21 @@ public class WndSaveBackup extends Window {
 	public void onBackPressed() {
 	}
 
-	private void complete(int result) {
-		if (result > 0) GamesInProgress.setUnknown(result);
+	private void notifyResult(String key) {
 		if (parent == null) return;
 		hide();
-		if (result <= 0) {
-			Game.scene().add(new WndMessage(text(result == 0 ? "exported" : "failed")));
-		} else {
-			ShatteredPixelDungeon.switchNoFade(StartScene.class, new Game.SceneChangeCallback() {
-				@Override public void beforeCreate() {}
-				@Override public void afterCreate() {
-					Game.scene().add(new WndMessage(Messages.get(WndSaveBackup.class, "imported", result)));
-				}
-			});
-		}
+		Game.scene().add(new WndMessage(text(key)));
+	}
+
+	private void imported(int slot) {
+		GamesInProgress.setUnknown(slot);
+		if (parent == null) return;
+		hide();
+		ShatteredPixelDungeon.switchNoFade(StartScene.class, new Game.SceneChangeCallback() {
+			@Override public void beforeCreate() {}
+			@Override public void afterCreate() {
+				Game.scene().add(new WndMessage(Messages.get(WndSaveBackup.class, "imported", slot)));
+			}
+		});
 	}
 }
