@@ -65,12 +65,15 @@ public final class SaveBackup {
 
 	public static void write(int slot, OutputStream output) throws IOException {
 		if (slot < 1 || slot > GamesInProgress.MAX_SLOTS || !GamesInProgress.gameExists(slot)) throw new IOException();
-		File[] files = folder(slot).listFiles();
-		if (files == null) throw new IOException();
+		File[] files = folder(slot).listFiles(file -> file.isFile() && saveFile(file.getName()));
+		try {
+			validate(files);
+		} catch (RuntimeException | StackOverflowError badData) {
+			throw new IOException(badData);
+		}
 		try (ZipOutputStream zip = new ZipOutputStream(output)) {
 			zip.setLevel(0);
 			for (File file : files) {
-				if (!file.isFile() || !saveFile(file.getName())) continue;
 				zip.putNextEntry(new ZipEntry(file.getName()));
 				try (FileInputStream in = new FileInputStream(file)) {
 					copy(in, zip, MAX_ARCHIVE);
@@ -91,10 +94,12 @@ public final class SaveBackup {
 		File marker = new File(archive + ".empty");
 		try {
 			try (FileOutputStream out = new FileOutputStream(archive)) {
-				copy(input, out, MAX_ARCHIVE);
+				// 外层 ZIP 还包含文件名、目录和压缩块头。
+				copy(input, out, MAX_ARCHIVE + 64 * 1024);
 			}
 			if (!staged.mkdir()) throw new IOException();
 			unpack(archive, staged);
+			validate(staged.listFiles());
 			// 整包校验成功才切换同目录下的槽位。即使中途失败，也不覆盖任何游戏进度。
 			if (!empty(target)) throw new IOException();
 			if (target.exists() && !target.renameTo(marker)) throw new IOException();
@@ -119,8 +124,6 @@ public final class SaveBackup {
 
 	private static void unpack(File archive, File dir) throws IOException {
 		Set<String> names = new HashSet<>();
-		Set<String> classes = new HashSet<>();
-		String current = null;
 		int remaining = MAX_ARCHIVE;
 		try (ZipFile zip = new ZipFile(archive)) {
 			if (zip.size() > MAX_FILES) throw new IOException();
@@ -136,27 +139,44 @@ public final class SaveBackup {
 					remaining -= copy(in, new CheckedOutputStream(out, crc), remaining);
 					if (crc.getValue() != entry.getCrc()) throw new IOException();
 				}
-				JsonValue data = readData(file, classes);
-				if (name.equals("game.dat")) {
-					JsonValue hero = data.require("hero");
-					int depth = data.getInt("depth");
-					String branch = data.getString("branch_id", Branches.MAIN);
-					if (!Hero.class.getName().equals(hero.getString("__className"))
-							|| hero.getInt("HT") < 1 || hero.getInt("lvl") < 1
-							|| !HeroClasses.fromSaveName(hero.getString("class")).name().equals(hero.getString("class"))
-							|| !Branches.exists(branch)) throw new IOException();
-					current = new File(GamesInProgress.depthFile(1, depth, branch)).getName();
-					checkVersion(data.getInt("version"));
-				} else {
-					JsonValue level = data.require("level");
-					checkVersion(level.getInt("version"));
-					int w = level.getInt("width"), h = level.getInt("height");
-					JsonValue map = level.require("map");
-					if (w < 3 || h < 3 || w > 512 || h > 512 || !map.isArray() || map.size != w * h
-							|| !Level.class.isAssignableFrom(gameClass(level.getString("__className")))) throw new IOException();
-					for (JsonValue tile = map.child; tile != null; tile = tile.next) {
-						if (!tile.isLong() || tile.asLong() < 0 || tile.asLong() >= Terrain.flags.length) throw new IOException();
-					}
+			}
+		}
+	}
+
+	private static void validate(File[] files) throws IOException {
+		if (files == null || files.length > MAX_FILES) throw new IOException();
+		Set<String> classes = new HashSet<>();
+		Set<String> names = new HashSet<>();
+		String current = null;
+		long remaining = MAX_ARCHIVE;
+		for (File file : files) {
+			if ((remaining -= file.length()) < 0) throw new IOException();
+			String name = file.getName();
+			names.add(name);
+			JsonValue data = readData(file, classes);
+			if (name.equals("game.dat")) {
+				JsonValue hero = data.require("hero");
+				int depth = data.getInt("depth");
+				if (!data.getBoolean("daily", false) && data.getString("custom_seed", "").isEmpty()) {
+					long seed = data.getLong("seed");
+					if (seed < 0 || seed >= DungeonSeed.TOTAL_SEEDS) throw new IOException();
+				}
+				String branch = data.getString("branch_id", Branches.MAIN);
+				if (!Hero.class.getName().equals(hero.getString("__className"))
+						|| hero.getInt("HT") < 1 || hero.getInt("lvl") < 1
+						|| !HeroClasses.fromSaveName(hero.getString("class")).name().equals(hero.getString("class"))
+						|| !Branches.exists(branch)) throw new IOException();
+				current = new File(GamesInProgress.depthFile(1, depth, branch)).getName();
+				checkVersion(data.getInt("version"));
+			} else {
+				JsonValue level = data.require("level");
+				checkVersion(level.getInt("version"));
+				int w = level.getInt("width"), h = level.getInt("height");
+				JsonValue map = level.require("map");
+				if (w < 3 || h < 3 || w > 512 || h > 512 || !map.isArray() || map.size != w * h
+						|| !Level.class.isAssignableFrom(gameClass(level.getString("__className")))) throw new IOException();
+				for (JsonValue tile = map.child; tile != null; tile = tile.next) {
+					if (!tile.isLong() || tile.asLong() < 0 || tile.asLong() >= Terrain.flags.length) throw new IOException();
 				}
 			}
 		}

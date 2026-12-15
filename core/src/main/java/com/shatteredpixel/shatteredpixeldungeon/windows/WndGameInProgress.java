@@ -177,15 +177,20 @@ public class WndGameInProgress extends Window {
 	
 	private void statSlot( String label, String value ) {
 		
-		RenderedTextBlock txt = PixelScene.renderTextBlock( label, 8 );
-		txt.setPos(0, pos);
-		add( txt );
+		RenderedTextBlock key = PixelScene.renderTextBlock( label, 8 );
+		key.setPos(0, pos);
+		add(key);
 
 		int size = 8;
 		if (value.length() >= 14) size -=2;
 		if (value.length() >= 18) size -=1;
-		txt = PixelScene.renderTextBlock( value, size );
-		txt.setPos(WIDTH * 0.55f, pos + (6 - txt.height())/2);
+		RenderedTextBlock txt = PixelScene.renderTextBlock( value, size );
+		float x = Math.min(WIDTH * 0.55f, WIDTH - txt.width());
+		if (x < key.width() + 2) {
+			pos += key.height() + 1;
+			x = Math.max(0, WIDTH - txt.width());
+		}
+		txt.setPos(x, pos + (6 - txt.height())/2);
 		PixelScene.align(txt);
 		add( txt );
 		

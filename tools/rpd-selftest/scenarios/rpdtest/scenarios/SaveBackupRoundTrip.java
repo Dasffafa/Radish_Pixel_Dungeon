@@ -10,6 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.SaveBackup;
 import com.watabou.noosa.Game;
+import com.watabou.utils.Bundle;
 import com.watabou.utils.FileUtils;
 
 import java.io.ByteArrayInputStream;
@@ -34,10 +35,14 @@ public class SaveBackupRoundTrip implements Scenario {
 	}
 
 	private static byte[] archive(int slot, String name) throws IOException {
+		return archive(slot, name, file(slot, "game.dat"));
+	}
+
+	private static byte[] archive(int slot, String name, byte[] game) throws IOException {
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
 		try (ZipOutputStream zip = new ZipOutputStream(out)) {
 			zip.putNextEntry(new ZipEntry("game.dat"));
-			zip.write(file(slot, "game.dat"));
+			zip.write(game);
 			if (name != null) {
 				zip.putNextEntry(new ZipEntry(name));
 				zip.write(file(slot, "depth1-branch_convict.dat"));
@@ -89,7 +94,20 @@ public class SaveBackupRoundTrip implements Scenario {
 				reject(h, archive(original, null), "拒绝缺少当前楼层的备份");
 				reject(h, archive(original, "../depth1-branch_convict.dat"), "拒绝跨目录文件");
 				reject(h, archive(original, "settings.xml"), "拒绝夹带无关设置");
+				Bundle invalid = Bundle.read(new ByteArrayInputStream(old));
+				invalid.put("custom_seed", "");
+				invalid.put("seed", -1L);
+				ByteArrayOutputStream broken = new ByteArrayOutputStream();
+				if (!Bundle.write(invalid, broken, true)) throw new IOException();
+				reject(h, archive(original, "depth1-branch_convict.dat", broken.toByteArray()), "拒绝会导致存档详情打不开的无效随机种子");
 				int target = SaveBackup.firstEmpty();
+				FileUtils.getFileHandle(GamesInProgress.gameFile(target)).writeBytes(old, false);
+				try {
+					SaveBackup.write(target, new ByteArrayOutputStream());
+					h.check(false, "缺少当前楼层不能提示导出成功");
+				} catch (IOException expected) {
+					h.check(Arrays.equals(file(target, "game.dat"), old), "导出失败也不能动原存档");
+				}
 				FileUtils.overwriteFile(GamesInProgress.gameFile(target), 3);
 				h.check(SaveBackup.firstEmpty() != target, "损坏的已有存档不能视作空位");
 				FileUtils.overwriteFile(GamesInProgress.gameFile(target), 1);
@@ -101,6 +119,13 @@ public class SaveBackupRoundTrip implements Scenario {
 				for (String name : new String[]{"game.dat", "depth8.dat", "depth1-branch_convict.dat"}) {
 					h.check(Arrays.equals(file(original, name), file(restored, name)), "逐字节核对 " + name);
 				}
+				for (int slot = 1; slot <= GamesInProgress.MAX_SLOTS; slot++) {
+					if (slot != original && slot != restored) FileUtils.overwriteFile(GamesInProgress.gameFile(slot), 3);
+				}
+				h.check(SaveBackup.firstEmpty() == -1, "没有可安全导入的空位");
+				reject(h, backup, "满存档时拒绝导入");
+				h.check(Arrays.equals(file(original, "game.dat"), old) && Arrays.equals(file(restored, "game.dat"), old),
+						"没有可用位置时原档和先前导入的档都保持原样");
 				GamesInProgress.curSlot = restored;
 				Dungeon.hero = null;
 				InterlevelScene.mode = InterlevelScene.Mode.CONTINUE;
