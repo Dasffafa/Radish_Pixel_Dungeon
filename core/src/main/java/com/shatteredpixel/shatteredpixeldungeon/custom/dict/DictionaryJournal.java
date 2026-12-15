@@ -74,6 +74,7 @@ public enum DictionaryJournal {
         ALCHEMY.d.put("food_fruit",         ItemSpriteSheet.BLANDFRUIT);
         ALCHEMY.d.put("food_chunk",         ItemSpriteSheet.BLAND_CHUNKS);
         ALCHEMY.d.put("food_berry",         ItemSpriteSheet.BERRY);
+        ALCHEMY.d.put("phantom_meat",       ItemSpriteSheet.PHANTOM_MEAT);
 
         //potions, enhanced ones implemented
         ALCHEMY.d.put("potion_exp",         ItemSpriteSheet.POTION_INDIGO);
