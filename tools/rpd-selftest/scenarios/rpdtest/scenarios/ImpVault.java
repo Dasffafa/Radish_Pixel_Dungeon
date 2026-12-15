@@ -36,6 +36,10 @@ public class ImpVault implements Scenario {
 
 	static void enter(H h, String seed, int depth) {
 		h.newGame(HeroClasses.WARRIOR, seed);
+		enterFromMain(h, depth);
+	}
+
+	static void enterFromMain(H h, int depth) {
 		h.gotoLevel(depth, CityLevel.class);
 		while (depth < 19 && !h.get(() -> imp() != null)) h.gotoLevel(++depth, CityLevel.class);
 		final int entrance = depth;
@@ -126,6 +130,7 @@ public class ImpVault implements Scenario {
 
 	public void run(H h) {
 		enter(h, "RPDTEST");
+		h.check(h.get(() -> !ImpVaultTools.hasKit()), "普通委托入口不出现测试包");
 		h.saveAndReload();
 		h.check(h.get(() -> Dungeon.hero.belongings.getItem(EscapeCrystal.class).storedItems != null), "水晶保管的原物品可读档");
 		takeStatue(h);
