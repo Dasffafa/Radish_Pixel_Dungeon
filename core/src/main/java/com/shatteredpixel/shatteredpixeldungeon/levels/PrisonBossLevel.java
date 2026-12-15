@@ -436,7 +436,7 @@ public class PrisonBossLevel extends Level {
 				
 				tengu.state = tengu.HUNTING;
 				tengu.pos = tenguPos;
-				GameScene.add( tengu );
+				GameScene.add( tengu, Actor.TICK );
 				tengu.notice();
 				
 				state = State.FIGHT_START;
@@ -483,8 +483,8 @@ public class PrisonBossLevel extends Level {
 				
 				tengu.state = tengu.HUNTING;
 				tengu.pos = (arena.left + arena.width()/2) + width()*(arena.top+2);
-				GameScene.add(tengu);
-				tengu.timeToNow();
+				tengu.clearTime();
+				GameScene.add( tengu, Actor.TICK );
 				tengu.notice();
 				
 				GameScene.flash(0x80FFFFFF);

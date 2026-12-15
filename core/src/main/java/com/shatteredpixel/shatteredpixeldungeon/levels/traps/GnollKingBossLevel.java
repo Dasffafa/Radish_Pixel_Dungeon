@@ -101,7 +101,7 @@ public class GnollKingBossLevel extends Level {
         gk.pos = kingSpawnCell( GNOLL_KING_POS );
         BossHealthBar.assignBoss(gk);
         gk.state = gk.WANDERING;
-        GameScene.add(gk);
+        GameScene.add(gk, Actor.TICK);
 
         CellEmitter.get( gk.pos ).start( Speck.factory( Speck.BUBBLE ), 0.07f, 10 );
         PixelScene.shake( 3, 0.7f );
@@ -111,7 +111,7 @@ public class GnollKingBossLevel extends Level {
         gsk.pos = kingSpawnCell( SHAMAN_KING_POS );
         BossHealthBar.assignBoss(gsk);
         gsk.state = gsk.WANDERING;
-        GameScene.add(gsk);
+        GameScene.add(gsk, Actor.TICK);
 
         CellEmitter.get( gsk.pos ).start( Speck.factory( Speck.BUBBLE ), 0.07f, 10 );
         PixelScene.shake( 3, 0.7f );
