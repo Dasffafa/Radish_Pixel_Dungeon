@@ -45,7 +45,7 @@ public class Moonlight extends HeroDefinition {
 	@Override protected boolean grantsVelvetPouch(){ return false; }
 
 	@Override public HeroSubClass[] subClasses() {
-		return new HeroSubClass[]{ HeroSubClasses.LITTLE_KNIGHT, HeroSubClasses.DICE_MAGE, HeroSubClasses.JUTTE_CHAMPION };
+		return new HeroSubClass[]{ HeroSubClasses.LITTLE_KNIGHT, HeroSubClasses.DICE_MAGE, HeroSubClasses.PAINTER };
 	}
 
 	@Override public ArmorAbility[] armorAbilities() {

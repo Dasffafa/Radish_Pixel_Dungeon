@@ -41,6 +41,7 @@ public final class HeroSubClasses {
 	public static final HeroSubClass DEAD_KNIGHT   = new DeadKnight();
 	public static final HeroSubClass LITTLE_KNIGHT = new LittleKnight();
 	public static final HeroSubClass DICE_MAGE     = new DiceMage();
+	public static final HeroSubClass PAINTER       = new MoonlightPainter();
 	public static final HeroSubClass JUTTE_CHAMPION= new JutteChampion();
 	public static final HeroSubClass ILLUSIONIST    = new Illusionist();
 	public static final HeroSubClass SPIN_MASTER   = new SpinMaster();
@@ -68,7 +69,7 @@ public final class HeroSubClasses {
 			BATTLEPREIST, REDCARDINAL, DEAD_KNIGHT,
 			LITTLE_KNIGHT, DICE_MAGE, JUTTE_CHAMPION,
 			CHAMPION, MONK, ILLUSIONIST, SPIN_MASTER, JOKER,
-			CRAFTSMAN, HACKER, GRENADIER, JUMBLE
+			CRAFTSMAN, HACKER, GRENADIER, JUMBLE, PAINTER
 	);
 
 	//存档反序列化

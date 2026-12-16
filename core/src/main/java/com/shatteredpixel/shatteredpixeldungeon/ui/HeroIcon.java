@@ -109,6 +109,7 @@ public class HeroIcon extends Image {
 	//Moonlight SubClasses
 	public static final String LITTLE_KNIGHT = "little_knight";
 	public static final String DICE_MAGE = "dice_mage";
+	public static final String PAINTER = "painter";
 	public static final String JUTTE_CHAMPION = "jutte_champion";
 
 	//Card Trickster
