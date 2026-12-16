@@ -2,6 +2,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModType;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -41,6 +42,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndTitledMessage;
+import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.utils.*;
 
@@ -461,15 +463,60 @@ public class Armor extends EquipableItem {
 
 	public void requestAttachToy(Hero hero, ItemArmorAttachable toy) {
 		if (attachedToys.size() < toyCapacity()) {
-			completeToyAttachment(hero, toy);
+			chooseToyGlyph(hero, toy, -1);
 		} else {
 			GameScene.show(new WndReplaceToy(hero, this, toy));
 		}
 	}
 
-	private void completeToyAttachment(Hero hero, ItemArmorAttachable toy) {
+	private void chooseToyGlyph(Hero hero, ItemArmorAttachable toy, int replaceIndex) {
+		Glyph incoming = toy instanceof BrokenSeal && !hero.hasTalent(Talent.RUNIC_TRANSFERENCE)
+				? ((BrokenSeal) toy).storedGlyph() : null;
+		if (incoming == null || glyph == null || sameGlyph(incoming)) {
+			completeToyAttachment(hero, toy, replaceIndex, glyph == null ? incoming : null);
+			return;
+		}
+
+		// 选择替换槽后仍能取消，确定保留的刻印前不卸下原玩具。
+		String current = glyph.curse() && !cursedKnown
+				? Messages.get(BrokenSeal.class, "unknown_glyph") : glyph.name();
+		GameScene.show(new WndOptions(new ItemSprite(toy),
+				Messages.get(BrokenSeal.class, "choose_title"),
+				Messages.get(BrokenSeal.class, "choose_desc"),
+				Messages.get(BrokenSeal.class, "keep_armor", current),
+				Messages.get(BrokenSeal.class, "keep_seal", incoming.name())) {
+			@Override
+			protected void onSelect(int index) {
+				if (index == 0 || index == 1) {
+					completeToyAttachment(hero, toy, replaceIndex, index == 1 ? incoming : null);
+				}
+			}
+		});
+	}
+
+	private void completeToyAttachment(Hero hero, ItemArmorAttachable toy, int replaceIndex, Glyph transfer) {
+		if (toy.attachedTo != null || !hero.belongings.backpack.contains(toy)) return;
+		ItemArmorAttachable removed = null;
+		if (replaceIndex >= 0) {
+			removed = attachedToys.get(replaceIndex);
+			if (!removed.tryDetach(hero)) return;
+			detachToy(replaceIndex, hero);
+		}
+		if (transfer != null) inscribe(transfer);
+		if (toy instanceof BrokenSeal && !hero.hasTalent(Talent.RUNIC_TRANSFERENCE)) {
+			((BrokenSeal) toy).inscribe(null);
+		}
 		attachToy(toy);
 		toy.detach(hero.belongings.backpack);
+		if (removed != null) {
+			// 替换扩容袋时容量会立即变小，新贴的纹章不能被当作末尾溢出物。
+			int slot = Math.min(replaceIndex, toyCapacity() - 1);
+			attachedToys.remove(toy);
+			attachedToys.add(slot, toy);
+			returnToy(hero, removed);
+			dropExcessToys(hero);
+		}
+		Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
 		GLog.p(Messages.get(ItemArmorAttachable.class, "attached", toy.name(), name()));
 	}
 
@@ -478,14 +525,6 @@ public class Armor extends EquipableItem {
 			if (toy instanceof BrokenSeal) Dungeon.level.drop(toy, hero.pos).sprite.drop();
 			else toy.vanishOnGround(false, hero.pos);
 		}
-	}
-
-	private void replaceToy(Hero hero, int index, ItemArmorAttachable replacement) {
-		ItemArmorAttachable removed = attachedToys.get(index);
-		detachToy(index);
-		returnToy(hero, removed);
-		completeToyAttachment(hero, replacement);
-		dropExcessToys(hero);
 	}
 
 	private void dropExcessToys(Hero hero) {
@@ -506,38 +545,28 @@ public class Armor extends EquipableItem {
 	 * 从护甲卸下玩具
 	 */
 	public void detachToy(int index) {
-		if (index >= 0 && index < attachedToys.size()) {
-			ItemArmorAttachable toy = attachedToys.remove(index);
-			if (Dungeon.hero != null && isEquipped(Dungeon.hero)) {
-				ChallengeToyEffects.removePermanentEffect(Dungeon.hero, toy);
-			}
-			toy.attachedTo = null;
-		}
+		detachToy(index, Dungeon.hero);
 	}
 
-	/**
-	 * 卸下破损纹章（向后兼容，现在统一通过 detachToy 处理）
-	 * 卸下时：护甲等级-1返还给纹章，如果有符文传递天赋则携带护甲附魔/诅咒
-	 */
-	public void detachSeal(Hero hero) {
-		BrokenSeal seal = getToy(BrokenSeal.class);
-		if (seal == null) return;
-
-		// 如果纹章有等级，返还给护甲-1
-		if (seal.level() > 0) {
-			int newLevel = Math.max(0, trueLevel() - 1);
-			level(newLevel);
-		}
-
-		// 如果有符文传递天赋，携带护甲附魔/诅咒
-		if (hero != null && hero.hasTalent(Talent.RUNIC_TRANSFERENCE)) {
-			if (glyph != null) {
-				seal.inscribe(glyph);
+	private void detachToy(int index, Hero hero) {
+		if (index < 0 || index >= attachedToys.size()) return;
+		ItemArmorAttachable toy = attachedToys.remove(index);
+		if (toy instanceof BrokenSeal) {
+			BrokenSeal seal = (BrokenSeal) toy;
+			if (seal.level() > 0) level(Math.max(0, trueLevel() - 1));
+			if (hero != null && hero.hasTalent(Talent.RUNIC_TRANSFERENCE)) {
+				if (glyph != null && seal.storedGlyph() == null) seal.inscribe(glyph);
+			} else if (hero != null && sameGlyph(seal.storedGlyph())) {
+				// 旧存档曾把护甲刻印无条件复制到纹章，不能把这份隐藏副本带到另一件护甲。
+				seal.inscribe(null);
 			}
 		}
+		if (hero != null && isEquipped(hero)) ChallengeToyEffects.removePermanentEffect(hero, toy);
+		toy.attachedTo = null;
+	}
 
-		int idx = attachedToys.indexOf(seal);
-		detachToy(idx);
+	public void detachSeal(Hero hero) {
+		detachToy(attachedToys.indexOf(checkSeal()), hero);
 	}
 
 	/**
@@ -591,7 +620,7 @@ public class Armor extends EquipableItem {
 		}
 
 		@Override protected void onSelect(int index) {
-			if (index >= 0 && index < armor.attachedToys.size()) armor.replaceToy(hero, index, replacement);
+			if (index >= 0 && index < armor.attachedToys.size()) armor.chooseToyGlyph(hero, replacement, index);
 		}
 	}
 
@@ -1004,7 +1033,7 @@ public class Armor extends EquipableItem {
 			BrokenSeal s = checkSeal();
 			if (s != null) {
 				Armor.Glyph sealGlyph = s.getGlyph();
-				if (sealGlyph != null && sealGlyph != glyph) {
+				if (sealGlyph != null && !sameGlyph(sealGlyph)) {
 					damage = sealGlyph.proc( this, attacker, defender, damage );
 				}
 			}
@@ -1221,10 +1250,8 @@ public class Armor extends EquipableItem {
 		if (glyph == null || !glyph.curse()) curseInfusionBonus = false;
 		this.glyph = glyph;
 		updateQuickslot();
-		//the hero needs runic transference to actually transfer, but we still attach the glyph here
-		// in case they take that talent in the future
 		BrokenSeal s = checkSeal();
-		if (s != null){
+		if (s != null && s.storedGlyph() == null && hero != null && hero.hasTalent(Talent.RUNIC_TRANSFERENCE)) {
 			s.setGlyph(glyph);
 		}
 		if (glyph != null && isIdentified() && Dungeon.hero != null
@@ -1444,11 +1471,14 @@ public class Armor extends EquipableItem {
 		}
 		super.getCurse(extraEffect);
 	}
-	public int procLvl(){
+
+	// 护甲和纹章各自存档，读档后同种刻印不再是同一对象。
+	public boolean sameGlyph(Glyph other) {
+		return glyph != null && other != null && glyph.getClass() == other.getClass();
+	}
+
+	public int procLvl() {
 		BrokenSeal s = checkSeal();
-		if (glyph != null && s != null && s.getGlyph() != null && s.getGlyph() == glyph) {
-			return buffedLvl() + 1;
-		}
-		return buffedLvl();
+		return buffedLvl() + (s != null && sameGlyph(s.getGlyph()) ? 1 : 0);
 	}
 }
