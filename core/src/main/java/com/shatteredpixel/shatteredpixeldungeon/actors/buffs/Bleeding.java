@@ -38,10 +38,9 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
 
-import java.util.ArrayList;
 import java.util.List;
 
-public class Bleeding extends Buff {
+public class Bleeding extends DamageOverTime {
 
         {
                 type = buffType.NEGATIVE;
@@ -52,9 +51,6 @@ public class Bleeding extends Buff {
 
         //used in specific cases where the source of the bleed is important for death logic
         private Class source;
-
-        // 流血伤害来源链：记录是谁/什么造成的流血（如「装甲石像的荆棘刻印」），随流血伤害传递
-        private List<Object> causeChain = new ArrayList<>();
 
         public float level(){
                 return level;
@@ -99,6 +95,10 @@ public class Bleeding extends Buff {
                 source = bundle.getClass( SOURCE );
         }
 
+        public void inflict(float level, Class source, Char attacker) {
+                set(level, source, java.util.Collections.singletonList(attacker));
+        }
+
         public void set( float level ) {
                 set( level, null );
         }
@@ -112,18 +112,8 @@ public class Bleeding extends Buff {
                 if (this.level < level) {
                         this.level = Math.max(this.level, level);
                         this.source = source;
-                        if (chain != null) {
-                                this.causeChain.clear();
-                                for (Object c : chain) {
-                                        if (c != null) this.causeChain.add(c);
-                                }
-                        }
+                        setCauseChain(chain);
                 }
-        }
-
-        /** 流血伤害来源链（供 DamageInfo 注入与死亡追踪）。 */
-        public List<Object> getCauseChain() {
-                return new ArrayList<>(causeChain);
         }
 
         @Override
@@ -145,7 +135,7 @@ public class Bleeding extends Buff {
 
                         if (dmg > 0) {
 
-                                target.damage(new DamageInfo(dmg, DamageType.BLEEDING, null, null, this).setCauseChain(causeChain));
+                                target.damage(new DamageInfo(dmg, DamageType.BLEEDING, null, null, this).setCauseChain(getCauseChain()));
                                 if (target.sprite.visible) {
                                         Splash.at( target.sprite.center(), -PointF.PI / 2, PointF.PI / 6,
                                                         target.sprite.blood(), Math.min( 10 * dmg / target.HT, 10 ) );

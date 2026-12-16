@@ -42,6 +42,11 @@ public class HolyLowBurinng extends Buff implements Hero.Doom {
 
     private float left;
 
+    @Override
+    public void extendDuration(int turns) {
+        left += turns;
+    }
+
     //for tracking burning of hero items
     private int burnIncrement = 0;
 

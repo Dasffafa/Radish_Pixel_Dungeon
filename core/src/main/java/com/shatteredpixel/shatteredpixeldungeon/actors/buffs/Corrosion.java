@@ -38,6 +38,11 @@ public class Corrosion extends Buff implements Hero.Doom {
         private float damage = 1;
         protected float left;
 
+        @Override
+        public void extendDuration(int turns) {
+            left += turns;
+        }
+
         //used in specific cases where the source of the corrosion is important for death logic
         private Class source;
 

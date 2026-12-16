@@ -26,7 +26,7 @@ public class LockChain extends MeleeWeapon {
                 Buff.affect(defender, Weakness.class, 2f+level());
                 switchEffect = true;
             } else if(switchEffect && Random.Float()>=0.5f) {
-                Buff.affect(defender, Bleeding.class).set(2f*level());
+                Buff.affect(defender, Bleeding.class).inflict(2f*level(), null, attacker);
                 switchEffect = false;
             }
         }

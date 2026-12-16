@@ -40,6 +40,11 @@ public class Ooze extends Buff {
         }
 
         private float left;
+
+        @Override
+        public void extendDuration(int turns) {
+            left += turns;
+        }
         private static final String LEFT        = "left";
 
         @Override

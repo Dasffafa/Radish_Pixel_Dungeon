@@ -223,6 +223,8 @@ public abstract class Mob extends Char {
 	private static final String EYEATTACK = "eye_attack";
 
 	private static final String ENEMY_ID	= "enemy_id";
+	private static final String INK_TRIGGERED = "ink_triggered";
+	public boolean inkTriggered;
 	private static final String ONLY_ACTDOWN = "only_actdown";
 
 	public boolean onlyActDown = true;
@@ -265,6 +267,7 @@ public abstract class Mob extends Char {
 		}
 
 		bundle.put(ONLY_ACTDOWN,onlyActDown);
+		if (inkTriggered) bundle.put(INK_TRIGGERED, true);
 		mobEquipment.storeInBundle(bundle);
 
 	}
@@ -300,6 +303,7 @@ public abstract class Mob extends Char {
 			enemyID = bundle.getInt(ENEMY_ID);
 		}
 
+		inkTriggered = bundle.getBoolean(INK_TRIGGERED);
 		if(bundle.contains(ONLY_ACTDOWN)){
 			onlyActDown = bundle.getBoolean(ONLY_ACTDOWN);
 		}

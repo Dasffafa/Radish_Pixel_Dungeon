@@ -27,6 +27,11 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 public abstract class FlavourBuff extends Buff {
 
 	@Override
+	public void extendDuration(int turns) {
+		spend(turns);
+	}
+
+	@Override
 	public boolean act() {
 		detach();
 		return true;

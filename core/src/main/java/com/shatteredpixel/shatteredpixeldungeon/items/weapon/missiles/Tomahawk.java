@@ -52,7 +52,7 @@ public class Tomahawk extends MissileWeapon {
 	
 	@Override
 	public int proc( Char attacker, Char defender, int damage ) {
-		Buff.affect( defender, Bleeding.class ).set( Math.round(damage*0.6f) );
+		Buff.affect( defender, Bleeding.class ).inflict(Math.round(damage*0.6f), null, attacker);
 		return super.proc( attacker, defender, damage );
 	}
 }

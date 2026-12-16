@@ -35,9 +35,14 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Image;
 import com.watabou.utils.Bundle;
 
-public class Poison extends Buff implements Hero.Doom {
+public class Poison extends DamageOverTime implements Hero.Doom {
 
         protected float left;
+
+        @Override
+        public void extendDuration(int turns) {
+            extend(turns);
+        }
 
         private static final String LEFT        = "left";
 
@@ -60,7 +65,14 @@ public class Poison extends Buff implements Hero.Doom {
         }
 
         public void set( float duration ) {
-                this.left = Math.max(duration, left);
+                set(duration, null);
+        }
+
+        public void set(float duration, Char attacker) {
+                if (duration >= left) {
+                        left = duration;
+                        setCauseChain(attacker == null ? null : java.util.Collections.singletonList(attacker));
+                }
         }
 
         public void extend( float duration ) {
@@ -103,7 +115,7 @@ public class Poison extends Buff implements Hero.Doom {
                 if (target.isAlive()) {
 
                         int damage = (int)(left / 3) + 1;
-                        target.damage(new DamageInfo(damage, DamageType.POISON, null, null, this));
+                        target.damage(new DamageInfo(damage, DamageType.POISON, null, null, this).setCauseChain(getCauseChain()));
                         spend( TICK );
 
                         if ((left -= TICK) <= 0) {

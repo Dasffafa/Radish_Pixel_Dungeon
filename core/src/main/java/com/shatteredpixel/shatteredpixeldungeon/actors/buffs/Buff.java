@@ -139,7 +139,9 @@ public class Buff extends Actor {
 			return false;
 		}
 	}
-	// 在Buff类中添加以下方法
+	// 周期伤害的行动间隔不是持续时间，仅由有时限的状态延长各自的计时器。
+	public void extendDuration(int turns) { }
+
 	public float remaining() {
 		// 使用visualcooldown需要扣除增加的1f偏移量
 		return visualcooldown() - 1f;

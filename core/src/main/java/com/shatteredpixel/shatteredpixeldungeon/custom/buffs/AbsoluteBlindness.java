@@ -17,6 +17,11 @@ public class AbsoluteBlindness extends Buff {
     }
 
     protected float left=0f;
+
+    @Override
+    public void extendDuration(int turns) {
+        addLeft(turns);
+    }
     private int storedViewDistance;
     @Override
     public boolean act(){

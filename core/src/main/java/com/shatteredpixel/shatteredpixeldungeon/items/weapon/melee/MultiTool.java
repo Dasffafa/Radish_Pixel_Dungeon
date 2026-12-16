@@ -70,8 +70,8 @@ public class MultiTool extends MeleeWeapon {
 
 	@Override
 	public int proc(Char attacker, Char defender, int damage) {
-		Buff.affect(defender, Bleeding.class).set(
-				Math.round((min() + 1) * Random.NormalFloat(1f, 1.5f)), attacker.getClass());
+		Buff.affect(defender, Bleeding.class).inflict(
+				Math.round((min() + 1) * Random.NormalFloat(1f, 1.5f)), attacker.getClass(), attacker);
 		return super.proc(attacker, defender, damage);
 	}
 

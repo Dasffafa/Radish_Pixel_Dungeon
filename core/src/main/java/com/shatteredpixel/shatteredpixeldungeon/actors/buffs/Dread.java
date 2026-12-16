@@ -38,6 +38,11 @@ public class Dread extends Buff {
 	}
 
 	protected int left = (int)DURATION;
+
+	@Override
+	public void extendDuration(int turns) {
+		left += turns;
+	}
 	public int object = 0;
 
 	public static final float DURATION = 20f;

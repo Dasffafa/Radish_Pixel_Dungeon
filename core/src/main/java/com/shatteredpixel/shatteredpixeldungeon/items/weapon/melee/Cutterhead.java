@@ -35,7 +35,7 @@ public class Cutterhead extends MeleeWeapon {
     public int proc(Char attacker, Char defender, int damage) {
         if (!(defender.properties().contains(Char.Property.INORGANIC))) {
             Bleeding.finishAllBleedingDamage(defender);
-            Buff.affect(defender, Bleeding.class).set(damage, this.getClass());
+            Buff.affect(defender, Bleeding.class).inflict(damage, this.getClass(), attacker);
         }
         return super.proc(attacker, defender, damage);
     }

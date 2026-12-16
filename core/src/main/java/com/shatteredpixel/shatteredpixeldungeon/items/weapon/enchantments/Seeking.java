@@ -53,6 +53,11 @@ public class Seeking extends Weapon.Enchantment {
         //剩余标记回合数，最多为 MAX_DURATION
         public float left = 0;
 
+        @Override
+        public void extendDuration(int turns) {
+            left = Math.min(MAX_DURATION, left + turns);
+        }
+
         private static final String ATTACKER_ID = "attacker_id";
         private static final String LEFT = "left";
         private static final String WEAPON_CLASS = "weapon_class";

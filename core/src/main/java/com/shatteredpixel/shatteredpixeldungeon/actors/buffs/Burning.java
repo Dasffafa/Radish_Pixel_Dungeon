@@ -28,6 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.MoonlightPainter;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Thief;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ElmoParticle;
@@ -53,17 +54,19 @@ import com.watabou.utils.Random;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Burning extends Buff implements Hero.Doom {
+public class Burning extends DamageOverTime implements Hero.Doom {
 	
 	private static final float DURATION = 8f;
 	
 	private float left;
+
+	@Override
+	public void extendDuration(int turns) {
+		left += turns;
+	}
 	
 	//for tracking burning of hero items
 	private int burnIncrement = 0;
-
-	// 火焰伤害来源链：记录点燃者、点燃来源（附魔/法杖/环境）等，随火传导/伤害逐层传递
-	private List<Object> causeChain = new ArrayList<>();
 
 	private static final String LEFT	= "left";
 	private static final String BURN	= "burnIncrement";
@@ -103,7 +106,7 @@ public class Burning extends Buff implements Hero.Doom {
 			Buff.detach( target, Chill.class);
 
 			DamageInfo dmgInfo = DamageInfo.burningStatus(damage, this);
-			dmgInfo.setCauseChain(causeChain);
+			dmgInfo.setCauseChain(getCauseChain());
 
 			if (target instanceof Hero
 					&& target.buff(TimekeepersHourglass.timeStasis.class) == null
@@ -172,7 +175,7 @@ public class Burning extends Buff implements Hero.Doom {
 		left -= TICK;
 		
 		if (left <= 0 ||
-			(Dungeon.level.water[target.pos] && !target.flying)) {
+			(Dungeon.level.water[target.pos] && !target.flying && !MoonlightPainter.keepsBurning(target))) {
 			
 			detach();
 		}
@@ -190,12 +193,7 @@ public class Burning extends Buff implements Hero.Doom {
 
 	/** reignite 并携带一条伤害来源链（点燃者、点燃来源等）。 */
 	public void reignite( Char ch, float duration, List<?> chain ) {
-		if (chain != null) {
-			causeChain.clear();
-			for (Object c : chain) {
-				if (c != null) causeChain.add(c);
-			}
-		}
+		setCauseChain(chain);
 		if (ch.isImmune(Burning.class)){
 			//TODO this only works for the hero, not others who can have brimstone+arcana effect
 			// e.g. prismatic image, shadow clone
@@ -245,11 +243,6 @@ public class Burning extends Buff implements Hero.Doom {
 	@Override
 	public String icon() {
 		return BuffIndicator.FIRE;
-	}
-
-	/** 火焰伤害来源链（供 DamageInfo 注入与传导）。 */
-	public List<Object> getCauseChain() {
-		return new ArrayList<>(causeChain);
 	}
 
 	@Override

@@ -54,7 +54,7 @@ public class DirkOfB extends MeleeWeapon{
                 Buff.affect(defender, DB_already_first.class);
             }
         }
-        if (Random.Float()<chance_for_poison) Buff.affect(defender, Poison.class).set(time_for_poison);
+        if (Random.Float()<chance_for_poison) Buff.affect(defender, Poison.class).set(time_for_poison, attacker);
         return super.proc(attacker,defender,damage);
     }
     public static class DB_first extends Buff {

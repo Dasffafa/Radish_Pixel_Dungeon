@@ -392,7 +392,7 @@ abstract public class MissileWeapon extends Weapon {
 		// 小骑士：投掷武器命中附加2+区域层中毒
         if (attacker == Dungeon.hero && Dungeon.hero.hasSubClass(HeroSubClasses.LITTLE_KNIGHT)) {
 			int poisonDuration = 2 + Dungeon.floorScalingDepth();
-			Buff.affect(defender, Poison.class).set(poisonDuration);
+			Buff.affect(defender, Poison.class).set(poisonDuration, attacker);
 		}
 
 		//索命弯刀：投武产生毒雾
