@@ -1165,7 +1165,8 @@ public abstract class Char extends Actor {
         a.bindWearer(wearer);
         addDamageModifier(out, a.glyph);
         BrokenSeal s = a.checkSeal();
-        if (s != null && s.getGlyph() != a.glyph) addDamageModifier(out, s.getGlyph());
+        Armor.Glyph sealGlyph = s == null ? null : s.getGlyph();
+        if (sealGlyph != null && !a.sameGlyph(sealGlyph)) addDamageModifier(out, sealGlyph);
     }
 
     /** 原始伤害修正：抗性之前，护甲 DR 以固定减算并入同桶。聚合顺序为固定加算 → 百分比加算 → 乘算；取整沿用原实现的截断。 */
