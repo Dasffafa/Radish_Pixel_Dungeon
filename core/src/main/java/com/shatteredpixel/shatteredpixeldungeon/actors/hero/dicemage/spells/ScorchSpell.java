@@ -76,7 +76,7 @@ public class ScorchSpell extends DiceMageSpell {
                                 }
                             }
                             // 然后再次引燃
-                            Buff.affect(ch, Burning.class).reignite(ch);
+                            Buff.affect(ch, Burning.class).reigniteFrom(ch, hero);
                             if (ch.isAlive()) {
                                 CellEmitter.center(ch.pos).burst(FlameParticle.FACTORY, 8);
                             }

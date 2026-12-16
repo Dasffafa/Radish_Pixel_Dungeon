@@ -57,7 +57,7 @@ public class BlazingFury extends Weapon.Enchantment {
 
             Char ch = Actor.findChar( cell );
             if (ch != null && ch != attacker) {
-                Buff.affect( ch, Burning.class ).reignite( ch );
+                Buff.affect( ch, Burning.class ).reigniteFrom(ch, attacker);
             }
 
             cell += stepY * w + stepX;

@@ -187,13 +187,18 @@ public class Burning extends DamageOverTime implements Hero.Doom {
 		reignite( ch, DURATION );
 	}
 
+	public void reigniteFrom(Char ch, Char attacker) {
+		reignite(ch, DURATION, java.util.Collections.singletonList(attacker));
+	}
+
 	public void reignite( Char ch, float duration ) {
 		reignite( ch, duration, null );
 	}
 
 	/** reignite 并携带一条伤害来源链（点燃者、点燃来源等）。 */
 	public void reignite( Char ch, float duration, List<?> chain ) {
-		setCauseChain(chain);
+		// 地面火焰刷新同一次燃烧时没有新的施加者。
+		if (chain != null) setCauseChain(chain);
 		if (ch.isImmune(Burning.class)){
 			//TODO this only works for the hero, not others who can have brimstone+arcana effect
 			// e.g. prismatic image, shadow clone

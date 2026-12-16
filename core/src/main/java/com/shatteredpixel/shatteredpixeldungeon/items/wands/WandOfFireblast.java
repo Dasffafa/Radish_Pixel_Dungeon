@@ -135,7 +135,7 @@ public class WandOfFireblast extends DamageWand {
 			wandProc(ch, chargesPerCast());
 			ch.damage(directDamage(damageRoll(), DamageType.FIRE));
 			if (ch.isAlive()) {
-				Buff.affect(ch, Burning.class).reignite(ch);
+				Buff.affect(ch, Burning.class).reigniteFrom(ch, curUser);
 				switch (chargesPerCast()) {
 					case 1:
 						break; //no effects

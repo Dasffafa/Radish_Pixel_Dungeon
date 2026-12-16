@@ -354,7 +354,7 @@ public class Druid extends HeroSubClass {
 			Char ch = Actor.findChar( pos );
 			if (ch != null && ch.alignment == Char.Alignment.ENEMY && ch.isAlive() && hit.add( ch )) {
 				ch.damage( new DamageInfo( dmg, DamageType.MAGICAL, hero, null, hero ) );
-				ignite( ch );
+				ignite(ch, hero);
 				if (hero.pointsInTalent( Talent.ELEMENTAL_MASTERY ) >= 1 && ch.isAlive()) {
 					knockBack( ch, hero.pos );
 				}
@@ -434,9 +434,9 @@ public class Druid extends HeroSubClass {
 
 	// 只 Buff.affect 而不 reignite 的燃烧剩余时间是 0，烧一跳就熄灭；这里按原版火系效果的写法补上 reignite。
 	// 已被这次伤害打死的目标不再点燃，免得给尸体挂上燃烧特效。
-	private static void ignite( Char ch ) {
+	private static void ignite(Char ch, Hero hero) {
 		if (ch.isAlive()) {
-			Buff.affect( ch, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning.class ).reignite( ch );
+			Buff.affect( ch, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning.class ).reigniteFrom(ch, hero);
 		}
 	}
 

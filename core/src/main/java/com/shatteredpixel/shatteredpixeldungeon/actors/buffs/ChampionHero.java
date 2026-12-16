@@ -177,7 +177,7 @@ public abstract class ChampionHero extends Buff implements IncomingDamageModifie
 
         @Override
         public void onAttackProc(Char enemy) {
-            Buff.affect(enemy, Burning.class).reignite(enemy);
+            Buff.affect(enemy, Burning.class).reigniteFrom(enemy, target);
         }
 
         @Override

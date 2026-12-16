@@ -90,7 +90,7 @@ public class BlazeSpell extends DiceMageSpell {
 
                                 Char ch = Actor.findChar(pos);
                                 if (ch != null) {
-                                    Buff.affect(ch, Burning.class).reignite(ch);
+                                    Buff.affect(ch, Burning.class).reigniteFrom(ch, hero);
                                 }
                             }
                         }

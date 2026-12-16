@@ -227,7 +227,7 @@ public class CursedWand {
 			Char target = Actor.findChar(bolt.collisionPos);
 			//doesn't affect caster if positive only
 			if (Random.Int(2) == 0) {
-				if (target != null) Buff.affect(target, Burning.class).reignite(target);
+				if (target != null) Buff.affect(target, Burning.class).reigniteFrom(target, user);
 				if (!positiveOnly) Buff.affect(user, Frost.class, Frost.DURATION);
 			} else {
 				if (!positiveOnly)Buff.affect(user, Burning.class).reignite(user);
@@ -819,9 +819,9 @@ public class CursedWand {
 					if (Actor.findChar(i) != null){
 						Char ch = Actor.findChar(i);
 						Burning burning = Buff.affect(ch, Burning.class);
-						burning.reignite(ch);
+						burning.reigniteFrom(ch, user);
 						int dmg = Random.NormalIntRange(5 + Dungeon.scalingDepth(), 10 + Dungeon.scalingDepth()*2);
-						ch.damage(DamageInfo.of(dmg, DamageType.FIRE, null, burning));
+						ch.damage(DamageInfo.of(dmg, DamageType.FIRE, null, burning).setCauseChain(burning.getCauseChain()));
 					}
 					if (Dungeon.level.flamable[i]){
 						GameScene.add(Blob.seed(i, 4, Fire.class));
@@ -909,7 +909,7 @@ public class CursedWand {
 					switch (Random.Int(5)){
 						case 0: default:
 							Burning burning = Buff.affect(ch, Burning.class);
-							burning.reignite(ch);
+							burning.reigniteFrom(ch, user);
 							ch.damage(new DamageInfo(dmg, DamageType.BURNING_STATUS, user, origin, burning));
 							ch.sprite.emitter().burst(FlameParticle.FACTORY, 20);
 							break;

@@ -139,7 +139,7 @@ public abstract class ChampionEnemy extends Buff implements IncomingDamageModifi
 		@Override
 		public void onAttackProc(Char enemy) {
 			if (!Dungeon.level.water[enemy.pos]) {
-				Buff.affect(enemy, Burning.class).reignite(enemy);
+				Buff.affect(enemy, Burning.class).reigniteFrom(enemy, target);
 			}
 		}
 

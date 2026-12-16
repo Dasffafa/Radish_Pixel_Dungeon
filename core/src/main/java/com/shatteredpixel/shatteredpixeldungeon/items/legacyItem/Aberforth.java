@@ -132,7 +132,7 @@ public class Aberforth extends LegacyItemWeapon {
     public int proc(Char attacker, Char defender, int damage) {
         switch (Random.Int(0,13)){
             case 0:
-                Buff.affect(defender, Burning.class).reignite(defender, aberforthDebuff);break;
+                Buff.affect(defender, Burning.class).reignite(defender, aberforthDebuff, java.util.Collections.singletonList(attacker));break;
             case 1:
                 Buff.affect(defender, Chill.class, aberforthDebuff);Freezing.affect( defender.pos );break;
             case 2:

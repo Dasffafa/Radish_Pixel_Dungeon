@@ -57,7 +57,7 @@ public class IncendiaryDart extends TippedDart {
 	public int proc( Char attacker, Char defender, int damage ) {
 		//when processing charged shot, only burn enemies
 		if (!processingChargedShot || attacker.alignment != defender.alignment) {
-			Buff.affect(defender, Burning.class).reignite(defender);
+			Buff.affect(defender, Burning.class).reigniteFrom(defender, attacker);
 		}
 		return super.proc( attacker, defender, damage );
 	}

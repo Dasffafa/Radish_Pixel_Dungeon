@@ -114,7 +114,7 @@ public class DaughterWine extends Potion {
 				}
 				ch.damage( new DamageInfo( dmg, DamageType.FIRE, curUser, this, this ) );
 				if (ch.isAlive()) {
-					Buff.affect( ch, Burning.class ).reignite( ch );
+					Buff.affect( ch, Burning.class ).reigniteFrom(ch, curUser);
 				} else if (ch == Dungeon.hero) {
 					//英雄被自己的爆炸炸死要自己做死亡结算（Hero.die 不会调 Dungeon.fail），否则没有死因、不进排行榜
 					Dungeon.fail( this );
