@@ -50,16 +50,14 @@ public class Grudge extends Mob {
 
     @Override
     public void die( Object cause ) {
-        Char target = enemy;
-        if (target == null && cause instanceof Char) {
-            target = (Char) cause;
+        // 骷髅爆炸等连锁击杀不能把已死亡攻击者的怨气转给仇恨目标。
+        DamageInfo hit = DamagePipeline.activeInfo();
+        Char killer = cause instanceof Char ? (Char) cause : null;
+        if (killer == null && hit != null && hit.getSource() == cause) {
+            killer = hit.getAttacker();
         }
-        if (target == null) {
-            DamageInfo active = DamagePipeline.activeInfo();
-            if (active != null) target = active.getAttacker();
-        }
-        if (target != null && target.isAlive()) {
-            Buff.prolong(target, Haunted.class, Haunted.DURATION);
+        if (killer != null && killer != this && killer.isAlive()) {
+            Buff.prolong(killer, Haunted.class, Haunted.DURATION);
         }
         super.die( cause );
     }
