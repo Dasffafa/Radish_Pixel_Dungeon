@@ -24,11 +24,13 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM100;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DwarfToken;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.DM100Sprite;
 
 public class VaultDM100 extends DM100 {
 
 	{
 		enableVaultPatrol();
+		spriteClass = DM100Sprite.Vault.class;
 
 		defenseSkill = 18;
 

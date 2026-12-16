@@ -29,23 +29,31 @@ import com.watabou.noosa.TextureFilm;
 public class SkeletonSprite extends MobSprite {
 	
 	public SkeletonSprite() {
-		super();
-		
+		this(0, 15);
+	}
+
+	public static class Vault extends SkeletonSprite {
+		public Vault() {
+			super(21, 16);
+		}
+	}
+
+	private SkeletonSprite(int offset, int frameHeight) {
 		texture( Assets.Sprites.SKELETON );
 		
-		TextureFilm frames = new TextureFilm( texture, 12, 15 );
+		TextureFilm frames = new TextureFilm( texture, 12, frameHeight );
 		
 		idle = new Animation( 12, true );
-		idle.frames( frames, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3 );
+		idle.frames( frames, offset, offset, offset, offset, offset, offset, offset, offset, offset, offset, offset, offset, offset, offset+1, offset+2, offset+3 );
 		
 		run = new Animation( 15, true );
-		run.frames( frames, 4, 5, 6, 7, 8, 9 );
+		run.frames( frames, offset+4, offset+5, offset+6, offset+7, offset+8, offset+9 );
 		
 		attack = new Animation( 15, false );
-		attack.frames( frames, 14, 15, 16 );
+		attack.frames( frames, offset+14, offset+15, offset+16 );
 		
 		die = new Animation( 12, false );
-		die.frames( frames, 10, 11, 12, 13 );
+		die.frames( frames, offset+10, offset+11, offset+12, offset+13 );
 		
 		play( idle );
 	}

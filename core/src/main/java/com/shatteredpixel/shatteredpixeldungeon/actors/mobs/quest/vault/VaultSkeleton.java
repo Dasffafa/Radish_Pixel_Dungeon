@@ -25,11 +25,13 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Skeleton;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DwarfToken;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.SkeletonSprite;
 
 public class VaultSkeleton extends Skeleton {
 
 	{
 		enableVaultPatrol();
+		spriteClass = SkeletonSprite.Vault.class;
 
 		defenseSkill = 20;
 
