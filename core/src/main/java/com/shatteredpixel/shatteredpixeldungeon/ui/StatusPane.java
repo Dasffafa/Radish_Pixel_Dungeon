@@ -163,7 +163,7 @@ public class StatusPane extends Component {
 		}
 
 		hungerText = new BitmapText(PixelScene.pixelFont);
-		hungerText.alpha(0.9f);
+		hungerText.alpha(0.6f);
 		add(hungerText);
 
 		if(large) vitae =new Image(asset, 0, 121, 128, 9);
@@ -294,7 +294,8 @@ public class StatusPane extends Component {
 			hungerBar[i].y = hp.y + hp.height + 1 + i;
 		}
 		hungerText.scale.set(PixelScene.align(0.5f));
-		hungerText.y = hungerBar[0].y;
+		// 奇数倍率下像素字体可能已经占满整条高度。
+		hungerText.y = hungerBar[0].y + Math.min(1f, hungerBar.length - hungerText.baseLine());
 		alignHungerText();
 
 		counter.point(busy.center());
@@ -486,7 +487,7 @@ public class StatusPane extends Component {
 		hp.alpha(value);
 		hpText.alpha(0.6f*value);
 		for (ColorBlock row : hungerBar) row.alpha(value);
-		hungerText.alpha(0.9f * value);
+		hungerText.alpha(0.6f * value);
 		exp.alpha(value);
 		if (expText != null) expText.alpha(0.6f*value);
 		level.alpha(value);
