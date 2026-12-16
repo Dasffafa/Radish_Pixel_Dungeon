@@ -351,10 +351,12 @@ public class StatusPane extends Component {
 		}
 
 		float width = capacity > 0 ? (large ? 125f : 45f) * satiety / capacity : 0;
-		int color = capacity - satiety >= Hunger.HUNGRY ? 0xFDD835 : 0x4CAF50;
+		boolean hungry = capacity - satiety >= Hunger.HUNGRY;
+		int top = hungry ? 0xFFE766 : 0x69C96C;
+		int bottom = hungry ? 0xC29820 : 0x2E7937;
 		for (int i = 0; i < hungerBar.length; i++) {
 			hungerBar[i].scale.x = Math.max(0f, width - i);
-			hungerBar[i].color(color);
+			hungerBar[i].color(ColorMath.interpolate(top, bottom, (float)i / (hungerBar.length - 1)));
 		}
 	}
 

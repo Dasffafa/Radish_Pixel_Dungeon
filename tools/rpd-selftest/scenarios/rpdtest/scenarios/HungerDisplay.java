@@ -36,6 +36,8 @@ public class HungerDisplay implements Scenario {
 		String label = (large ? "大" : "小") + "状态栏 " + value;
 		h.check(text.text().equals(value) && text.visible, label + " 数字");
 		h.check(Math.abs(bar[0].width() - (large ? 125 : 45) * ratio) < 0.01f, label + " 条长");
+		h.check(bar[0].ga > bar[1].ga && bar[1].ga > bar[2].ga && bar[2].ga > bar[3].ga
+				&& (Dungeon.hero.buff(Hunger.class).hunger() >= Hunger.HUNGRY ? bar[1].ga < bar[1].ra : bar[1].ga > bar[1].ra), label + " 四行渐变及饥饿颜色");
 		BitmapText health = Reflect.get(pane, "hpText");
 		h.check(Math.abs(text.alpha() - health.alpha()) < 0.001f && Math.abs(text.alpha() - 0.6f) < 0.001f,
 				label + " 与生命值同亮度");
