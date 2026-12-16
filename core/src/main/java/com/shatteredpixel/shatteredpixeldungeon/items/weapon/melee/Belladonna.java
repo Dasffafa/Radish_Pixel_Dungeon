@@ -1,7 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.custom.buffs.SpellVulnerable;
@@ -52,12 +51,10 @@ public class Belladonna extends MeleeWeapon {
 
     @Override
     public String statsInfo() {
-        if (Dungeon.hero != null) {
-            return Messages.get(this, "stats_desc",
-                    Math.round(procChance(buffedLvl()) * 100f),
-                    Math.round((procFactor(buffedLvl()) - 1f) * 100f),
-                    procDuration(buffedLvl()));
-        }
-        return Messages.get(this, "stats_desc", 50, 33, 4f);
+        int lvl = buffedVisiblyUpgraded();
+        return Messages.get(this, levelKnown ? "stats_desc" : "typical_stats_desc",
+                Math.round(procChance(lvl) * 100f),
+                Math.round((procFactor(lvl) - 1f) * 100f),
+                procDuration(lvl));
     }
 }

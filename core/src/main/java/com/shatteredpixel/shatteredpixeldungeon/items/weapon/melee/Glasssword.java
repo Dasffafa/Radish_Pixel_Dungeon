@@ -53,7 +53,7 @@ public class Glasssword extends MeleeWeapon{
         else if (ruin>=3)
             d+=Messages.get(this,"ruin1");
         if(Dungeon.hero != null) {
-            if (buffedLvl() >= 10) d += Messages.get(this, "stable");
+            if (buffedVisiblyUpgraded() >= 10) d += Messages.get(this, "stable");
         }
         return d;
     }

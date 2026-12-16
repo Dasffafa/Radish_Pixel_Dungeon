@@ -47,7 +47,7 @@ public class SpellVulnerable extends FlavourBuff implements IncomingDamageModifi
     @Override
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
-        factor = bundle.getFloat(FACTOR);
+        factor = bundle.contains(FACTOR) ? bundle.getFloat(FACTOR) : DAMAGE_FACTOR;
     }
 
     @Override
@@ -57,6 +57,6 @@ public class SpellVulnerable extends FlavourBuff implements IncomingDamageModifi
 
     @Override
     public String desc() {
-        return Messages.get(this, "desc", dispTurns());
+        return Messages.get(this, "desc", Math.round((factor - 1f) * 100f), dispTurns());
     }
 }
