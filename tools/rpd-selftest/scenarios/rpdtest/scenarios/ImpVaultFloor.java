@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
+import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -76,8 +77,13 @@ public class ImpVaultFloor implements Scenario {
 	public void run(H h) {
 		ImpVault.enter(h, "DWARF", 17);
 		h.placeHero(h.get(() -> Dungeon.level.pointToCell(((VaultLevel)Dungeon.level).finalRoom().center())));
-		h.world("开启挑战计数", () -> Dungeon.challenges |= Challenges.NO_FOOD);
+		h.world("模拟启用新手引导的设备载入宝库", () -> {
+			Dungeon.challenges |= Challenges.NO_FOOD;
+			SPDSettings.intro(true);
+		});
 		h.saveAndReload();
+		h.check(h.get(() -> !SPDSettings.intro() && IntroAfterRestore.controlsVisible()),
+				"分支第一层不能被主线教学锁住界面");
 		h.frames(40);
 		h.screenshot("vault-floor");
 		h.world("检查支线强度与贴图", () -> {
