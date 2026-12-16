@@ -416,11 +416,15 @@ public class Armor extends EquipableItem {
 	}
 
 	public int toyCapacity() {
+		return toyCapacity(hasToy(TieredToy.BagOfHolding.class));
+	}
+
+	private int toyCapacity(boolean hasBag) {
 		int base = Dungeon.hero != null && Dungeon.hero.armorAbility instanceof ToyBackpack
 				? ToyBackpack.attachedToyCapacity(Dungeon.hero) : 2;
 		boolean temporaryBag = Dungeon.hero != null && isEquipped(Dungeon.hero)
 				&& ChallengeToyEffects.hasEffect(Dungeon.hero, TieredToy.BagOfHolding.class);
-		return hasToy(TieredToy.BagOfHolding.class) || temporaryBag ? base + 2 : base;
+		return hasBag || temporaryBag ? base + 2 : base;
 	}
 
 	public static class ToyRef {
@@ -494,12 +498,28 @@ public class Armor extends EquipableItem {
 		});
 	}
 
+	// 主动卸下扩容袋可能一并挤掉树肤，先核算全部代价，避免扣血或腾出槽位后才拒绝。
+	public boolean tryRemoveToy(Hero hero, ItemArmorAttachable removed, ItemArmorAttachable replacement) {
+		if (!(removed instanceof TieredToy.BagOfHolding) || replacement instanceof TieredToy.BagOfHolding) {
+			return removed.tryDetach(hero);
+		}
+		ArrayList<ItemArmorAttachable> after = new ArrayList<>(attachedToys);
+		int index = after.indexOf(removed);
+		if (index < 0) return false;
+		after.remove(index);
+		int capacity = toyCapacity(after.stream().anyMatch(t -> t instanceof TieredToy.BagOfHolding));
+		if (replacement != null) after.add(Math.min(index, capacity - 1), replacement);
+		int cost = 0;
+		for (int i = capacity; i < after.size(); i++) cost += after.get(i).detachHPLoss(hero);
+		return removed.tryDetach(hero, cost);
+	}
+
 	private void completeToyAttachment(Hero hero, ItemArmorAttachable toy, int replaceIndex, Glyph transfer) {
 		if (toy.attachedTo != null || !hero.belongings.backpack.contains(toy)) return;
 		ItemArmorAttachable removed = null;
 		if (replaceIndex >= 0) {
 			removed = attachedToys.get(replaceIndex);
-			if (!removed.tryDetach(hero)) return;
+			if (!tryRemoveToy(hero, removed, toy)) return;
 			detachToy(replaceIndex, hero);
 		}
 		if (transfer != null) inscribe(transfer);
@@ -648,7 +668,7 @@ public class Armor extends EquipableItem {
 			ItemArmorAttachable item = armor.attachedToys.get(index);
 
 			// 若卸下会导致死亡则拒绝卸下
-			if (!item.tryDetach(hero)) return;
+			if (!armor.tryRemoveToy(hero, item, null)) return;
 
 			// 破损纹章有特殊卸下逻辑
 			if (item instanceof BrokenSeal) {
@@ -1244,13 +1264,16 @@ public class Armor extends EquipableItem {
 	}
 
 	public Armor inscribe( Glyph glyph ) {
+		BrokenSeal s = checkSeal();
+		if (s != null && hero != null && !hero.hasTalent(Talent.RUNIC_TRANSFERENCE) && sameGlyph(s.storedGlyph())) {
+			s.inscribe(null);
+		}
 		if (this.glyph != null && this.glyph != glyph && Dungeon.hero != null && isEquipped(Dungeon.hero)) {
 			this.glyph.onLoss(Dungeon.hero);
 		}
 		if (glyph == null || !glyph.curse()) curseInfusionBonus = false;
 		this.glyph = glyph;
 		updateQuickslot();
-		BrokenSeal s = checkSeal();
 		if (s != null && s.storedGlyph() == null && hero != null && hero.hasTalent(Talent.RUNIC_TRANSFERENCE)) {
 			s.setGlyph(glyph);
 		}
