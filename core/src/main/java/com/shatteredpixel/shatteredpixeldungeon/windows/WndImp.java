@@ -275,7 +275,14 @@ public class WndImp extends Window{
 				if (index == 0 && Imp.Quest.resolveStatue(false)) {
 					Item reward = Imp.Quest.reward;
 					Imp.Quest.reward = null;
-					if (reward != null && !reward.collect()) Dungeon.level.drop(reward, imp.pos).sprite.drop();
+					if (reward != null) {
+						if (reward.collect()) {
+							GLog.i(Messages.capitalize(Messages.get(hero, "you_now_have", reward.name())));
+						} else {
+							Dungeon.level.drop(reward, imp.pos).sprite.drop();
+							GLog.w(Messages.get(WndImp.class, "reward_dropped", reward.title()));
+						}
+					}
 					imp.flee();
 				} else if (index == 1) {
 					if (!canGainPotential() || hero.powerOfImp) {

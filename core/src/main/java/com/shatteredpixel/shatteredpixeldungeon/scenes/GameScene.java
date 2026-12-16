@@ -48,6 +48,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.WhitePlasticChair;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Snake;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.effects.BannerSprites;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branch;
@@ -672,6 +673,13 @@ public class GameScene extends PixelScene {
 				GLog.w(Messages.get(DimensionalSundial.class, "warning"));
 			} else {
 				DimensionalSundial.sundialWarned = false;
+			}
+
+			if (Imp.Quest.pendingStatue && Branches.MAIN.equals(Dungeon.branchId)
+					&& Dungeon.depth == Imp.Quest.entranceDepth && InterlevelScene.mode == InterlevelScene.Mode.ASCEND) {
+				GLog.newLine();
+				GLog.w(Imp.Quest.reward == null ? Messages.get(Imp.class, "return_statue")
+						: Messages.get(Imp.class, "reward_held", Imp.Quest.reward.title()));
 			}
 
 			InterlevelScene.mode = InterlevelScene.Mode.NONE;
