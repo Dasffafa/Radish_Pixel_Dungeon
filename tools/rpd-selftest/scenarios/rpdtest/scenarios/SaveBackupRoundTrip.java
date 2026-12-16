@@ -35,14 +35,19 @@ public class SaveBackupRoundTrip implements Scenario {
 		return FileUtils.getFileHandle(GamesInProgress.gameFolder(slot) + "/" + name).readBytes();
 	}
 
-	private static byte[] archive(int slot, String name) throws IOException {
+	private static byte[] withExtraFile(byte[] backup, String name) throws IOException {
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
-		try (ZipOutputStream zip = new ZipOutputStream(out)) {
-			zip.putNextEntry(new ZipEntry("game.dat"));
-			zip.write(file(slot, "game.dat"));
-			if (name != null) {
-				zip.putNextEntry(new ZipEntry(name));
-				zip.write(file(slot, "depth1-branch_convict.dat"));
+		try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(backup));
+				ZipOutputStream zip = new ZipOutputStream(out)) {
+			ZipEntry entry;
+			while ((entry = in.getNextEntry()) != null) {
+				byte[] data = in.readAllBytes();
+				zip.putNextEntry(new ZipEntry(entry.getName()));
+				zip.write(data);
+				if (entry.getName().equals("depth8.dat")) {
+					zip.putNextEntry(new ZipEntry(name));
+					zip.write(data);
+				}
 			}
 		}
 		return out.toByteArray();
@@ -117,8 +122,8 @@ public class SaveBackupRoundTrip implements Scenario {
 				byte[] old = file(original, "game.dat");
 				reject(h, Arrays.copyOf(backup, backup.length - 10), "拒绝截断备份");
 				reject(h, damaged(backup, "depth1-branch_convict.dat"), "拒绝缺少当前楼层的备份");
-				reject(h, archive(original, "../depth1-branch_convict.dat"), "拒绝跨目录文件");
-				reject(h, archive(original, "settings.xml"), "拒绝夹带无关设置");
+				reject(h, withExtraFile(backup, "../depth1-branch_convict.dat"), "拒绝跨目录文件");
+				reject(h, withExtraFile(backup, "settings.xml"), "拒绝夹带无关设置");
 				for (String key : new String[]{"depth8.dat", "branch_id", "visited", "mapped"}) {
 					reject(h, damaged(backup, key), "拒绝返程层或存档字段损坏的备份 " + key);
 				}
