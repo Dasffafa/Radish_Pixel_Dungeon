@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.effects;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.watabou.noosa.Camera;
@@ -32,13 +33,15 @@ import com.watabou.noosa.Visual;
 import com.watabou.utils.Callback;
 import com.watabou.utils.PointF;
 
+import java.util.ArrayList;
+
 public class Pushing extends Actor {
 
 	private CharSprite sprite;
 	private int from;
 	private int to;
 	
-	private Effect effect;
+	private int remaining;
 	private Char ch;
 
 	private Callback callback;
@@ -66,26 +69,49 @@ public class Pushing extends Actor {
 	
 	@Override
 	protected boolean act() {
-		Actor.remove( Pushing.this );
-
-		if (sprite != null && sprite.parent != null) {
-			if (Dungeon.level.heroFOV[from] || Dungeon.level.heroFOV[to]){
-				sprite.visible = true;
+		Actor.remove(this);
+		ArrayList<Pushing> group = new ArrayList<>();
+		group.add(this);
+		for (Actor actor : Actor.all()) {
+			if (actor instanceof Pushing && actor.cooldown() == 0) {
+				Actor.remove(actor);
+				group.add((Pushing)actor);
 			}
-			if (effect == null) {
-				new Effect();
-			}
-		} else {
-			return true;
 		}
 
-		//so that all pushing effects at the same time go simultaneously
-		for ( Actor actor : Actor.all() ){
-			if (actor instanceof Pushing && actor.cooldown() == 0)
-				return true;
+		Level level = Dungeon.level;
+		for (int i = group.size() - 1; i >= 0; i--) {
+			CharSprite target = group.get(i).sprite;
+			if (target == null || target.parent == null) group.remove(i);
 		}
+		if (group.isEmpty()) return true;
+
+		// 同时击退时，精灵排序可能使部分落地回调晚一帧。全部结算完才允许角色线程继续。
+		Game.runOnRenderThread(() -> {
+			if (Dungeon.level != level || Game.switchingScene()) {
+				next();
+				return;
+			}
+			remaining = group.size();
+			for (Pushing push : group) {
+				if (push.sprite.parent == null) {
+					finishOne();
+					continue;
+				}
+				if (level.heroFOV[push.from] || level.heroFOV[push.to]) {
+					push.sprite.visible = true;
+				}
+				push.new Effect(this);
+			}
+		});
 		return false;
+	}
 
+	private void finishOne() {
+		if (--remaining == 0) {
+			GameScene.sortMobSprites();
+			next();
+		}
 	}
 
 	public static boolean pushingExistsForChar(Char ch) {
@@ -105,8 +131,11 @@ public class Pushing extends Actor {
 		
 		private float delay;
 		
-		public Effect() {
+		private final Pushing leader;
+
+		private Effect(Pushing leader) {
 			super( 0, 0, 0, 0 );
+			this.leader = leader;
 			
 			point( sprite.worldToCamera( from ) );
 			end = sprite.worldToCamera( to );
@@ -134,11 +163,8 @@ public class Pushing extends Actor {
 				sprite.point(end);
 				
 				killAndErase();
-				Actor.remove(Pushing.this);
 				if (callback != null) callback.call();
-				GameScene.sortMobSprites();
-
-				next();
+				leader.finishOne();
 			}
 		}
 	}
