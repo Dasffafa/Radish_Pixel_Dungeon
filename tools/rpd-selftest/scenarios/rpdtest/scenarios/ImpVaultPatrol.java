@@ -12,7 +12,10 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultGol
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultRat;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultShaman;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultSkeleton;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultBossElemental;
+import com.shatteredpixel.shatteredpixeldungeon.challenge.SnakeBiteChallengeManager;
 import com.watabou.utils.Bundle;
+import rpdtest.Reflect;
 import rpdtest.H;
 import rpdtest.Scenario;
 
@@ -23,6 +26,19 @@ public class ImpVaultPatrol implements Scenario {
 
 	public void run(H h) {
 		Arena.start(h);
+		Mob[] sentries = {new VaultSkeleton(), new VaultGhoul(), new VaultGolem()};
+		int[] home = {Arena.c(5, 5), Arena.c(10, 5), Arena.c(15, 5)};
+		int[] fixedIds = new int[sentries.length];
+		for (int i = 0; i < sentries.length; i++) {
+			Mob sentry = h.spawn(sentries[i], home[i]);
+			fixedIds[i] = h.get(sentry::id);
+			h.world("守卫离岗后丢失目标", () -> {
+				sentry.pos += 2;
+				sentry.sprite.place(sentry.pos);
+				sentry.state = sentry.HUNTING;
+				sentry.state.act(false, false);
+			});
+		}
 		Mob[] guards = h.get(() -> new Mob[]{new VaultDM100(), new VaultDM200(), new VaultGhoul(),
 				new VaultGolem(), new VaultRat(), new VaultShaman(), new VaultSkeleton(),
 				new VaultElemental.Fire(), new VaultElemental.Frost(), new VaultElemental.Shock()});
@@ -52,6 +68,21 @@ public class ImpVaultPatrol implements Scenario {
 		});
 		h.saveAndReload();
 		h.world("检查读档与后续索敌", () -> {
+			for (int i = 0; i < fixedIds.length; i++) {
+				Mob sentry = (Mob)Actor.findById(fixedIds[i]);
+				h.check(sentry.state == sentry.WANDERING && (int)Reflect.get(sentry, "target") == home[i],
+						sentry.getClass().getSimpleName() + "读档后仍以原岗位为目标");
+				Bundle saved = new Bundle();
+				sentry.storeInBundle(saved);
+				h.check(Arrays.equals(saved.getIntArray("patrol_cells"), new int[]{home[i]}), "读档保留独立岗位");
+				sentry.fieldOfView = new boolean[Dungeon.level.length()];
+				Dungeon.level.updateFieldOfView(sentry, sentry.fieldOfView);
+				sentry.state.act(false, false);
+				h.check(Dungeon.level.adjacent(sentry.pos, home[i]), "离岗守卫向原岗位移动");
+				sentry.state.act(false, false);
+				h.check(sentry.pos == home[i], "守卫回到原岗位");
+			}
+			h.check(SnakeBiteChallengeManager.isMobClassBlacklisted(VaultBossElemental.class), "蛇咬挑战保留宝库首领专用精灵");
 			Mob plain = (Mob) Actor.findById(ratId);
 			h.check(plain != null && plain.state == plain.HUNTING && !plain.investigatingVault(), "读档后普通老鼠仍在追击");
 			for (int id : ids) {
