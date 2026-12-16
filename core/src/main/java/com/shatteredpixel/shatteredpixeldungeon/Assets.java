@@ -53,6 +53,7 @@ public class Assets {
 		public static final String TILES_PRISON = "environment/tiles_prison.png";
 		public static final String TILES_CAVES  = "environment/tiles_caves.png";
 		public static final String TILES_CITY   = "environment/tiles_city.png";
+		public static final String TILES_VAULT  = "environment/tiles_vault.png";
 		public static final String TILES_HALLS  = "environment/tiles_halls.png";
 
 		public static final String TILES_MOSS  = "environment/tiles_moss.png";

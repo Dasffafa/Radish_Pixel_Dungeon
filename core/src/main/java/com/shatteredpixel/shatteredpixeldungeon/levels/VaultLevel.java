@@ -151,6 +151,11 @@ public class VaultLevel extends CityLevel {
 	}
 
 	@Override
+	public String tilesTex() {
+		return Assets.Environment.TILES_VAULT;
+	}
+
+	@Override
 	public void playLevelMusic() {
 		Music.INSTANCE.play(Assets.Music.CITY_TENSE, true);
 	}

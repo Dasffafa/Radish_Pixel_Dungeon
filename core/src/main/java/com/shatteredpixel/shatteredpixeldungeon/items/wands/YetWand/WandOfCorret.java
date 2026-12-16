@@ -64,10 +64,13 @@ public class WandOfCorret extends DamageWand {
     }
 
 
-    //惩戒之力（天赋说明里叫「惩击」）的固定伤害：12 + 层数。
+    public static int baseSmiteDamage() {
+        return 12 + Dungeon.floorScalingDepth();
+    }
+
     //绝望祷言（生命低于四分之一时惩击效用 1.5 倍）在这里结算，生命条件和光能灌注那边用的是同一个写法
     private static int smiteDamage(){
-        int damage = 12 + Dungeon.depth;
+        int damage = baseSmiteDamage();
         if (hero.hasTalent(Talent.NOHOPE_LANG) && hero.HP < hero.HT/4) {
             damage = Math.round(damage * 1.5f);
         }

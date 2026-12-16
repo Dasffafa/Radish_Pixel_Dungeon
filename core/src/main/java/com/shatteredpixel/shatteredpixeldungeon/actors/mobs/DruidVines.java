@@ -69,7 +69,7 @@ public class DruidVines extends Mob {
 		damage = super.defenseProc( enemy, damage );
 		// 受到物理伤害后反击真实伤害
 		if (enemy != null && Dungeon.level.distance( pos, enemy.pos ) <= 1) {
-			enemy.damage( new DamageInfo( 12 + Dungeon.depth / 3, DamageType.TRUE, this, null, this ) );
+			enemy.damage( new DamageInfo( 12 + Dungeon.floorScalingDepth() / 3, DamageType.TRUE, this, null, this ) );
 		}
 		return damage;
 	}

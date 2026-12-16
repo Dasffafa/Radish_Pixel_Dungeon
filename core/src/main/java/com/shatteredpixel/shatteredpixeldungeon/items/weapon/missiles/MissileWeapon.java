@@ -377,7 +377,7 @@ abstract public class MissileWeapon extends Weapon {
 	public int proc(Char attacker, Char defender, int damage) {
 		// 小骑士：投掷武器命中附加2+区域层中毒
         if (attacker == Dungeon.hero && Dungeon.hero.hasSubClass(HeroSubClasses.LITTLE_KNIGHT)) {
-			int poisonDuration = 2 + Dungeon.depth;
+			int poisonDuration = 2 + Dungeon.floorScalingDepth();
 			Buff.affect(defender, Poison.class).set(poisonDuration);
 		}
 
