@@ -23,7 +23,8 @@ public class PriestDamage implements Scenario {
 	public String describe() { return "钢铁烈阳最终加算与盐晶立方各级回复"; }
 
 	public static class Dummy extends Rat {
-		@Override public int drRoll() { return 0; }
+		int armor;
+		@Override public int drRoll() { return armor; }
 	}
 
 	private static int expected(Hero hero) {
@@ -60,6 +61,11 @@ public class PriestDamage implements Scenario {
 						"暴击和倍率之后加 " + bonus + "，总计 " + actual);
 			}
 			h.check(hero.buff(Belief.class).desc().contains(String.valueOf(extra)), "信仰提示值与伤害加成一致");
+			rat.armor = 4;
+			int prior = rat.HP;
+			hero.attack(rat, 0f, 20f, Float.POSITIVE_INFINITY);
+			h.check(prior - rat.HP == 20 + extra - 4, "钢铁烈阳仍受护甲减免，实扣 " + (prior - rat.HP));
+			rat.armor = 0;
 			hero.belongings.thrownWeapon = new ThrowingStone();
 			int before = rat.HP;
 			hero.attack(rat, 0f, 20f, Float.POSITIVE_INFINITY);

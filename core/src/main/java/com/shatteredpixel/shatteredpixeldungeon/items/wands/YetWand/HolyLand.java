@@ -39,6 +39,8 @@ public class HolyLand extends Item {
 
     @Override
     protected void onThrow(int cell) {
+        Belief belief = hero.buff(Belief.class);
+        if (belief == null || !belief.payFor(Belief.SkillList.HOLYLAND)) return;
         Dungeon.level.pressCell(cell);
         shatter(cell);
     }
@@ -80,8 +82,6 @@ public class HolyLand extends Item {
                 }
             }
         }
-        Belief creaditSkills = hero.buff(Belief.class);
-        if(creaditSkills != null) creaditSkills.DownBelief(8);
     }
 
 

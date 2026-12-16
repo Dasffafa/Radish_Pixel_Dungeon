@@ -81,41 +81,45 @@ public class Belief extends Buff implements ActionIndicator.Action {
     }
 
     public enum SkillList {
-        CORRECT, LIGHTIMUEE, CLEAN, PRAYERS,
-        BATTLE, BLESS, HOLYFIRE, HOLYLAND, DEADKILL,
-        BACK, ENDDEAD;
-        public String desc(){
-            switch (this){
-                case CORRECT:
-                case LIGHTIMUEE:
-                case CLEAN:
-                case PRAYERS:
-                case BLESS:
-                case BATTLE:
-                case HOLYFIRE:
-                case HOLYLAND:
-                case DEADKILL:
-                case BACK:
-                case ENDDEAD:
-                    return Messages.get(this, name()+"desc");
-                default:
-                    return Messages.get(this, desc());
-            }
-        }
-        public String title(){
-            return Messages.get(this, name() + ".name");
+        CORRECT(5), LIGHTIMUEE(12), CLEAN(15), PRAYERS(20),
+        BATTLE(15), HOLYFIRE(10), HOLYLAND(8), DEADKILL(4), BACK(12), ENDDEAD(20);
+
+        public final int cost;
+
+        SkillList(int cost) {
+            this.cost = cost;
         }
     }
 
-    public void useSkills(Belief.SkillList skillList){
-        if (!TalentRequirement.isActive(hero, Belief.class)) return;
+    boolean canUseTalent(SkillList skill) {
+        return hero.pointsInTalent(Talent.ACT_GODPROGRESS) >= (skill == SkillList.CORRECT ? 1 : 2);
+    }
+
+    boolean canCast(SkillList skill) {
+        return credibility >= skill.cost || canUseTalent(skill) && hero.buff(Talent.NoBeliefUsedCooldown.class) == null;
+    }
+
+    int freeCooldown() {
+        return 500 - 75 * (hero.pointsInTalent(Talent.ACT_GODPROGRESS) - 1);
+    }
+
+    public boolean payFor(SkillList skill) {
+        if (!TalentRequirement.isActive(hero, Belief.class) || !canCast(skill)) return false;
+        if (credibility >= skill.cost) {
+            DownBelief(skill.cost);
+        } else {
+            Buff.affect(hero, Talent.NoBeliefUsedCooldown.class, freeCooldown());
+        }
+        return true;
+    }
+
+    public void useSkills(SkillList skillList){
+        if (!TalentRequirement.isActive(hero, Belief.class) || !canCast(skillList)) return;
         switch (skillList){
             case CORRECT:
-                if(hero.pointsInTalent(Talent.IRON_SUN)>=2){
-                    Buff.affect(hero, Barrier.class).setShield( hero.lvl );
-                }
                 curUser = hero;
-                curItem = new WandOfCorret();
+                WandOfCorret smite = new WandOfCorret();
+                curItem = smite;
                 GameScene.selectCell( zapper );
                 int altFixedDamage = WandOfCorret.baseSmiteDamage();
                 int altFixedDamagePlus;
@@ -136,35 +140,12 @@ public class Belief extends Buff implements ActionIndicator.Action {
                     }
                     if(!visibleTargets.isEmpty()){
                         Mob mob = visibleTargets.get(Random.Int(visibleTargets.size()));
-                        // 这里添加对目标的具体操作逻辑
                         altFixedDamagePlus = (int) (altFixedDamage * 1.5f);
                         hero.sprite.parent.add(new Beam.LightRay(hero.sprite.center(), DungeonTilemap.raisedTileCenterToWorld( mob.pos )));
                         if (mob.properties().contains(Char.Property.DEMONIC) || mob.properties().contains(Char.Property.UNDEAD)) {
                             altFixedDamage = (int) (altFixedDamage * 1.5f);
                         }
-                        if (hero.pointsInTalent(Talent.ACT_GODPROGRESS) >= 1
-                                && hero.buff(Talent.NoBeliefUsedCooldown.class) == null
-                                && credibility<5) {
-                            float cooldown;
-                            switch (hero.pointsInTalent(Talent.ACT_GODPROGRESS)){
-                                default:
-                                case 1:
-                                    cooldown = 500f;
-                                    break;
-                                case 2:
-                                    cooldown = 425f;
-                                    break;
-                                case 3:
-                                    cooldown = 350f;
-                                    break;
-                            }
-                            Buff.affect(hero, Talent.NoBeliefUsedCooldown.class, cooldown);
-                            if(hero.pointsInTalent(Talent.IRON_SUN)>=2){
-                                Buff.affect(hero, Barrier.class).setShield( hero.lvl );
-                            }
-                        } else {
-                            DownBelief(5);
-                        }
+                        smite.payFaith();
 
                         float x = mob.sprite.center().x;
                         float y = mob.sprite.center().y;
@@ -179,7 +160,32 @@ public class Belief extends Buff implements ActionIndicator.Action {
                         GLog.n(Messages.get(Belief.class,"no_target"));
                     }
                 }
+                return;
+            case HOLYFIRE:
+                curUser = hero;
+                curItem = new HolyFire();
+                GameScene.selectCell(Item.thrower);
+                return;
+            case HOLYLAND:
+                curUser = hero;
+                curItem = new HolyLand();
+                GameScene.selectCell(Item.thrower);
+                return;
+            case DEADKILL:
+                GameScene.selectCell(deadkillTargeter);
+                return;
+            case BACK:
+                curUser = hero;
+                curItem = new Perfidy();
+                GameScene.selectCell(Perfidy.throwerx);
+                return;
+            default:
                 break;
+        }
+
+        // 先确定代行神权是否生效，避免本次击杀返还的信仰改变支付方式。
+        if (!payFor(skillList)) return;
+        switch (skillList) {
             case LIGHTIMUEE:
                 if(hero.pointsInTalent(Talent.IRON_SUN)>=2){
                     Buff.affect(hero, Barrier.class).setShield( hero.lvl );
@@ -267,24 +273,6 @@ public class Belief extends Buff implements ActionIndicator.Action {
                 }
                 ChampionHero.getElite(hero,6, 60f);
                 break;
-            case HOLYFIRE:
-                curUser = hero;
-                curItem = new HolyFire();
-                GameScene.selectCell(Item.thrower);
-                break;
-            case HOLYLAND:
-                curUser = hero;
-                curItem = new HolyLand();
-                GameScene.selectCell(Item.thrower);
-                break;
-            case DEADKILL:
-                GameScene.selectCell(deadkillTargeter);
-                break;
-            case BACK:
-                curUser = hero;
-                curItem = new Perfidy();
-                GameScene.selectCell(Perfidy.throwerx);
-                break;
             case ENDDEAD:
                 int count = 0;
                 int expCost = 0;
@@ -307,8 +295,9 @@ public class Belief extends Buff implements ActionIndicator.Action {
                 GLog.w(Messages.get(this,"enddead_success",count));
                 break;
             default:
-                break;
+                return;
         }
+        if (!hero.hasSubClass(HeroSubClasses.REDCARDINAL)) hero.spend(1f);
     }
 
     // 虔诚祷告的一次随机结果。绝望祷言会让祷告触发两次，所以单独成一个方法。
@@ -360,7 +349,7 @@ public class Belief extends Buff implements ActionIndicator.Action {
         }
         FaithObstruction failed = Dungeon.hero.buff(FaithObstruction.class);
         // 动作按钮只有一个槽位；有其他状态按钮时让位，并且只清理自己的按钮。
-        if (credibility > 0f){
+        if (credibility > 0f || canCast(SkillList.CORRECT)){
             if (!slotHeldByOtherBuff()) {
                 ActionIndicator.setAction(this);
             }
@@ -498,7 +487,7 @@ public class Belief extends Buff implements ActionIndicator.Action {
         return Integer.toString(displayedCredibility());
     }
 
-    private int displayedCredibility() {
+    int displayedCredibility() {
         return (int) Math.floor(credibility);
     }
 
@@ -519,7 +508,7 @@ public class Belief extends Buff implements ActionIndicator.Action {
         not_link    = bundle.getBoolean(NOT_LINK);
 
         // 读档后立即恢复信仰按钮，不清除其他状态的按钮。
-        if (credibility > 0f && !slotHeldByOtherBuff()) {
+        if ((credibility > 0f || hero != null && canCast(SkillList.CORRECT)) && !slotHeldByOtherBuff()) {
             ActionIndicator.setAction(this);
         }
     }
@@ -581,20 +570,14 @@ public class Belief extends Buff implements ActionIndicator.Action {
 
             if (target != null) {
 
-                //FIXME this safety check shouldn't be necessary
-                //it would be better to eliminate the curItem static variable.
-                final Wand curWand;
-                if (curItem instanceof Wand) {
-                    curWand = (Wand) curItem;
-                } else {
-                    return;
-                }
-
+                if (!(curItem instanceof WandOfCorret)) return;
+                final WandOfCorret curWand = (WandOfCorret) curItem;
                 final Ballistica shot = new Ballistica( curUser.pos, target, curWand.collisionProperties(target));
                 int cell = shot.collisionPos;
 
                 if (target == curUser.pos || cell == curUser.pos) {
                     if (target == curUser.pos && curUser.hasTalent(Talent.SHIELD_BATTERY)){
+                        if (!curWand.payFaith()) return;
                         float shield = curUser.HT * (0.04f*curWand.curCharges);
                         if (curUser.pointsInTalent(Talent.SHIELD_BATTERY) == 2) shield *= 1.5f;
 
@@ -631,7 +614,7 @@ public class Belief extends Buff implements ActionIndicator.Action {
                 else
                     QuickSlotButton.target(Actor.findChar(cell));
 
-                if (curWand.tryToZap(curUser, target)) {
+                if (curWand.tryToZap(curUser, target) && curWand.payFaith()) {
 
                     curUser.busy();
 
@@ -723,16 +706,11 @@ public class Belief extends Buff implements ActionIndicator.Action {
                 return;
             }
 
+            Belief belief = hero.buff(Belief.class);
+            if (belief == null || !belief.payFor(SkillList.DEADKILL)) return;
+            if (!hero.hasSubClass(HeroSubClasses.REDCARDINAL)) hero.spend(1f);
             ch.die(new DeathAnimations.HolyDeath());
             GLog.n(Messages.get(Belief.class, "deadkill_success", ch.name()));
-
-            // 扣减信仰值（如果不在冷却中且有足够信仰）
-            Belief belief = hero.buff(Belief.class);
-            if (belief != null) {
-                if (hero.buff(Talent.NoBeliefUsedCooldown.class) == null && belief.credibility >= 4) {
-                    belief.DownBelief(4);
-                }
-            }
         }
 
         @Override

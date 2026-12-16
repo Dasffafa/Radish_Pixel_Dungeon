@@ -1,7 +1,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.rector.Belief;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -36,7 +37,10 @@ public class Perfidy extends MissileWeapon {
     public static CellSelector.Listener throwerx = new CellSelector.Listener() {
         @Override
         public void onSelect( Integer target ) {
-            if (target != null) {
+            if (target != null && curItem instanceof Perfidy) {
+                Belief belief = curUser.buff(Belief.class);
+                if (belief == null || !belief.payFor(Belief.SkillList.BACK)) return;
+                if (!curUser.hasSubClass(HeroSubClasses.REDCARDINAL)) curUser.spend(1f);
                 curItem.castOnlyEnemy( curUser, target );
             }
         }
