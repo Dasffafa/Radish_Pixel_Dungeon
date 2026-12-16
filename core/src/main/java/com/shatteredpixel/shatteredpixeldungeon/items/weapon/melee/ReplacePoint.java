@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -57,6 +58,12 @@ public class ReplacePoint extends MeleeWeapon {
 
         @Override
         public String desc() {
+            if (target instanceof Hero) {
+                Hero owner = (Hero) target;
+                if (!(owner.belongings.weapon() instanceof ReplacePoint) || !owner.belongings.weapon().levelKnown) {
+                    return Messages.get(this, "unknown", nextPhysicalHits, nextTotalDamage);
+                }
+            }
             return Messages.get(this, "desc",
                     nextBaseDamage, nextPhysicalHits, nextBonusDamage, nextTotalDamage);
         }

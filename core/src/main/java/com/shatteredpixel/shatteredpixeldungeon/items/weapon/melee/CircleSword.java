@@ -54,13 +54,29 @@ public class CircleSword extends MeleeWeapon {
     @Override
     public String statsInfo(){
         if(Dungeon.hero != null){
-            if (isEquipped(Dungeon.hero) && Dungeon.hero.belongings.armor() != null){
+            if (isEquipped(Dungeon.hero) && Dungeon.hero.belongings.armor() != null
+                    && Dungeon.hero.belongings.armor().levelKnown){
                 return Messages.get(this, "stats_desc2",Dungeon.hero.belongings.armor().DRMin(),Dungeon.hero.belongings.armor().DRMax());
             }
         }
         return Messages.get(this, "stats_desc");
     }
 
+
+    private boolean hidesArmorBonus() {
+        return Dungeon.hero != null && isEquipped(Dungeon.hero)
+                && Dungeon.hero.belongings.armor() != null && !Dungeon.hero.belongings.armor().levelKnown;
+    }
+
+    @Override
+    protected int displayMin() {
+        return hidesArmorBonus() ? 8 + buffedVisiblyUpgraded() : super.displayMin();
+    }
+
+    @Override
+    protected int displayMax() {
+        return hidesArmorBonus() ? 20 + 5 * buffedVisiblyUpgraded() : super.displayMax();
+    }
 
     @Override
     public int min(int lvl) {

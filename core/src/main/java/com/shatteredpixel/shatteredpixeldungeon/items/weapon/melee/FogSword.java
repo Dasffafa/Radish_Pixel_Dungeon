@@ -63,19 +63,25 @@ public class FogSword extends MeleeWeapon {
             return BuffIndicator.FOG_ROAD;
         }
 
+        private boolean showBonus() {
+            return hero != null && hero.belongings.weapon() instanceof FogSword
+                    && hero.belongings.weapon().levelKnown;
+        }
+
         @Override
-        	public String desc() {
-        		float s = 0;
-        		if(hero.belongings.weapon() instanceof FogSword) {
-        			FogSword ks = (FogSword) hero.belongings.weapon;
-        			s = (20 + (float) (ks.buffedLvl() * 4));
-        		}
-        		return Messages.get(this, "desc", s , dispTurns());
-        	}
+        public String desc() {
+            if (!showBonus()) return Messages.get(this, "unknown");
+            return Messages.get(this, "desc", 20 + hero.belongings.weapon().buffedLvl() * 4, dispTurns());
+        }
+
+        @Override
+        public String iconTextDisplay() {
+            return showBonus() ? super.iconTextDisplay() : "";
+        }
 
         @Override
         public float iconFadePercent() {
-            return Math.max(0, (DURATION - visualcooldown()) / DURATION);
+            return showBonus() ? Math.max(0, (DURATION - visualcooldown()) / DURATION) : 0;
         }
     }
 
