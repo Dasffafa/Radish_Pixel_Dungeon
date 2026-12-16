@@ -66,20 +66,31 @@ public class ConvictLevel extends Level {
 	@Override
 	public String tilesTex() {
 		if (!TextureCache.contains(ARENA_TILES)) {
-			// 只替换牢房的两种碎石地面，避免改动普通监狱或用覆盖层妨碍积水、长草。
+			// 只在牢房的图集中用血牢旧砖替换壁龛，保留原地形的拼接和破墙判定。
 			Pixmap prison = TextureCache.get(Assets.Environment.TILES_PRISON).bitmap;
 			Pixmap caves = TextureCache.get(Assets.Environment.TILES_CAVES).bitmap;
 			Pixmap arena = new Pixmap(prison.getWidth(), prison.getHeight(), Pixmap.Format.RGBA8888);
 			arena.setBlending(Pixmap.Blending.None);
 			arena.drawPixmap(prison, 0, 0);
-			int size = DungeonTilemap.SIZE;
-			for (int tile : new int[]{DungeonTileSheet.FLOOR_DECO, DungeonTileSheet.FLOOR_DECO_ALT}) {
-				int x = tile * size;
-				arena.drawPixmap(caves, x, 0, x, 0, size, size);
-			}
+			Pixmap old = TextureCache.get(Assets.Environment.TILES_BLOOD_PRISON).bitmap;
+			copyTiles(arena, DungeonTileSheet.FLOOR_DECO, caves, DungeonTileSheet.FLOOR_DECO, 1);
+			copyTiles(arena, DungeonTileSheet.FLOOR_DECO_ALT, caves, DungeonTileSheet.FLOOR_DECO_ALT, 1);
+			copyTiles(arena, DungeonTileSheet.FLAT_WALL_DECO, old, DungeonTileSheet.FLAT_WALL, 1);
+			copyTiles(arena, DungeonTileSheet.FLAT_WALL_DECO_ALT, old, DungeonTileSheet.FLAT_WALL_ALT, 1);
+			copyTiles(arena, DungeonTileSheet.RAISED_WALL_DECO, old, DungeonTileSheet.RAISED_WALL, 4);
+			copyTiles(arena, DungeonTileSheet.RAISED_WALL_DECO_ALT, old, DungeonTileSheet.RAISED_WALL_ALT, 4);
+			copyTiles(arena, DungeonTileSheet.WALL_INTERNAL_DECO, old, DungeonTileSheet.WALLS_INTERNAL, 16);
+			copyTiles(arena, DungeonTileSheet.WALL_OVERHANG_DECO, old, DungeonTileSheet.WALL_OVERHANG, 4);
 			TextureCache.put(ARENA_TILES, new SmartTexture(arena));
 		}
 		return ARENA_TILES;
+	}
+
+	private static void copyTiles(Pixmap arena, int dest, Pixmap source, int src, int count) {
+		int size = DungeonTilemap.SIZE;
+		int cols = arena.getWidth() / size;
+		arena.drawPixmap(source, dest % cols * size, dest / cols * size,
+				src % cols * size, src / cols * size, count * size, size);
 	}
 
 	@Override

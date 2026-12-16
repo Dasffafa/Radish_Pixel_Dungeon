@@ -1,6 +1,12 @@
 package rpdtest.scenarios;
 
+import com.badlogic.gdx.graphics.Pixmap;
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.watabou.gltextures.TextureCache;
+import com.watabou.noosa.Camera;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM100;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Guard;
@@ -46,6 +52,42 @@ public class ConvictArena implements Scenario {
 		Level level = Dungeon.level;
 		return level.map[cell] == Terrain.EMPTY_DECO && level.passable[cell] && !level.solid[cell]
 				&& !level.losBlocking[cell] && level.discoverable[cell];
+	}
+
+	private static boolean matches(int tile, String texture, int source) {
+		Pixmap arena = TextureCache.get(Dungeon.level.tilesTex()).bitmap;
+		Pixmap other = TextureCache.get(texture).bitmap;
+		int side = DungeonTilemap.SIZE;
+		int columns = other.getWidth() / side;
+		for (int y = 0; y < side; y++) {
+			for (int x = 0; x < side; x++) {
+				if (arena.getPixel(tile % columns * side + x, tile / columns * side + y)
+						!= other.getPixel(source % columns * side + x, source / columns * side + y)) return false;
+			}
+		}
+		return true;
+	}
+
+	private static void checkWalls(H h) {
+		String old = Assets.Environment.TILES_BLOOD_PRISON;
+		h.check(matches(DungeonTileSheet.FLAT_WALL_DECO, old, DungeonTileSheet.FLAT_WALL)
+				&& matches(DungeonTileSheet.FLAT_WALL_DECO_ALT, old, DungeonTileSheet.FLAT_WALL_ALT),
+				"震裂后的两种平面检查图都用旧砖墙");
+		for (int side = 0; side < 4; side++) {
+			h.check(matches(DungeonTileSheet.RAISED_WALL_DECO + side, old, DungeonTileSheet.RAISED_WALL + side)
+					&& matches(DungeonTileSheet.RAISED_WALL_DECO_ALT + side, old, DungeonTileSheet.RAISED_WALL_ALT + side),
+					"旧墙正面不带壁龛，拼接方向 " + side);
+		}
+		int wall = Terrain.WALL;
+		int damaged = Terrain.WALL_DECO;
+		int floor = Terrain.EMPTY;
+		int edge = DungeonTileSheet.stitchInternalWallTile(damaged, floor, floor, wall, wall, wall);
+		int top = DungeonTileSheet.stitchWallOverhangTile(floor, wall, damaged, floor);
+		h.check(matches(edge, old, DungeonTileSheet.WALLS_INTERNAL + 3)
+				&& matches(top, old, DungeonTileSheet.WALL_OVERHANG + 2), "侧墙及上沿同步变旧");
+		h.check(matches(DungeonTileSheet.RAISED_WALL, Assets.Environment.TILES_PRISON, DungeonTileSheet.RAISED_WALL)
+				&& matches(DungeonTileSheet.FLOOR_DECO, Assets.Environment.TILES_CAVES, DungeonTileSheet.FLOOR_DECO),
+				"完好的墙与炸开后的碎石不变");
 	}
 
 	private static LegendaryFelon boss() {
@@ -100,6 +142,7 @@ public class ConvictArena implements Scenario {
 		h.waitReady();
 		h.closeWindows();
 		h.require(h.get(() -> Dungeon.level instanceof ConvictLevel), "实走重犯牢房");
+		h.world("牢房专用墙面", () -> checkWalls(h));
 		h.check(h.get(() -> boss() == null && corners()), "未入场时只有四角小怪，种类和数量符合上限");
 		h.world("在门外引爆炸弹", () -> {
 			new Bomb().explode(at(6, 13));
@@ -121,6 +164,16 @@ public class ConvictArena implements Scenario {
 			h.check(Dungeon.level.map[at(1, 5)] == Terrain.WALL_DECO && Dungeon.level.solid[at(1, 5)]
 					&& Dungeon.level.map[at(1, 7)] == Terrain.WALL, "仅本圈的墙被震裂，仍阻挡通行");
 		});
+		h.placeHero(h.get(() -> at(7, 4)));
+		h.world("靠近旧墙", () -> {
+			ConvictLevel.shakeWall(at(8, 1));
+			ConvictLevel.shakeWall(at(9, 1));
+			Dungeon.observe();
+			Camera.main.snapTo(Dungeon.hero.sprite.center());
+		});
+		h.frames(6);
+		h.screenshot("shaken-wall");
+		h.placeHero(h.get(() -> at(6, 11)));
 		h.saveAndReload();
 		h.check(h.get(() -> corners() && (int) Reflect.get(boss(), "skillCd") == cd), "读档保留四个小怪及冷却");
 		h.world("延迟震爆", () -> {

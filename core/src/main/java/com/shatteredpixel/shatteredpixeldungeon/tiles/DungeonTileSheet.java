@@ -303,15 +303,18 @@ public class DungeonTileSheet {
 	//+1 for open right, +2 for open right-below, +4 for open left-below, +8 for open left.
 	public static final int WALLS_INTERNAL              =                   xy(1, 10);  //48 slots
 	private static final int WALL_INTERNAL              = WALLS_INTERNAL+0;
-	private static final int WALL_INTERNAL_DECO         = WALLS_INTERNAL+16;
+	public static final int WALL_INTERNAL_DECO         = WALLS_INTERNAL+16;
 	private static final int WALL_INTERNAL_WOODEN       = WALLS_INTERNAL+32;
+
+	private static boolean hasDecoratedWallEdges() {
+		return Branches.MINING.equals(Dungeon.branchId) || Branches.CONVICT.equals(Dungeon.branchId);
+	}
 
 	public static int stitchInternalWallTile(int tile, int right, int rightBelow, int below, int leftBelow, int left){
 		int result;
 
 		if (tile == Terrain.BOOKSHELF || below == Terrain.BOOKSHELF)        result = WALL_INTERNAL_WOODEN;
-		//TODO currently this line on triggers on mining floors, do we want to make it universal?
-		else if (Dungeon.branchId.equals(Branches.MINING) && tile == Terrain.WALL_DECO)          result = WALL_INTERNAL_DECO;
+		else if (tile == Terrain.WALL_DECO && hasDecoratedWallEdges())          result = WALL_INTERNAL_DECO;
 		else                                                                result = WALL_INTERNAL;
 
 		if (!wallStitcheable(right))        result += 1;
@@ -338,8 +341,7 @@ public class DungeonTileSheet {
 		else if (tile == Terrain.DOOR)                              visual = DOOR_SIDEWAYS_OVERHANG_CLOSED;
 		else if (tile == Terrain.LOCKED_DOOR)                       visual = DOOR_SIDEWAYS_OVERHANG_LOCKED;
 		else if (tile == Terrain.CRYSTAL_DOOR)                      visual = DOOR_SIDEWAYS_OVERHANG_CRYSTAL;
-		//TODO currently this line on triggers on mining floors, do we want to make it universal?
-		else if (Dungeon.branchId.equals(Branches.MINING) && below == Terrain.WALL_DECO) visual = WALL_OVERHANG_DECO;
+		else if (below == Terrain.WALL_DECO && hasDecoratedWallEdges()) visual = WALL_OVERHANG_DECO;
 		else if (below == Terrain.BOOKSHELF)                        visual = WALL_OVERHANG_WOODEN;
 		else                                                        visual = WALL_OVERHANG;
 
