@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DwarfToken;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.VaultTokenDoor;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModType;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
@@ -1888,6 +1889,12 @@ public class Hero extends Char {
 		int doorCell = action.dst;
 		if (Dungeon.level.adjacent( pos, doorCell )) {
 			path = null;
+
+			// 从视野外点门会先按地形寻路，走到门前才能确定是徽记门。
+			Char occupant = Actor.findChar(doorCell);
+			if (occupant instanceof VaultTokenDoor) {
+				return actInteract(new HeroAction.Interact(occupant));
+			}
 
 			boolean hasKey = false;
 			int door = Dungeon.level.map[doorCell];

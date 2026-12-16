@@ -69,8 +69,8 @@ public class Skeleton extends Mob {
 		
 		if (cause == Chasm.class) return;
 
-		// 残骨堆 20% 掉落1个
-		if(Dungeon.hero != null && Random.Float() < 0.20f){
+		float chance = bonePileChance();
+		if (Dungeon.hero != null && chance > 0 && Random.Float() < chance) {
 			Dungeon.level.drop(new BonePile(), pos).sprite.drop();
 		}
 		
@@ -98,6 +98,10 @@ public class Skeleton extends Mob {
 			Dungeon.fail( this );
 			GLog.n( Messages.get(this, "explo_kill") );
 		}
+	}
+
+	protected float bonePileChance() {
+		return 0.2f;
 	}
 
 	@Override

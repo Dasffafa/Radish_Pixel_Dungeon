@@ -45,6 +45,11 @@ public class VaultSkeleton extends Skeleton {
 	}
 
 	@Override
+	protected float bonePileChance() {
+		return 0;
+	}
+
+	@Override
 	public float lootChance() {
 		return 1;
 	}
