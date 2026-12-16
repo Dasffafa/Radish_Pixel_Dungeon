@@ -167,6 +167,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Seekin
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CircleSword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Flail;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.FogSword;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.HolyDecree;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.JutteChampionWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.KillBoatSword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.LockChain;
@@ -1070,18 +1071,6 @@ public class Hero extends Char {
 			dmg = LittleKnight.pokeDamage( this );
 		}
 		dmg += LittleKnight.spiritDamage( this );
-
-
-		if(hero.pointsInTalent(Talent.IRON_SUN)>=1){
-			int buffCnt = 0;
-			for(Object i: buffs(Buff.class).toArray()) {
-				if(!BuffIndicator.NONE.equals(((Buff) i).icon())){
-					buffCnt+=3;
-				}
-			}
-			dmg += buffCnt;
-		}
-
 
 		if( attackDelay() >1 && hasTalent(Talent.STRONGMAN)){
 			int killBoatSwordBonus = hero.belongings.attackingWeapon() instanceof KillBoatSword ? 1 : 0;
@@ -3462,6 +3451,9 @@ public class Hero extends Char {
 		// 最后一次命中会消耗部件，仍按出手时的改装计算本次攻速。
 		Item startWeapon = attackingWeapon();
 		float modDelay = ModEffects.weaponDelay(startWeapon);
+		// 击退、传送和击杀都可能改变目标位置，按出手时的距离计时。
+		float rangeDelay = startWeapon instanceof HolyDecree
+				? HolyDecree.rangeDelay(Dungeon.level.distance(pos, enemy.pos)) : 1f;
 		boolean hit = attack( enemy );
 
 		Invisibility.dispel();
@@ -3476,7 +3468,7 @@ public class Hero extends Char {
 				multiplier *= jumbleFirst.attackDelayMultiplier(this, enemy, surpriseAttack);
 				multiplier *= jumbleSecond.attackDelayMultiplier(this, enemy, surpriseAttack);
 			}
-			float delay = attackDelay() * multiplier;
+			float delay = attackDelay() * multiplier * rangeDelay;
 			if (startWeapon == attackingWeapon()) delay *= modDelay / ModEffects.weaponDelay(startWeapon);
 			Talent.CardScrollConditioningTracker conditioning = buff(Talent.CardScrollConditioningTracker.class);
 			if (conditioning != null) {
