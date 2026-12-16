@@ -83,15 +83,14 @@ public class DiceMageUI {
 
         private Image[] pips;
         private int lastHp = -1, lastShield = -1, lastMax = -1;
-        private int columns = PIPS_PER_ROW;
+        private float maxWidth = pipWidth(PIPS_PER_ROW);
+        private float maxHeight = Float.POSITIVE_INFINITY;
 
-        public void maxWidth(float maxWidth) {
-            int nextColumns = Math.max(1,
-                    (int) ((maxWidth + PIP_GAP) / (PIP_W + PIP_GAP)));
-            if (columns != nextColumns) {
-                columns = nextColumns;
-                layout();
-            }
+        public void fit(float width, float height) {
+            if (maxWidth == width && maxHeight == height) return;
+            maxWidth = width;
+            maxHeight = height;
+            layout();
         }
 
         public void level(int hp, int shield, int max) {
@@ -128,17 +127,27 @@ public class DiceMageUI {
 
         @Override
         protected void layout() {
-            if (pips == null) return;
-            for (int i = 0; i < pips.length; i++) {
-                int column = i % columns;
-                int row = i / columns;
-                pips[i].x = x + column * (PIP_W + PIP_GAP);
-                pips[i].y = y + row * (PIP_H + PIP_GAP);
+            if (pips == null || pips.length == 0) {
+                width = height = 0;
+                return;
             }
-            int usedColumns = Math.min(pips.length, columns);
+            int columns = Math.max(1, (int)((maxWidth + PIP_GAP) / (PIP_W + PIP_GAP)));
             int rows = (pips.length + columns - 1) / columns;
-            width = usedColumns == 0 ? 0 : usedColumns * PIP_W + (usedColumns - 1) * PIP_GAP;
-            height = rows == 0 ? 0 : rows * PIP_H + (rows - 1) * PIP_GAP;
+            if (rows * (PIP_H + PIP_GAP) - PIP_GAP > maxHeight) {
+                // 生命格和护盾格超出状态栏时，按可用区域的宽高比重新分行再等比缩放。
+                columns = Math.min(pips.length, (int)Math.ceil(Math.sqrt(pips.length * maxWidth / maxHeight)));
+                rows = (pips.length + columns - 1) / columns;
+            }
+            width = Math.min(pips.length, columns) * (PIP_W + PIP_GAP) - PIP_GAP;
+            height = rows * (PIP_H + PIP_GAP) - PIP_GAP;
+            float scale = Math.min(1f, Math.min(maxWidth / width, maxHeight / height));
+            width *= scale;
+            height *= scale;
+            for (int i = 0; i < pips.length; i++) {
+                pips[i].scale.set(scale);
+                pips[i].x = x + i % columns * (PIP_W + PIP_GAP) * scale;
+                pips[i].y = y + i / columns * (PIP_H + PIP_GAP) * scale;
+            }
         }
 
         public void alpha(float value) {

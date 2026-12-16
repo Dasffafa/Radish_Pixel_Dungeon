@@ -187,6 +187,12 @@ public class WndHero extends WndTabbed {
 			}
 		}
 
+		private String satietyValue() {
+			Hunger hunger = Dungeon.hero.buff(Hunger.class);
+			return hunger == null ? M.L(HeroStat.class, "hunger_none")
+					: hunger.satiety() + "/" + (int)hunger.getMaxHunger();
+		}
+
 		/** 原始布局：文本标签 + 数值，两列对齐 */
 		private void initializeOriginalLayout(){
 			Hero hero = Dungeon.hero;
@@ -219,12 +225,7 @@ public class WndHero extends WndTabbed {
 			}
 
 			pos += GAP;
-			Hunger hunger = Dungeon.hero.buff(Hunger.class);
-			String hunger_str = "null";
-			if(hunger != null){
-				hunger_str = hunger.hunger() + "/" + (int) hunger.getMaxHunger();
-			}
-			statSlot( M.L(HeroStat.class, "hunger"), hunger_str);
+			statSlot(M.L(HeroStat.class, "satiety"), satietyValue());
 			if (Dungeon.isChallenged(Challenges.TEST_MODE)) {
 				statSlot(M.L(HeroStat.class, "turns"), String.format(Locale.ENGLISH, "%.2f", Statistics.turnsPassed));
 				int t_all_sec = Math.round(Statistics.real_seconds);
@@ -269,13 +270,7 @@ public class WndHero extends WndTabbed {
 			String healthValue = hero.HP + (hero.shielding() > 0 ? "+" + hero.shielding() : "") + "/" + hero.HT;
 			statSlot(Icons.ABILITY_HP, Messages.get(this, "health"), healthValue, 0, true);
 
-			// —— 饥饿度 | 经验 ——
-			Hunger hunger = Dungeon.hero.buff(Hunger.class);
-			String hungerValue = M.L(HeroStat.class, "hunger_none");
-			if (hunger != null){
-				hungerValue = hunger.hunger() + "/" + (int)Hunger.STARVING;
-			}
-			statSlot(Icons.ABILITY_HUNGER, M.L(HeroStat.class, "hunger"), hungerValue, 0, false);
+			statSlot(Icons.ABILITY_HUNGER, M.L(HeroStat.class, "satiety"), satietyValue(), 0, false);
 			statSlot(Icons.ABILITY_EXP, Messages.get(this, "exp"), hero.exp + "/" + hero.maxExp(), WIDTH/2f, true);
 
 			pos += 3;
