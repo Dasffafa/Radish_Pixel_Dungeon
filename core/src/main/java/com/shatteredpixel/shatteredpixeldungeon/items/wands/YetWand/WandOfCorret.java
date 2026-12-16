@@ -90,9 +90,22 @@ public class WandOfCorret extends DamageWand {
         return dst;
     }
 
+    private boolean faithPaid;
+
+    // 战斗牧师可能在选目标前就触发额外惩戒，两次效果只结算一次。
+    public boolean payFaith() {
+        if (faithPaid) return true;
+        Belief belief = hero.buff(Belief.class);
+        if (belief == null || !belief.payFor(Belief.SkillList.CORRECT)) return false;
+        faithPaid = true;
+        if (hero.pointsInTalent(Talent.IRON_SUN) >= 2) {
+            Buff.affect(hero, Barrier.class).setShield(hero.lvl);
+        }
+        return true;
+    }
+
     @Override
     public void onZap(Ballistica beam) {
-
         int maxDistance = Math.min(distance(), beam.dist);
 
         ArrayList<Char> chars = new ArrayList<>();
@@ -138,26 +151,6 @@ public class WandOfCorret extends DamageWand {
                     GameScene.add(Blob.seed(ch.pos, 2, HalomethaneFire.class));
                 }
             }
-        }
-
-        Belief creaditSkills = Dungeon.hero.buff(Belief.class);
-        if (hero.pointsInTalent(Talent.ACT_GODPROGRESS) >= 1 && creaditSkills != null && hero.buff(Talent.NoBeliefUsedCooldown.class) == null && creaditSkills.credibility<5) {
-            float cooldown;
-            switch (hero.pointsInTalent(Talent.ACT_GODPROGRESS)){
-                default:
-                case 1:
-                    cooldown = 500f;
-                    break;
-                case 2:
-                    cooldown = 425f;
-                    break;
-                case 3:
-                    cooldown = 350f;
-                    break;
-            }
-            Buff.affect(hero, Talent.NoBeliefUsedCooldown.class, cooldown);
-        } else if(creaditSkills!= null && !hero.hasSubClass(HeroSubClasses.BATTLEPREIST)) {
-            creaditSkills.DownBelief(5);
         }
 
         if (hero.hasTalent(Talent.DEVOTIONAL)){
