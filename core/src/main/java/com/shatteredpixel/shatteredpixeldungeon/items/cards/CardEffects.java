@@ -19,10 +19,13 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Stamina;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SpellSprite;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Surprise;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Wound;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
@@ -648,11 +651,17 @@ public final class CardEffects {
 			ch.sprite.showStatus(CharSprite.POSITIVE, Messages.get(CardEffects.class, "ambush"));
 		}
 
+		boolean surprise = ch instanceof Mob && ((Mob) ch).surprisedBy(hero);
+		boolean prepared = surprise && hero.buff(Preparation.class) != null;
 		ch.damage(new DamageInfo(dmg, DamageType.PHYSICAL, hero, null, card));
 
 		// 让目标走一次受击反应（蝇群分裂等逻辑挂在 defenseProc 里）
 		if (ch.isAlive()) {
 			ch.defenseProc(hero, dmg);
+		} else if (surprise) {
+			// 击杀跳过受击反应，只补伏击标识，避免触发分裂等效果。
+			if (prepared) Wound.hit(ch.pos);
+			else Surprise.hit(ch.pos);
 		}
 
 		if (!ch.isAlive()) {
