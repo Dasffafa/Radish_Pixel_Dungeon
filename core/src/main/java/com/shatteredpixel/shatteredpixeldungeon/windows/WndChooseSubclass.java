@@ -40,29 +40,27 @@ import com.watabou.noosa.Game;
 
 public class WndChooseSubclass extends Window {
 	
-	private static final int WIDTH		= 130;
 	private static final float GAP		= 2;
 	
 	public WndChooseSubclass(final TengusMask tome, final Hero hero ) {
 		
 		super();
 
+		int width = PixelScene.landscape() ? 200 : 130;
 		IconTitle titlebar = new IconTitle();
 		titlebar.icon( new ItemSprite( tome.image(), null ) );
 		titlebar.label( tome.name() );
-		titlebar.setRect( 0, 0, WIDTH, 0 );
+		titlebar.setRect( 0, 0, width, 0 );
 		add( titlebar );
 
 		RenderedTextBlock message = PixelScene.renderTextBlock( 6 );
-		message.text( Messages.get(this, "message"), WIDTH );
+		message.text( Messages.get(this, "message"), width );
 		message.setPos( titlebar.left(), titlebar.bottom() + GAP );
 		add( message );
 
 		float pos = message.bottom() + 3*GAP;
 
 		for (HeroSubClass subCls : hero.heroClass.subClasses()){
-			// Temporarily hide Jutte Champion from the Tengu's Mask choices.
-			if (subCls == HeroSubClasses.JUTTE_CHAMPION) continue;
 			RedButton btnCls = new RedButton( subCls.shortDesc(), 6 ) {
 				@Override
 				protected void onClick() {
@@ -98,8 +96,8 @@ public class WndChooseSubclass extends Window {
 
 			btnCls.leftJustify = true;
 			btnCls.multiline = true;
-			btnCls.setSize(WIDTH-20, btnCls.reqHeight()+2);
-			btnCls.setRect( 0, pos, WIDTH-20, btnCls.reqHeight()+2);
+			btnCls.setSize(width-20, btnCls.reqHeight()+2);
+			btnCls.setRect( 0, pos, width-20, btnCls.reqHeight()+2);
 			add( btnCls );
 
 			IconButton clsInfo = new IconButton(Icons.get(Icons.INFO)){
@@ -108,7 +106,7 @@ public class WndChooseSubclass extends Window {
 					GameScene.show(new WndInfoSubclass(Dungeon.hero.heroClass, subCls));
 				}
 			};
-			clsInfo.setRect(WIDTH-20, btnCls.top() + (btnCls.height()-20)/2, 20, 20);
+			clsInfo.setRect(width-20, btnCls.top() + (btnCls.height()-20)/2, 20, 20);
 			add(clsInfo);
 
 			pos = btnCls.bottom() + GAP;
@@ -120,9 +118,9 @@ public class WndChooseSubclass extends Window {
 				hide();
 			}
 		};
-		btnCancel.setRect( 0, pos, WIDTH, 18 );
+		btnCancel.setRect( 0, pos, width, 18 );
 		add( btnCancel );
 		
-		resize( WIDTH, (int)btnCancel.bottom() );
+		resize( width, (int)btnCancel.bottom() );
 	}
 }
