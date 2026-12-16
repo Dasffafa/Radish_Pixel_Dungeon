@@ -36,6 +36,12 @@ public class HungerDisplay implements Scenario {
 		String label = (large ? "大" : "小") + "状态栏 " + value;
 		h.check(text.text().equals(value) && text.visible, label + " 数字");
 		h.check(Math.abs(bar[0].width() - (large ? 125 : 45) * ratio) < 0.01f, label + " 条长");
+		BitmapText health = Reflect.get(pane, "hpText");
+		h.check(Math.abs(text.alpha() - health.alpha()) < 0.001f && Math.abs(text.alpha() - 0.6f) < 0.001f,
+				label + " 与生命值同亮度");
+		float offset = Math.min(1f, bar.length - text.baseLine());
+		h.check(Math.abs(text.y - PixelScene.align(bar[0].y + offset)) < 0.001f,
+				label + " 垂直位置 " + (text.y - bar[0].y) + " 预期 " + offset);
 		Image exp = Reflect.get(pane, "exp");
 		h.check(bar[0].y >= hp.y + hp.height && text.y >= bar[0].y
 				&& text.y + text.baseLine() <= bar[0].y + bar.length
@@ -72,6 +78,23 @@ public class HungerDisplay implements Scenario {
 						&& Reflect.<ColorBlock[]>get(pane, "hungerBar")[0].alpha() == 0, "状态栏淡出同步");
 				pane.alpha(1);
 				Dungeon.hero.talents.get(3).remove(Talent.HIGH_DIET);
+			}
+			int zoom = PixelScene.defaultZoom;
+			try {
+				for (int scale : new int[]{2, 3, 4, 5, 6, 7, 8}) {
+					PixelScene.defaultZoom = scale;
+					StatusPane sample = new StatusPane(false);
+					sample.camera = PixelScene.uiCamera;
+					sample.setRect(0, 0, 135, 0);
+					BitmapText text = Reflect.get(sample, "hungerText");
+					ColorBlock[] bar = Reflect.get(sample, "hungerBar");
+					float offset = text.y - bar[0].y;
+					h.check(offset >= -0.001f && offset + text.baseLine() <= bar.length + 0.001f
+							&& (scale % 2 == 1 || Math.abs(offset - 1f) < 0.001f), scale + " 倍下移 " + offset + "，不越界");
+					sample.destroy();
+				}
+			} finally {
+				PixelScene.defaultZoom = zoom;
 			}
 			Reflect.set(hunger, "level", 125f);
 		});
