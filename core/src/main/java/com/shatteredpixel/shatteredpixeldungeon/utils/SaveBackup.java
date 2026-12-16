@@ -147,7 +147,7 @@ public final class SaveBackup {
 		if (files == null || files.length > MAX_FILES) throw new IOException();
 		Set<String> classes = new HashSet<>();
 		Set<String> names = new HashSet<>();
-		String current = null;
+		Set<String> required = new HashSet<>();
 		long remaining = MAX_ARCHIVE;
 		for (File file : files) {
 			if ((remaining -= file.length()) < 0) throw new IOException();
@@ -161,12 +161,23 @@ public final class SaveBackup {
 					long seed = data.getLong("seed");
 					if (seed < 0 || seed >= DungeonSeed.TOTAL_SEEDS) throw new IOException();
 				}
-				String branch = data.getString("branch_id", Branches.MAIN);
+				String branch = data.getString("branch_id");
 				if (!Hero.class.getName().equals(hero.getString("__className"))
 						|| hero.getInt("HT") < 1 || hero.getInt("lvl") < 1
 						|| !HeroClasses.fromSaveName(hero.getString("class")).name().equals(hero.getString("class"))
 						|| !Branches.exists(branch)) throw new IOException();
-				current = new File(GamesInProgress.depthFile(1, depth, branch)).getName();
+				required.add(new File(GamesInProgress.depthFile(1, depth, branch)).getName());
+				JsonValue generated = data.require("generated_levels");
+				if (!generated.isArray() || generated.size >= MAX_FILES) throw new IOException();
+				for (JsonValue entry = generated.child; entry != null; entry = entry.next) {
+					String key = entry.asString();
+					int split = key.lastIndexOf('_');
+					if (split <= 0) throw new IOException();
+					String id = key.substring(0, split);
+					int floor = Integer.parseInt(key.substring(split + 1));
+					if (!Branches.exists(id)) throw new IOException();
+					required.add(new File(GamesInProgress.depthFile(1, floor, id)).getName());
+				}
 				checkVersion(data.getInt("version"));
 			} else {
 				JsonValue level = data.require("level");
@@ -175,12 +186,21 @@ public final class SaveBackup {
 				JsonValue map = level.require("map");
 				if (w < 3 || h < 3 || w > 512 || h > 512 || !map.isArray() || map.size != w * h
 						|| !Level.class.isAssignableFrom(gameClass(level.getString("__className")))) throw new IOException();
+				checkFlags(level.require("visited"), map.size);
+				checkFlags(level.require("mapped"), map.size);
 				for (JsonValue tile = map.child; tile != null; tile = tile.next) {
 					if (!tile.isLong() || tile.asLong() < 0 || tile.asLong() >= Terrain.flags.length) throw new IOException();
 				}
 			}
 		}
-		if (current == null || !names.contains(current)) throw new IOException();
+		if (required.isEmpty() || !names.containsAll(required)) throw new IOException();
+	}
+
+	private static void checkFlags(JsonValue flags, int size) throws IOException {
+		if (!flags.isArray() || flags.size != size) throw new IOException();
+		for (JsonValue flag = flags.child; flag != null; flag = flag.next) {
+			if (!flag.isBoolean()) throw new IOException();
+		}
 	}
 
 	private static void checkVersion(int version) throws IOException {
@@ -209,7 +229,8 @@ public final class SaveBackup {
 	private static Class<?> gameClass(String name) throws IOException {
 		if (!name.startsWith("com.shatteredpixel.shatteredpixeldungeon.")) throw new IOException();
 		try {
-			Class<?> type = Class.forName(name, false, SaveBackup.class.getClassLoader());
+			Class<?> type = ShatteredPixelDungeon.saveAlias(name);
+			if (type == null) type = Class.forName(name, false, SaveBackup.class.getClassLoader());
 			if (!Bundlable.class.isAssignableFrom(type)) throw new IOException();
 			return type;
 		} catch (ClassNotFoundException | LinkageError e) {
