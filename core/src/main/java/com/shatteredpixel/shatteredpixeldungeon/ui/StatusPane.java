@@ -294,8 +294,7 @@ public class StatusPane extends Component {
 			hungerBar[i].y = hp.y + hp.height + 1 + i;
 		}
 		hungerText.scale.set(PixelScene.align(0.5f));
-		// 奇数倍率下像素字体可能已经占满整条高度。
-		hungerText.y = hungerBar[0].y + Math.min(1f, hungerBar.length - hungerText.baseLine());
+		hungerText.y = hungerBar[0].y;
 		alignHungerText();
 
 		counter.point(busy.center());

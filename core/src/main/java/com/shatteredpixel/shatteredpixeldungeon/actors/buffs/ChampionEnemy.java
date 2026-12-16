@@ -209,6 +209,7 @@ public abstract class ChampionEnemy extends Buff implements IncomingDamageModifi
 
 		{
 			immunities.addAll(com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.AntiMagic.RESISTS);
+			immunities.add(com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfDestruction.Destruction.class);
 		}
 
 	}

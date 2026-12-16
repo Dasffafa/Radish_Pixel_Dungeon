@@ -41,7 +41,7 @@ public class HungerDisplay implements Scenario {
 		BitmapText health = Reflect.get(pane, "hpText");
 		h.check(Math.abs(text.alpha() - health.alpha()) < 0.001f && Math.abs(text.alpha() - 0.6f) < 0.001f,
 				label + " 与生命值同亮度");
-		float offset = Math.min(1f, bar.length - text.baseLine());
+		float offset = 0f;
 		h.check(Math.abs(text.y - PixelScene.align(bar[0].y + offset)) < 0.001f,
 				label + " 垂直位置 " + (text.y - bar[0].y) + " 预期 " + offset);
 		Image exp = Reflect.get(pane, "exp");
@@ -92,7 +92,7 @@ public class HungerDisplay implements Scenario {
 					ColorBlock[] bar = Reflect.get(sample, "hungerBar");
 					float offset = text.y - bar[0].y;
 					h.check(offset >= -0.001f && offset + text.baseLine() <= bar.length + 0.001f
-							&& (scale % 2 == 1 || Math.abs(offset - 1f) < 0.001f), scale + " 倍下移 " + offset + "，不越界");
+							&& Math.abs(offset) < 0.001f, scale + " 倍顶对齐 " + offset + "，不越界");
 					sample.destroy();
 				}
 			} finally {

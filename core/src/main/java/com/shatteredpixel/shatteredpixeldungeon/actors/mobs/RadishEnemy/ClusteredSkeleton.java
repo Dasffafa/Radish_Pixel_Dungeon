@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barkskin;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Berserk;
@@ -23,6 +24,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.BonePile;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.SummonElemental;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.PrisonArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfChallenge;
@@ -64,11 +66,14 @@ public class ClusteredSkeleton extends Mob {
 
     //和原版 Brute 的 hasRaged 一样要存：否则倒计时期间读档会被当成第一次濒死，护盾重置、预警再弹一遍
     private static final String IS_DEAD = "is_dead";
+    private static final String SUMMONED_ALLY = "summoned_ally";
 
     @Override
     public void storeInBundle( Bundle bundle ) {
         super.storeInBundle( bundle );
         bundle.put( IS_DEAD, isDead );
+        // 手术复活只设置阵营，没有可随存档恢复的转化状态。
+        if (alignment == Alignment.ALLY && buffs(AllyBuff.class).isEmpty()) bundle.put(SUMMONED_ALLY, true);
     }
 
     @Override
@@ -76,6 +81,7 @@ public class ClusteredSkeleton extends Mob {
         super.restoreFromBundle( bundle );
         //旧存档没有这个键，保持默认值
         if (bundle.contains( IS_DEAD )) isDead = bundle.getBoolean( IS_DEAD );
+        if (bundle.getBoolean(SUMMONED_ALLY)) alignment = Alignment.ALLY;
     }
 
 
@@ -148,6 +154,9 @@ public class ClusteredSkeleton extends Mob {
         //不先置位的话，之后任何一次 isAlive() 都会对着尸体再启动倒计时并弹出爆炸预警
         isDead = true;
 
+        // 死亡会清理状态，先保留决定召唤物阵营的效果。
+        java.util.Set<AllyBuff> allies = buffs(AllyBuff.class);
+        boolean summoned = alignment == Alignment.ALLY && allies.isEmpty();
         super.die( cause );
 
         if (cause == Chasm.class) return;
@@ -181,6 +190,10 @@ public class ClusteredSkeleton extends Mob {
                     Necromancer.NecroSkeleton mySkeleton = new Necromancer.NecroSkeleton();
                     mySkeleton.pos = spawnPos;
                     GameScene.add(mySkeleton);
+                    if (summoned) Buff.affect(mySkeleton, SummonElemental.InvisAlly.class);
+                    for (AllyBuff ally : allies) {
+                        Buff.affect(mySkeleton, ally.getClass());
+                    }
                     Dungeon.level.occupyCell(mySkeleton);
                 }
             }
