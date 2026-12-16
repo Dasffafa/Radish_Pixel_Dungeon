@@ -51,6 +51,7 @@ public class ImpVault implements Scenario {
 		h.require(h.get(() -> imp() != null), "主线生成委托房间");
 		h.note("宝库入口楼层 " + entrance);
 		h.saveAndReload();
+		h.check(h.get(() -> imp().sprite.alpha() == 1f), "读档后小恶魔正常显示，不再半透明");
 		h.check(h.get(() -> Imp.Quest.rewardOptions.size() == 6), "读档保留六件候选奖励");
 		h.world("检查主线传送阵最暗帧和地毯层次", () -> {
 			Tilemap portal = null;
