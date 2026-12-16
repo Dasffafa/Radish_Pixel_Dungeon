@@ -90,7 +90,16 @@ public class CapeOfThorns extends Artifact {
 			return true;
 		}
 
+		public int rollDeflection(int damage) {
+			if (cooldown == 0 && charge + damage*(0.5+level()*0.05) < chargeCap) return 0;
+			return Char.combatRoll(0, damage);
+		}
+
 		public int proc(int damage, Char attacker, Char defender){
+			return applyDeflection(damage, attacker, defender, rollDeflection(damage));
+		}
+
+		public int applyDeflection(int damage, Char attacker, Char defender, int deflected) {
 			if (cooldown == 0){
 				charge += damage*(0.5+level()*0.05);
 				if (charge >= chargeCap){
@@ -101,7 +110,6 @@ public class CapeOfThorns extends Artifact {
 			}
 
 			if (cooldown != 0){
-				int deflected = Char.combatRoll(0, damage);
 				damage -= deflected;
 
 				if (attacker != null && Dungeon.level.adjacent(attacker.pos, defender.pos)) {

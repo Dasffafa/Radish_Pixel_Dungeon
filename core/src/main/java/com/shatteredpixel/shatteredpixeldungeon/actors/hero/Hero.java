@@ -142,6 +142,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfDiv
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.SmallWoodenCross;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfDestruction;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfAccuracy;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfConcentration;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfElements;
@@ -2531,24 +2532,7 @@ public class Hero extends Char {
 		}
 	};
 
-	@Override
-	public void damage( DamageInfo info ) {
-		int dmg = info.getDamage();
-		Object src = info.getSource();
-		if (buff(TimekeepersHourglass.timeStasis.class) != null)
-			return;
-
-		if (!(src instanceof Hunger || src instanceof Viscosity.DeferedDamage) && damageInterrupt) {
-			interrupt();
-			resting = false;
-		}
-
-		if (hero.pointsInTalent(Talent.MEDART_SPECIALIST) >= 4 ) {
-			if(hero.belongings.thrownWeapon instanceof TippedDart){
-				dmg = dmg*2;
-			}
-		}
-
+	private void reactToDamage(int dmg) {
 		if (dmg >= 10) {
 			switch (hero.pointsInTalent(Talent.BEN_WORK)) {
 				case 1:
@@ -2573,6 +2557,30 @@ public class Hero extends Char {
 			Buff.detach(this, Drowsy.class);
 			GLog.w( Messages.get(this, "pain_resist") );
 		}
+	}
+
+	@Override
+	public void damage( DamageInfo info ) {
+		int dmg = info.getDamage();
+		Object src = info.getSource();
+		if (buff(TimekeepersHourglass.timeStasis.class) != null)
+			return;
+
+		RingOfDestruction.Destruction recoil = src instanceof RingOfDestruction.Destruction
+				&& ((RingOfDestruction.Destruction) src).target == this ? (RingOfDestruction.Destruction) src : null;
+		if (recoil == null && !(src instanceof Hunger || src instanceof Viscosity.DeferedDamage) && damageInterrupt) {
+			interrupt();
+			resting = false;
+		}
+
+		if (hero.pointsInTalent(Talent.MEDART_SPECIALIST) >= 4 ) {
+			if(hero.belongings.thrownWeapon instanceof TippedDart){
+				dmg = dmg*2;
+			}
+		}
+
+		int reactionDamage = dmg;
+		if (recoil == null) reactToDamage(dmg);
 
 		// 次要护甲：护胫甲的物理伤害减免 / 纯洁者的无状态减伤（力量不足时效果失效）
 		com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor secArmor = belongings.secondaryArmor();
@@ -2602,8 +2610,16 @@ public class Hero extends Char {
 		}
 
 		CapeOfThorns.Thorns thorns = buff( CapeOfThorns.Thorns.class );
+		int capeDamage = dmg;
+		int deflected = 0;
 		if (thorns != null) {
-			dmg = thorns.proc(dmg, (src instanceof Char ? (Char)src : null),  this);
+			if (recoil == null) {
+				dmg = thorns.proc(dmg, (src instanceof Char ? (Char)src : null), this);
+			} else {
+				// 只掷一次，确认反伤生效后再为披风结算充能和经验。
+				deflected = thorns.rollDeflection(dmg);
+				dmg -= deflected;
+			}
 		}
 
 		if (buff(Talent.WarriorFoodImmunity.class) != null){
@@ -2620,6 +2636,15 @@ public class Hero extends Char {
 		int preTrueHP = HP;
 
 		super.damage( DamageInfo.of( dmg, info.getType(), info.getAttacker(), src ) );
+		if (recoil != null) {
+			if (recoil.cancelled()) return;
+			if (thorns != null) thorns.applyDeflection(capeDamage, null, this, deflected);
+			if (damageInterrupt) {
+				interrupt();
+				resting = false;
+			}
+			reactToDamage(reactionDamage);
+		}
 		com.shatteredpixel.shatteredpixeldungeon.actors.buffs.TieredToyBuff toyState = buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.TieredToyBuff.class);
 		if (dmg > 0 && isAlive() && TieredToyEffects.has(com.shatteredpixel.shatteredpixeldungeon.items.toys.TieredToy.Spinach.class)
 				&& toyState != null && !toyState.spinachUsed()) {

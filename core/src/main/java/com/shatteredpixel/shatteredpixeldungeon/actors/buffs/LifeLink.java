@@ -42,6 +42,18 @@ public class LifeLink extends FlavourBuff {
 		announced = true;
 	}
 
+	private static int portion(int damage, int count) {
+		return (int) Math.ceil(damage / (float) (count + 1));
+	}
+
+	public static int previewShare(Char victim, int damage) {
+		int count = 0;
+		for (LifeLink link : victim.buffs(LifeLink.class)) {
+			if (Actor.findById(link.object) != null) count++;
+		}
+		return portion(damage, count);
+	}
+
 	/**
 	 * 伤害分摊：把 victim 本次受到的伤害按链接数均摊，自身留下向上取整的那一份，其余各个链接目标
 	 * 按同一基数走各自的承伤管线（因此各自抗性/护盾独立结算）。
@@ -56,7 +68,7 @@ public class LifeLink extends FlavourBuff {
 			}
 		}
 
-		int shared = (int) Math.ceil(dmg / (float) (links.size() + 1));
+		int shared = portion(dmg, links.size());
 		for (LifeLink link : links) {
 			Char ch = (Char) Actor.findById(link.object);
 			if (ch != null) {

@@ -21,29 +21,53 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
-import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.VitaeBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.WardenPrototype;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
-import com.watabou.utils.Random;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
+import com.watabou.utils.Bundle;
 
-import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * 破灭之戒 - 持续伤害戒指
- * 每回合对视野内敌人造成百分比伤害，同时自己也受到百分比伤害
- * 伤害不会致死
- */
 public class RingOfDestruction extends Ring {
 	{
 		icon = ItemSpriteSheet.Icons.RING_DESTRUCTION;
+	}
+
+	// 灼烧按百分之一点、反伤按二十分之一点累计，避免反复取整吞掉低血量目标的伤害。
+	private final Map<Integer, Integer> fractions = new HashMap<>();
+	private int recoil;
+
+	@Override
+	public void storeInBundle(Bundle bundle) {
+		super.storeInBundle(bundle);
+		bundle.put("recoil", recoil);
+		int[] data = new int[fractions.size() * 2];
+		int index = 0;
+		for (Map.Entry<Integer, Integer> entry : fractions.entrySet()) {
+			data[index++] = entry.getKey();
+			data[index++] = entry.getValue();
+		}
+		bundle.put("burn_fractions", data);
+	}
+
+	@Override
+	public void restoreFromBundle(Bundle bundle) {
+		super.restoreFromBundle(bundle);
+		recoil = bundle.getInt("recoil");
+		fractions.clear();
+		if (bundle.contains("burn_fractions")) {
+			int[] data = bundle.getIntArray("burn_fractions");
+			for (int i = 0; i + 1 < data.length; i += 2) fractions.put(data[i], data[i+1]);
+		}
 	}
 
 	@Override
@@ -51,111 +75,93 @@ public class RingOfDestruction extends Ring {
 		return new Destruction();
 	}
 
-	public static float selfDamagePercent(int level) {
-		return 0.1f + 0.05f * level;
-	}
-
-	public static float enemyDamagePercent(int level) {
-		return 2f + 0.75f * level;
+	private static int burnPercent(int bonus) {
+		return bonus <= 0 ? 0 : Math.min(100, 2 + bonus);
 	}
 
 	@Override
 	public String statsInfo() {
-		if (isIdentified()) {
-			int level = soloBuffedBonus();
-			float selfDmg = selfDamagePercent(level);
-			float enemyDmg = enemyDamagePercent(level);
-			return Messages.get(this, "stats", selfDmg, enemyDmg);
-		} else {
-			// 未鉴定时按 +0 戒指（效果等级 1）给数值。必须带参数：不带参数的文本不会过 format，
-			// 里面的 %% 会原样显示成两个百分号
-			return Messages.get(this, "typical_stats", selfDamagePercent(1), enemyDamagePercent(1));
-		}
+		return isIdentified() ? Messages.get(this, "stats", burnPercent(soloBuffedBonus()))
+				: Messages.get(this, "typical_stats", burnPercent(1));
 	}
 
 	@Override
 	public String upgradeStat1(int level) {
-		if (cursed && cursedKnown) level = Math.min(-1, level - 3);
-		return String.format("%.2f%%", selfDamagePercent(level + 1));
+		return "5%";
 	}
 
 	@Override
 	public String upgradeStat2(int level) {
-		if (cursed && cursedKnown) level = Math.min(-1, level - 3);
-		return String.format("%.2f%%", enemyDamagePercent(level + 1));
+		return burnPercent(cursed && cursedKnown ? 0 : level + 1) + "%";
 	}
 
 	public class Destruction extends RingBuff {
-
-		private float accumulatedSelfDamage;
-		private final Map<Mob, Float> accumulatedEnemyDamage = new HashMap<>();
+		private boolean cancelled;
 
 		@Override
 		public String icon() {
 			return BuffIndicator.NONE;
 		}
 
-		@Override
-		public boolean act() {
-			int level = getRingLevel();
-			if (level <= 0) {
-				spend(TICK);
-				return true;
-			}
-
-			ArrayList<Mob> visibleEnemies = new ArrayList<>();
-			if (target.fieldOfView == null) {
-				spend(TICK);
-				return true;
-			}
-			for (Mob mob : Dungeon.level.mobs) {
-				if (mob instanceof WardenPrototype && ((WardenPrototype) mob).isInactive()) continue;
-				// 只算敌对单位，中立的 NPC 不算：店主被「伤害」一次就警告、第二次就带着全部商品消失；
-				// 而且视野里只有 NPC 时，佩戴者也会跟着白白掉血
-				if (mob != target && mob.alignment == Char.Alignment.ENEMY
-						&& target.fieldOfView != null && mob.pos >= 0 && mob.pos < target.fieldOfView.length
-						&& target.fieldOfView[mob.pos]
-						&& mob.isAlive()
-						&& !mob.isInvulnerable(getClass())) {
-					visibleEnemies.add(mob);
-				}
-			}
-
-			if (!visibleEnemies.isEmpty()) {
-				accumulatedEnemyDamage.entrySet().removeIf(entry -> !entry.getKey().isAlive());
-				float enemyDmgPercent = enemyDamagePercent(level);
-				for (Mob mob : visibleEnemies) {
-					float accumulated = accumulatedEnemyDamage.containsKey(mob)
-							? accumulatedEnemyDamage.get(mob) : 0f;
-					accumulated += mob.HT * enemyDmgPercent / 100f;
-					int damage = (int) accumulated;
-					accumulatedEnemyDamage.put(mob, accumulated - damage);
-					if (damage > 0) {
-						mob.damage(DamageInfo.magical(
-								Math.min(damage, Math.max(0, mob.HP - 1)), this));
-					}
-				}
-
-				float selfDmgPercent = selfDamagePercent(level);
-				accumulatedSelfDamage += target.HT * selfDmgPercent / 100f;
-				int selfDamage = (int) accumulatedSelfDamage;
-				accumulatedSelfDamage -= selfDamage;
-				if (selfDamage > 0) {
-					Dungeon.hero.damage(DamageInfo.magical(
-							Math.min(selfDamage, Math.max(0, target.HP - 1)), this));
-				}
-			}
-
-			spend(TICK);
-			return true;
+		public boolean cancelIfLethal(int damage) {
+			long available = (long) target.HP + target.shielding();
+			for (VitaeBuff vitae : target.buffs(VitaeBuff.class)) available += vitae.getVitae();
+			cancelled = damage >= available;
+			return cancelled;
 		}
 
-		/**
-		 * 获取戒指等级（处理诅咒情况）
-		 */
-		private int getRingLevel() {
-			// 从 Ring.getBuffedBonus 获取等级
-			return Ring.getBuffedBonus(target, Destruction.class);
+		public boolean cancelled() {
+			return cancelled;
+		}
+
+		private boolean eligible(Mob mob) {
+			return mob != target && mob.alignment == Char.Alignment.ENEMY
+					&& mob.pos >= 0 && mob.pos < target.fieldOfView.length && target.fieldOfView[mob.pos]
+					&& !(mob instanceof WardenPrototype && ((WardenPrototype) mob).isInactive())
+					&& mob.HP > 0 && mob.isAlive() && !mob.isInvulnerable(getClass())
+					&& !mob.isImmune(getClass()) && !mob.isImmuneTo(DamageType.MAGICAL);
+		}
+
+		@Override
+		public boolean act() {
+			spend(TICK);
+			// 读档先激活杂物栏，不能按激活先后决定哪枚戒指保管小数。
+			if (target != Dungeon.hero || target.fieldOfView == null) return true;
+			Ring main = Dungeon.hero.belongings.ring();
+			if (main instanceof RingOfDestruction ? main.buff != this : target.buff(Destruction.class) != this) return true;
+			int percent = burnPercent(Ring.getBuffedBonus(target, Destruction.class));
+			if (percent == 0) return true;
+
+			Map<Mob, Integer> hits = new LinkedHashMap<>();
+			Map<Integer, Integer> next = new HashMap<>();
+			long total = recoil;
+			for (Mob mob : Dungeon.level.mobs) {
+				Integer remainder = fractions.get(mob.id());
+				if (!eligible(mob)) {
+					if (remainder != null) next.put(mob.id(), remainder);
+					continue;
+				}
+				long amount = (long) mob.HP * percent + (remainder == null ? 0 : remainder);
+				if (amount % 100 != 0) next.put(mob.id(), (int)(amount % 100));
+				int damage = (int)(amount / 100);
+				if (damage > 0) {
+					hits.put(mob, damage);
+					total += damage;
+				}
+			}
+
+			// 先让反伤走正常减伤和护盾判断。致死时连本轮的零头也不提交。
+			cancelled = false;
+			if (total >= 20) target.damage(DamageInfo.magical((int)Math.min(Integer.MAX_VALUE, total / 20), this));
+			if (cancelled) return true;
+			recoil = (int)(total % 20);
+			fractions.clear();
+			fractions.putAll(next);
+			for (Map.Entry<Mob, Integer> hit : hits.entrySet()) {
+				Mob mob = hit.getKey();
+				if (mob.isAlive()) mob.damage(DamageInfo.magical(hit.getValue(), this));
+			}
+			return true;
 		}
 	}
 }

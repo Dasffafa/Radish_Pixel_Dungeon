@@ -53,6 +53,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Brimstone;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Masamune;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCleansing;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfDestruction;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfAccuracy;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfBenediction;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfElements;
@@ -968,8 +969,10 @@ public abstract class Char extends Actor {
             return new DamageResult(info.getBaseDamage(), Math.max(0, dmg), 0, 0, 0, 0, false);
         }
 
-        // 角色未经过减免计算的原始伤害事件（伤害减免计算前）
-        {
+        RingOfDestruction.Destruction recoil = src instanceof RingOfDestruction.Destruction
+                && ((RingOfDestruction.Destruction) src).target == this ? (RingOfDestruction.Destruction) src : null;
+        // 破灭的原始伤害事件等反伤确认生效后再发送，避免取消时为忍耐蓄力。
+        if (recoil == null) {
             Char attacker = src instanceof Char ? (Char) src : null;
             EventManager.emit(new CharUnprocedDamageEvent(this, attacker, src, dmg, damageType));
         }
@@ -997,8 +1000,14 @@ public abstract class Char extends Actor {
         }
 
         // 伤害分摊：LifeLink 之间按链接数均摊（份额计算与伙伴承伤封装在 LifeLink 内）
+        int pendingShare = 0;
         if (!(src instanceof LifeLink) && buff(LifeLink.class) != null) {
-            dmg = LifeLink.shareDamage(this, dmg, damageType);
+            if (recoil != null) {
+                pendingShare = dmg;
+                dmg = LifeLink.previewShare(this, dmg);
+            } else {
+                dmg = LifeLink.shareDamage(this, dmg, damageType);
+            }
         }
 
         // 伤害类型抗性：按 DamageType 的新层 + 现有基于来源类的旧层（乘算）。
@@ -1045,6 +1054,15 @@ public abstract class Char extends Actor {
         // 全部数值计算完成后（护甲 DR、抗性与最终修正之后、护盾之前，如黏稠延迟等）
         for (IncomingDamageModifier m : damageModifiers) {
             dmg = Math.max(0, m.onAllCalculationFinished(dmg, info));
+        }
+
+        // 破灭反伤在修正后才知道能否承受。取消时不能扣除护盾或让链接伙伴先受伤。
+        if (recoil != null) {
+            if (recoil.cancelIfLethal(dmg)) {
+                return new DamageResult(info.getBaseDamage(), 0, 0, 0, 0, 0, false);
+            }
+            EventManager.emit(new CharUnprocedDamageEvent(this, null, src, info.getDamage(), damageType));
+            if (pendingShare > 0) LifeLink.shareDamage(this, pendingShare, damageType);
         }
 
         // 护盾前反应相位：携带护盾前伤害与受击前 HP（只读，供 Paralysis 等）
