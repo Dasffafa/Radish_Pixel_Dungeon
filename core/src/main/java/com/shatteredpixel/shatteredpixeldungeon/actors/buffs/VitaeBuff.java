@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.watabou.utils.Bundle;
 
 import java.util.HashSet;
@@ -30,28 +31,20 @@ public class VitaeBuff extends Buff{
         addVitae(amount);
     }
 
-    /**
-     * 维塔吸收：护盾之后的第二层生命池。
-     * VITAE_BOOST 4 点的固定减伤在这里结算（饥愤伤害除外）；vitae 清空时本 buff 已 detach，
-     * 与旧实现在 Char 里"buff 存在才减伤"的判断一致。
-     */
-    public int absorbDamage( int dmg, DamageInfo info ){
-        if (vitae >= dmg){
-            vitae -= dmg;
-            dmg = 0;
-        } else {
-            dmg -= vitae;
-            vitae = 0;
+    public int damageReduction(DamageInfo info) {
+        if (vitae <= 0 || !(target instanceof Hero) || ((Hero) target).pointsInTalent(Talent.VITAE_BOOST) < 4
+                || info != null && (info.getType() == DamageType.HUNGER || info.getSource() instanceof Hunger)) {
+            return 0;
         }
-        if (vitae == 0){
-            detach();
-            return dmg;
-        }
-        if (Dungeon.hero.pointsInTalent(Talent.VITAE_BOOST) >= 4
-                && !(info != null && info.getSource() instanceof Hunger)) {
-            dmg = Math.max(0, dmg - 2);
-        }
-        return dmg;
+        return 2;
+    }
+
+    public int absorbDamage(int dmg, DamageInfo info) {
+        dmg = Math.max(0, dmg - damageReduction(info));
+        int absorbed = Math.min(vitae, dmg);
+        vitae -= absorbed;
+        if (vitae == 0) detach();
+        return dmg - absorbed;
     }
 
     // DoggingDog on 20250818

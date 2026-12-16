@@ -1058,7 +1058,7 @@ public abstract class Char extends Actor {
 
         // 破灭反伤在修正后才知道能否承受。取消时不能扣除护盾或让链接伙伴先受伤。
         if (recoil != null) {
-            if (recoil.cancelIfLethal(dmg)) {
+            if (recoil.cancelIfLethal(dmg, info)) {
                 return new DamageResult(info.getBaseDamage(), 0, 0, 0, 0, 0, false);
             }
             EventManager.emit(new CharUnprocedDamageEvent(this, null, src, info.getDamage(), damageType));

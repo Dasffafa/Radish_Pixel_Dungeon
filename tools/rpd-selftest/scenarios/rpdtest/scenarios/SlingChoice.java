@@ -58,6 +58,7 @@ public class SlingChoice implements Scenario {
 			strong.enchant(new Projecting());
 			strong.quantity(2);
 			hero.STR = strong.STRReq();
+			Reflect.set(hero, "critSkill", 0f);
 		});
 		h.give(strong);
 		h.require(h.get(() -> holder.contains(normal) && holder.contains(strong)), "两组石子均位于魔法枪套");

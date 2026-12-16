@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.ArcaneResin;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFireblast;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
@@ -27,6 +28,12 @@ public class StaffFirstImbue implements Scenario {
 			h.check(hero.buff(Talent.WandPreservationCounter.class) == null, "首次不触发回收");
 			staff.imbueWand(new WandOfMagicMissile(), hero);
 			h.check(hero.belongings.contains(first) && first.trueLevel() == 0, "换芯返还零级旧杖");
+			Wand normal = new WandOfFireblast();
+			h.require(normal.collect(), "对照法杖收进背包");
+			first.curCharges = normal.curCharges = 0;
+			first.partialCharge = normal.partialCharge = 0;
+			for (Wand.Charger charger : hero.buffs(Wand.Charger.class)) charger.act();
+			h.check(first.partialCharge > 0 && first.partialCharge == normal.partialCharge, "返还后使用背包充能速度");
 			Talent.WandPreservationCounter counter = hero.buff(Talent.WandPreservationCounter.class);
 			h.check(counter.count() == 1, "只记一次");
 			counter.countUp(4);
@@ -34,7 +41,9 @@ public class StaffFirstImbue implements Scenario {
 			MagesStaff empty = new MagesStaff();
 			empty.imbueWand(new WandOfMagicMissile(), hero);
 			h.check(hero.belongings.getItem(ArcaneResin.class) == null && counter.count() == 5, "次数耗尽时空杖也不产树脂");
+			int before = hero.buffs(Wand.Charger.class).size();
 			empty.imbueWand(new WandOfFireblast(), hero);
+			h.check(hero.buffs(Wand.Charger.class).size() == before, "换成树脂的旧杖不再充能");
 			h.check(hero.belongings.getItem(ArcaneResin.class).quantity() == 1, "次数耗尽后换芯仍返还树脂");
 		});
 	}

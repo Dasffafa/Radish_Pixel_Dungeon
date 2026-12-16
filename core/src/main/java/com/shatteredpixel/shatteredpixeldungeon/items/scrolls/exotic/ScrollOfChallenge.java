@@ -26,7 +26,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
-import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ChallengeParticle;
@@ -69,7 +68,7 @@ public class ScrollOfChallenge extends ExoticScroll {
 	}
 
 
-	public static class ChallengeArena extends Buff implements com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier {
+	public static class ChallengeArena extends Buff {
 
 		private ArrayList<Integer> arenaPositions = new ArrayList<>();
 		private ArrayList<Emitter> arenaEmitters = new ArrayList<>();
@@ -79,11 +78,6 @@ public class ScrollOfChallenge extends ExoticScroll {
 
 		{
 			type = buffType.POSITIVE;
-		}
-
-		@Override
-		public float finalMultiply(int dmg, DamageInfo info) {
-			return 0.67f;
 		}
 
 		@Override

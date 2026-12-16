@@ -511,6 +511,8 @@ public class MagesStaff extends MeleeWeapon {
 	public Item imbueWand(Wand wand, Char owner){
 
 		int oldStaffcharges = this.wand != null ? this.wand.curCharges : 0;
+		// 回收时由实际收纳的背包重新决定充能速度。
+		if (this.wand != null) this.wand.stopCharging();
 
 		if (this.wand != null && owner != null && owner == Dungeon.hero && Dungeon.hero.hasTalent(Talent.WAND_PRESERVATION)){
 			Talent.WandPreservationCounter counter = Buff.affect(Dungeon.hero, Talent.WandPreservationCounter.class);

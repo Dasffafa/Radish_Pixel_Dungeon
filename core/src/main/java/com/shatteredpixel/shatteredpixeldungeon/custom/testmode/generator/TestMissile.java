@@ -3,6 +3,8 @@ package com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Bolas;
@@ -75,8 +77,14 @@ public class TestMissile extends TestGenerator {
     private void createMissiles(){
         MissileWeapon m = Reflection.newInstance(missileList.get(selected));
         m.level(levelToGen);
+        m.identify();
         m.quantity(item_quantity);
         if(m.collect()){
+            // 合并后留下的是旧的一叠，闪晶读取的是它的鉴定状态。
+            if (m.quantity() == 0) {
+                Item stack = Dungeon.hero.belongings.getSimilar(m);
+                if (stack != null) stack.identify();
+            }
             GLog.i(Messages.get(this, "collect_success", m.name()));
         }else{
             m.doDrop(curUser);

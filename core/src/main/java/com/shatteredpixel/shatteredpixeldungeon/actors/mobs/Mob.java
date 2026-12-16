@@ -318,6 +318,11 @@ public abstract class Mob extends Char {
 
 	//mobs need to remember their targets after every actor is added
 	public void restoreEnemy(){
+		// 手术只记录召唤物编号，等英雄和本层角色都读完再恢复阵营，兼容旧档。
+		MagicPoint magic = MagicPoint.inst();
+		if (magic != null && magic.activeSurgerySummon() == id()) {
+			alignment = Alignment.ALLY;
+		}
 		if (enemyID != -1 && enemy == null) enemy = (Char)Actor.findById(enemyID);
 	}
 

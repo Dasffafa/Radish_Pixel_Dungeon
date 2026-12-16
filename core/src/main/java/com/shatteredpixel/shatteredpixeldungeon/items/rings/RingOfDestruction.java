@@ -103,9 +103,9 @@ public class RingOfDestruction extends Ring {
 			return BuffIndicator.NONE;
 		}
 
-		public boolean cancelIfLethal(int damage) {
+		public boolean cancelIfLethal(int damage, DamageInfo info) {
 			long available = (long) target.HP + target.shielding();
-			for (VitaeBuff vitae : target.buffs(VitaeBuff.class)) available += vitae.getVitae();
+			for (VitaeBuff vitae : target.buffs(VitaeBuff.class)) available += vitae.getVitae() + vitae.damageReduction(info);
 			cancelled = damage >= available;
 			return cancelled;
 		}
@@ -159,7 +159,7 @@ public class RingOfDestruction extends Ring {
 			fractions.putAll(next);
 			for (Map.Entry<Mob, Integer> hit : hits.entrySet()) {
 				Mob mob = hit.getKey();
-				if (mob.isAlive()) mob.damage(DamageInfo.magical(hit.getValue(), this));
+				if (mob.isAlive()) mob.damage(DamageInfo.magical(hit.getValue(), this).addCause(target));
 			}
 			return true;
 		}

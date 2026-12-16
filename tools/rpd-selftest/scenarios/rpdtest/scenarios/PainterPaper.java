@@ -14,6 +14,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.MagicPaper;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfDestruction;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -63,6 +64,21 @@ public class PainterPaper implements Scenario {
 		kill(h, 12, hit(null, Chasm.class), 0);
 		h.world("进入饥饿末期", () -> Reflect.set(hunger, "level", hunger.getMaxHunger()));
 		kill(h, 13, hit(hero, hero), 2);
+		Rat rat = Arena.dummy(h, Arena.c(9, 10));
+		h.world("破灭灼烧", () -> {
+			RingOfDestruction ring = new RingOfDestruction();
+			hero.belongings.ring = ring;
+			ring.activate(hero);
+			Dungeon.observe();
+			rat.HP = 1;
+			for (int n = 0; n < 34 && rat.isAlive(); n++) hero.buff(RingOfDestruction.Destruction.class).act();
+			Heap heap = Dungeon.level.heaps.get(rat.pos);
+			int papers = 0;
+			if (heap != null) {
+				for (Item item : heap.items) if (item instanceof MagicPaper) papers += item.quantity();
+			}
+			h.check(!rat.isAlive() && papers == 2, "戒指击杀也获得饥饿加成");
+		});
 		h.world("移除画师转职", () -> hero.subClass = HeroSubClasses.NONE);
 		kill(h, 14, hit(hero, hero), 0);
 	}

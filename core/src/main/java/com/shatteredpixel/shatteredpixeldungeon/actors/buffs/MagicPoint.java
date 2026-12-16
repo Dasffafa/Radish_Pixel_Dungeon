@@ -510,7 +510,7 @@ public class MagicPoint extends Buff implements ActionIndicator.Action {
         healValue = bundle.contains(HEAL_VALUE) ? bundle.getInt(HEAL_VALUE) : 50;
         refreshValue = bundle.contains(REFRESH_VALUE) ? bundle.getInt(REFRESH_VALUE) : 40;
         surgeryUses = bundle.getInt(SURGERY_USES);
-        activeSurgerySummon = bundle.getInt(ACTIVE_SURGERY_SUMMON);
+        activeSurgerySummon = bundle.contains(ACTIVE_SURGERY_SUMMON) ? bundle.getInt(ACTIVE_SURGERY_SUMMON) : -1;
         freeSchoolUpgrades = bundle.contains(FREE_SCHOOL_UPGRADES) ? bundle.getInt(FREE_SCHOOL_UPGRADES) : 0;
         turnsToRegen = bundle.contains(TURNS_TO_REGEN) ? bundle.getFloat(TURNS_TO_REGEN) : 1f;
         turnsToClear = bundle.contains(TURNS_TO_CLEAR) ? bundle.getFloat(TURNS_TO_CLEAR) : 1f;

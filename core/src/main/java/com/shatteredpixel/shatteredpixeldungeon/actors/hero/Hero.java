@@ -2582,6 +2582,10 @@ public class Hero extends Char {
 		int reactionDamage = dmg;
 		if (recoil == null) reactToDamage(dmg);
 
+		if (buff(ScrollOfChallenge.ChallengeArena.class) != null) {
+			dmg = Math.round(dmg * 0.67f);
+		}
+
 		// 次要护甲：护胫甲的物理伤害减免 / 纯洁者的无状态减伤（力量不足时效果失效）
 		com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor secArmor = belongings.secondaryArmor();
 		if (secArmor != null && STR() >= secArmor.STRReq()) {
@@ -2600,12 +2604,6 @@ public class Hero extends Char {
 					&& com.watabou.utils.Random.Int(5) == 0) {
 				GameScene.add(com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob.seed(pos, 20,
 						com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Web.class));
-			}
-		}
-
-		if (!(src instanceof Char)){
-			if (buff(ScrollOfChallenge.ChallengeArena.class) != null){
-				dmg *= 0.67f;
 			}
 		}
 
