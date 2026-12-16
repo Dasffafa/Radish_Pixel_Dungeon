@@ -237,6 +237,11 @@ public class Hunger extends Buff implements Hero.Doom {
                 return 1f;
         }
 
+        public int satiety() {
+                // 剩余不足一点时仍未挨饿，时间静止预付的消耗也不应让显示超过上限。
+                return Math.max(0, (int)getMaxHunger() - Math.max(0, (int)level));
+        }
+
         public int hunger() {
                 return (int)Math.ceil(level);
         }

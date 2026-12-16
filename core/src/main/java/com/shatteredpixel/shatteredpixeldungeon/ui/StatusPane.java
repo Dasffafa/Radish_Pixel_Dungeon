@@ -57,7 +57,10 @@ public class StatusPane extends Component {
 	private Image rawShielding;
 	private Image shieldedHP;
 	private Image hp;
-	private com.watabou.noosa.ColorBlock[] hungerBar;
+	private ColorBlock[] hungerBar;
+	private BitmapText hungerText;
+	private int oldSatiety = -1;
+	private int oldCapacity = -1;
 
 	private Image vitae;
 	private BitmapText vitaeText;
@@ -153,11 +156,15 @@ public class StatusPane extends Component {
 		else        hp = new Image(asset, 0, 36, 50, 4);
 		add( hp );
 
-		hungerBar = new com.watabou.noosa.ColorBlock[4];
+		hungerBar = new ColorBlock[4];
 		for (int i = 0; i < hungerBar.length; i++) {
-			hungerBar[i] = new com.watabou.noosa.ColorBlock(1, 1, 0xFF4CAF50);
+			hungerBar[i] = new ColorBlock(1, 1, 0xFF4CAF50);
 			add(hungerBar[i]);
 		}
+
+		hungerText = new BitmapText(PixelScene.pixelFont);
+		hungerText.alpha(0.9f);
+		add(hungerText);
 
 		if(large) vitae =new Image(asset, 0, 121, 128, 9);
 		else        vitae = new Image(asset, 0, 121, 50, 4);
@@ -232,18 +239,13 @@ public class StatusPane extends Component {
 
 		if (large) {
 			exp.x = x + 30;
-			exp.y = y + 30;
+			exp.y = y + 31;
 
 			hp.x = shieldedHP.x = rawShielding.x = x + 30;
-			hp.y = shieldedHP.y = rawShielding.y = y + 19;
+			hp.y = shieldedHP.y = rawShielding.y = y + 16;
 
 			vitae.x = hp.x;
 			vitae.y = hp.y;
-
-			for (int i = 0; i < hungerBar.length; i++) {
-				hungerBar[i].x = hp.x;
-				hungerBar[i].y = hp.y + hp.height + 1 + i;
-			}
 
 			hpText.x = hp.x + (128 - hpText.width())/2f;
 			hpText.y = hp.y + 1;
@@ -257,7 +259,7 @@ public class StatusPane extends Component {
 			expText.y = exp.y;
 			PixelScene.align(expText);
 
-			heroInfoOnBar.setRect(heroInfo.right(), y + 19, 130, 20);
+			heroInfoOnBar.setRect(heroInfo.right(), y + 16, 130, 23);
 
 			buffs.setRect(x + 31, y, 128, 16);
 
@@ -273,11 +275,6 @@ public class StatusPane extends Component {
 			vitae.x = hp.x;
 			vitae.y = hp.y;
 
-			for (int i = 0; i < hungerBar.length; i++) {
-				hungerBar[i].x = hp.x;
-				hungerBar[i].y = hp.y + hp.height + 1 + i;
-			}
-
 			hpText.scale.set(PixelScene.align(0.5f));
 			hpText.x = hp.x + 1;
 			hpText.y = hp.y + (hp.height - (hpText.baseLine()+hpText.scale.y))/2f;
@@ -291,6 +288,14 @@ public class StatusPane extends Component {
 			busy.x = x + 1;
 			busy.y = y + 33;
 		}
+
+		for (int i = 0; i < hungerBar.length; i++) {
+			hungerBar[i].x = hp.x;
+			hungerBar[i].y = hp.y + hp.height + 1 + i;
+		}
+		hungerText.scale.set(PixelScene.align(0.5f));
+		hungerText.y = hungerBar[0].y;
+		alignHungerText();
 
 		counter.point(busy.center());
 
@@ -308,7 +313,7 @@ public class StatusPane extends Component {
 
 		float barWidth = large ? 128f : 50f;
 		float barHeight = large ? 9f : 4f;
-		diceHp.maxWidth(barWidth);
+		diceHp.fit(barWidth, barHeight);
 		diceHp.level(Dungeon.hero);
 		diceHp.setPos(
 				hp.x + (barWidth - diceHp.width()) / 2f,
@@ -324,33 +329,37 @@ public class StatusPane extends Component {
 	private int oldvt = 0;
 	private int oldVitae = 0;
 
-	@Override
-	public void update() {
-		if (Dungeon.hero != null && hungerBar != null) {
-			Hunger hunger = Dungeon.hero.buff(Hunger.class);
-			float maxW = large ? 125f : 45f;
-			float width;
-			int color;
-			if (hunger == null) {
-				width = maxW;
-				color = 0xFF4CAF50;
-			} else {
-				float ratio = Math.max(0f, Math.min(1f, (Hunger.STARVING - hunger.hunger()) / Hunger.STARVING));
-				width = ratio * maxW;
-				if (hunger.isStarving()) {
-					color = 0xFFE53935;
-				} else if (hunger.hunger() >= Hunger.HUNGRY) {
-					color = 0xFFFDD835;
-				} else {
-					color = 0xFF4CAF50;
-				}
-			}
-			for (int i = 0; i < hungerBar.length; i++) {
-				hungerBar[i].scale.x = Math.max(0f, width - i);
-				hungerBar[i].color(color);
-			}
+	private void alignHungerText() {
+		hungerText.x = large ? hp.x + (hp.width - hungerText.width()) / 2f : hp.x + 1;
+		PixelScene.align(hungerText);
+	}
+
+	private void updateHunger() {
+		Hunger hunger = Dungeon.hero.buff(Hunger.class);
+		int capacity = hunger == null ? 0 : (int)hunger.getMaxHunger();
+		int satiety = hunger == null ? 0 : hunger.satiety();
+		if (satiety == oldSatiety && capacity == oldCapacity) return;
+		oldSatiety = satiety;
+		oldCapacity = capacity;
+
+		hungerText.visible = capacity > 0;
+		if (hungerText.visible) {
+			hungerText.text(satiety + "/" + capacity);
+			hungerText.measure();
+			alignHungerText();
 		}
 
+		float width = capacity > 0 ? (large ? 125f : 45f) * satiety / capacity : 0;
+		int color = capacity - satiety >= Hunger.HUNGRY ? 0xFDD835 : 0x4CAF50;
+		for (int i = 0; i < hungerBar.length; i++) {
+			hungerBar[i].scale.x = Math.max(0f, width - i);
+			hungerBar[i].color(color);
+		}
+	}
+
+	@Override
+	public void update() {
+		updateHunger();
 		super.update();
 		
 		int health = Dungeon.hero.HP;
@@ -476,6 +485,8 @@ public class StatusPane extends Component {
 		shieldedHP.alpha(value);
 		hp.alpha(value);
 		hpText.alpha(0.6f*value);
+		for (ColorBlock row : hungerBar) row.alpha(value);
+		hungerText.alpha(0.9f * value);
 		exp.alpha(value);
 		if (expText != null) expText.alpha(0.6f*value);
 		level.alpha(value);
