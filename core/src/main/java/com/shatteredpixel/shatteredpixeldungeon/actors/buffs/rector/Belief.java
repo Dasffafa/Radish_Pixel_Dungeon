@@ -23,6 +23,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.TalentRequirement;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Battlepreist;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC;
@@ -526,13 +527,7 @@ public class Belief extends Buff implements ActionIndicator.Action {
     @Override
     public String desc(){
         if(hero.pointsInTalent(Talent.IRON_SUN)>=1){
-            int buffCnt = 0;
-            for(Object i: hero.buffs(Buff.class).toArray()) {
-                if(!BuffIndicator.NONE.equals(((Buff) i).icon())){
-                    buffCnt+=3;
-                }
-            }
-            return Messages.get(this, "desc2", displayedCredibility(), buffCnt);
+            return Messages.get(this, "desc2", displayedCredibility(), Battlepreist.ironSunBonus(hero));
         }
         return Messages.get(this, "desc", displayedCredibility());
     }

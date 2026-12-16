@@ -26,7 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.utils.Random;
 
-/** 圣宣：四阶长鞭，4 倍速、射程 8。命中撒黑白蝴蝶、随机造成神圣/腐蚀伤害，
+/** 圣宣：四阶长鞭，射程 8，距离越近攻速越快。命中撒黑白蝴蝶、随机造成神圣/腐蚀伤害，
  *  并有低概率在目标脚下留下蝴蝶场地。原武技「哀悼」依赖决斗家，本项目无此角色，已改为被动。 */
 public class HolyDecree extends Whip {
 
@@ -38,6 +38,10 @@ public class HolyDecree extends Whip {
 		tier = 4;
 		DLY = 0.25f;
 		RCH = 8;
+	}
+
+	public static float rangeDelay(int distance) {
+		return distance <= 3 ? 1f : distance <= 6 ? 2f : 4f;
 	}
 
 	@Override
