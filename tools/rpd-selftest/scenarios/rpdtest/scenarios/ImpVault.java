@@ -18,6 +18,11 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.ImpShopRoom;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.AmbitiousImpRoom;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.custom.Carpet;
+import com.watabou.noosa.Game;
+import com.watabou.noosa.Tilemap;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -47,6 +52,26 @@ public class ImpVault implements Scenario {
 		h.note("宝库入口楼层 " + entrance);
 		h.saveAndReload();
 		h.check(h.get(() -> Imp.Quest.rewardOptions.size() == 6), "读档保留六件候选奖励");
+		h.world("检查主线传送阵最暗帧和地毯层次", () -> {
+			Tilemap portal = null;
+			int carpet = -1;
+			for (CustomTilemap tile : Dungeon.level.customTiles) {
+				Tilemap view = Reflect.get(tile, "vis");
+				if (tile instanceof AmbitiousImpRoom.EntranceBarrier) portal = view;
+				if (tile instanceof Carpet) carpet = Math.max(carpet, view.parent.indexOf(view));
+			}
+			h.require(portal != null && carpet >= 0, "地毯与传送阵均已创建");
+			float time = Game.timeTotal;
+			try {
+				Game.timeTotal = (float)(Math.PI * 1.5);
+				portal.update();
+				h.check(portal.alpha() > 0.2f, "传送阵最暗时仍可见");
+				h.check(portal.parent.indexOf(portal) > carpet, "传送阵位于地毯上方");
+			} finally {
+				Game.timeTotal = time;
+				portal.update();
+			}
+		});
 		h.world("接受委托", () -> imp().interact(Dungeon.hero));
 		h.frames(5);
 		h.closeWindows();
