@@ -7,6 +7,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.Ratmogrify
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.BlackBelt;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
@@ -98,7 +99,10 @@ public class ImpVault implements Scenario {
 	}
 
 	static void leave(H h) {
-		PotionOfHealing loot = h.give(new PotionOfHealing());
+		leave(h, h.give(new PotionOfHealing()));
+	}
+
+	static void leave(H h, Item loot) {
 		EscapeCrystal crystal = h.get(() -> Dungeon.hero.belongings.getItem(EscapeCrystal.class));
 		h.use(crystal, EscapeCrystal.AC_USE);
 		h.frames(3);
@@ -109,7 +113,7 @@ public class ImpVault implements Scenario {
 		h.get(() -> {
 			WndBag.ItemSelector selector = Reflect.get(bag, "selector");
 			h.check(!selector.itemSelectable(crystal), "不能带走水晶");
-			h.check(selector.itemSelectable(loot), "可以带走药剂");
+			h.check(selector.itemSelectable(loot), "可以带走选中的物品");
 			bag.hide();
 			selector.onSelect(loot);
 			return true;
