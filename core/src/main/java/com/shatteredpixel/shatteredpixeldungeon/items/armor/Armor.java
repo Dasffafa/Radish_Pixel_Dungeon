@@ -507,7 +507,14 @@ public class Armor extends EquipableItem {
 		int index = after.indexOf(removed);
 		if (index < 0) return false;
 		after.remove(index);
-		int capacity = toyCapacity(after.stream().anyMatch(t -> t instanceof TieredToy.BagOfHolding));
+		boolean hasBag = false;
+		for (ItemArmorAttachable toy : after) {
+			if (toy instanceof TieredToy.BagOfHolding) {
+				hasBag = true;
+				break;
+			}
+		}
+		int capacity = toyCapacity(hasBag);
 		if (replacement != null) after.add(Math.min(index, capacity - 1), replacement);
 		int cost = 0;
 		for (int i = capacity; i < after.size(); i++) cost += after.get(i).detachHPLoss(hero);
@@ -625,6 +632,12 @@ public class Armor extends EquipableItem {
 
 	// ========== 窗口类 ==========
 
+	private String[] attachedToyNames() {
+		String[] names = new String[attachedToys.size()];
+		for (int i = 0; i < names.length; i++) names[i] = attachedToys.get(i).name();
+		return names;
+	}
+
 	public class WndReplaceToy extends WndOptions {
 		private final Hero hero;
 		private final Armor armor;
@@ -633,7 +646,7 @@ public class Armor extends EquipableItem {
 		public WndReplaceToy(Hero hero, Armor armor, ItemArmorAttachable replacement) {
 			super(Messages.get(Armor.class, "replace_toy_title"),
 					Messages.get(Armor.class, "replace_toy_message", replacement.name()),
-					armor.attachedToys.stream().map(ItemArmorAttachable::name).toArray(String[]::new));
+					armor.attachedToyNames());
 			this.hero = hero;
 			this.armor = armor;
 			this.replacement = replacement;
@@ -656,7 +669,7 @@ public class Armor extends EquipableItem {
 			super(
 				Messages.get(Armor.class, "detach_title"),
 				Messages.get(Armor.class, "detach_message"),
-				armor.attachedToys.stream().map(ItemArmorAttachable::name).toArray(String[]::new)
+				armor.attachedToyNames()
 			);
 			this.hero = hero;
 			this.armor = armor;
