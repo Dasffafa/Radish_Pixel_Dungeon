@@ -18,6 +18,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 import rpdtest.H;
@@ -35,17 +36,41 @@ public class SaveBackupRoundTrip implements Scenario {
 	}
 
 	private static byte[] archive(int slot, String name) throws IOException {
-		return archive(slot, name, file(slot, "game.dat"));
-	}
-
-	private static byte[] archive(int slot, String name, byte[] game) throws IOException {
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
 		try (ZipOutputStream zip = new ZipOutputStream(out)) {
 			zip.putNextEntry(new ZipEntry("game.dat"));
-			zip.write(game);
+			zip.write(file(slot, "game.dat"));
 			if (name != null) {
 				zip.putNextEntry(new ZipEntry(name));
 				zip.write(file(slot, "depth1-branch_convict.dat"));
+			}
+		}
+		return out.toByteArray();
+	}
+
+	private static byte[] damaged(byte[] backup, String key) throws IOException {
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(backup));
+				ZipOutputStream zip = new ZipOutputStream(out)) {
+			ZipEntry entry;
+			while ((entry = in.getNextEntry()) != null) {
+				String name = entry.getName();
+				if (name.equals(key)) continue;
+				byte[] data = in.readAllBytes();
+				zip.putNextEntry(new ZipEntry(name));
+				boolean game = name.equals("game.dat") && (key.equals("branch_id") || key.equals("seed"));
+				if (game || (name.equals("depth8.dat") && (key.equals("visited") || key.equals("mapped")))) {
+					Bundle bundle = Bundle.read(new ByteArrayInputStream(data));
+					if (key.equals("seed")) {
+						bundle.put("custom_seed", "");
+						bundle.put("seed", -1L);
+					} else if (game) bundle.remove(key);
+					else bundle.getBundle("level").put(key, new boolean[1]);
+					ByteArrayOutputStream encoded = new ByteArrayOutputStream();
+					if (!Bundle.write(bundle, encoded, true)) throw new IOException();
+					data = encoded.toByteArray();
+				}
+				zip.write(data);
 			}
 		}
 		return out.toByteArray();
@@ -91,16 +116,26 @@ public class SaveBackupRoundTrip implements Scenario {
 				byte[] backup = out.toByteArray();
 				byte[] old = file(original, "game.dat");
 				reject(h, Arrays.copyOf(backup, backup.length - 10), "拒绝截断备份");
-				reject(h, archive(original, null), "拒绝缺少当前楼层的备份");
+				reject(h, damaged(backup, "depth1-branch_convict.dat"), "拒绝缺少当前楼层的备份");
 				reject(h, archive(original, "../depth1-branch_convict.dat"), "拒绝跨目录文件");
 				reject(h, archive(original, "settings.xml"), "拒绝夹带无关设置");
-				Bundle invalid = Bundle.read(new ByteArrayInputStream(old));
-				invalid.put("custom_seed", "");
-				invalid.put("seed", -1L);
-				ByteArrayOutputStream broken = new ByteArrayOutputStream();
-				if (!Bundle.write(invalid, broken, true)) throw new IOException();
-				reject(h, archive(original, "depth1-branch_convict.dat", broken.toByteArray()), "拒绝会导致存档详情打不开的无效随机种子");
+				for (String key : new String[]{"depth8.dat", "branch_id", "visited", "mapped"}) {
+					reject(h, damaged(backup, key), "拒绝返程层或存档字段损坏的备份 " + key);
+				}
+				reject(h, damaged(backup, "seed"), "拒绝会导致存档详情打不开的无效随机种子");
 				int target = SaveBackup.firstEmpty();
+				Bundle legacy = Bundle.read(new ByteArrayInputStream(old));
+				Bundle item = new Bundle();
+				item.put("__className", "com.shatteredpixel.shatteredpixeldungeon.custom.testmode.SnDItemBox");
+				legacy.put("legacy_item", item);
+				try {
+					FileUtils.bundleToFile(GamesInProgress.gameFile(original), legacy);
+					ByteArrayOutputStream legacyZip = new ByteArrayOutputStream();
+					SaveBackup.write(original, legacyZip);
+					h.check(legacyZip.size() > 0, "旧版物品类名仍能导出");
+				} finally {
+					FileUtils.getFileHandle(GamesInProgress.gameFile(original)).writeBytes(old, false);
+				}
 				FileUtils.getFileHandle(GamesInProgress.gameFile(target)).writeBytes(old, false);
 				try {
 					SaveBackup.write(target, new ByteArrayOutputStream());
