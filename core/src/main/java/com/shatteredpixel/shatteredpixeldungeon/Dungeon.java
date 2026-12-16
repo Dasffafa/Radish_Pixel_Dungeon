@@ -548,14 +548,17 @@ public class Dungeon {
 		return depth == 5 || depth == 10 || depth == 15 || depth == 20 || depth == 25;
 	}
 
-	//value used for scaling of damage values and other effects.
-	//is usually the dungeon depth, but can be set to 26 when ascending
-	public static int scalingDepth(){
-		if (Dungeon.hero != null && Dungeon.hero.buff(AscensionChallenge.class) != null){
-			return 26;
-		} else {
-			return depth;
+	// 宝库保存为 vault:1，环境强度跟随这一局小恶魔所在的主线楼层。
+	public static int floorScalingDepth() {
+		if (Branches.VAULT.equals(branchId) && Imp.Quest.entranceDepth > 0) {
+			return Imp.Quest.entranceDepth;
 		}
+		return depth;
+	}
+
+	public static int scalingDepth() {
+		if (hero != null && hero.buff(AscensionChallenge.class) != null) return 26;
+		return floorScalingDepth();
 	}
 
 	// 支线深度从 1 重新计数，仅按区域结算的挑战沿用所属主线区域。

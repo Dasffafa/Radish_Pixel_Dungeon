@@ -116,7 +116,7 @@ public class Belief extends Buff implements ActionIndicator.Action {
                 curUser = hero;
                 curItem = new WandOfCorret();
                 GameScene.selectCell( zapper );
-                int altFixedDamage = 12 + Dungeon.depth;
+                int altFixedDamage = WandOfCorret.baseSmiteDamage();
                 int altFixedDamagePlus;
 
                 if(hero.hasSubClass(HeroSubClasses.BATTLEPREIST)){

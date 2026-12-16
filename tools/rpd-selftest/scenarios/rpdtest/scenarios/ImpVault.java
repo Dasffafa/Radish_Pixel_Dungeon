@@ -90,6 +90,8 @@ public class ImpVault implements Scenario {
 		h.chooseOption(0);
 		h.waitReady();
 		h.require(h.get(() -> Dungeon.level instanceof VaultLevel), "抵达宝库");
+		h.check(h.get(() -> Dungeon.depth == 1 && Dungeon.scalingDepth() == entrance
+				&& Dungeon.challengeRegion() == 4), "宝库层号保持为 1，强度对应主线第 " + entrance + " 层");
 		h.closeWindows();
 		h.check(h.get(() -> Dungeon.hero.belongings.secondaryArmor == null && Dungeon.gold == 0 && Dungeon.energy == 0), "副甲与货币封存");
 		h.check(h.get(() -> ((VaultLevel)Dungeon.level).finalRoom() != null), "生成最终房间");

@@ -160,6 +160,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.RiverCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Sprouted_Potato;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.YetWand.WandOfCorret;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Seeking;
@@ -2263,7 +2264,7 @@ public class Hero extends Char {
 
 	public void WandOfCorrectNoTime(float chargesPerCast,Char mob){
 		if(Random.Float()<=chargesPerCast){
-			int fixedDamage = 12 + Dungeon.depth;
+			int fixedDamage = WandOfCorret.baseSmiteDamage();
 			hero.sprite.parent.add(new Beam.DeathRay(hero.sprite.center(), DungeonTilemap.raisedTileCenterToWorld( mob.pos )));
 			if (mob.properties().contains(Property.DEMONIC) || mob.properties().contains(Property.UNDEAD)) {
 				fixedDamage = (int) (fixedDamage * 1.25f);

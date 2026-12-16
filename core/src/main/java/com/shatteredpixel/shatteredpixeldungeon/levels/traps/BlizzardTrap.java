@@ -18,7 +18,7 @@ public class BlizzardTrap extends Trap {
 
     @Override
     public void activate() {
-        int baseVolume= 40 + Dungeon.depth;
+        int baseVolume= 40 + Dungeon.floorScalingDepth();
         int centerVolume = baseVolume;
         for (int i : PathFinder.NEIGHBOURS8){
             if (!Dungeon.level.solid[pos+i]){

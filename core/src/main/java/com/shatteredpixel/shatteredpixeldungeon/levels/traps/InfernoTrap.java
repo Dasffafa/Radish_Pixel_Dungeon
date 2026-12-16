@@ -18,7 +18,7 @@ public class InfernoTrap extends Trap {
 
     @Override
     public void activate() {
-        int baseVolume= 60 + 2 * Dungeon.depth;
+        int baseVolume= 60 + 2 * Dungeon.floorScalingDepth();
         int centerVolume = baseVolume;
         for (int i : PathFinder.NEIGHBOURS8){
             if (!Dungeon.level.solid[pos+i]){
