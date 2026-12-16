@@ -235,6 +235,9 @@ public class GameScene extends PixelScene {
 			return;
 		}
 
+		// 引导开关属于设备。旧档或导入的存档可能已离开初始层，无法再拾书解锁界面。
+		if (SPDSettings.intro() && !canFinishIntro()) SPDSettings.intro(false);
+
 		Dungeon.level.playLevelMusic();
 
 		SPDSettings.lastClass(Dungeon.hero.heroClass.ordinal());
@@ -1301,6 +1304,15 @@ public class GameScene extends PixelScene {
 		if (scene != null) {
 			scene.menu.flashForPage( doc, page );
 		}
+	}
+
+	private static boolean canFinishIntro() {
+		if (!Branches.MAIN.equals(Dungeon.branchId) || Dungeon.depth != 1) return false;
+		if (Document.ADVENTURERS_GUIDE.isPageFound(Document.GUIDE_INTRO)) return true;
+		for (Heap heap : Dungeon.level.heaps.valueList()) {
+			for (Item item : heap.items) if (item instanceof Guidebook) return true;
+		}
+		return false;
 	}
 
 	public static void endIntro(){

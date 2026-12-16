@@ -213,6 +213,11 @@ public class TitleScene extends PixelScene {
 
 		BitmapText version = new BitmapText( "v" + Game.version, pixelFont);
 		version.measure();
+		if (version.width() > w - 8) {
+			float fit = (w - 8) / version.width();
+			float scale = (float) Math.floor(fit * defaultZoom) / defaultZoom;
+			version.scale.set(scale > 0 ? scale : fit);
+		}
 		version.alpha( 0.4f);
 		version.x = w - version.width() - 4;
 		version.y = h - version.height() - 2;
