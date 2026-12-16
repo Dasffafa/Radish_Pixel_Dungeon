@@ -13,7 +13,10 @@ import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Flail;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Surprise;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.Gizmo;
+import java.util.List;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -73,5 +76,17 @@ public class Feedback_CardCombat implements Scenario {
 			else h.check(target.surprise && target.HP < before, "持链枷或力量不足时卡片仍能伏击");
 			h.check(h.get(() -> hero.belongings.attackingWeapon() == weapon && !hero.canSurpriseAttack()), "出牌后恢复武器伏击限制");
 		}
+		h.frames(75);
+		h.world("超力武器下用攻击卡伏击击杀", () -> {
+			target.HP = 1;
+			hero.invisible = 1;
+			hero.cardDeck.held = new Card(CardType.ATTACK);
+		});
+		h.input("打出致命攻击卡", () -> CardEffects.play(hero, hero.cardDeck.held, target.pos));
+		h.waitReady();
+		h.check(h.get(() -> {
+			List<Gizmo> effects = Reflect.get(hero.sprite.parent, "members");
+			return !target.isAlive() && effects.stream().anyMatch(g -> g instanceof Surprise && g.alive);
+		}), "致命一击仍显示伏击标识");
 	}
 }
