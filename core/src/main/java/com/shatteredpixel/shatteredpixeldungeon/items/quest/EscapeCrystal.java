@@ -186,7 +186,8 @@ public class EscapeCrystal extends Item {
 										public void onSelect(Item item) {
 											if (item != null){
 
-												String desc = Messages.get(EscapeCrystal.class, "leaving_item");
+												String desc = Messages.get(EscapeCrystal.class,
+														finalScore == 4000 ? "leaving_reward" : "leaving_item");
 
 												if (item instanceof Armor && ((Armor) item).checkSeal() != null){
 													desc += "\n\n" + Messages.get(EscapeCrystal.class, "leaving_seal");
