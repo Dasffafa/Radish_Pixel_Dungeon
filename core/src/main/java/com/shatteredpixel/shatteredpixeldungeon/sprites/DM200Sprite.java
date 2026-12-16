@@ -33,27 +33,35 @@ import com.watabou.utils.Callback;
 
 public class DM200Sprite extends MobSprite {
 
-	public DM200Sprite () {
-		super();
+	public DM200Sprite() {
+		this(0);
+	}
 
+	public static class Vault extends DM200Sprite {
+		public Vault() {
+			super(24);
+		}
+	}
+
+	private DM200Sprite(int offset) {
 		texture( Assets.Sprites.DM200 );
 
 		TextureFilm frames = new TextureFilm( texture, 21, 18 );
 
 		idle = new Animation( 10, true );
-		idle.frames( frames, 0, 1 );
+		idle.frames( frames, offset, offset+1 );
 
 		run = new Animation( 10, true );
-		run.frames( frames, 2, 3 );
+		run.frames( frames, offset+2, offset+3 );
 
 		attack = new Animation( 15, false );
-		attack.frames( frames, 4, 5, 6 );
+		attack.frames( frames, offset+4, offset+5, offset+6 );
 
 		zap = new Animation( 15, false );
-		zap.frames( frames, 7, 8, 8, 7 );
+		zap.frames( frames, offset+7, offset+8, offset+8, offset+7 );
 
 		die = new Animation( 8, false );
-		die.frames( frames, 9, 10, 11 );
+		die.frames( frames, offset+9, offset+10, offset+11 );
 
 		play( idle );
 	}

@@ -431,6 +431,7 @@ public class Assets {
 		public static final String NINJA_LOG        = "sprites/ninja_log.png";
 		public static final String SPIRIT_HAWK      = "sprites/spirit_hawk.png";
 		public static final String SENTRY = "sprites/vault_sentries.png";
+		public static final String VAULT_BOSS_ELEMENTAL = "sprites/vault_boss_elemental.png";
 		public static final String VAULT_MIRROR = "sprites/vault_mirror.png";
 		public static final String VAULT_TOKENS_DOOR = "sprites/vault_door.png";
 		public static final String RED_SENTRY       = "sprites/red_sentry.png";

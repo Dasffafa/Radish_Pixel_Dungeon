@@ -55,7 +55,7 @@ public class VaultBossElementalSprite extends MobSprite {
 	public VaultBossElementalSprite() {
 		super();
 
-		texture( Assets.Sprites.ELEMENTAL );
+		texture( Assets.Sprites.VAULT_BOSS_ELEMENTAL );
 
 		updateAnimations();
 	}
@@ -87,9 +87,10 @@ public class VaultBossElementalSprite extends MobSprite {
 			form = VaultBossElemental.ElementalForm.values()[Random.Int(3)];
 		}
 
-		int c = form == VaultBossElemental.ElementalForm.FIRE ? 0 : form == VaultBossElemental.ElementalForm.FROST ? 28 : 42;
+		// 图集每行 16 帧，未启用的 UNSTABLE 沿用电形态。
+		int c = form == VaultBossElemental.ElementalForm.FIRE ? 0 : form == VaultBossElemental.ElementalForm.FROST ? 16 : 32;
 
-		TextureFilm frames = new TextureFilm( texture, 12, 14 );
+		TextureFilm frames = new TextureFilm( texture, 31, 30 );
 
 		idle = new Animation( 10, true );
 		idle.frames( frames, c+0, c+1, c+2, c+3 );

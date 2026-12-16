@@ -33,27 +33,35 @@ import com.watabou.utils.PointF;
 
 public class DM100Sprite extends MobSprite {
 	
-	public DM100Sprite () {
-		super();
-		
+	public DM100Sprite() {
+		this(0);
+	}
+
+	public static class Vault extends DM100Sprite {
+		public Vault() {
+			super(16);
+		}
+	}
+
+	private DM100Sprite(int offset) {
 		texture( Assets.Sprites.DM100 );
 		
 		TextureFilm frames = new TextureFilm( texture, 16, 14 );
 		
 		idle = new Animation( 1, true );
-		idle.frames( frames, 0, 1 );
+		idle.frames( frames, offset, offset+1 );
 
 		run = new Animation( 12, true );
-		run.frames( frames, 6, 7, 8, 9 );
+		run.frames( frames, offset+6, offset+7, offset+8, offset+9 );
 		
 		attack = new Animation( 12, false );
-		attack.frames( frames, 2, 3, 4, 0 );
+		attack.frames( frames, offset+2, offset+3, offset+4, offset );
 
 		zap = new Animation( 8, false );
-		zap.frames( frames, 5, 5, 1 );
+		zap.frames( frames, offset+5, offset+5, offset+1 );
 
 		die = new Animation( 12, false );
-		die.frames( frames, 10, 11, 12, 13, 14, 15 );
+		die.frames( frames, offset+10, offset+11, offset+12, offset+13, offset+14, offset+15 );
 		
 		play( idle );
 	}
