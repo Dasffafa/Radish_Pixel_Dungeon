@@ -49,6 +49,14 @@ public class SealGlyphEdges implements Scenario {
 			seal.setGlyph(new Stone());
 			seal.detachFromArmor(hero);
 			h.check(armor.glyph instanceof Stone && Reflect.get(seal, "glyph") == null, "无天赋时旧档隐藏副本不会被拆出");
+			LeatherArmor old = new LeatherArmor();
+			BrokenSeal copy = new BrokenSeal();
+			old.inscribe(new Stone());
+			old.affixSeal(copy);
+			copy.setGlyph(new Stone());
+			old.inscribe(new Swiftness());
+			old.detachSeal(hero);
+			h.check(old.glyph instanceof Swiftness && Reflect.get(copy, "glyph") == null, "旧档换刻印不能取回原有副本");
 			armor.inscribe(null);
 			seal.upgrade();
 			seal.inscribe(new Stone());
@@ -95,6 +103,28 @@ public class SealGlyphEdges implements Scenario {
 			h.check(h.get(() -> Dungeon.hero.HP == 1 && protectedArmor.glyph instanceof Swiftness), "替换时支付一次卸下代价");
 		}
 		h.closeWindows();
+		LeatherArmor expanded = h.give(new LeatherArmor());
+		BrokenSeal candidate = h.give(new BrokenSeal());
+		h.world("移除扩容袋将挤掉树肤", () -> {
+			expanded.identify();
+			expanded.attachToy(new TieredToy.BagOfHolding());
+			expanded.attachToy(new TieredToy.SplittingArrows());
+			expanded.attachToy(new BarkskinToy());
+			expanded.attachToy(new TieredToy.SplittingArrows());
+			candidate.inscribe(new Stone());
+			Dungeon.hero.HP = 40;
+		});
+		h.input("不能通过缩容免费取下树肤", () -> expanded.requestAttachToy(Dungeon.hero, candidate));
+		h.chooseOption(0);
+		h.check(h.get(() -> expanded.toyCount() == 4 && expanded.glyph == null && candidate.attachedTo == null
+				&& Dungeon.hero.HP == 40), "溢出会致死，保持所有物品和刻印不变");
+		if (h.get(() -> candidate.attachedTo == null)) {
+			h.world("生命足够", () -> Dungeon.hero.HP = 41);
+			h.input("允许缩容", () -> expanded.requestAttachToy(Dungeon.hero, candidate));
+			h.chooseOption(0);
+			h.check(h.get(() -> expanded.checkSeal() == candidate && expanded.toyCount() == 2 && Dungeon.hero.HP == 1),
+					"主动缩容支付一次溢出代价");
+		}
 		h.world("护甲与纹章同种刻印", () -> {
 			Hero hero = Dungeon.hero;
 			hero.HP = hero.HT;

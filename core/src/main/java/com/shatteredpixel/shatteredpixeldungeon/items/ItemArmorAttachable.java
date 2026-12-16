@@ -144,13 +144,16 @@ public abstract class ItemArmorAttachable extends Item {
 	 * 尝试卸下该玩具。若卸下会导致死亡则拒绝并返回 false；否则先扣除 detachHPLoss 点当前生命值，再返回 true。
 	 */
 	public boolean tryDetach(Hero hero) {
-		if (!canDetach(hero)) {
-			GLog.w(Messages.get(this, "cannot_detach", name(), detachHPLoss(hero)));
+		return tryDetach(hero, 0);
+	}
+
+	public boolean tryDetach(Hero hero, int overflowCost) {
+		int cost = detachHPLoss(hero) + overflowCost;
+		if (!canDetach(hero) || hero != null && cost > 0 && hero.HP <= cost) {
+			GLog.w(Messages.get(this, "cannot_detach", name(), cost));
 			return false;
 		}
-		if (hero != null && detachHPLoss(hero) > 0) {
-			hero.HP -= detachHPLoss(hero);
-		}
+		if (hero != null && cost > 0) hero.HP -= cost;
 		return true;
 	}
 
@@ -159,7 +162,7 @@ public abstract class ItemArmorAttachable extends Item {
 	 */
 	public void detachFromArmor(Hero hero) {
 		if (attachedTo != null) {
-			if (!tryDetach(hero)) return;
+			if (!attachedTo.tryRemoveToy(hero, this, null)) return;
 			Armor armor = attachedTo;
 			if (this instanceof BrokenSeal) {
 				// 破损纹章卸下时需要返还升级并（如果有天赋）携带附魔
