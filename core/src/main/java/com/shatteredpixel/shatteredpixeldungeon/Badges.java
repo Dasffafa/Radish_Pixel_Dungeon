@@ -658,13 +658,14 @@ public class Badges {
 
 		//specific task badges
 
-		boolean qualified = true;
+		// 图鉴分栏后，百武精通仍允许任一护甲满足原来的护甲条件。
+		boolean qualified = Catalog.ARMOR.totalSeen() + Catalog.SECONDARY_ARMOR.totalSeen() > 0;
 		for (Catalog cat : Catalog.equipmentCatalogs) {
-			if (cat != Catalog.ENCHANTMENTS && cat != Catalog.GLYPHS) {
-				if (cat.totalSeen() == 0) {
-					qualified = false;
-					break;
-				}
+			if (cat == Catalog.ENCHANTMENTS || cat == Catalog.GLYPHS
+					|| cat == Catalog.ARMOR || cat == Catalog.SECONDARY_ARMOR) continue;
+			if (cat.totalSeen() == 0) {
+				qualified = false;
+				break;
 			}
 		}
 		if (qualified) {
