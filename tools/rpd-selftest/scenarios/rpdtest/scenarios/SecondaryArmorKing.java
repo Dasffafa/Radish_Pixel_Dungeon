@@ -1,11 +1,15 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.BlackBelt;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.Greaves;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfKing;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.watabou.utils.Bundle;
 import rpdtest.H;
 import rpdtest.Scenario;
 
@@ -14,6 +18,25 @@ public class SecondaryArmorKing implements Scenario {
 
 	public void run(H h) {
 		Arena.start(h);
+		h.world("核对装备分栏和勋章", () -> {
+			h.check(Catalog.equipmentCatalogs.indexOf(Catalog.SECONDARY_ARMOR) == Catalog.equipmentCatalogs.indexOf(Catalog.ARMOR) + 1
+					&& !Catalog.SECONDARY_ARMOR.title().equals(Messages.NO_TEXT_FOUND), "次要护甲有独立标题并紧随护甲");
+			h.check(Catalog.ARMOR.items().stream().noneMatch(SecondaryArmor.class::isAssignableFrom)
+					&& Catalog.SECONDARY_ARMOR.totalItems() == 12
+					&& Catalog.SECONDARY_ARMOR.items().stream().allMatch(SecondaryArmor.class::isAssignableFrom), "十二件次要护甲各收录一次");
+			for (Catalog cat : Catalog.equipmentCatalogs) {
+				if (cat != Catalog.SECONDARY_ARMOR) Catalog.setSeen(cat.items().iterator().next());
+			}
+			h.check(Catalog.SECONDARY_ARMOR.totalSeen() == 0 && Badges.isUnlocked(Badges.Badge.CATALOG_ONE_EQUIPMENT),
+					"百武精通不会额外要求次要护甲");
+			Bundle old = new Bundle();
+			old.put("catalog_classes", new Class<?>[]{Greaves.class});
+			old.put("catalog_seen", new boolean[]{true});
+			old.put("catalog_uses", new int[]{3});
+			Catalog.restore(old);
+			h.check(Catalog.SECONDARY_ARMOR.totalSeen() == 1 && Catalog.isSeen(Greaves.class) && Catalog.useCount(Greaves.class) == 3,
+					"分栏前的图鉴记录和强化次数随物品恢复");
+		});
 		BlackBelt belt = h.give(new BlackBelt());
 		h.world("穿戴黑带与国王之戒", () -> {
 			Hero hero = Dungeon.hero;
@@ -22,11 +45,7 @@ public class SecondaryArmorKing implements Scenario {
 			hero.belongings.ring.activate(hero);
 			h.check(belt.buffedLvl() == 2 && belt.STRReq() == 10, "背包中的黑带不受影响");
 			belt.doEquip(hero);
-			int count = 0;
-			for (Class<?> type : Catalog.ARMOR.items()) {
-				if (SecondaryArmor.class.isAssignableFrom(type)) count++;
-			}
-			h.check(count == 12 && Catalog.isSeen(BlackBelt.class), "十二件进入护甲图鉴，装备后点亮黑带");
+			h.check(Catalog.isSeen(BlackBelt.class) && Catalog.SECONDARY_ARMOR.totalSeen() == 2, "装备后点亮黑带");
 			h.check(belt.STRReq() == 11 && belt.growth() == 1, "额外一级提高力量要求并跨过三级格挡阈值");
 			h.check(belt.buffedVisiblyUpgraded() == 3 && belt.effectArgs()[0].equals(5), "显示与效果均按三级计算");
 		});
