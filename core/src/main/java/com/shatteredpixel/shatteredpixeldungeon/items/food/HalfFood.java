@@ -23,9 +23,14 @@ public class HalfFood extends Food {
 
 	public HalfFood(Food source) {
 		this.source = source;
+		painted = source.isPainting();
 		energy = source.energy / 2f;
 		image = source.image;
 		bones = false;
+	}
+
+	public Food original() {
+		return source == null ? this : source;
 	}
 
 	@Override
@@ -40,7 +45,7 @@ public class HalfFood extends Food {
 
 	@Override
 	public boolean isSimilar(Item item) {
-		return item instanceof HalfFood && source != null
+		return super.isSimilar(item) && source != null
 				&& ((HalfFood) item).source != null && source.isSimilar(((HalfFood) item).source);
 	}
 
@@ -52,11 +57,12 @@ public class HalfFood extends Food {
 		}
 
 		detach(hero.belongings.backpack);
+		float meal = energy + paintingBonus(hero) / (source != null && source.isPainting() ? 2f : 1f);
 		if (hero.pointsInTalent(Talent.MEAL_UTILIZATION) >= 2 && source != null) {
 			float oldEnergy = source.energy;
 			try {
-				source.energy = energy;
-				source.satisfyPortion(hero, energy);
+				source.energy = meal;
+				source.satisfyPortion(hero, meal);
 				if (source instanceof Blandfruit) {
 					Blandfruit fruit = (Blandfruit) source;
 					if (fruit.potionAttrib != null) fruit.potionAttrib.apply(hero);
@@ -65,7 +71,7 @@ public class HalfFood extends Food {
 				source.energy = oldEnergy;
 			}
 		} else {
-			satisfyBase(hero, energy);
+			satisfyBase(hero, meal);
 		}
 
 		GLog.i(Messages.get(this, "eat_msg"));

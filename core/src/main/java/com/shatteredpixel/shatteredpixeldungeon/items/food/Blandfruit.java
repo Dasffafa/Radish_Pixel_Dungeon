@@ -187,17 +187,21 @@ public class Blandfruit extends Food {
 
 	public static final String POTIONATTRIB = "potionattrib";
 	
+	public boolean canShatter() {
+		return potionAttrib instanceof PotionOfLiquidFlame ||
+				potionAttrib instanceof PotionOfToxicGas ||
+				potionAttrib instanceof PotionOfParalyticGas ||
+				potionAttrib instanceof PotionOfFrost ||
+				potionAttrib instanceof PotionOfLevitation ||
+				potionAttrib instanceof PotionOfPurity;
+	}
+
 	@Override
 	protected void onThrow(int cell) {
 		if (Dungeon.level.map[cell] == Terrain.WELL || Dungeon.level.pit[cell]) {
 			super.onThrow( cell );
 			
-		} else if (potionAttrib instanceof PotionOfLiquidFlame ||
-				potionAttrib instanceof PotionOfToxicGas ||
-				potionAttrib instanceof PotionOfParalyticGas ||
-				potionAttrib instanceof PotionOfFrost ||
-				potionAttrib instanceof PotionOfLevitation ||
-				potionAttrib instanceof PotionOfPurity) {
+		} else if (canShatter()) {
 
 			potionAttrib.shatter( cell );
 			Dungeon.level.drop(new Chunks(), cell).sprite.drop();

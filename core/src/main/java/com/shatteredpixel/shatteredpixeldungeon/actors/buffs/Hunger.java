@@ -193,6 +193,10 @@ public class Hunger extends Buff implements Hero.Doom {
                 BuffIndicator.refreshHero();
         }
 
+        public boolean isHungry() {
+                return level >= HUNGRY;
+        }
+
         public boolean isStarving() {
                 // 战士4-2 高端饮食：使用动态饱食度上限
                 return level >= getMaxHunger();
@@ -248,7 +252,7 @@ public class Hunger extends Buff implements Hero.Doom {
 
         @Override
         public String icon() {
-                if (level < HUNGRY) {
+                if (!isHungry()) {
                         return BuffIndicator.NONE;
                 } else if (level < getMaxHunger()) {
                         return BuffIndicator.HUNGER;

@@ -110,7 +110,7 @@ public class Food extends Item {
 			if (hero.hasTalent(Talent.MEAL_UTILIZATION) && !(this instanceof HalfFood)) {
 				Food eaten = (Food) detach( hero.belongings.backpack );
 				if (eaten == null) return;
-				eaten.satisfyPortion(hero, eaten.energy / 2f);
+				eaten.satisfyPortion(hero, (eaten.energy + eaten.paintingBonus(hero)) / 2f);
 				GLog.i( Messages.get(this, "eat_msg") );
 				hero.sprite.operate( hero.pos );
 				hero.busy();
@@ -130,7 +130,7 @@ public class Food extends Item {
 			
 			detach( hero.belongings.backpack );
 			
-			satisfy(hero);
+			satisfyPortion(hero, energy + paintingBonus(hero));
 			GLog.i( Messages.get(this, "eat_msg") );
 			
 			hero.sprite.operate( hero.pos );
@@ -167,6 +167,10 @@ public class Food extends Item {
 	
 	protected static void healFromFood(Hero hero, int amount) {
 		hero.heal(Challenges.limitsHealing(hero) ? Math.min(1, amount) : amount);
+	}
+
+	protected float paintingBonus(Hero hero) {
+		return isPainting() && hero.hasTalent(Talent.PAINTED_FEAST) ? 100f : 0f;
 	}
 
 	protected void satisfy( Hero hero ){

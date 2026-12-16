@@ -99,6 +99,12 @@ public class Item implements Bundlable {
 	public String sndImageName = null; // SND atlas 中的物品名称，如果设置则使用 SND 贴图
 	
 	public boolean stackable = false;
+	protected boolean painted;
+
+	public final boolean isPainting() {
+		return painted;
+	}
+
 	protected int quantity = 1;
 	// 赎回品可能并入普通物品堆，按件记录才能只排除重复卖出的那部分。
 	private int redeemed;
@@ -131,8 +137,8 @@ public class Item implements Bundlable {
 	
 	public ArrayList<String> actions( Hero hero ) {
 		ArrayList<String> actions = new ArrayList<>();
-		actions.add( AC_DROP );
-		actions.add( AC_THROW );
+		if (!painted) actions.add( AC_DROP );
+		if (!painted || MagicPaper.canThrowPainting(this)) actions.add( AC_THROW );
 		return actions;
 	}
 
@@ -214,6 +220,8 @@ public class Item implements Bundlable {
 	}
 	
 	public void execute( Hero hero, String action ) {
+		if (painted && (AC_DROP.equals(action)
+				|| AC_THROW.equals(action) && !MagicPaper.canThrowPainting(this))) return;
 
 		// func 4 Muramasa mania
 		// DoggingDog on 20250419
@@ -277,6 +285,15 @@ public class Item implements Bundlable {
 	}
 	
 	protected void onThrow( int cell ) {
+		dropThrown(cell);
+	}
+
+	protected final void dropThrown(int cell) {
+		// 投到井、深渊等不会消耗原件的落点时，把画作收回，避免在地面囤积画作。
+		if (painted && curUser != null && collect(curUser.belongings.backpack)) {
+			GLog.w(Messages.get(MagicPaper.class, "returned"));
+			return;
+		}
 		Heap heap = Dungeon.level.drop( this, cell );
 		if (!heap.isEmpty()) {
 			heap.sprite.drop( cell );
@@ -298,6 +315,10 @@ public class Item implements Bundlable {
 
 		if (quantity <= 0){
 			return true;
+		}
+
+		if (painted && container.owner instanceof Hero && MagicPaper.hasPainting((Hero) container.owner, this)) {
+			return false;
 		}
 
 		ArrayList<Item> items = container.items;
@@ -453,7 +474,7 @@ public class Item implements Bundlable {
 	}
 	
 	public boolean isSimilar( Item item ) {
-		return getClass() == item.getClass();
+		return getClass() == item.getClass() && painted == item.painted;
 	}
 
 	protected void onDetach(){}
@@ -585,7 +606,7 @@ public class Item implements Bundlable {
 
 	public String title() {
 
-		String name = name();
+		String name = painted ? Messages.get(MagicPaper.class, "title", name()) : name();
 
 		if (visiblyUpgraded() != 0)
 			name = Messages.format( TXT_TO_STRING_LVL, name, visiblyUpgraded()  );
@@ -664,6 +685,7 @@ public class Item implements Bundlable {
 			return Messages.getSnakeBiteItemDescription();
 		}
 		String info = info();
+		if (painted) info = Messages.get(MagicPaper.class, "note") + "\n\n" + info;
 		HeroClass owner = classSpecificOwner();
 		return owner == null ? info : Messages.get(Item.class, "class_specific", info, owner.title());
 	}
@@ -712,6 +734,7 @@ public class Item implements Bundlable {
 		if (item == null) return null;
 		
 		item.quantity = 0;
+		item.painted = painted;
 		item.level = level;
 		return item;
 	}
@@ -721,6 +744,7 @@ public class Item implements Bundlable {
 	}
 	
 	public String status() {
+		if (painted && quantity == 1) return Messages.get(MagicPaper.class, "mark");
 		return quantity != 1 ? Integer.toString( quantity ) : null;
 	}
 
@@ -728,6 +752,7 @@ public class Item implements Bundlable {
 		GameScene.updateItemDisplays = true;
 	}
 	
+	private static final String PAINTED = "painted";
 	private static final String REDEEMED = "redeemed_units";
 	private static final String QUANTITY		= "quantity";
 	private static final String LEVEL			= "level";
@@ -741,6 +766,7 @@ public class Item implements Bundlable {
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		bundle.put( QUANTITY, quantity );
+		if (painted) bundle.put(PAINTED, true);
 		if (redeemed > 0) bundle.put(REDEEMED, redeemed);
 		bundle.put( LEVEL, level );
 		bundle.put( LEVEL_KNOWN, levelKnown );
@@ -757,6 +783,8 @@ public class Item implements Bundlable {
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		quantity	= bundle.getInt( QUANTITY );
+		painted = bundle.getBoolean(PAINTED);
+		if (painted) bones = false;
 		redeemed = Math.min(quantity, bundle.getInt(REDEEMED));
 		levelKnown	= bundle.getBoolean( LEVEL_KNOWN );
 		cursedKnown	= bundle.getBoolean( CURSED_KNOWN );

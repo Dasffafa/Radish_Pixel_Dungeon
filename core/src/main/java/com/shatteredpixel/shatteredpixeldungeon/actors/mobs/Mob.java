@@ -93,6 +93,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.DogLeg;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.MagicPaper;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.AfterGlow;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.CrabArmor;
@@ -1206,6 +1207,7 @@ public abstract class Mob extends Char {
 		}
 
 		if (alignment == Alignment.ENEMY){
+			MagicPaper.dropOnKill(hero, this, cause);
 			EngineerLoot.onDeath(hero, this);
 			rollToDropLoot();
 			mobEquipment.dropAll();

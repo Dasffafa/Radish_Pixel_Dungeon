@@ -432,6 +432,7 @@ public class ItemSpriteSheet {
 	public static final String ARTIFACT_WHEELCHAIR = "artifact_wheelchair";
 
 	public static final String RAT_SKULL = "rat_skull";
+	public static final String MAGIC_PAPER = "magic_paper";
 	public static final String PARCHMENT_SCRAP = "parchment_scrap";
 	public static final String PETRIFIED_SEED = "petrified_seed";
 	public static final String EXOTIC_CRYSTALS = "exotic_crystals";

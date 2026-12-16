@@ -47,19 +47,19 @@ public class Pasty extends Food {
 	{
 		reset();
 
-		energy = Hunger.STARVING;
-
 		bones = true;
 	}
 	
 	@Override
 	public void reset() {
 		super.reset();
+		energy = Hunger.STARVING;
 		switch(Holiday.getCurrentHoliday()){
 			case NONE: default:
 				image = ItemSpriteSheet.PASTY;
 				break;
 			case LUNAR_NEW_YEAR:
+				energy = Hunger.HUNGRY;
 				image = ItemSpriteSheet.STEAMED_FISH;
 				break;
 			case APRIL_FOOLS:
@@ -102,18 +102,12 @@ public class Pasty extends Food {
 
 	@Override
 	protected void satisfy(Hero hero) {
-		if (Holiday.getCurrentHoliday() == Holiday.LUNAR_NEW_YEAR){
-			//main item only clears 300 hunger on lunar new year...
-			energy = Hunger.HUNGRY;
-		}
-
 		super.satisfy(hero);
 		
 		switch(Holiday.getCurrentHoliday()){
 			default:
 				break; //do nothing extra
 			case LUNAR_NEW_YEAR:
-				//...but it also awards an extra item that restores 150 hunger
 				FishLeftover left = new FishLeftover();
 				if (!left.collect()){
 					Dungeon.level.drop(left, hero.pos).sprite.drop();

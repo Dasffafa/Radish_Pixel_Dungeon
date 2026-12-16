@@ -21,7 +21,6 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.stones;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
@@ -54,7 +53,7 @@ public class StoneOfBlink extends Runestone {
 	@Override
 	protected void activate(int cell) {
 		if (!ScrollOfTeleportation.teleportToLocation(curUser, cell)){
-			Dungeon.level.drop(this, cell).sprite.drop();
+			dropThrown(cell);
 		}
 	}
 }

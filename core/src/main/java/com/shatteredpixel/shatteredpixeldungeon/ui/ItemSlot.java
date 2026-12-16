@@ -245,6 +245,8 @@ public class ItemSlot extends Button {
 					&& ((MissileWeapon) item).durabilityLeft() <= 50f
 					&& ((MissileWeapon) item).durabilityLeft() <= ((MissileWeapon) item).durabilityPerUse()){
 				status.hardlight(WARNING);
+			} else if (item.isPainting()) {
+				status.hardlight(0x82EBEA);
 			} else {
 				status.resetColor();
 			}

@@ -255,6 +255,7 @@ public class Hero extends Char {
 	public HeroSubClass jumbleFirst = HeroSubClasses.NONE;
 	public HeroSubClass jumbleSecond = HeroSubClasses.NONE;
 	public Talent[] jumbleLockedTalents = new Talent[Talent.MAX_TALENT_TIERS];
+	public final HashSet<String> paintedItems = new HashSet<>();
 	public final HashSet<String> talentRequirementItems = new HashSet<>();
 	public final HashSet<String> talentRequirementBuffs = new HashSet<>();
 	public boolean pendingTalentRequirements;
@@ -603,6 +604,7 @@ public class Hero extends Char {
 
 	private static final String DEADKNGITH = "deadknight";
 	private static final String CARD_DECK = "card_deck";
+	private static final String PAINTED_ITEMS = "painted_items";
 	private static final String SUPERSTITION_CNT = "superstition_cnt";
 
 	@Override
@@ -614,6 +616,7 @@ public class Hero extends Char {
 
 			bundle.put( CLASS, heroClass.name() );
 			bundle.put( SUBCLASS, subClass.name() );
+			if (!paintedItems.isEmpty()) bundle.put(PAINTED_ITEMS, paintedItems.toArray(new String[0]));
 			bundle.put( ABILITY, armorAbility );
 			bundle.put( SKIN, skin );
 			bundle.put( IMP_POWER, powerOfImp);
@@ -658,6 +661,8 @@ public class Hero extends Char {
 
 		heroClass = HeroClasses.fromSaveName(bundle.getString( CLASS ));
 		subClass = HeroSubClasses.fromSaveName(bundle.getString( SUBCLASS ));
+		paintedItems.clear();
+		if (bundle.contains(PAINTED_ITEMS)) Collections.addAll(paintedItems, bundle.getStringArray(PAINTED_ITEMS));
 		armorAbility = (ArmorAbility)bundle.get( ABILITY );
 		skin = bundle.getInt( SKIN );
 		powerOfImp = bundle.getBoolean(IMP_POWER);
