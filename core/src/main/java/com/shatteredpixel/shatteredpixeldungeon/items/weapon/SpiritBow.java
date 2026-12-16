@@ -143,24 +143,18 @@ public class SpiritBow extends Weapon {
 			Blindweed.class, Firebloom.class, Icecap.class, Sorrowmoss.class,  Stormvine.class
 	};
 
+	public static void activateHarmfulPlant(Char defender) {
+		Plant plant = (Plant) Reflection.newInstance(Random.element(harmfulPlants));
+		plant.pos = defender.pos;
+		plant.activate(defender.isAlive() ? defender : null);
+	}
+
 	@Override
 	public int proc(Char attacker, Char defender, int damage) {
-		// 自然连结 +3：灵能弓命中时有 16% 概率触发随机负面植物
-		if (Dungeon.hero != null
-                && Dungeon.hero.hasSubClass(com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses.DRUID)
-				&& Dungeon.hero.pointsInTalent(Talent.NATURE_BOND) >= 3
-				&& defender.isAlive() && Random.Float() < 0.16f) {
-			Plant plant = (Plant) Reflection.newInstance(Random.element(harmfulPlants));
-			plant.pos = defender.pos;
-			plant.activate( defender.isAlive() ? defender : null );
-		}
-
 		if(hero.pointsInTalent(Talent.LAND_HEART) >= 4){
 			if((Dungeon.level.map[defender.pos] == Terrain.EMBERS) || (Dungeon.level.map[defender.pos] == Terrain.GRASS)){
 				if(Random.Float()<=0.15f){
-					Plant plant = (Plant) Reflection.newInstance(Random.element(harmfulPlants));
-					plant.pos = defender.pos;
-					plant.activate( defender.isAlive() ? defender : null );
+					activateHarmfulPlant(defender);
 				}
 			}
 		}
@@ -176,9 +170,7 @@ public class SpiritBow extends Weapon {
 				protected boolean act() {
 
 					if (Random.Int(12) < ((Hero)attacker).pointsInTalent(Talent.NATURES_WRATH)){
-						Plant plant = (Plant) Reflection.newInstance(Random.element(harmfulPlants));
-						plant.pos = defender.pos;
-						plant.activate( defender.isAlive() ? defender : null );
+						activateHarmfulPlant(defender);
 					}
 
 					if (!defender.isAlive()){
