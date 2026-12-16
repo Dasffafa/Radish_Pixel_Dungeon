@@ -44,12 +44,13 @@ public class ImpVaultReward implements Scenario {
 		h.frames(5);
 		h.check(h.get(() -> !Dungeon.level.locked), "击败守卫后解锁");
 		ImpVault.takeStatue(h);
-		ImpVault.leave(h);
+		ImpVault.leave(h, h.give(new PotionOfHealing().quantity(3)));
 		ImpVault.decide(h, 2);
 		h.check(h.get(() -> Imp.Quest.pendingStatue), "可以稍后决定");
 		ImpVault.decide(h, 0);
 		h.check(h.get(() -> !Dungeon.hero.powerOfImp && Imp.Quest.earnedShop()
-				&& Dungeon.hero.belongings.getItem(PotionOfHealing.class) != null), "履约获得选定奖励和商店");
+				&& Dungeon.hero.belongings.getItem(PotionOfHealing.class) != null
+				&& Dungeon.hero.belongings.getItem(PotionOfHealing.class).quantity() == 1), "三瓶药剂只带走一瓶，履约开启商店");
 		h.saveAndReload();
 		h.check(h.get(() -> !Imp.Quest.pendingStatue && Imp.Quest.earnedShop()
 				&& !Imp.Quest.resolveStatue(true)), "已领奖不可再杀小恶魔");
