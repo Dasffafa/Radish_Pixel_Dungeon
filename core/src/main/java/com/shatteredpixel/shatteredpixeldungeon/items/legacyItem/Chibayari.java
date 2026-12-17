@@ -31,7 +31,7 @@ public class Chibayari extends LegacyItemWeapon {
 
     @Override
     public int damageRoll( Char owner ) {
-        return (int) ((1-(distance-2)*0.15f)  * (float)Char.combatRoll( min(), max() ));
+        return (int) ((1-(distance-2)*0.15f)  * (float)rollWeaponRange( min(), max() ));
     }
 
 

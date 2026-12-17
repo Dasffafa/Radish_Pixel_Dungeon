@@ -336,8 +336,36 @@ abstract public class KindOfWeapon extends EquipableItem {
 	abstract public int min(int lvl);
 	abstract public int max(int lvl);
 
+	private int rollEdge;
+
+	public int takeRollEdge() {
+		int edge = rollEdge;
+		rollEdge = 0;
+		return edge;
+	}
+
 	public int damageRoll( Char owner ) {
-		return Char.combatRoll( min(), max() );
+		return rollWeaponRange(min(), max());
+	}
+
+	protected final int rollWeaponRange(int low, int high) {
+		return recordWeaponRoll(low, high, Char.combatRoll(low, high));
+	}
+
+	protected final int rollNormalRange(int low, int high) {
+		return recordWeaponRoll(low, high, com.watabou.utils.Random.NormalIntRange(low, high));
+	}
+
+	protected final int delegateWeaponRoll(KindOfWeapon weapon, Char owner) {
+		weapon.takeRollEdge();
+		int roll = weapon.damageRoll(owner);
+		rollEdge = weapon.takeRollEdge();
+		return roll;
+	}
+
+	private int recordWeaponRoll(int low, int high, int roll) {
+		rollEdge = low >= high ? 0 : roll == high ? 1 : roll == low ? -1 : 0;
+		return roll;
 	}
 
 	public float accuracyFactor( Char owner, Char target ) {

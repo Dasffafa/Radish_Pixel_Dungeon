@@ -122,7 +122,7 @@ public class CompositeCrossbow extends MeleeWeapon{
 
         @Override
         public int damageRoll(Char owner) {
-            int dmg=Random.NormalIntRange(min(),max());
+            int dmg=rollNormalRange(min(),max());
             if (owner instanceof Hero) {
                 int exStr = ((Hero)owner).STR() - STRReq();
                 if (exStr > 0) {

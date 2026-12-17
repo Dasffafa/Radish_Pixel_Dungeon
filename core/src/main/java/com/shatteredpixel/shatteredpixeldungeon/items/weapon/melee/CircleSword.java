@@ -34,7 +34,7 @@ public class CircleSword extends MeleeWeapon {
     @Override
     public int damageRoll(Char owner) {
         // 基础伤害 + 持有者护甲/树肤转化为攻击（玩家与怪物行为一致，且这些防御不再生效）
-        int dmg = augment.damageFactor(Char.combatRoll(8 + buffedLvl(), 20 + buffedLvl() * 5));
+        int dmg = augment.damageFactor(rollWeaponRange(8 + buffedLvl(), 20 + buffedLvl() * 5));
 
         if (owner instanceof Hero) {
             int exStr = ((Hero) owner).STR() - STRReq();

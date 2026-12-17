@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.damage.WeaponMatchup;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -149,7 +150,7 @@ public class WndInfoMob extends Window {
 	}
 
 	private String info(Mob mob) {
-		String info = mob.info();
+		String info = mob.info() + WeaponMatchup.of(mob).description();
 		if (!Dungeon.isChallenged(Challenges.REAL_INTELLIGENCE)) return info;
 
 		StringBuilder items = new StringBuilder();

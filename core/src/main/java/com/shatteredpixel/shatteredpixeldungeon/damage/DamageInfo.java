@@ -91,6 +91,7 @@ public class DamageInfo {
 	
 	/** 来源物品（武器、法杖等，可能为空） */
 	private Item sourceItem;
+	public int weaponRollEdge;
 	
 	/** 来源对象（Buff、Blob、Trap等，可能为空） */
 	private Object source;
@@ -801,6 +802,7 @@ public class DamageInfo {
 	 */
 	public DamageInfo copy() {
 		DamageInfo copy = new DamageInfo(baseDamage, type, attacker, sourceItem, source);
+		copy.weaponRollEdge = weaponRollEdge;
 		copy.critical = this.critical;
 		copy.criticalMultiplier = this.criticalMultiplier;
 		copy.floatingTextIcon = this.floatingTextIcon;

@@ -192,7 +192,7 @@ public class SpiritBow extends Weapon {
 
 	@Override
 	public String info() {
-		String info = desc();
+		String info = desc() + WeaponFamily.describe(this);
 		
 		info += "\n\n" + Messages.get( SpiritBow.class, "stats",
 				Math.round(augment.damageFactor(min())),
@@ -392,7 +392,7 @@ public class SpiritBow extends Weapon {
 
 		@Override
 		public int damageRoll(Char owner) {
-			return SpiritBow.this.damageRoll(owner);
+			return delegateWeaponRoll(SpiritBow.this, owner);
 		}
 		@Override
 		public int max(){
@@ -593,7 +593,7 @@ public class SpiritBow extends Weapon {
 
 		@Override
 		public int damageRoll(Char owner) {
-			return SpiritBow.this.damageRoll(owner);
+			return delegateWeaponRoll(SpiritBow.this, owner);
 		}
 
 		@Override

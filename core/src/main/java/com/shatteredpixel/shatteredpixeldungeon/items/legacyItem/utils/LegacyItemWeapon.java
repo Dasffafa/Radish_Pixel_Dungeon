@@ -19,7 +19,7 @@ abstract public class LegacyItemWeapon extends Weapon {
     @Override
     public String info() {
 
-        String info = super.info();
+        String info = super.info() + com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily.describe(this);
 
         if (levelKnown) {
             info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_knownx", augment.damageFactor(min()), augment.damageFactor(max()), STRReq());

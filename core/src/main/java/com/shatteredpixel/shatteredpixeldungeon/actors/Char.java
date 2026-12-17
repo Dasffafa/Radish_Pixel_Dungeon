@@ -45,6 +45,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.AfterGlow;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.CrabArmor;
@@ -439,11 +440,16 @@ public abstract class Char extends Actor {
             return false;
 
         } else if (hit(this, enemy, accMulti, false)) {
+			Item rolling = attackingWeapon();
+			KindOfWeapon roller = rolling instanceof KindOfWeapon ? (KindOfWeapon) rolling : null;
+			if (roller != null) roller.takeRollEdge();
 			AttackBundle.DamageRoll damageRoll = AttackBundle.rollBaseDamage(this);
+			int edge = roller == null ? 0 : roller.takeRollEdge();
 			AttackBundle.CriticalRoll criticalRoll = AttackBundle.rollCritical(this, enemy, damageRoll.damage);
 			Preparation prep = damageRoll.preparation;
 			DamageInfo attackDamage = AttackBundle.build(this, enemy, Math.round(criticalRoll.damage), criticalRoll.critical,
 					criticalRoll.multiplier, dmgMulti, dmgBonus);
+			if (prep == null && attackDamage.getSourceItem() == roller) attackDamage.weaponRollEdge = edge;
 
 			// 发布近战攻击事件：反弹类效果（如 Rlyeh）可在命中后、结算前取消本次攻击
 			Item atkWep = attackingWeapon();
@@ -1014,6 +1020,8 @@ public abstract class Char extends Actor {
         // 免疫是控制流（伤害归零 + 抑制跳字），单独前置判定；抗性本身作为最终乘区的乘算项参与聚合。
         int resistanceBlocked = 0;
         boolean immuneHit = false;
+        boolean weaponPhysical = false;
+        float weaponFactor = 1f;
         float resistanceMultiplier = 1f;
         if (damageType == DamageType.MIXED && info.isMixed() && info.getMixed() != null) {
             // 混合伤害：按各成分分别判定免疫/抗性后加权
@@ -1027,7 +1035,13 @@ public abstract class Char extends Actor {
                     continue; // 该成分被完全抵挡
                 }
                 allImmune = false;
-                remaining += pct * resistanceTo(compType) * resist(src.getClass());
+                float factor = WeaponMatchup.factor(this, info, compType);
+                float portion = pct * resistanceTo(compType) * resist(src.getClass());
+                if (portion > 0 && (compType == DamageType.PHYSICAL || compType == DamageType.PHYSICAL_NO_ARMOR)) {
+                    weaponPhysical = true;
+                    weaponFactor = factor;
+                }
+                remaining += portion * factor;
             }
             if (allImmune) {
                 resistanceBlocked = dmg;
@@ -1043,7 +1057,9 @@ public abstract class Char extends Actor {
                 dmg = 0;
                 immuneHit = true;
             } else {
-                resistanceMultiplier = resistanceTo(damageType) * resist(src.getClass());
+                weaponPhysical = info.getType() == DamageType.PHYSICAL || info.getType() == DamageType.PHYSICAL_NO_ARMOR;
+                weaponFactor = WeaponMatchup.factor(this, info, damageType);
+                resistanceMultiplier = resistanceTo(damageType) * resist(src.getClass()) * weaponFactor;
                 resistanceBlocked = Math.max(0, dmg - Math.round(dmg * resistanceMultiplier));
             }
         }
@@ -1137,12 +1153,13 @@ public abstract class Char extends Actor {
                     ? info.getFloatingTextAmount()
                     : dmg + shielded;
             // 跳字颜色取伤害图标的代表色（见 DamagePalette）
+            WeaponFamily family = weaponPhysical ? WeaponMatchup.family(info) : null;
             int color;
-            if (info.isMixed() && info.getMixed() != null) {
-                // 混合伤害：按成分占比排序，左侧显示多个图标，颜色取占比最高的成分
+            if (info.isMixed() || family != null || info.weaponRollEdge != 0) {
                 int[] icons = info.getFloatingTextIcons();
                 color = DamagePalette.colorFor(icons.length > 0 ? icons[0] : FloatingText.NO_ICON);
-                sprite.showStatusWithIcons(color, Integer.toString(displayAmount), icons);
+                sprite.showStatusWithIcons(color, Integer.toString(displayAmount),
+                        FloatingText.weaponIcons(icons, family, weaponFactor, info.weaponRollEdge));
             } else {
                 int icon = info.getFloatingTextIcon();
                 color = DamagePalette.colorFor(icon);

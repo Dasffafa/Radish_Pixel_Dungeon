@@ -34,6 +34,7 @@ import com.watabou.noosa.TextureFilm;
 import com.watabou.utils.Callback;
 import com.watabou.utils.SparseArray;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily;
 import java.util.ArrayList;
 
 public class FloatingText extends RenderedTextBlock {
@@ -84,6 +85,43 @@ public class FloatingText extends RenderedTextBlock {
 
 	public static int EX_EXP    = 27;
 	public static int BELIEF    = 28;
+
+	private static final int WEAK = -2, RESIST = -3, NORMAL = -6;
+	private static final int MAX_ROLL = -4, MIN_ROLL = -5;
+	private static final int PIERCE = -7, STRIKE = -8, SLASH = -9;
+
+	public static int[] weaponIcons(int[] icons, WeaponFamily family, float factor, int edge) {
+		if (family != null) {
+			int form = family.form == WeaponFamily.Form.SLASH ? SLASH : family.form == WeaponFamily.Form.STRIKE ? STRIKE : PIERCE;
+			if (icons.length == 1 && icons[0] == PHYS_DMG) icons[0] = form;
+			else icons = prepend(icons, form);
+			icons = prepend(icons, factor < 1f ? RESIST : factor > 1f ? WEAK : NORMAL);
+		}
+		return prepend(icons, edge > 0 ? MAX_ROLL : edge < 0 ? MIN_ROLL : NO_ICON);
+	}
+
+	private static int[] prepend(int[] icons, int arrow) {
+		if (arrow == NO_ICON) return icons;
+		int[] marked = new int[icons.length + 1];
+		marked[0] = arrow;
+		System.arraycopy(icons, 0, marked, 1, icons.length);
+		return marked;
+	}
+
+	private static Image icon(int idx) {
+		if (idx == MAX_ROLL || idx == MIN_ROLL) {
+			return new Image(Assets.Effects.WEAPON_ARROWS, idx == MAX_ROLL ? 0 : 8, 0, ICON_SIZE, ICON_SIZE);
+		}
+		if (idx == WEAK || idx == RESIST || idx == NORMAL) {
+			return new Image(Assets.Effects.WEAPON_MATCHUP, idx == WEAK ? 0 : idx == RESIST ? 8 : 16, 9, ICON_SIZE, ICON_SIZE);
+		}
+		if (idx == PIERCE || idx == STRIKE || idx == SLASH) {
+			return new Image(Assets.Effects.WEAPON_MATCHUP, idx == PIERCE ? 0 : idx == STRIKE ? 8 : 16, 0, ICON_SIZE, ICON_SIZE);
+		}
+		Image image = new Image(Assets.Effects.TEXT_ICONS);
+		image.frame(iconFilm.get(idx));
+		return image;
+	}
 
 	private final ArrayList<Image> icons = new ArrayList<>();
 	private boolean iconLeft;
@@ -188,8 +226,7 @@ public class FloatingText extends RenderedTextBlock {
 		if (hasIcon){
 			for (int idx : iconIdxs){
 				if (idx == NO_ICON) continue;
-				Image ic = new Image( Assets.Effects.TEXT_ICONS);
-				ic.frame(iconFilm.get(idx));
+				Image ic = icon(idx);
 				add(ic);
 				icons.add(ic);
 			}

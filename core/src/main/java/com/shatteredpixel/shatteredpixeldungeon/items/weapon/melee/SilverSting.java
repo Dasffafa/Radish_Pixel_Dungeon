@@ -52,7 +52,7 @@ public class SilverSting extends MeleeWeapon {
 		if (Char.isSurpriseAttack(owner, enemy)) {
 			//deals 35% toward max to max on surprise, instead of min to max.
 			int diff = max() - min();
-			int damage = augment.damageFactor(Random.NormalIntRange(
+			int damage = augment.damageFactor(rollNormalRange(
 					min() + Math.round(diff*0.35f),
 					max()));
 			int exStr = owner instanceof Hero ? ((Hero) owner).STR() - STRReq() : 0;
