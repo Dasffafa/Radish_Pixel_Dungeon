@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
 import com.badlogic.gdx.Gdx;
 import com.shatteredpixel.shatteredpixeldungeon.effects.ImpactBurst;
+import com.shatteredpixel.shatteredpixeldungeon.effects.SceneDetails;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
@@ -196,6 +197,11 @@ public class GameScene extends PixelScene {
 	private Group heaps;
 	private Group mobs;
 	private Group floorEmitters;
+	private SceneDetails details;
+
+	public static SceneDetails details() {
+		return scene == null ? null : scene.details;
+	}
 	private Group emitters;
 	private Group effects;
 	private Group gases;
@@ -308,6 +314,7 @@ public class GameScene extends PixelScene {
 
 		floorEmitters = new Group();
 		add(floorEmitters);
+		add(details = new SceneDetails());
 
 		heaps = new Group();
 		add( heaps );

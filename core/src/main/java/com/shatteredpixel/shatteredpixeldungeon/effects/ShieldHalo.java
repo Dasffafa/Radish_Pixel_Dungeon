@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.effects;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.watabou.glwrap.Blending;
@@ -47,7 +48,7 @@ public class ShieldHalo extends Halo {
 	
 	private CharSprite target;
 	
-	private float phase;
+	private float phase, orbit;
 	
 	public ShieldHalo( CharSprite sprite ) {
 		
@@ -65,6 +66,7 @@ public class ShieldHalo extends Halo {
 	@Override
 	public void update() {
 		super.update();
+		orbit = (orbit + Game.elapsed * 2.2f) % 6.2831855f;
 		
 		if (phase < 1) {
 			if ((phase -= Game.elapsed) <= 0) {
@@ -87,6 +89,18 @@ public class ShieldHalo extends Halo {
 		Blending.setLightMode();
 		super.draw();
 		Blending.setNormalMode();
+		SceneDetails details = GameScene.details();
+		if (details == null || !target.visible || !target.alive || phase <= 0) return;
+		PointF center = target.center();
+		for (int i = 0; i < 3; i++) {
+			float a = orbit + i * 2.094395f;
+			for (int k = 0; k < 4; k++) {
+				float x = center.x + (float)Math.cos(a) * radius;
+				float y = center.y + (float)Math.sin(a) * radius * 0.75f;
+				details.rect(x, y, k == 0 ? 2 : 1, k == 0 ? 2 : 1, k == 0 ? 0xE3FFFF : 0x63CCFF, phase * (1 - k * 0.23f));
+				a -= 0.17f;
+			}
+		}
 	}
 	
 	public void putOut() {

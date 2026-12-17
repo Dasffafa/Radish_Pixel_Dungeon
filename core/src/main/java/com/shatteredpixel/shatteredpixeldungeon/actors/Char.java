@@ -1132,24 +1132,29 @@ public abstract class Char extends Actor {
         }
 
         if (sprite != null && !immuneHit) {
-            if (shielded > 0) {
-                ImpactBurst.hit(sprite, pos, shielded >= shieldingBeforeHit ? ImpactBurst.Kind.BREAK : ImpactBurst.Kind.BLOCK, 0x70E6FF);
-            } else if (dealt > 0 && (damageType == DamageType.MAGICAL || damageType == DamageType.HOLY || damageType.isElemental())) {
-                ImpactBurst.hit(sprite, pos, ImpactBurst.Kind.SPELL, DamagePalette.colorFor(info.getFloatingTextIcon()));
-            }
             // 免疫伤害（元素/来源免疫被完全抵挡）时不弹出 "0" 伤害数字
             int displayAmount = info.getFloatingTextAmount() >= 0
                     ? info.getFloatingTextAmount()
                     : dmg + shielded;
             // 跳字颜色取伤害图标的代表色（见 DamagePalette）
+            int color;
             if (info.isMixed() && info.getMixed() != null) {
                 // 混合伤害：按成分占比排序，左侧显示多个图标，颜色取占比最高的成分
                 int[] icons = info.getFloatingTextIcons();
-                int color = DamagePalette.colorFor(icons.length > 0 ? icons[0] : FloatingText.NO_ICON);
+                color = DamagePalette.colorFor(icons.length > 0 ? icons[0] : FloatingText.NO_ICON);
                 sprite.showStatusWithIcons(color, Integer.toString(displayAmount), icons);
             } else {
                 int icon = info.getFloatingTextIcon();
-                sprite.showStatusWithIcon(DamagePalette.colorFor(icon), Integer.toString(displayAmount), icon);
+                color = DamagePalette.colorFor(icon);
+                sprite.showStatusWithIcon(color, Integer.toString(displayAmount), icon);
+            }
+            if (shielded > 0) {
+                ImpactBurst.hit(sprite, pos, shielded >= shieldingBeforeHit ? ImpactBurst.Kind.BREAK : ImpactBurst.Kind.BLOCK, 0x70E6FF);
+            } else if (dealt > 0) {
+                ImpactBurst.Kind kind = damageType.isDoT() || damageType == DamageType.HUNGER ? ImpactBurst.Kind.STATUS
+                        : damageType == DamageType.MAGICAL || damageType == DamageType.HOLY || damageType.isElemental()
+                        ? ImpactBurst.Kind.SPELL : ImpactBurst.Kind.HIT;
+                ImpactBurst.hit(sprite, pos, kind, color);
             }
         }
 

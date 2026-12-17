@@ -25,6 +25,9 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.effects.SceneDetails;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CompositeCrossbow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow;
@@ -57,6 +60,26 @@ public class MissileSprite extends ItemSprite implements Tweener.Listener {
 	private static final float SPEED	= 240f;
 
 	private Callback callback;
+	private Glowing trail;
+	private float startX, startY;
+
+	@Override
+	public void draw() {
+		SceneDetails details = GameScene.details();
+		if (trail != null && details != null) {
+			float dx = x - startX, dy = y - startY;
+			float distance = (float)Math.sqrt(dx * dx + dy * dy);
+			for (int i = 1; i <= 8 && i * 2 <= distance; i++) {
+				float ratio = i * 2 / distance;
+				float px = x + width() / 2 - dx * ratio, py = y + height() / 2 - dy * ratio;
+				int tx = (int)(px / DungeonTilemap.SIZE), ty = (int)(py / DungeonTilemap.SIZE);
+				if (tx < 0 || tx >= Dungeon.level.width() || ty < 0 || ty >= Dungeon.level.height()
+						|| !Dungeon.level.heroFOV[tx + ty * Dungeon.level.width()]) continue;
+				details.rect(px, py, i < 4 ? 2 : 1, i < 4 ? 2 : 1, trail.color, (9 - i) / 9f);
+			}
+		}
+		super.draw();
+	}
 
 	public void reset( int from, int to, Item item, Callback listener ) {
 		reset(Dungeon.level.solid[from] ? DungeonTilemap.raisedTileCenterToWorld(from) : DungeonTilemap.raisedTileCenterToWorld(from),
@@ -79,6 +102,7 @@ public class MissileSprite extends ItemSprite implements Tweener.Listener {
 	// 新增方法：从怪物头上掉下来且瞬发执行的特效
 	public void resetFromAbove(Char ch, int targetPos, Item item, Callback listener) {
 		revive();
+		trail = null;
 
 		if (item == null)   view(ItemSpriteSheet.SOMETHING, null);
 		else                view(item);
@@ -181,6 +205,9 @@ public class MissileSprite extends ItemSprite implements Tweener.Listener {
 		this.callback = listener;
 
 		point( from );
+		startX = x;
+		startY = y;
+		trail = item instanceof MissileWeapon && ((MissileWeapon) item).enchantment != null ? displayedGlow() : null;
 
 		PointF d = PointF.diff( to, from );
 		speed.set(d).normalize().scale(SPEED * speedMultiplier);

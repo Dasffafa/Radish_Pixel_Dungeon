@@ -37,7 +37,13 @@ public class CombatBursts implements Scenario {
 		Rat broken = Arena.dummy(h, Arena.c(9, 9));
 		Rat magic = Arena.dummy(h, Arena.c(11, 9));
 		Rat stored = Arena.dummy(h, Arena.c(13, 9));
+		Rat hit = Arena.dummy(h, Arena.c(7, 10));
+		Rat poison = Arena.dummy(h, Arena.c(13, 10));
+		EnumSet<Kind> seen = EnumSet.noneOf(Kind.class);
 		h.world("可见目标", () -> {
+			hit.damage(DamageInfo.of(5, DamageType.PHYSICAL_NO_ARMOR, Dungeon.hero, Dungeon.hero));
+			poison.damage(DamageInfo.of(5, DamageType.POISON, Dungeon.hero, Dungeon.hero));
+			h.check(hit.HP == 495 && poison.HP == 495, "命中和持续伤害不变");
 			Buff.affect(block, Barrier.class).setShield(10);
 			Buff.affect(broken, Barrier.class).setShield(5);
 			for (Rat rat : new Rat[]{block, broken, magic}) {
@@ -47,11 +53,14 @@ public class CombatBursts implements Scenario {
 			h.check(broken.shielding() == 0 && broken.HP == 500, "破盾无溢出");
 			h.check(magic.HP == 495, "法术实际伤害不变");
 			ImpactBurst.hit(stored.sprite, stored.pos, Kind.KINETIC, 0xFFD264);
-			ImpactBurst.water(Arena.c(8, 11), false);
-			ImpactBurst.water(Arena.c(12, 11), true);
+			// 命中特效异步入队，水花在同一渲染帧采样，避免慢帧使短水花先消失。
+			Game.runOnRenderThread(() -> {
+				ImpactBurst.water(Arena.c(8, 11), false);
+				ImpactBurst.water(Arena.c(12, 11), true);
+				seen.addAll(active());
+			});
 		});
-		EnumSet<Kind> seen = h.get(this::active);
-		h.check(seen.equals(EnumSet.allOf(Kind.class)), "六类特效同屏 " + seen);
+		h.check(h.get(() -> seen.equals(EnumSet.allOf(Kind.class))), "八类特效同屏 " + seen);
 		h.screenshot("combat-bursts");
 		h.frames(100);
 		h.check(h.get(() -> active().isEmpty()), "特效已回收");

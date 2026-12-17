@@ -13,7 +13,7 @@ import com.watabou.utils.PointF;
 
 public class ImpactBurst extends Group {
 
-	public enum Kind { STEP, SPLASH, BLOCK, BREAK, SPELL, KINETIC }
+	public enum Kind { STEP, SPLASH, BLOCK, BREAK, SPELL, KINETIC, HIT, STATUS }
 
 	private final ColorBlock[] sparks = new ColorBlock[12];
 	private float x, y, elapsed, duration;
@@ -40,8 +40,14 @@ public class ImpactBurst extends Group {
 	}
 
 	public static void water(int cell, boolean landing) {
+		show(cell, DungeonTilemap.tileCenterToWorld(cell), landing ? Kind.SPLASH : Kind.STEP, waterColor());
+	}
+
+	static int waterColor() {
 		int color;
-		switch (Dungeon.level.waterTex()) {
+		String texture = Dungeon.level.waterTex();
+		if (texture == null) return 0x70E7DC;
+		switch (texture) {
 			case Assets.Environment.WATER_HALLS:
 			case Assets.Environment.WATER_E:
 				color = 0xFF983C;
@@ -57,7 +63,7 @@ public class ImpactBurst extends Group {
 			default:
 				color = 0x70E7DC;
 		}
-		show(cell, DungeonTilemap.tileCenterToWorld(cell), landing ? Kind.SPLASH : Kind.STEP, color);
+		return color;
 	}
 
 	private static void show(int cell, PointF center, Kind kind, int color) {
@@ -78,7 +84,7 @@ public class ImpactBurst extends Group {
 		for (int i = 0; i < sparks.length; i++) {
 			ColorBlock spark = sparks[i];
 			spark.revive();
-			spark.visible = kind != Kind.STEP || i < 6;
+			spark.visible = kind == Kind.HIT || kind == Kind.STATUS ? i < 4 : kind != Kind.STEP || i < 6;
 			spark.hardlight(i % 3 == 0 ? 0xFFFFFF : color);
 		}
 		place(0);
@@ -104,7 +110,13 @@ public class ImpactBurst extends Group {
 			float a = i * 30f;
 			float r = 4 + 8 * out;
 			float length = 3 * (1 - t);
-			if (kind == Kind.STEP || kind == Kind.SPLASH) {
+			if (kind == Kind.HIT || kind == Kind.STATUS) {
+				float side = i % 2 == 0 ? 1 : -1;
+				s.x = x + side * (3 + 4 * out);
+				s.y = y + (i < 2 ? -3 : 3) - (kind == Kind.STATUS ? 5 * t : 0);
+				s.angle = kind == Kind.STATUS ? 90 : side * (i < 2 ? -35 : 35);
+				s.size(1 + 2 * (1 - out), 1);
+			} else if (kind == Kind.STEP || kind == Kind.SPLASH) {
 				float size = kind == Kind.STEP ? 0.52f : 1f;
 				float side = i % 2 == 0 ? 1 : -1;
 				s.x = x + side * size * (2 + (6 + i / 2) * t);
