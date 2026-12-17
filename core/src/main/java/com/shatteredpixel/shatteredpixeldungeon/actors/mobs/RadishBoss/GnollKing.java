@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Flare;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -15,7 +16,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM100;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGuard;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
@@ -194,9 +194,41 @@ public class GnollKing extends Mob {
         }
     }
 
+    public static class EnergyDart extends FlavourBuff {
+        static final float DURATION = 5f;
+
+        {
+            type = buffType.POSITIVE;
+        }
+
+        @Override
+        public String icon() {
+            return BuffIndicator.PINCUSHION;
+        }
+
+        @Override
+        public float visualcooldown() {
+            return Math.min(DURATION, super.visualcooldown());
+        }
+    }
+
     public static class GnollGuardShadow extends GnollGuard {
 
-        public boolean reachAttack = false;
+        public boolean grantDart() {
+            if (buff(EnergyDart.class) != null) return false;
+            Buff.affect(this, EnergyDart.class, EnergyDart.DURATION);
+            return buff(EnergyDart.class) != null;
+        }
+
+        public boolean dartReady() {
+            EnergyDart dart = buff(EnergyDart.class);
+            return dart != null && dart.cooldown() <= EnergyDart.DURATION - 1f;
+        }
+
+        @Override
+        protected boolean usesSpear() {
+            return !dartReady();
+        }
 
         @Override
         protected boolean isDamageable() {
@@ -209,35 +241,18 @@ public class GnollKing extends Mob {
         }
 
         @Override
-        protected boolean act() {
-            if(Statistics.gnoll_boss >= 2){
-                damage(DamageInfo.of(1000, DamageType.LIGHTNING, this, new DM100.LightningBolt()));
-                //自毁后已被移出行动队列，不能再走 super.act()：
-                //死亡动画期间攻击动画不会播放，doAttack 返回 false 后没有人调用 next()
-                if (!isAlive()) return true;
-            }
-            return super.act();
-        }
-
-        private static final String REACH_ATTACK = "REACH_ATTACK";
-        @Override
-        public void storeInBundle(Bundle bundle) {
-            super.storeInBundle(bundle);
-            bundle.put(REACH_ATTACK,reachAttack);
-        }
-
-        @Override
         public void restoreFromBundle(Bundle bundle) {
             super.restoreFromBundle(bundle);
-            reachAttack = bundle.getBoolean(REACH_ATTACK);
+            if (bundle.getBoolean("REACH_ATTACK") && buff(EnergyDart.class) == null) {
+                Buff.affect(this, EnergyDart.class, EnergyDart.DURATION - 1f);
+            }
         }
 
         @Override
         public boolean attack(Char enemy, float dmgMulti, float dmgBonus, float accMulti ) {
+            boolean fired = enemy != null && dartReady() && !Dungeon.level.adjacent(pos, enemy.pos);
             boolean result = super.attack( enemy, dmgMulti, dmgBonus, accMulti );
-            if(reachAttack){
-                reachAttack = false;
-            }
+            if (fired) Buff.detach(this, EnergyDart.class);
             return result;
         }
 
@@ -252,7 +267,7 @@ public class GnollKing extends Mob {
 
         @Override
         protected boolean getCloser( int target ) {
-            if (state == HUNTING && reachAttack) {
+            if (state == HUNTING && buff(EnergyDart.class) != null) {
                 return enemySeen && getFurther( target );
             } else {
                 return super.getCloser( target );
@@ -261,8 +276,8 @@ public class GnollKing extends Mob {
 
         @Override
         protected boolean canAttack( Char enemy ) {
-            if(reachAttack){
-                return !Dungeon.level.adjacent( pos, enemy.pos )
+            if (buff(EnergyDart.class) != null) {
+                return dartReady() && !Dungeon.level.adjacent( pos, enemy.pos )
                         && (super.canAttack(enemy) || new Ballistica( pos, enemy.pos, Ballistica.PROJECTILE).collisionPos == enemy.pos);
             } else {
                 return super.canAttack(enemy);
@@ -296,6 +311,13 @@ public class GnollKing extends Mob {
     @Override
     public int damageRoll() {
         return Char.combatRoll( 10, 25 );
+    }
+
+    @Override
+    public int attackProc(Char enemy, int damage) {
+        Kinetic.ConservedDamage stored = buff(Kinetic.ConservedDamage.class);
+        if (stored != null) stored.consume();
+        return super.attackProc(enemy, damage);
     }
 
     private static final String STICK_COOLDOWN = "stick_cooldown";
@@ -340,14 +362,20 @@ public class GnollKing extends Mob {
         if ((HP*2 <= HT) || toughnessTriggered) BossHealthBar.bleed(this,true);
     }
 
+    private boolean clearReach(int target) {
+        int middle = (pos + target) / 2;
+        return !Dungeon.level.solid[middle] && Actor.findChar(middle) == null;
+    }
+
     @Override
     public boolean canAttack(Char target) {
-        return Dungeon.level.trueDistance(pos, target.pos) <= 2 || super.canAttack(target);
+        if (Dungeon.level.trueDistance(pos, target.pos) == 2) return clearReach(target.pos);
+        return super.canAttack(target);
     }
 
     @Override
     protected boolean getCloser( int target ) {
-        if (Dungeon.level.trueDistance(pos, target) <= 2) {
+        if (Dungeon.level.adjacent(pos, target) || (Dungeon.level.trueDistance(pos, target) == 2 && clearReach(target))) {
             return false;
         }
         return super.getCloser(target);
@@ -594,8 +622,13 @@ public class GnollKing extends Mob {
      * 检查是否首次血量低于50%，触发被动效果：5回合全面净化 + 30点恒动
      */
     private void checkFirstHalfHealthTrigger() {
-        if (!toughnessTriggered && HP < HT * 0.5f) {
+        if (!toughnessTriggered && HP > 0 && HP < HT * 0.5f) {
             toughnessTriggered = true;
+            spendConstant(TICK);
+            GLog.w(Messages.get(this, "half_health"));
+            if (sprite != null && sprite.visible) {
+                new Flare(6, 32).color(0xFFFF00, true).show(sprite, 2f);
+            }
             PotionOfCleansing.cleanse(this, 5f);
             Buff.affect(this, Kinetic.ConservedDamage.class).setBonus(30);
             BossHealthBar.bleed(this,true);
@@ -626,24 +659,42 @@ public class GnollKing extends Mob {
     public void die( Object cause ) {
         super.die( cause );
 
+        onKingDefeated(pos);
+        yell( Messages.get(this, "defeated") );
+    }
+
+    static void onKingDefeated(int pos) {
         // 双王各 100% 掉落2个闪晶
         if(Dungeon.LimitedDrops.FLASH_CRYSTAL_KING.count < 6){
             Dungeon.LimitedDrops.FLASH_CRYSTAL_KING.count++;
             Dungeon.level.drop(new FlashCrystal().quantity(2), pos).sprite.drop();
         }
 
-        Statistics.gnoll_boss++;
-
-        if(Statistics.gnoll_boss >= 2){
-            Badges.validateRectorUnlock();
-            GameScene.bossSlain();
-            Dungeon.level.unseal();
-            Dungeon.level.drop( new Gold( 1500 ), pos ).sprite.drop();
-            Dungeon.level.drop( new ScrollOfUpgrade(), pos ).sprite.drop();
-            Statistics.bossScores[2] += 3000;
+        // 测试模式可以在同一存档重新召唤双王，上一战的击杀数不能提前结束本场。
+        for (Mob mob : Dungeon.level.mobs) {
+            if (mob.isAlive() && (mob instanceof GnollKing || mob instanceof GnollShamanKing)) {
+                Statistics.gnoll_boss = 1;
+                return;
+            }
         }
+        for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
+            if (mob instanceof GnollGuardShadow && mob.isAlive()) {
+                Buff.affect(mob, Dread.class).object = Dungeon.hero.id();
+            }
+        }
+        if (Statistics.gnoll_boss == 0) {
+            Statistics.gnoll_boss = 1;
+            return;
+        }
+        if (Statistics.gnoll_boss != 1) return;
+        Statistics.gnoll_boss = 2;
 
-        yell( Messages.get(this, "defeated") );
+        Badges.validateRectorUnlock();
+        GameScene.bossSlain();
+        Dungeon.level.unseal();
+        Dungeon.level.drop(new Gold(1500), pos).sprite.drop();
+        Dungeon.level.drop(new ScrollOfUpgrade(), pos).sprite.drop();
+        Statistics.bossScores[2] += 3000;
     }
 
     @Override

@@ -3,7 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Flare;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
@@ -26,12 +26,9 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
-import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
-import com.shatteredpixel.shatteredpixeldungeon.items.FlashCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCleansing;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
@@ -123,6 +120,16 @@ public class GnollShamanKing extends Mob implements Callback {
         return super.act();
     }
 
+    private void grantDarts() {
+        boolean granted = false;
+        for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
+            if (mob instanceof GnollKing.GnollGuardShadow) {
+                granted |= ((GnollKing.GnollGuardShadow) mob).grantDart();
+            }
+        }
+        if (granted) GLog.n(Messages.get(this, "reach_attack"));
+    }
+
     private void summonGnollShadow(int pos){
         for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
             if(mob instanceof GnollKing){
@@ -142,16 +149,7 @@ public class GnollShamanKing extends Mob implements Callback {
                     ScrollOfTeleportation.appear(gs2, 182);
                     ((GnollKing) mob).summonCooldownLimit = 2;
                 } else {
-                    boolean isRe = false;
-                    for (Mob mob2 : Dungeon.level.mobs.toArray(new Mob[0])) {
-                        if (mob2 instanceof GnollKing.GnollGuardShadow) {
-                           ((GnollKing.GnollGuardShadow) mob2).reachAttack = true;
-                           if(!isRe){
-                               isRe = true;
-                               GLog.n(Messages.get(this,"reach_attack"));
-                           }
-                        }
-                    }
+                    grantDarts();
                 }
             } else if(mob instanceof GnollShamanKing) {
                 boolean isKingAlive = false;
@@ -176,16 +174,7 @@ public class GnollShamanKing extends Mob implements Callback {
                     ScrollOfTeleportation.appear(gs2,182);
                     summonCooldownLimit  = 2;
                 } else if(!isKingAlive) {
-                    boolean isRe = false;
-                    for (Mob mob2 : Dungeon.level.mobs.toArray(new Mob[0])) {
-                        if (mob2 instanceof GnollKing.GnollGuardShadow) {
-                            ((GnollKing.GnollGuardShadow) mob2).reachAttack = true;
-                            if(!isRe){
-                                isRe = true;
-                                GLog.n(Messages.get(this,"reach_attack"));
-                            }
-                        }
-                    }
+                    grantDarts();
                 }
             }
         }
@@ -236,8 +225,13 @@ public class GnollShamanKing extends Mob implements Callback {
     }
 
     private void checkFirstHalfHealthTrigger() {
-        if (!toughnessTriggered && HP < HT * 0.5f) {
+        if (!toughnessTriggered && HP > 0 && HP < HT * 0.5f) {
             toughnessTriggered = true;
+            spendConstant(TICK);
+            GLog.w(Messages.get(this, "half_health"));
+            if (sprite != null && sprite.visible) {
+                new Flare(6, 32).color(0xFFFF00, true).show(sprite, 2f);
+            }
             PotionOfCleansing.cleanse(this, 5f);
             Buff.affect(this, Haste.class,10);
             BossHealthBar.bleed(this,true);
@@ -248,23 +242,7 @@ public class GnollShamanKing extends Mob implements Callback {
     public void die( Object cause ) {
         super.die( cause );
 
-        // 双王各 100% 掉落2个闪晶
-        if(Dungeon.LimitedDrops.FLASH_CRYSTAL_KING.count < 6){
-            Dungeon.LimitedDrops.FLASH_CRYSTAL_KING.count++;
-            Dungeon.level.drop(new FlashCrystal().quantity(2), pos).sprite.drop();
-        }
-
-        Statistics.gnoll_boss++;
-
-        if(Statistics.gnoll_boss >= 2){
-            Badges.validateRectorUnlock();
-            GameScene.bossSlain();
-            Dungeon.level.unseal();
-            Dungeon.level.drop( new Gold( 1500 ), pos ).sprite.drop();
-            Dungeon.level.drop( new ScrollOfUpgrade(), pos ).sprite.drop();
-            Statistics.bossScores[2] += 3000;
-        }
-
+        GnollKing.onKingDefeated(pos);
         yell( Messages.get(this, "defeated") );
     }
 
@@ -330,7 +308,7 @@ public class GnollShamanKing extends Mob implements Callback {
         if(buff(GnollShamanKing.RockDrops.class) == null){
             Buff.prolong( this, GnollShamanKing.RockDrops.class, 20f );
             dropRocks(enemy);
-            yell(Messages.get(this,"rock_down"));
+            GLog.n(Messages.get(this, "rock_down"));
         }
         return damage;
     }
@@ -345,7 +323,7 @@ public class GnollShamanKing extends Mob implements Callback {
             if(buff(RockDrops.class) == null){
                 Buff.prolong( this, RockDrops.class, 20f );
                 dropRocks(enemy);
-                yell(Messages.get(this,"rock_down"));
+                GLog.n(Messages.get(this, "rock_down"));
             }
 
             if (buff(WitchLock.class) == null) {

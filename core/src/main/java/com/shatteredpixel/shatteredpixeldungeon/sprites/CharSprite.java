@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.sprites;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CriticalShock;
 import com.shatteredpixel.shatteredpixeldungeon.effects.DarkBlock;
@@ -295,6 +296,52 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 
 	}
 	
+	private AlphaTweener patrolFade;
+
+	public void showPatrolStep(int from, int to) {
+		Level level = Dungeon.level;
+		Game.runOnRenderThread(() -> {
+			if (Game.switchingScene() || Dungeon.level != level) return;
+			if (parent == null || !alive || visible || ch == null || ch.sprite != this || ch.pos != to) return;
+			if (patrolFade != null) {
+				patrolFade.image.killAndErase();
+				patrolFade.killAndErase();
+			}
+			// 残影只播行走帧，不能绑定角色或触发真实移动的水波、回合回调。
+			MovieClip shadow = new MovieClip();
+			shadow.copy(this);
+			shadow.flipHorizontal = to % Dungeon.level.width() < from % Dungeon.level.width();
+			shadow.play(run);
+			PointF originPoint = worldToCamera(from);
+			PointF end = worldToCamera(to);
+			shadow.point(originPoint);
+			parent.add(shadow);
+			patrolFade = new AlphaTweener(shadow, 0, 1f) {
+				@Override
+				protected void updateValues(float progress) {
+					if (visibleNow()) {
+						elapsed = interval;
+						progress = 1;
+					}
+					shadow.point(PointF.inter(originPoint, end, Math.min(1f, progress / DEFAULT_MOVE_INTERVAL)));
+					super.updateValues(progress * progress);
+				}
+
+				private boolean visibleNow() {
+					return CharSprite.this.visible || !CharSprite.this.alive || ch == null || ch.sprite != CharSprite.this;
+				}
+
+				@Override
+				protected void onComplete() {
+					shadow.killAndErase();
+					if (patrolFade == this) patrolFade = null;
+					killAndErase();
+				}
+			};
+			parent.add(patrolFade);
+		});
+	}
+
 	public static void setMoveInterval( float interval){
 		moveInterval = interval;
 	}

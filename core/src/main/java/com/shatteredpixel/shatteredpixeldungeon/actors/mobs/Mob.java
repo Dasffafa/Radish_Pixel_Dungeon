@@ -1447,6 +1447,23 @@ public abstract class Mob extends Char {
 	// 宝库守卫沿预设路线巡逻，发现英雄后先调查一回合。
 	private VaultPatrol patrol;
 
+	@Override
+	public void move(int step, boolean travelling) {
+		int from = pos;
+		super.move(step, travelling);
+		if (patrol == null || !travelling || from == pos || !isAlive() || sprite == null
+				|| sprite.visible || Dungeon.level.distance(pos, Dungeon.hero.pos) > 6) return;
+
+		if (!Dungeon.level.visited[pos] && !Dungeon.level.mapped[pos]) {
+			PathFinder.buildDistanceMap(Dungeon.hero.pos, Dungeon.level.passable, 6);
+			if (PathFinder.distance[pos] != Integer.MAX_VALUE) {
+				Dungeon.level.visited[pos] = true;
+				GameScene.updateFog(pos, 1);
+			}
+		}
+		sprite.showPatrolStep(from, pos);
+	}
+
 	protected void enableVaultPatrol() {
 		boolean asleep = state == SLEEPING;
 		boolean wandering = state == WANDERING;

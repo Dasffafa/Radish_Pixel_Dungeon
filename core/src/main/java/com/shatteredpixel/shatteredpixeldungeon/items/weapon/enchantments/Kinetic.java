@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.GnollKing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.events.CharFinalDamageEvent;
@@ -122,7 +123,8 @@ public class Kinetic extends Weapon.Enchantment {
 		@Override
 		public void modifyOutgoingAttackDamage(Char attacker, Char defender, DamageInfo info) {
 			Item weapon = attacker.attackingWeapon();
-			if (!(weapon instanceof Weapon) || !((Weapon) weapon).releasesConservedDamage(attacker)) {
+			if (!(attacker instanceof GnollKing)
+					&& (!(weapon instanceof Weapon) || !((Weapon) weapon).releasesConservedDamage(attacker))) {
 				return;
 			}
 

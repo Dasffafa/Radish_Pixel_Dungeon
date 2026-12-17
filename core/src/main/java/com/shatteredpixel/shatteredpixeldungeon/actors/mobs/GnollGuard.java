@@ -84,17 +84,21 @@ public class GnollGuard extends Mob {
 
 	@Override
 	public int damageRoll() {
-		if (enemy != null && !Dungeon.level.adjacent(pos, enemy.pos)){
+		if (usesSpear() && enemy != null && !Dungeon.level.adjacent(pos, enemy.pos)){
 			return Char.combatRoll( 16, 22 );
 		} else {
 			return Char.combatRoll( 6, 12 );
 		}
 	}
 
+	protected boolean usesSpear() {
+		return true;
+	}
+
 	@Override
 	public int attackProc(Char enemy, int damage) {
 		int dmg = super.attackProc(enemy, damage);
-		if (enemy == Dungeon.hero && !Dungeon.level.adjacent(pos, enemy.pos) && dmg > 12){
+		if (usesSpear() && enemy == Dungeon.hero && !Dungeon.level.adjacent(pos, enemy.pos) && dmg > 12){
 			GLog.n(Messages.get(this, "spear_warn"));
 		}
 		return dmg;

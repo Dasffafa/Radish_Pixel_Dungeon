@@ -144,7 +144,7 @@ public class GnollGuardSprite extends MobSprite {
 		@Override
 		public void attack( int cell ) {
 			if (!Dungeon.level.adjacent(cell, ch.pos) && ch instanceof GnollKing.GnollGuardShadow)  {
-				if(((GnollKing.GnollGuardShadow) ch).reachAttack){
+				if(((GnollKing.GnollGuardShadow) ch).dartReady()){
 					((MissileSprite)parent.recycle( MissileSprite.class )).
 							reset( this, cell, new ParalyticDart(), new Callback() {
 								@Override
@@ -154,7 +154,6 @@ public class GnollGuardSprite extends MobSprite {
 							});
 					play( cast );
 					turnTo( ch.pos , cell );
-					((GnollKing.GnollGuardShadow) ch).reachAttack = false;
 				} else {
 					super.attack( cell );
 				}
