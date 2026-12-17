@@ -119,6 +119,19 @@ public class MobPlacer extends TestItem{
         eliteBuffs.add(ChampionEnemy.Projecting.class);
     };
 
+    private String selectedName() {
+        return M.L(allData.get(dataThreshold(mobTier) + mobIndex).mobClass, "name");
+    }
+
+    @Override
+    public String desc() {
+        StringBuilder selection = new StringBuilder(selectedName());
+        for (int i = 0; i < eliteBuffs.size(); i++) {
+            if ((elite_op & (1 << i)) != 0) selection.append(" · ").append(M.L(this, "elite_name" + i));
+        }
+        return super.desc() + "\n\n" + M.L(this, "current", selection);
+    }
+
     @Override
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
@@ -313,7 +326,6 @@ public class MobPlacer extends TestItem{
             createMobImage();
 
             updateSelectedMob();
-            layout();
         }
 
         private void updateEliteSettings(){
@@ -337,7 +349,8 @@ public class MobPlacer extends TestItem{
         }
 
         private void updateMobText(){
-            selectedMob.text( M.L(allData.get(dataThreshold(mobTier) + mobIndex).mobClass, "name") );
+            selectedMob.text(selectedName());
+            layout();
         }
 
         private void layout(){
@@ -385,13 +398,14 @@ public class MobPlacer extends TestItem{
                 add(btn);
                 mobButtons.add(btn);
             }
-            layout();
         }
 
         private void clearImage(){
             for(int i=0, len = mobButtons.size();i<len;++i){
+                remove(mobButtons.get(i));
                 mobButtons.get(i).destroy();
             }
+            mobButtons.clear();
         }
 
         private void refreshImage(){

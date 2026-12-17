@@ -3,11 +3,8 @@ package com.shatteredpixel.shatteredpixeldungeon.custom.testmode;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.custom.messages.M;
-import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.TestItem;
-import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.TrapPlacer;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
-import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -18,13 +15,8 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoCell;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndMessage;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
-// import com.sun.org.apache.bcel.internal.generic.I2F;
 import com.watabou.noosa.Image;
 import com.watabou.utils.Bundle;
-import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -36,7 +28,6 @@ public class TerrainPlacer extends TestItem {
     }
 
     public int chosen;
-    public RenderedTextBlock name;
     private static final String AC_PLACE = "place";
     private static final String AC_SET = "set";
 
@@ -55,9 +46,7 @@ public class TerrainPlacer extends TestItem {
             GameScene.selectCell(new CellSelector.Listener() {
                 @Override
                 public void onSelect(final Integer cell) {
-                    if (chosen == 17 || chosen == 18 || chosen == 19) {
-//                        GLog.i("不能放置此类型的地形");
-                    } else if (cell != null) {
+                    if (cell != null && available(chosen)) {
                         // 地图最外一圈必须一直是墙：视野、寻路这些「看周围 8 格」的代码都默认没有角色会站在最外一圈上，
                         // 把它改成能走的地形再走上去就会数组越界
                         if (!Dungeon.level.insideMap(cell)) {
@@ -71,7 +60,7 @@ public class TerrainPlacer extends TestItem {
                 }
                 @Override
                 public String prompt() {
-                    return M.L(TerrainPlacer.class,"prompt");
+                    return M.L(TerrainPlacer.class, "target", tileLabel(chosen));
                 }
             });
         }
@@ -81,88 +70,73 @@ public class TerrainPlacer extends TestItem {
         }
     }
 
-//    @Override
-//    public void storeInBundle(Bundle bundle) {
-//        super.storeInBundle(bundle);
-//        bundle.put("chosen", chosen);
-//    }
-//
-//    @Override
-//    public void restoreFromBundle(Bundle bundle) {
-//        super.restoreFromBundle(bundle);
-//        chosen = bundle.getInt("chosen");
-//    }
+    private boolean available(int terrain) {
+        return terrain >= 0 && terrain < X.size() && X.get(terrain) >= 0;
+    }
 
-    private class SettingsWindow extends Window {
-
-        public SettingsWindow() {
-            TerrainButton terrainButton;
-            int x;
-            int y;
-
-            for (int i = 0;i < 32;i++) {
-                terrainButton = new TerrainButton(i);
-                x = i % 6 * 18 + 2;
-                y = i / 6 * 18 + 2;
-                terrainButton.setRect(x,y,16,16);
-                add(terrainButton);
-            }
-
-            name = PixelScene.renderTextBlock("深渊",9);
-            name.setPos((110 - name.width()) / 2,112);
-            add(name);
-
-            resize(110,114 + (int)name.height());
+    private String tileLabel(int terrain) {
+        switch (terrain) {
+            case Terrain.SECRET_DOOR: return M.L(this, "secret");
+            case Terrain.FURROWED_GRASS: return M.L(this, "furrowed");
+            default: return Dungeon.level.tileName(terrain);
         }
     }
 
-    private class TerrainButton extends IconButton {
+    @Override
+    public String desc() {
+        if (Dungeon.level == null) return super.desc();
+        return super.desc() + "\n\n" + M.L(this, "current", tileLabel(chosen));
+    }
 
-        public int terrain = -1;
+    @Override
+    public void storeInBundle(Bundle bundle) {
+        super.storeInBundle(bundle);
+        bundle.put("chosen", chosen);
+    }
 
-        public TerrainButton(int terrain) {
-            this.terrain = terrain;
-            switch (terrain) {
-                case 17:
-                case 18:
-                case 19:
-                case 23:
-                    break;
-                case 29:
-                    icon(new Image(Dungeon.level.waterTex(),0, 0, DungeonTilemap.SIZE, DungeonTilemap.SIZE));
-                    break;
-                default:
-                    int x = X.get(terrain) % 16;
-                    int y = X.get(terrain) / 16;
-                    icon(new Image(Dungeon.level.tilesTex(),x * 16, y * 16, DungeonTilemap.SIZE, DungeonTilemap.SIZE));
-                    break;
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        int saved = bundle.getInt("chosen");
+        chosen = available(saved) ? saved : Terrain.CHASM;
+    }
+
+    private class SettingsWindow extends Window {
+        private final RenderedTextBlock selection = PixelScene.renderTextBlock(8);
+        private int labelY;
+
+        SettingsWindow() {
+            int count = 0;
+            for (int i = 0; i < X.size(); i++) {
+                if (!available(i)) continue;
+                final int terrain = i;
+                IconButton button = new IconButton() {
+                    @Override
+                    public void onClick() {
+                        chosen = terrain;
+                        refreshSelection();
+                    }
+                };
+                int size = DungeonTilemap.SIZE;
+                if (terrain == Terrain.WATER) {
+                    button.icon(new Image(Dungeon.level.waterTex(), 0, 0, size, size));
+                } else {
+                    int tile = X.get(terrain);
+                    button.icon(new Image(Dungeon.level.tilesTex(), tile % 16 * size, tile / 16 * size, size, size));
+                }
+                button.setRect(count % 6 * 18 + 2, count / 6 * 18 + 2, 16, 16);
+                add(button);
+                count++;
             }
+            labelY = ((count + 5) / 6) * 18 + 4;
+            add(selection);
+            refreshSelection();
         }
 
-        @Override
-        public void onClick() {
-            chosen = terrain;
-            switch (terrain) {
-                case 16:
-                    name.text("隐藏门");
-                    break;
-                case 17:
-                    name.text("隐藏陷阱");
-                    break;
-                case 18:
-                    name.text("陷阱");
-                    break;
-                case 19:
-                    name.text("已触发陷阱");
-                    break;
-                case 23:
-                    name.text("被移除的告示牌");
-                    break;
-                default:
-                    name.text(Dungeon.level.tileName(terrain));
-                    break;
-            }
-            name.setPos((110 - name.width()) / 2,112);
+        private void refreshSelection() {
+            selection.text(tileLabel(chosen), 106);
+            selection.setPos((110 - selection.width()) / 2, labelY);
+            resize(110, labelY + (int)selection.height() + 2);
         }
     }
 
