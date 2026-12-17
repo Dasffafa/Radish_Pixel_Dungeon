@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
 import com.badlogic.gdx.Gdx;
+import com.shatteredpixel.shatteredpixeldungeon.effects.ImpactBurst;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
@@ -1254,6 +1255,10 @@ public class GameScene extends PixelScene {
 		scene.overFogEffects.add( effect );
 	}
 	
+	public static ImpactBurst impactBurst() {
+		return scene == null || scene.effects == null ? null : (ImpactBurst) scene.effects.recycle(ImpactBurst.class);
+	}
+
 	public static Ripple ripple( int pos ) {
 		if (scene != null) {
 			Ripple ripple = (Ripple) scene.ripples.recycle(Ripple.class);
@@ -1606,13 +1611,19 @@ public class GameScene extends PixelScene {
 		scene.add(menu);
 	}
 	
-	public static void bossSlain() {
+	public static void showBossVictory() {
 		if (Dungeon.hero.isAlive()) {
 			Banner bossSlain = new Banner( BannerSprites.get( BannerSprites.Type.BOSS_SLAIN ) );
 			bossSlain.show( 0xFFFFFF, 0.3f, 5f );
 			scene.showBanner( bossSlain );
 			
 			Sample.INSTANCE.play( Assets.Sounds.BOSS );
+		}
+	}
+
+	public static void bossSlain() {
+		if (Dungeon.hero.isAlive()) {
+			showBossVictory();
 
 			if(Dungeon.branchId.equals(Branches.MAIN) && Dungeon.bossLevel()) {
 				Buff.detach(Dungeon.hero, BlessAWP.ArmorGetReady.class);

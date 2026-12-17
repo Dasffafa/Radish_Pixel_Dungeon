@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.ImpactBurst;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -53,7 +54,7 @@ public class Kinetic extends Weapon.Enchantment {
 		int conservedDamage = 0;
 		ConservedDamage stored = attacker.buff(ConservedDamage.class);
 		if (stored != null) {
-			conservedDamage = stored.consume();
+			conservedDamage = stored.consume(defender);
 		}
 
 		// 本次命中用到的恒动武器：留下追踪器，让击杀时能读到真正的最终伤害；
@@ -136,6 +137,14 @@ public class Kinetic extends Weapon.Enchantment {
 		 * 供释放武器的 proc 调用：返回本次命中已经加算掉的量并消耗本 buff。
 		 * 没有真正走普通攻击的 proc（能力直接调用的 weapon.proc）不会取走，储存量留到下一次普通攻击。
 		 */
+		public int consume(Char defender) {
+			int bonus = consume();
+			if (bonus > 0 && defender != null) {
+				ImpactBurst.hit(defender.sprite, defender.pos, ImpactBurst.Kind.KINETIC, 0xFFD264);
+			}
+			return bonus;
+		}
+
 		public int consume() {
 			if (!released) {
 				return 0;

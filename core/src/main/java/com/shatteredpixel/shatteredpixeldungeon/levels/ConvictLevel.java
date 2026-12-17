@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
+import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Music;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
@@ -372,7 +373,27 @@ public class ConvictLevel extends Level {
 	}
 
 	@Override
+	public void seal() {
+		if (locked) return;
+		super.seal();
+		refreshMusic();
+	}
+
+	@Override
+	public void unseal() {
+		super.unseal();
+		refreshMusic();
+	}
+
+	private void refreshMusic() {
+		Game.runOnRenderThread(() -> {
+			if (Dungeon.level == this) playLevelMusic();
+		});
+	}
+
+	@Override
 	public void playLevelMusic() {
-		Music.INSTANCE.play( Assets.Music.PRISON_TENSE, true );
+		if (locked) Music.INSTANCE.play(Assets.Music.PRISON_TENSE, true);
+		else Music.INSTANCE.end();
 	}
 }

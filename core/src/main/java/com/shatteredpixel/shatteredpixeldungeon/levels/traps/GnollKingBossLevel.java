@@ -14,7 +14,6 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.HighGrass;
@@ -25,7 +24,6 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.audio.Sample;
-import com.watabou.utils.Callback;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
@@ -51,17 +49,17 @@ public class GnollKingBossLevel extends Level {
 
     @Override
     public void playLevelMusic() {
-        if (SnDBGM.playLevelMusic()) return;
-        if (locked){
-            if (BossHealthBar.isBleeding()){
-                Music.INSTANCE.play(Assets.Music.CAVES_BOSS_FINALE, true);
-            } else {
-                Music.INSTANCE.play(Assets.Music.CAVES_BOSS, true);
-            }
-            //if wall isn't broken
-        } else {
-            Music.INSTANCE.playTracks(CavesLevel.CAVES_TRACK_LIST, CavesLevel.CAVES_TRACK_CHANCES, false);
+        if (!locked) {
+            Music.INSTANCE.end();
+        } else if (!SnDBGM.playLevelMusic()) {
+            Music.INSTANCE.play(BossHealthBar.isBleeding() ? Assets.Music.CAVES_BOSS_FINALE : Assets.Music.CAVES_BOSS, true);
         }
+    }
+
+    private void refreshMusic() {
+        Game.runOnRenderThread(() -> {
+            if (Dungeon.level == this) playLevelMusic();
+        });
     }
 
     @Override
@@ -117,14 +115,7 @@ public class GnollKingBossLevel extends Level {
         PixelScene.shake( 3, 0.7f );
         Sample.INSTANCE.play( Assets.Sounds.TELEPORT );
 
-        Game.runOnRenderThread(new Callback() {
-            @Override
-            public void call() {
-                if (!SnDBGM.playLevelMusic()) {
-                    Music.INSTANCE.play(Assets.Music.CAVES_BOSS, true);
-                }
-            }
-        });
+        refreshMusic();
     }
 
     //王的出生格。两个基座离入口正好 3 格，而封层的条件就是「英雄离入口 3 格远」：
@@ -151,6 +142,7 @@ public class GnollKingBossLevel extends Level {
     @Override
     public void unseal() {
         super.unseal();
+        refreshMusic();
         transitions.clear();
 
         LevelTransition exit = new LevelTransition(this, EXIT_POS, LevelTransition.Type.REGULAR_EXIT);

@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.sprites;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.ImpactBurst;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
@@ -899,6 +900,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 
 			if (visible && Dungeon.level.water[ch.pos] && !ch.flying) {
 				GameScene.ripple( ch.pos );
+				ImpactBurst.water(ch.pos, true);
 			}
 			if (jumpCallback != null) {
 				jumpCallback.call();
@@ -912,6 +914,9 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 
 				motion.killAndErase();
 				motion = null;
+				if (visible && !ch.flying && Dungeon.level.water[ch.pos]) {
+					ImpactBurst.water(ch.pos, false);
+				}
 				ch.onMotionComplete();
 
 				GameScene.sortMobSprites();

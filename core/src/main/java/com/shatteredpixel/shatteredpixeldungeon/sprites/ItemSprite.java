@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.sprites;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.ImpactBurst;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
@@ -506,6 +507,7 @@ public class ItemSprite extends MovieClip {
 
 					if (Dungeon.level.water[heap.pos]) {
 						GameScene.ripple(heap.pos);
+						ImpactBurst.water(heap.pos, true);
 					}
 
 					if (Dungeon.level.water[heap.pos]) {

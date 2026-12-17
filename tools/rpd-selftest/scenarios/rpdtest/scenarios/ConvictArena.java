@@ -33,6 +33,8 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 
 import java.util.HashSet;
 
+import com.watabou.noosa.audio.Music;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -142,6 +144,7 @@ public class ConvictArena implements Scenario {
 		h.waitReady();
 		h.closeWindows();
 		h.require(h.get(() -> Dungeon.level instanceof ConvictLevel), "实走重犯牢房");
+		h.check(h.get(() -> Reflect.get(Music.INSTANCE, "lastPlayed") == null), "重犯战前静音");
 		h.world("牢房专用墙面", () -> checkWalls(h));
 		h.check(h.get(() -> boss() == null && corners()), "未入场时只有四角小怪，种类和数量符合上限");
 		h.world("在门外引爆炸弹", () -> {
@@ -152,6 +155,8 @@ public class ConvictArena implements Scenario {
 		h.placeHero(h.get(() -> at(6, 11)));
 		h.world("入场", () -> Dungeon.level.occupyCell(Dungeon.hero));
 		h.require(h.get(() -> boss() != null), "进门刷出重犯");
+		h.frames(3);
+		h.check(h.get(() -> Assets.Music.PRISON_TENSE.equals(Reflect.get(Music.INSTANCE, "lastPlayed"))), "重犯战斗曲");
 		int cd = h.get(() -> Reflect.get(boss(), "skillCd"));
 		h.check(cd >= 9 && cd <= 11, "首次大跳进入完整冷却，实际 " + cd);
 		h.world("大跳第一圈", () -> {
@@ -207,5 +212,14 @@ public class ConvictArena implements Scenario {
 		h.saveAndReload();
 		h.check(h.get(() -> floor(at(1, 5)) && floor(at(5, 11)) && Dungeon.level.map[at(6, 12)] == Terrain.LOCKED_DOOR),
 				"破墙后的地面、通行标记和门锁读档正常");
+		h.check(h.get(() -> Assets.Music.PRISON_TENSE.equals(Reflect.get(Music.INSTANCE, "lastPlayed"))), "读档恢复战斗曲");
+		h.world("击败重犯", () -> {
+			Statistics.RectorGetHP = true;
+			boss().die(Dungeon.hero);
+			h.check(Statistics.RectorGetHP, "胜利横幅不重置小木十字架");
+		});
+		h.frames(25);
+		h.check(h.get(() -> !Dungeon.level.locked && Reflect.get(Music.INSTANCE, "lastPlayed") == null), "战后静音");
+		h.screenshot("felon-victory");
 	}
 }

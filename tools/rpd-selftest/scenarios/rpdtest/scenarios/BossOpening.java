@@ -8,6 +8,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.GnollKing
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.GnollShamanKing;
 import com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GnollKingBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.watabou.noosa.audio.Music;
+import rpdtest.Reflect;
 import rpdtest.H;
 import rpdtest.Scenario;
 
@@ -38,7 +41,34 @@ public class BossOpening implements Scenario {
 		h.placeHero(9 * 32 + 10);
 		enter(h, 8 * 32 + 10, 1, "天狗二阶段");
 		h.gotoLevel(15, GnollKingBossLevel.class);
+		h.check(h.get(() -> Reflect.get(Music.INSTANCE, "lastPlayed") == null), "双王战前静音");
 		h.placeHero(182);
 		enter(h, 183, 2, "豺狼双王");
+		h.frames(3);
+		h.check(h.get(() -> Assets.Music.CAVES_BOSS.equals(Reflect.get(Music.INSTANCE, "lastPlayed"))), "双王入场切换战斗曲");
+		h.world("击败第一王", () -> {
+			for (Mob m : Dungeon.level.mobs) {
+				if (m instanceof GnollShamanKing) {
+					m.die(Dungeon.hero);
+					break;
+				}
+			}
+		});
+		h.frames(3);
+		h.check(h.get(() -> Dungeon.level.locked && Assets.Music.CAVES_BOSS.equals(Reflect.get(Music.INSTANCE, "lastPlayed"))), "只击败一王仍有战斗曲");
+		h.world("击败第二王", () -> {
+			for (Mob m : Dungeon.level.mobs) {
+				if (m instanceof GnollKing) {
+					m.HP = 60;
+					Reflect.call(m, "checkFirstHalfHealthTrigger", new Class<?>[0]);
+					m.die(Dungeon.hero);
+					break;
+				}
+			}
+		});
+		h.frames(120);
+		h.check(h.get(() -> !Dungeon.level.locked && Reflect.get(Music.INSTANCE, "lastPlayed") == null), "半血切曲不能在胜利后重启音乐");
+		h.saveAndReload();
+		h.check(h.get(() -> Reflect.get(Music.INSTANCE, "lastPlayed") == null), "通关后重载安静");
 	}
 }

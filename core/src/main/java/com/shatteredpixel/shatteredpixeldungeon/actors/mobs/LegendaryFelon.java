@@ -166,6 +166,7 @@ public class LegendaryFelon extends Prisoner {
 			// 传奇重犯副本：击败后打开那扇上锁的门
 			if (Dungeon.level instanceof ConvictLevel) {
 				((ConvictLevel) Dungeon.level).openBossDoor();
+				GameScene.showBossVictory();
 			}
 		}
 		super.die( cause );

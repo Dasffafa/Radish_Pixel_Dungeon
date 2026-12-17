@@ -1132,6 +1132,11 @@ public abstract class Char extends Actor {
         }
 
         if (sprite != null && !immuneHit) {
+            if (shielded > 0) {
+                ImpactBurst.hit(sprite, pos, shielded >= shieldingBeforeHit ? ImpactBurst.Kind.BREAK : ImpactBurst.Kind.BLOCK, 0x70E6FF);
+            } else if (dealt > 0 && (damageType == DamageType.MAGICAL || damageType == DamageType.HOLY || damageType.isElemental())) {
+                ImpactBurst.hit(sprite, pos, ImpactBurst.Kind.SPELL, DamagePalette.colorFor(info.getFloatingTextIcon()));
+            }
             // 免疫伤害（元素/来源免疫被完全抵挡）时不弹出 "0" 伤害数字
             int displayAmount = info.getFloatingTextAmount() >= 0
                     ? info.getFloatingTextAmount()

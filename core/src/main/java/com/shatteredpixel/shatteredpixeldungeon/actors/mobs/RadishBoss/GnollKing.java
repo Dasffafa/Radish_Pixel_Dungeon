@@ -41,7 +41,10 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
+import com.shatteredpixel.shatteredpixeldungeon.effects.SnDBGM;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GnollKingBossLevel;
 import com.watabou.noosa.audio.Music;
+import java.lang.ref.WeakReference;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
@@ -316,7 +319,7 @@ public class GnollKing extends Mob {
     @Override
     public int attackProc(Char enemy, int damage) {
         Kinetic.ConservedDamage stored = buff(Kinetic.ConservedDamage.class);
-        if (stored != null) stored.consume();
+        if (stored != null) stored.consume(enemy);
         return super.attackProc(enemy, damage);
     }
 
@@ -632,17 +635,18 @@ public class GnollKing extends Mob {
             PotionOfCleansing.cleanse(this, 5f);
             Buff.affect(this, Kinetic.ConservedDamage.class).setBonus(30);
             BossHealthBar.bleed(this,true);
-            Game.runOnRenderThread(new Callback() {
-                @Override
-                public void call() {
-                    Music.INSTANCE.fadeOut(0.5f, new Callback() {
-                        @Override
-                        public void call() {
-                            Music.INSTANCE.play(Assets.Music.CAVES_BOSS_FINALE, true);
-                        }
+            if (Dungeon.level instanceof GnollKingBossLevel) {
+                GnollKingBossLevel arena = (GnollKingBossLevel) Dungeon.level;
+                Game.runOnRenderThread(() -> {
+                    if (Dungeon.level != arena || !arena.locked || SnDBGM.active()) return;
+                    // 音频管理器会保留上次淡出的回调，不让它持有整个旧楼层。
+                    WeakReference<GnollKingBossLevel> fading = new WeakReference<>(arena);
+                    Music.INSTANCE.fadeOut(0.5f, () -> {
+                        GnollKingBossLevel current = fading.get();
+                        if (current != null && Dungeon.level == current && current.locked) current.playLevelMusic();
                     });
-                }
-            });
+                });
+            }
         }
     }
 
