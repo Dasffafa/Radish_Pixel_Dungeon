@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.plants.VineTrap;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
@@ -18,6 +19,8 @@ public class SceneDetails extends Gizmo {
 	private final ColorBlock pixel = new ColorBlock(1, 1, 0xFFFFFFFF);
 	private final int[] falls = new int[12];
 	private final int[] sources = new int[falls.length];
+	private final int[] vines = new int[21 * 21];
+	private int vineCount;
 	private int count, frog = -1, beetle = -1, pool = -1;
 	private float time, scanIn, dripIn = 6f;
 	private int dripCell = -1;
@@ -47,12 +50,14 @@ public class SceneDetails extends Gizmo {
 	// 只扫描英雄附近。按格号确定小生物的位置，避免渲染帧数干扰地牢随机序列。
 	private void scan() {
 		count = 0;
+		vineCount = 0;
 		frog = beetle = pool = -1;
 		int w = level.width(), cx = Dungeon.hero.pos % w, cy = Dungeon.hero.pos / w;
 		for (int y = Math.max(1, cy - 10); y <= Math.min(level.height() - 2, cy + 10); y++) {
 			for (int x = Math.max(1, cx - 10); x <= Math.min(w - 2, cx + 10); x++) {
 				int c = x + y * w;
 				if (!seen(c)) continue;
+				if (hasVine(c)) vines[vineCount++] = c;
 				if (level.water[c]) {
 					if (pool < 0 || level.distance(c, Dungeon.hero.pos) < level.distance(pool, Dungeon.hero.pos)) pool = c;
 					edge(c, c + w);
@@ -69,6 +74,10 @@ public class SceneDetails extends Gizmo {
 				}
 			}
 		}
+	}
+
+	private boolean hasVine(int cell) {
+		return seen(cell) && level.map[cell] == Terrain.FURROWED_GRASS && level.plants.get(cell, null) instanceof VineTrap;
 	}
 
 	private void edge(int from, int to) {
@@ -103,6 +112,19 @@ public class SceneDetails extends Gizmo {
 	public void draw() {
 		if (Dungeon.level != level || Dungeon.hero == null) return;
 		int w = level.width(), color = ImpactBurst.waterColor();
+		for (int i = 0; i < vineCount; i++) {
+			int cell = vines[i];
+			if (!hasVine(cell)) continue;
+			int x = cell % w * SIZE + 8, y = cell / w * SIZE + 11;
+			float glow = 0.8f + 0.2f * (float)Math.sin(4 * time + cell);
+			rect(x-4, y, 8, 2, 0x194626, 1);
+			for (int side = -1; side <= 1; side += 2) {
+				rect(x+side*3-1, y-2, 2, 3, 0x6ECB49, glow);
+				rect(x+side*2-1, y-3, 2, 1, 0xD6FF70, glow);
+				rect(x+side*5-1, y-1, 2, 1, 0x98EE69, glow);
+			}
+			rect(x-2, y, 4, 1, 0xA8F359, glow);
+		}
 		for (int i = 0; i < count; i++) {
 			int src = sources[i], dst = falls[i];
 			if (!seen(src) || !seen(dst) || !level.water[src] || level.map[dst] != Terrain.CHASM) continue;
