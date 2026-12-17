@@ -24,7 +24,7 @@ public class ShiningGloves extends SecondaryArmor {
 	}
 
 	private int fullHpBonus() {
-		return 25 + 5 * level();
+		return 25 + 5 * buffedLvl();
 	}
 
 	@Override

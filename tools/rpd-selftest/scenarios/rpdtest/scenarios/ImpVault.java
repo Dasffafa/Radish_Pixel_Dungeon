@@ -7,6 +7,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.Ratmogrify
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.BlackBelt;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
@@ -18,6 +19,11 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.ImpShopRoom;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.AmbitiousImpRoom;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.custom.Carpet;
+import com.watabou.noosa.Game;
+import com.watabou.noosa.Tilemap;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -36,13 +42,38 @@ public class ImpVault implements Scenario {
 
 	static void enter(H h, String seed, int depth) {
 		h.newGame(HeroClasses.WARRIOR, seed);
+		enterFromMain(h, depth);
+	}
+
+	static void enterFromMain(H h, int depth) {
 		h.gotoLevel(depth, CityLevel.class);
 		while (depth < 19 && !h.get(() -> imp() != null)) h.gotoLevel(++depth, CityLevel.class);
 		final int entrance = depth;
 		h.require(h.get(() -> imp() != null), "主线生成委托房间");
 		h.note("宝库入口楼层 " + entrance);
 		h.saveAndReload();
+		h.check(h.get(() -> imp().sprite.alpha() == 1f), "读档后小恶魔正常显示，不再半透明");
 		h.check(h.get(() -> Imp.Quest.rewardOptions.size() == 6), "读档保留六件候选奖励");
+		h.world("检查主线传送阵最暗帧和地毯层次", () -> {
+			Tilemap portal = null;
+			int carpet = -1;
+			for (CustomTilemap tile : Dungeon.level.customTiles) {
+				Tilemap view = Reflect.get(tile, "vis");
+				if (tile instanceof AmbitiousImpRoom.EntranceBarrier) portal = view;
+				if (tile instanceof Carpet) carpet = Math.max(carpet, view.parent.indexOf(view));
+			}
+			h.require(portal != null && carpet >= 0, "地毯与传送阵均已创建");
+			float time = Game.timeTotal;
+			try {
+				Game.timeTotal = (float)(Math.PI * 1.5);
+				portal.update();
+				h.check(portal.alpha() > 0.2f, "传送阵最暗时仍可见");
+				h.check(portal.parent.indexOf(portal) > carpet, "传送阵位于地毯上方");
+			} finally {
+				Game.timeTotal = time;
+				portal.update();
+			}
+		});
 		h.world("接受委托", () -> imp().interact(Dungeon.hero));
 		h.frames(5);
 		h.closeWindows();
@@ -60,13 +91,18 @@ public class ImpVault implements Scenario {
 		h.chooseOption(0);
 		h.waitReady();
 		h.require(h.get(() -> Dungeon.level instanceof VaultLevel), "抵达宝库");
+		h.check(h.get(() -> Dungeon.depth == 1 && Dungeon.scalingDepth() == entrance
+				&& Dungeon.challengeRegion() == 4), "宝库层号保持为 1，强度对应主线第 " + entrance + " 层");
 		h.closeWindows();
 		h.check(h.get(() -> Dungeon.hero.belongings.secondaryArmor == null && Dungeon.gold == 0 && Dungeon.energy == 0), "副甲与货币封存");
 		h.check(h.get(() -> ((VaultLevel)Dungeon.level).finalRoom() != null), "生成最终房间");
 	}
 
 	static void leave(H h) {
-		PotionOfHealing loot = h.give(new PotionOfHealing());
+		leave(h, h.give(new PotionOfHealing()));
+	}
+
+	static void leave(H h, Item loot) {
 		EscapeCrystal crystal = h.get(() -> Dungeon.hero.belongings.getItem(EscapeCrystal.class));
 		h.use(crystal, EscapeCrystal.AC_USE);
 		h.frames(3);
@@ -77,7 +113,7 @@ public class ImpVault implements Scenario {
 		h.get(() -> {
 			WndBag.ItemSelector selector = Reflect.get(bag, "selector");
 			h.check(!selector.itemSelectable(crystal), "不能带走水晶");
-			h.check(selector.itemSelectable(loot), "可以带走药剂");
+			h.check(selector.itemSelectable(loot), "可以带走选中的物品");
 			bag.hide();
 			selector.onSelect(loot);
 			return true;
@@ -126,6 +162,7 @@ public class ImpVault implements Scenario {
 
 	public void run(H h) {
 		enter(h, "RPDTEST");
+		h.check(h.get(() -> !ImpVaultTools.hasKit()), "普通委托入口不出现测试包");
 		h.saveAndReload();
 		h.check(h.get(() -> Dungeon.hero.belongings.getItem(EscapeCrystal.class).storedItems != null), "水晶保管的原物品可读档");
 		takeStatue(h);

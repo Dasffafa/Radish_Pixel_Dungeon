@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault;
 
+import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.TestBag;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -138,6 +139,9 @@ public class VaultEntranceRoom extends VaultRoom {
 		} while (level.findMob(entrance) != null);
 
 		Painter.set(level, entrance, Terrain.ENTRANCE);
+		if (Dungeon.isChallenged(Challenges.TEST_MODE)) {
+			level.drop(TestBag.forVault(), entrance + 1);
+		}
 		level.transitions.add(LevelTransition.branchUp(level, entrance,
 				"vault:main-" + Imp.Quest.entranceDepth, Branches.MAIN, Imp.Quest.entranceDepth));
 	}

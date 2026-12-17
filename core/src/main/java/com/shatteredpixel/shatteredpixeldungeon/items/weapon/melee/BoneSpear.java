@@ -111,7 +111,7 @@ public class BoneSpear extends MeleeWeapon {
 	@Override
 	public String status() {
 		if (isEquipped(Dungeon.hero) && Dungeon.hero.buff(Charger.class) != null) {
-			return Dungeon.hero.buff(Charger.class).charges + "/" + maxCharges();
+			return levelKnown ? Dungeon.hero.buff(Charger.class).charges + "/" + maxCharges() : "?";
 		} else {
 			return super.status();
 		}
@@ -212,14 +212,14 @@ public class BoneSpear extends MeleeWeapon {
 
 	@Override
 	public String statsInfo() {
-		// 文本是「充能：%d」，不传参数会把 %d 原样显示出来
-		return Messages.get(this, "stats_desc", maxCharges());
+		return levelKnown ? Messages.get(this, "stats_desc", maxCharges())
+				: Messages.get(this, "typical_stats_desc");
 	}
 
 	@Override
 	public String info() {
 		String info = super.info();
-		if (isEquipped(Dungeon.hero)) {
+		if (levelKnown && isEquipped(Dungeon.hero)) {
 			info += "\n\n" + Messages.get(this, "charge_info", Dungeon.hero.buff(Charger.class) != null
 					? Dungeon.hero.buff(Charger.class).charges : 0, maxCharges());
 		}

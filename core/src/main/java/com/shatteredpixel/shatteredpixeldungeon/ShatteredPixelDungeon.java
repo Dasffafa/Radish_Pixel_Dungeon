@@ -32,7 +32,20 @@ import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.DeviceCompat;
 import com.watabou.utils.PlatformSupport;
 
+import java.util.HashMap;
+
 public class ShatteredPixelDungeon extends Game {
+
+	private static final HashMap<String, Class<?>> saveAliases = new HashMap<>();
+
+	private static void registerSaveAlias(Class<?> type, String alias) {
+		com.watabou.utils.Bundle.addAlias(type, alias);
+		saveAliases.put(alias, type);
+	}
+
+	public static Class<?> saveAlias(String name) {
+		return saveAliases.get(name);
+	}
 
 	//variable constants for specific older versions of shattered, used for data conversion
 	public static final int v1_2_3 = 628; //v1.2.3 is kept for now, for old rankings score logic
@@ -53,7 +66,7 @@ public class ShatteredPixelDungeon extends Game {
 		//原版在这里还把 AlchemicalCatalyst / ArcaneCatalyst / FeatherFall / AquaBlast 四个旧类名
 		//指到了它们在 v2.4.0 的替代品上。本项目里这四个类一直都在，别名会抢在真实的类之前生效，
 		//背包里的这四种物品一读档就变成另一种物品，所以这四条不能要。
-		com.watabou.utils.Bundle.addAlias(
+		registerSaveAlias(
 				com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfFeatherFall.FeatherBuff.class,
 				"com.shatteredpixel.shatteredpixeldungeon.items.spells.FeatherFall$FeatherBuff" );
 
@@ -62,35 +75,35 @@ public class ShatteredPixelDungeon extends Game {
 		//别名会让每一层的出入口房间一读档就换成另一个类，同上，不能要。
 
 		// SnDItemBox renamed to SnDFunctions (test tool)
-		com.watabou.utils.Bundle.addAlias(
+		registerSaveAlias(
 				com.shatteredpixel.shatteredpixeldungeon.custom.testmode.SnDFunctions.class,
 				"com.shatteredpixel.shatteredpixeldungeon.custom.testmode.SnDItemBox" );
 
 		//pre-v2.3.0
-		com.watabou.utils.Bundle.addAlias(
+		registerSaveAlias(
 				com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb.ConjuredBomb.class,
 				"com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb$MagicalBomb" );
 
 		//pre-v2.2.0
-		com.watabou.utils.Bundle.addAlias(
+		registerSaveAlias(
 				com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.BlacksmithRoom.QuestEntrance.class,
 				"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.BlacksmithRoom$QuestEntrance" );
-		com.watabou.utils.Bundle.addAlias(
+		registerSaveAlias(
 				com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.BlacksmithRoom.class,
 				"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.BlacksmithRoom" );
-		com.watabou.utils.Bundle.addAlias(
+		registerSaveAlias(
 				com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.MassGraveRoom.class,
 				"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.MassGraveRoom" );
-		com.watabou.utils.Bundle.addAlias(
+		registerSaveAlias(
 				com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.MassGraveRoom.Bones.class,
 				"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.MassGraveRoom$Bones" );
-		com.watabou.utils.Bundle.addAlias(
+		registerSaveAlias(
 				com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.RitualSiteRoom.class,
 				"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RitualSiteRoom" );
-		com.watabou.utils.Bundle.addAlias(
+		registerSaveAlias(
 				com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.RitualSiteRoom.RitualMarker.class,
 				"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RitualSiteRoom$RitualMarker" );
-		com.watabou.utils.Bundle.addAlias(
+		registerSaveAlias(
 				com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.RotGardenRoom.class,
 				"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.RotGardenRoom" );
 	}

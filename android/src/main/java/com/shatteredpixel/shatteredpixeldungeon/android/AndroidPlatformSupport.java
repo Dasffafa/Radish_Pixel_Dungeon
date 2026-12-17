@@ -42,6 +42,7 @@ import com.badlogic.gdx.graphics.g2d.PixmapPacker;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.king.app.updater.AppUpdater;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndSaveBackup;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.watabou.noosa.Game;
 import com.watabou.utils.PlatformSupport;
@@ -51,7 +52,36 @@ import java.util.HashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class AndroidPlatformSupport extends PlatformSupport {
+public class AndroidPlatformSupport extends PlatformSupport implements WndSaveBackup.Picker {
+
+	static final int IMPORT_SAVE = 6430;
+	static final int EXPORT_SAVE = 6431;
+
+	@Override
+	public void openBackup() {
+		Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+		intent.setType("*/*");
+		chooseDocument(intent, IMPORT_SAVE);
+	}
+
+	@Override
+	public void createBackup(int slot, String name) {
+		Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+		intent.setType("application/zip");
+		intent.putExtra(Intent.EXTRA_TITLE, name);
+		chooseDocument(intent, EXPORT_SAVE + slot);
+	}
+
+	private void chooseDocument(Intent intent, int request) {
+		intent.addCategory(Intent.CATEGORY_OPENABLE);
+		AndroidLauncher.instance.runOnUiThread(() -> {
+			try {
+				AndroidLauncher.instance.startActivityForResult(intent, request);
+			} catch (android.content.ActivityNotFoundException | SecurityException e) {
+				WndSaveBackup.failed();
+			}
+		});
+	}
 
 	@Override
 	public boolean supportsVibration() {

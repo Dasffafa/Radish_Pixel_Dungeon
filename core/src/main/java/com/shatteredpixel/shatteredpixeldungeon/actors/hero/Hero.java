@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DwarfToken;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.VaultTokenDoor;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModType;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
@@ -159,12 +160,14 @@ import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.RiverCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Sprouted_Potato;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.YetWand.WandOfCorret;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Seeking;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CircleSword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Flail;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.FogSword;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.HolyDecree;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.JutteChampionWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.KillBoatSword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.LockChain;
@@ -1069,18 +1072,6 @@ public class Hero extends Char {
 		}
 		dmg += LittleKnight.spiritDamage( this );
 
-
-		if(hero.pointsInTalent(Talent.IRON_SUN)>=1){
-			int buffCnt = 0;
-			for(Object i: buffs(Buff.class).toArray()) {
-				if(!BuffIndicator.NONE.equals(((Buff) i).icon())){
-					buffCnt+=3;
-				}
-			}
-			dmg += buffCnt;
-		}
-
-
 		if( attackDelay() >1 && hasTalent(Talent.STRONGMAN)){
 			int killBoatSwordBonus = hero.belongings.attackingWeapon() instanceof KillBoatSword ? 1 : 0;
 			float pointBonus = 0.33f * pointsInTalent(Talent.STRONGMAN);
@@ -1744,7 +1735,7 @@ public class Hero extends Char {
 				if (item == null && !heap.isEmpty()) {
 					//多物品堆自动拾取：弹出选择窗口，选择要自动拾取哪个物品
 					//商品堆不弹窗：窗口会把商品也列出来，改为从上往下一件件捡
-					if (heap.size() > 1 && forSale == null) {
+					if (heap.size() > 1 && forSale == null && SPDSettings.pickupPrompt()) {
 						pendingPickupItem = null;
 						pickupWindowCell = -1;
 						final Heap fHeap = heap;
@@ -1764,7 +1755,7 @@ public class Hero extends Char {
 				} else if (item.doPickUp( this )) {
 					heap.pickUp(item);
 
-					if (windowPick && !heap.isEmpty()) {
+					if (windowPick && !heap.isEmpty() && SPDSettings.pickupPrompt()) {
 						pickupWindowCell = pos;
 					} else {
 						pickupWindowCell = -1;
@@ -1888,6 +1879,12 @@ public class Hero extends Char {
 		int doorCell = action.dst;
 		if (Dungeon.level.adjacent( pos, doorCell )) {
 			path = null;
+
+			// 从视野外点门会先按地形寻路，走到门前才能确定是徽记门。
+			Char occupant = Actor.findChar(doorCell);
+			if (occupant instanceof VaultTokenDoor) {
+				return actInteract(new HeroAction.Interact(occupant));
+			}
 
 			boolean hasKey = false;
 			int door = Dungeon.level.map[doorCell];
@@ -2220,7 +2217,7 @@ public class Hero extends Char {
 				&& STR() >= shelterArmor.STRReq()) {
 			com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff.affect(
 					this, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier.class)
-					.setShield(3 + shelterArmor.level());
+					.setShield(3 + shelterArmor.buffedLvl());
 		}
 		// 圆球皮肤：等待时若角度不正确，用至多 1 回合的等待时间旋转回正确方向
 		if (isSphereSkin()){
@@ -2256,7 +2253,7 @@ public class Hero extends Char {
 
 	public void WandOfCorrectNoTime(float chargesPerCast,Char mob){
 		if(Random.Float()<=chargesPerCast){
-			int fixedDamage = 12 + Dungeon.depth;
+			int fixedDamage = WandOfCorret.baseSmiteDamage();
 			hero.sprite.parent.add(new Beam.DeathRay(hero.sprite.center(), DungeonTilemap.raisedTileCenterToWorld( mob.pos )));
 			if (mob.properties().contains(Property.DEMONIC) || mob.properties().contains(Property.UNDEAD)) {
 				fixedDamage = (int) (fixedDamage * 1.25f);
@@ -2277,8 +2274,8 @@ public class Hero extends Char {
 				&& STR() >= blackBelt.STRReq()
 				&& belongings.weapon() == null && enemy != null) {
 			com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff.affect(
-					enemy, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple.class, 2 + blackBelt.level());
-			damage += 2 + blackBelt.level();
+					enemy, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple.class, 2 + blackBelt.buffedLvl());
+			damage += 2 + blackBelt.buffedLvl();
 		}
 
 		// 冠军腰带：对精英与 Boss 的伤害 +（10+5*等级）%
@@ -2288,7 +2285,7 @@ public class Hero extends Char {
 				&& (enemy.properties.contains(Char.Property.BOSS)
 					|| enemy.properties.contains(Char.Property.MINIBOSS)
 					|| !enemy.buffs(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy.class).isEmpty())) {
-			damage = Math.round(damage * (1f + (10 + 5 * champBelt.level()) / 100f));
+			damage = Math.round(damage * (1f + (10 + 5 * champBelt.buffedLvl()) / 100f));
 		}
 
 		if (buff(Talent.SpiritBladesTracker.class) != null
@@ -2577,13 +2574,13 @@ public class Hero extends Char {
 		if (secArmor != null && STR() >= secArmor.STRReq()) {
 			if (secArmor instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.Greaves
 					&& info.getType() == com.shatteredpixel.shatteredpixeldungeon.damage.DamageType.PHYSICAL) {
-				dmg = Math.max(0, Math.round(dmg * (1f - (10 + 2 * secArmor.level) / 100f)));
+				dmg = Math.max(0, Math.round(dmg * (1f - (10 + 2 * secArmor.buffedLvl()) / 100f)));
 			}
 			// 饥饿伤害每次只有 1 点，一并减掉的话没有状态时就永远饿不死，所以不减饥饿伤害
 			if (secArmor instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.ThePure
 					&& info.getType() != DamageType.HUNGER
 					&& buffs().stream().noneMatch(buff -> buff.type != com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff.buffType.NEUTRAL)) {
-				dmg = Math.max(0, dmg - Math.round(2 + 0.2f * secArmor.level));
+				dmg = Math.max(0, dmg - Math.round(2 + 0.2f * secArmor.buffedLvl()));
 			}
 			if (secArmor instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.WebBelt
 					&& info.getType() == DamageType.PHYSICAL && dmg > 0
@@ -3454,6 +3451,9 @@ public class Hero extends Char {
 		// 最后一次命中会消耗部件，仍按出手时的改装计算本次攻速。
 		Item startWeapon = attackingWeapon();
 		float modDelay = ModEffects.weaponDelay(startWeapon);
+		// 击退、传送和击杀都可能改变目标位置，按出手时的距离计时。
+		float rangeDelay = startWeapon instanceof HolyDecree
+				? HolyDecree.rangeDelay(Dungeon.level.distance(pos, enemy.pos)) : 1f;
 		boolean hit = attack( enemy );
 
 		Invisibility.dispel();
@@ -3468,7 +3468,7 @@ public class Hero extends Char {
 				multiplier *= jumbleFirst.attackDelayMultiplier(this, enemy, surpriseAttack);
 				multiplier *= jumbleSecond.attackDelayMultiplier(this, enemy, surpriseAttack);
 			}
-			float delay = attackDelay() * multiplier;
+			float delay = attackDelay() * multiplier * rangeDelay;
 			if (startWeapon == attackingWeapon()) delay *= modDelay / ModEffects.weaponDelay(startWeapon);
 			Talent.CardScrollConditioningTracker conditioning = buff(Talent.CardScrollConditioningTracker.class);
 			if (conditioning != null) {

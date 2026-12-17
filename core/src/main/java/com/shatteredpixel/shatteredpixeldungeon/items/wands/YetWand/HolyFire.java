@@ -26,6 +26,8 @@ public class HolyFire extends Item {
 
     @Override
     protected void onThrow(int cell) {
+        Belief belief = hero.buff(Belief.class);
+        if (belief == null || !belief.payFor(Belief.SkillList.HOLYFIRE)) return;
         Dungeon.level.pressCell(cell);
         shatter(cell);
     }
@@ -44,8 +46,6 @@ public class HolyFire extends Item {
                 GameScene.add(Blob.seed(cell + offset, 2, HalomethaneFire.class));
             }
         }
-        Belief creaditSkills = hero.buff(Belief.class);
-        if(creaditSkills != null) creaditSkills.DownBelief(10);
     }
 
     @Override

@@ -33,6 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Beam;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.PurpleParticle;
+import com.shatteredpixel.shatteredpixeldungeon.journal.MobBestiary;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -64,8 +65,14 @@ public class VaultLaser extends NPC {
 
 	private static long SFXLastPlayed = 0;
 
+	private boolean seen;
+
 	@Override
 	protected boolean act() {
+		if (!seen && Dungeon.level.heroFOV[pos]) {
+			MobBestiary.setSeen(getClass());
+			seen = true;
+		}
 
 		curCooldown--;
 		if (curCooldown <= 0){

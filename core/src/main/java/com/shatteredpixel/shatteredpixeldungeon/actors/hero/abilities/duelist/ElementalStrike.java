@@ -187,10 +187,13 @@ public class ElementalStrike extends ArmorAbility {
 			enchCls = enchantment.getClass();
 		}
 
+		Integer effect = effectTypes.get(enchCls);
+		if (effect == null) effect = effectTypes.get(null);
+
 		//cast to cells at the tip, rather than all cells, better performance.
 		for (Ballistica ray : cone.outerRays){
 			((MagicMissile)hero.sprite.parent.recycle( MagicMissile.class )).reset(
-					effectTypes.get(enchCls),
+					effect,
 					hero.sprite,
 					ray.path.get(ray.dist),
 					null

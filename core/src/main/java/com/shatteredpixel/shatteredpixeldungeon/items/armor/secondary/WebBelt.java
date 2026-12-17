@@ -24,7 +24,7 @@ public class WebBelt extends SecondaryArmor {
 	}
 
 	private int poisonBonus() {
-		return 15 + 10 * level();
+		return 15 + 10 * buffedLvl();
 	}
 
 	@Override

@@ -48,6 +48,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.WhitePlasticChair;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Snake;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.effects.BannerSprites;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branch;
@@ -83,6 +84,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.DiscardedItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.custom.Carpet;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTerrainTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
@@ -232,6 +234,9 @@ public class GameScene extends PixelScene {
 			ShatteredPixelDungeon.switchNoFade(TitleScene.class);
 			return;
 		}
+
+		// 引导开关属于设备。旧档或导入的存档可能已离开初始层，无法再拾书解锁界面。
+		if (SPDSettings.intro() && !canFinishIntro()) SPDSettings.intro(false);
 
 		Dungeon.level.playLevelMusic();
 
@@ -673,6 +678,13 @@ public class GameScene extends PixelScene {
 				DimensionalSundial.sundialWarned = false;
 			}
 
+			if (Imp.Quest.pendingStatue && Branches.MAIN.equals(Dungeon.branchId)
+					&& Dungeon.depth == Imp.Quest.entranceDepth && InterlevelScene.mode == InterlevelScene.Mode.ASCEND) {
+				GLog.newLine();
+				GLog.w(Imp.Quest.reward == null ? Messages.get(Imp.class, "return_statue")
+						: Messages.get(Imp.class, "reward_held", Imp.Quest.reward.title()));
+			}
+
 			InterlevelScene.mode = InterlevelScene.Mode.NONE;
 
 			
@@ -982,7 +994,8 @@ public class GameScene extends PixelScene {
 		float tagWidth = Tag.SIZE + (tagsOnLeft ? insets.left : insets.right);
 		float tagLeft = tagsOnLeft ? 0 : uiCamera.width - tagWidth;
 
-		float y = SPDSettings.interfaceSize() == 0 ? scene.toolbar.top()-2 : scene.status.top()-2;
+		float pos = scene.toolbar.top() - (SPDSettings.moreQuickslots() ? 24 : 0);
+		float y = (SPDSettings.interfaceSize() == 0 ? pos : scene.status.top()) - 2;
 		if (SPDSettings.interfaceSize() == 0){
 			if (tagsOnLeft) {
 				scene.log.setRect(tagWidth, y, uiCamera.width - tagWidth - insets.right, 0);
@@ -997,7 +1010,6 @@ public class GameScene extends PixelScene {
 			}
 		}
 
-		float pos = scene.toolbar.top() - (SPDSettings.moreQuickslots() ? 24 : 0);
 		if (tagsOnLeft && SPDSettings.interfaceSize() > 0){
 			pos = scene.status.top();
 		}
@@ -1059,7 +1071,9 @@ public class GameScene extends PixelScene {
 	}
 
 	public void addCustomTile( CustomTilemap visual){
-		customTiles.add( visual.create() );
+		// 自定义地块来自无序集合，地毯应始终铺在传送阵和机关下方。
+		if (visual instanceof Carpet) customTiles.addToBack(visual.create());
+		else customTiles.add(visual.create());
 	}
 
 	public void addCustomWall( CustomTilemap visual){
@@ -1290,6 +1304,15 @@ public class GameScene extends PixelScene {
 		if (scene != null) {
 			scene.menu.flashForPage( doc, page );
 		}
+	}
+
+	private static boolean canFinishIntro() {
+		if (!Branches.MAIN.equals(Dungeon.branchId) || Dungeon.depth != 1) return false;
+		if (Document.ADVENTURERS_GUIDE.isPageFound(Document.GUIDE_INTRO)) return true;
+		for (Heap heap : Dungeon.level.heaps.valueList()) {
+			for (Item item : heap.items) if (item instanceof Guidebook) return true;
+		}
+		return false;
 	}
 
 	public static void endIntro(){

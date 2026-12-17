@@ -90,7 +90,7 @@ public class DMPrototypeSprite extends MobSprite {
 
 		} else {
 			tx = Assets.Sprites.DM100;
-			//和 DM100Sprite 一样按 16x14 切：贴图最下面两行是空的，按 16 高切会让机体悬空两像素
+			// 第一行是普通机体，按 16 高切会混入宝库机体的像素。
 			TextureFilm frames = new TextureFilm( tx, 16, 14 );
 
 			idle = new Animation( 1, true );

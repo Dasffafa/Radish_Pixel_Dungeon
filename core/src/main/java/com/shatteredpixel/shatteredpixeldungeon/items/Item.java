@@ -956,7 +956,7 @@ public class Item implements Bundlable {
 			if (enemy != null) {
 				if(enemy != hero){
 					if(enemy.alignment == Char.Alignment.ENEMY) {
-						Buff.affect(enemy, Bleeding.class).set(Dungeon.depth + 3);
+						Buff.affect(enemy, Bleeding.class).set(Dungeon.floorScalingDepth() + 3);
 					}
 				}
 			}

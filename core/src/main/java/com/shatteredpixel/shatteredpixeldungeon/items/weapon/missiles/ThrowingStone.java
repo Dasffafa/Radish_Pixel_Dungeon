@@ -22,6 +22,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
 public class ThrowingStone extends MissileWeapon {
@@ -38,6 +40,23 @@ public class ThrowingStone extends MissileWeapon {
 		sticky = false;
 	}
 	
+	private boolean fromSling;
+
+	void shootFromSling(Hero hero, Char target) {
+		fromSling = true;
+		try {
+			hero.shoot(target, this);
+		} finally {
+			fromSling = false;
+		}
+	}
+
+	@Override
+	public int damageRoll(Char owner) {
+		int roll = super.damageRoll(owner);
+		return fromSling ? 4 * roll : roll;
+	}
+
 	@Override
 	public int value() {
 		return super.value()/2; //half normal value

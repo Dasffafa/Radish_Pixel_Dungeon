@@ -29,24 +29,17 @@ public class DarkShadowSword extends MeleeWeapon {
         return delay;
     }
 
+    @Override
     public String desc() {
-        float delay;
-        String s;
         int visibleMobs = 0;
-        if(Dungeon.level != null){
-            for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])){
-                if(Dungeon.level.heroFOV[mob.pos] && mob.alignment == Char.Alignment.ENEMY){
-                    visibleMobs++;
-                }
+        if (Dungeon.level != null && Dungeon.level.heroFOV != null) {
+            for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
+                if (Dungeon.level.heroFOV[mob.pos] && mob.alignment == Char.Alignment.ENEMY) visibleMobs++;
             }
-            float speedBonus = (0.2f + 0.05f * level()) * visibleMobs;
-            delay = 1 - speedBonus;
-            s = Messages.get(this, "desc", String.format("%.2f", Math.max(0.25f, delay)));
-            return s;
         }
-        return Messages.get(this, "desc", String.format("%.2f", Math.max(0.25f, 1)));
+        float delay = Math.max(0.25f, 1f - (0.2f + 0.05f * visiblyUpgraded()) * visibleMobs);
+        return Messages.get(this, levelKnown ? "desc" : "typical_desc", String.format("%.2f", delay));
     }
-
 
     @Override
     public int min(int lvl) {

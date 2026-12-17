@@ -18,6 +18,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
+import com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
@@ -397,6 +398,7 @@ public class Deviloon extends Mob {
                         CellEmitter.get(c).burst(SmokeParticle.FACTORY, 4);
                     }
 
+                    terrainAffected |= ConvictLevel.blastWall(c);
                     if (Dungeon.level.flamable[c]) {
                         Dungeon.level.destroy(c);
                         GameScene.updateMap(c);

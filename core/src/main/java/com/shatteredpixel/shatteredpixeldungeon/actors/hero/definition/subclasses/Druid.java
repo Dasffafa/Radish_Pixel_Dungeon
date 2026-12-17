@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidBear;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidBoar;
@@ -23,6 +24,7 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -76,7 +78,7 @@ public class Druid extends HeroSubClass {
 
 	public static void gainEnergy( Hero hero, float amount ) {
 		try {
-            if (hero == null || !hero.hasSubClass(com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses.DRUID)) {
+            if (hero == null || !hero.hasSubClass(HeroSubClasses.DRUID)) {
                 return;
             }
 			Buff.affect( hero, DruidEnergy.class ).gain( amount );
@@ -86,7 +88,7 @@ public class Druid extends HeroSubClass {
 
 	public static boolean spendEnergy( Hero hero, float amount ) {
 		try {
-            if (hero == null || !hero.hasSubClass(com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses.DRUID)) {
+            if (hero == null || !hero.hasSubClass(HeroSubClasses.DRUID)) {
                 return false;
             }
 			DruidEnergy e = hero.buff( DruidEnergy.class );
@@ -106,7 +108,7 @@ public class Druid extends HeroSubClass {
 	public static void onTrampleGrass( com.shatteredpixel.shatteredpixeldungeon.events.HeroTrampleGrassEvent event ) {
 		Hero hero = event.getHero();
         if (hero == null
-                || !hero.hasSubClass(com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses.DRUID)) {
+                || !hero.hasSubClass(HeroSubClasses.DRUID)) {
             return;
         }
 		gainEnergy( hero, 0.5f );
@@ -390,14 +392,20 @@ public class Druid extends HeroSubClass {
 			event = com.shatteredpixel.shatteredpixeldungeon.events.AttackHitEvent.class, priority = -500)
 	public static void onSpiritBowHit( com.shatteredpixel.shatteredpixeldungeon.events.AttackHitEvent event ) {
 		if (!(event.getAttacker() instanceof Hero)
-				|| !(event.getAttackerWeapon() instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow.SpiritArrow
-				|| event.getAttackerWeapon() instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow.ALTSpiritArrow)) return;
+				|| !(event.getAttackerWeapon() instanceof SpiritBow.SpiritArrow
+				|| event.getAttackerWeapon() instanceof SpiritBow.ALTSpiritArrow)) return;
 		Hero hero = (Hero) event.getAttacker();
 		Char defender = event.getDefender();
 		ThunderField field = hero.buff( ThunderField.class );
 		if (field != null && defender.isAlive() && defender.alignment == Char.Alignment.ENEMY
 				&& onCastFloor( field.depth, field.branch ) && field.inRange( defender )) {
 			field.strike( hero, defender );
+		}
+
+		// 灵箭和雷云结算后再触发植物，避免同一次命中立即打破冰冠花的冻结。
+		if (hero == Dungeon.hero && hero.hasSubClass(HeroSubClasses.DRUID)
+				&& hero.pointsInTalent(Talent.NATURE_BOND) >= 3 && Random.Float() < 0.16f) {
+			SpiritBow.activateHarmfulPlant(defender);
 		}
 	}
 
@@ -836,8 +844,8 @@ public class Druid extends HeroSubClass {
 	public static class EnchantArrow extends com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff {
 		@Override
 		public void modifyOutgoingAttackDamage( Char attacker, Char defender, DamageInfo info ) {
-			if (attacker.attackingWeapon() instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow.SpiritArrow
-					|| attacker.attackingWeapon() instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow.ALTSpiritArrow) {
+			if (attacker.attackingWeapon() instanceof SpiritBow.SpiritArrow
+					|| attacker.attackingWeapon() instanceof SpiritBow.ALTSpiritArrow) {
 				info.setType( DamageType.MAGICAL );
 			}
 		}

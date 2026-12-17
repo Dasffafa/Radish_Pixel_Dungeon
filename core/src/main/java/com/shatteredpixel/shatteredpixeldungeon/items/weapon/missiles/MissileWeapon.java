@@ -200,8 +200,22 @@ abstract public class MissileWeapon extends Weapon {
 		return super.collect(container);
 	}
 
-	public boolean isSimilar( Item item ) {
-		return level() == item.level() && getClass() == item.getClass();
+	@Override
+	public boolean isSimilar(Item item) {
+		if (item == null || getClass() != item.getClass()) return false;
+		MissileWeapon other = (MissileWeapon) item;
+		return trueLevel() == other.trueLevel() && curseInfusionBonus == other.curseInfusionBonus
+				&& enchantHardened == other.enchantHardened && augment == other.augment
+				&& masteryPotionBonus == other.masteryPotionBonus && cursed == other.cursed
+				&& (enchantment == null ? other.enchantment == null
+				: other.enchantment != null && enchantment.getClass() == other.enchantment.getClass());
+	}
+
+	@Override
+	public Item virtual() {
+		// 最后一把扔出后，快捷栏的占位物也要保留分堆依据，避免被另一组同级投武替换。
+		Item placeholder = duplicate();
+		return placeholder == null ? null : placeholder.quantity(0);
 	}
 
 	@Override
@@ -377,7 +391,7 @@ abstract public class MissileWeapon extends Weapon {
 	public int proc(Char attacker, Char defender, int damage) {
 		// 小骑士：投掷武器命中附加2+区域层中毒
         if (attacker == Dungeon.hero && Dungeon.hero.hasSubClass(HeroSubClasses.LITTLE_KNIGHT)) {
-			int poisonDuration = 2 + Dungeon.depth;
+			int poisonDuration = 2 + Dungeon.floorScalingDepth();
 			Buff.affect(defender, Poison.class).set(poisonDuration);
 		}
 

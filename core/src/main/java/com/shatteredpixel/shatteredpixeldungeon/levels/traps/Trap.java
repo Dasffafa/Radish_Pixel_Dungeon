@@ -142,11 +142,9 @@ public abstract class Trap implements Bundlable {
 		Dungeon.level.disarmTrap(pos);
 	}
 
-	//returns the depth value the trap should use for determining its power
-	//If the trap is part of the level, it should use the true depth
-	//If it's not part of the level (e.g. effect from reclaim trap), use scaling depth
+	// 固定陷阱沿用楼层强度，回收再用的陷阱才享受登顶挑战的层级。
 	protected int scalingDepth(){
-		return Dungeon.level.traps.get(pos) == this ? Dungeon.depth : Dungeon.scalingDepth();
+		return Dungeon.level.traps.get(pos) == this ? Dungeon.floorScalingDepth() : Dungeon.scalingDepth();
 	}
 
 	public String name(){

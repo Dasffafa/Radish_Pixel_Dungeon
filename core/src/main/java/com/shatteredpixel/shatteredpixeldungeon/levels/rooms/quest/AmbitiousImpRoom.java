@@ -257,7 +257,7 @@ public class AmbitiousImpRoom extends SpecialRoom {
 
 				@Override
 				public void update() {
-					alpha(0.3f + 0.3f*(float)Math.sin(Game.timeTotal));
+					alpha(0.45f + 0.15f*(float)Math.sin(Game.timeTotal));
 					super.update();
 				}
 

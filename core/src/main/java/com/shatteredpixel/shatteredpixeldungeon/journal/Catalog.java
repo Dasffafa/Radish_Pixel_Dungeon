@@ -132,6 +132,7 @@ public enum Catalog {
 	//EQUIPMENT
 	MELEE_WEAPONS,
 	ARMOR,
+	SECONDARY_ARMOR,
 	ENCHANTMENTS,
 	GLYPHS,
 	THROWN_WEAPONS,
@@ -203,6 +204,7 @@ public enum Catalog {
 		ARMOR.addItems(Generator.Category.ARM_T4.classes);
 		ARMOR.addItems(Generator.Category.ARM_T5.classes);
 		ARMOR.addItems(Generator.Category.ARM_T5_NATURE.classes);
+		SECONDARY_ARMOR.addItems(Generator.secondaryArmorClasses());
 
 		THROWN_WEAPONS.addItems(Generator.Category.MIS_T1.classes);
 		THROWN_WEAPONS.addItems(Generator.Category.MIS_T2.classes);
@@ -278,6 +280,7 @@ public enum Catalog {
 	static {
 		catalogBadges.put(MELEE_WEAPONS, Badges.Badge.ALL_WEAPONS_IDENTIFIED);
 		catalogBadges.put(ARMOR, Badges.Badge.ALL_ARMOR_IDENTIFIED);
+		catalogBadges.put(SECONDARY_ARMOR, Badges.Badge.ALL_ARMOR_IDENTIFIED);
 		catalogBadges.put(WANDS, Badges.Badge.ALL_WANDS_IDENTIFIED);
 		catalogBadges.put(RINGS, Badges.Badge.ALL_RINGS_IDENTIFIED);
 		catalogBadges.put(ARTIFACTS, Badges.Badge.ALL_ARTIFACTS_IDENTIFIED);
@@ -289,6 +292,7 @@ public enum Catalog {
 	static {
 		equipmentCatalogs.add(MELEE_WEAPONS);
 		equipmentCatalogs.add(ARMOR);
+		equipmentCatalogs.add(SECONDARY_ARMOR);
 		equipmentCatalogs.add(ENCHANTMENTS);
 		equipmentCatalogs.add(GLYPHS);
 		equipmentCatalogs.add(THROWN_WEAPONS);

@@ -184,6 +184,11 @@ public abstract class Mob extends Char {
 
 	public boolean eyeAttack = false;
 	protected void onAdd(){
+		// 没有巡逻路线的宝库守卫以首次入场位置为岗，读档和复活时保留已记录的岗位。
+		if (patrol != null && (patrol.cells == null || patrol.cells.length == 0)) {
+			patrol.cells = new int[]{pos};
+			patrol.index = 0;
+		}
 		if (firstAdded) {
 			if (Dungeon.isChallenged(Challenges.REAL_INTELLIGENCE)
 					&& alignment == Alignment.ENEMY) {

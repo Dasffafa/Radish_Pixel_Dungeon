@@ -21,11 +21,12 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
@@ -33,7 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.watabou.utils.Random;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 
 import java.util.ArrayList;
 
@@ -45,6 +46,7 @@ import java.util.ArrayList;
 public class MakeshiftSlingshot extends Item {
 
 	public static final String AC_USE = "USE";
+	private ThrowingStone aimedStone;
 
 	{
 		defaultAction = AC_USE;
@@ -69,88 +71,78 @@ public class MakeshiftSlingshot extends Item {
 	public void execute(Hero hero, String action) {
 		super.execute(hero, action);
 
-		if (action.equals(AC_USE)) {
-			curUser = hero;
-			curItem = this;
-			
-			// 检查背包中是否有石头
-			ThrowingStone stone = hero.belongings.getItem(ThrowingStone.class);
-			if (stone == null) {
-				GLog.w(Messages.get(this, "no_stone"));
-				return;
-			}
+		if (!action.equals(AC_USE)) return;
 
-			// 选择目标进行投掷
-			GameScene.selectCell(thrower);
+		ArrayList<ThrowingStone> stones = new ArrayList<>();
+		for (ThrowingStone stone : hero.belongings.getAllItems(ThrowingStone.class)) {
+			if (hero.belongings.backpack.contains(stone)) stones.add(stone);
+		}
+		usesTargeting = stones.size() == 1;
+		if (stones.isEmpty()) {
+			GLog.w(Messages.get(this, "no_stone"));
+		} else if (stones.size() == 1) {
+			aim(hero, stones.get(0));
+		} else {
+			GameScene.selectItem(new WndBag.ItemSelector() {
+				@Override public String textPrompt() {
+					return Messages.get(MakeshiftSlingshot.class, "choose_stone");
+				}
+
+				@Override public Class<? extends Bag> preferredBag() {
+					return MagicalHolster.class;
+				}
+
+				@Override public boolean itemSelectable(Item item) {
+					return stones.contains(item);
+				}
+
+				@Override public void onSelect(Item item) {
+					if (itemSelectable(item)) aim(hero, (ThrowingStone) item);
+				}
+			});
 		}
 	}
 
-	// 目标选择器
-	protected static CellSelector.Listener thrower = new CellSelector.Listener() {
-		@Override
-		public void onSelect(Integer target) {
-			if (target == null || curUser == null || curItem == null) return;
-			if (target == curUser.pos) {
-				GLog.w(Messages.get(Wand.class, "self_target"));
-				return;
-			}
-			
-			// 获取石头
-			ThrowingStone stone = curUser.belongings.getItem(ThrowingStone.class);
-			if (stone == null) {
-				GLog.w(Messages.get(MakeshiftSlingshot.class, "no_stone"));
-				return;
-			}
-
-			// 和普通投掷一样沿弹道飞到第一个挡住它的格子。直接拿玩家点的那一格当落点的话，
-			// 隔着墙、隔着别的怪都能打中
-			final int cell = stone.throwPos(curUser, target);
-			// 石头飞行期间英雄不能再行动，回合在落地回调里结算
-			curUser.busy();
-
-			// 消耗一颗石头和一个投石索
-			stone.detach(curUser.belongings.backpack);
-			curItem.detach(curUser.belongings.backpack);
-			MissileSprite missile = (MissileSprite) curUser.sprite.parent.recycle(MissileSprite.class);
-			// The consumed stone supplies the projectile sprite.
-			// 结束回合放在回调里，保证动画走完一定解除忙碌状态
-			missile.reset(curUser.sprite, cell, stone, () -> onThrowReached(cell), 2f);
-		}
-
-		@Override
-		public String prompt() {
-			return Messages.get(MakeshiftSlingshot.class, "prompt");
-		}
-	};
-
-	protected static void onThrowReached(int cell) {
-		final Hero user = curUser;
-		if (user == null) return;
-		
-		try {
-			Char enemy = Actor.findChar(cell);
-
-			if (enemy != null && enemy != user) {
-				// 走标准射击流程，命中率/强化/附魔/暴击都会正常计算
-				ThrowingStone shot = new ThrowingStone() {
-					@Override
-					public int damageRoll(Char owner) {
-						return Math.round(super.damageRoll(owner) * 4f);
-					}
-				};
-				user.shoot(enemy, shot);
-				// 检查击杀
-				if (!enemy.isAlive()) {
-					if (enemy == Dungeon.hero) {
-						Dungeon.fail(MakeshiftSlingshot.class);
-						GLog.n(Messages.get(MakeshiftSlingshot.class, "kill_desc"));
-					}
+	private void aim(Hero user, ThrowingStone stone) {
+		GameScene.selectCell(new CellSelector.Listener() {
+			@Override public void onSelect(Integer target) {
+				aimedStone = null;
+				if (target == null) return;
+				if (target == user.pos) {
+					GLog.w(Messages.get(Wand.class, "self_target"));
+					return;
 				}
+
+				Bag bag = user.belongings.backpack;
+				if (!bag.contains(MakeshiftSlingshot.this) || !bag.contains(stone)
+						|| quantity() <= 0 || stone.quantity() <= 0) return;
+				int cell = stone.throwPos(user, target);
+				ThrowingStone shot = (ThrowingStone) stone.detach(bag);
+				if (shot == null) return;
+				detach(bag);
+				user.busy();
+				MissileSprite missile = (MissileSprite) user.sprite.parent.recycle(MissileSprite.class);
+				missile.reset(user.sprite, cell, shot, () -> {
+					try {
+						Char enemy = Actor.findChar(cell);
+						if (enemy != null && enemy != user) shot.shootFromSling(user, enemy);
+					} finally {
+						user.spendAndNext(1f);
+					}
+				}, 2f);
 			}
-		} finally {
-			// 无论如何都要结束回合，否则动画/异常会让英雄卡在忙碌状态
-			user.spendAndNext(1f);
-		}
+
+			@Override public String prompt() {
+				return Messages.get(MakeshiftSlingshot.class, "prompt");
+			}
+		});
+		// selectCell 会先取消之前的选择，需等旧回调清理完才能记录本次石子。
+		aimedStone = stone;
+	}
+
+	@Override
+	public int targetingPos(Hero user, int dst) {
+		return aimedStone == null ? super.targetingPos(user, dst) : aimedStone.throwPos(user, dst);
 	}
 
 	@Override

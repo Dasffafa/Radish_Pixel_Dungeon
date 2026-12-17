@@ -37,7 +37,7 @@ public class VaultShaman extends Shaman {
 
 	{
 		enableVaultPatrol();
-		spriteClass = ShamanSprite.Purple.class;
+		spriteClass = ShamanSprite.Vault.class;
 
 		defenseSkill = 18;
 

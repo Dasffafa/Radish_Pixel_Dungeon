@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.PixelExplosionEffect;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
+import com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -70,8 +71,10 @@ public class PotionOfDragonsBreath extends ExoticPotion {
 		// CC0 像素爆炸特效
 		PixelExplosionEffect.showAtCell(cell);
 
+		boolean opened = false;
 		for (int offset : PathFinder.NEIGHBOURS9){
 			int c = cell + offset;
+			opened |= ConvictLevel.blastWall(c);
 
 			if (Dungeon.level.insideMap(c) && !Dungeon.level.solid[c]) {
 
@@ -101,5 +104,6 @@ public class PotionOfDragonsBreath extends ExoticPotion {
 				}
 			}
 		}
+		if (opened) Dungeon.observe();
 	}
 }

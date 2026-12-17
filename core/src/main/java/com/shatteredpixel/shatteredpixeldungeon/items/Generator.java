@@ -1129,6 +1129,14 @@ public class Generator {
 					com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.Greaves.class },
 	};
 
+	public static Class<?>[] secondaryArmorClasses() {
+		ArrayList<Class<?>> classes = new ArrayList<>();
+		for (Class<?>[] tier : SECONDARY_BY_TIER) {
+			classes.addAll(Arrays.asList(tier));
+		}
+		return classes.toArray(new Class<?>[0]);
+	}
+
 	public static com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor randomSecondaryArmor() {
 		int floorSet = (int)GameMath.gate(0, Dungeon.depth / 5, SECONDARY_BY_TIER.length - 1);
 		Class<?>[] pool = SECONDARY_BY_TIER[floorSet];

@@ -10,6 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.engineer.ForceField;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.FatedDraw;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.skins.SphereSkin;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Battlepreist;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.LittleKnight;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Torturer;
@@ -18,6 +19,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Radish;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scythe;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -128,6 +130,8 @@ public final class AttackBundle {
 	}
 
 	public int foldPostProcessing() {
+		int ironSun = attacker instanceof Hero && (attackerWeapon == null || attackerWeapon instanceof MeleeWeapon)
+				? Battlepreist.ironSunBonus((Hero) attacker) : 0;
 		// 只在命中且通过取消判定后扣次数，伤害预览与同一击的附加伤害包不消耗。
 		PhysicalEmpower empower = attacker.buff(PhysicalEmpower.class);
 		if (empower != null) empower.applyToHit(primaryDamage);
@@ -135,6 +139,11 @@ public final class AttackBundle {
 		effectiveDamage = foldPostProcessing(attacker, defender, primaryDamage);
 		if (momentum != null) momentum.finishHit(attackerWeapon);
 		ModEffects.addSpellDamage(this);
+		// 钢铁烈阳只加在主伤害上，不参加暴击、武器处理或术战追加伤害的计算。
+		if (ironSun > 0) {
+			primaryDamage.addFinalAddModifier(ironSun, "iron sun", Talent.IRON_SUN);
+			effectiveDamage = primaryDamage.getDamage();
+		}
 		return effectiveDamage;
 	}
 

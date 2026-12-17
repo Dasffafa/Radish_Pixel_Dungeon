@@ -39,6 +39,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfCompression;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Elastic;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SpaceFragment;
+import com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Door;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TenguDartTrap;
@@ -79,16 +80,22 @@ public class WandOfBlastWave extends DamageWand {
 		BlastWave.blast(bolt.collisionPos);
 
 		//presses all tiles in the AOE first, with the exception of tengu dart traps
+		boolean opened = false;
 		for (int i : PathFinder.NEIGHBOURS9){
-			if (!(Dungeon.level.traps.get(bolt.collisionPos+i) instanceof TenguDartTrap)) {
-				Dungeon.level.pressCell(bolt.collisionPos + i);
+			int cell = bolt.collisionPos + i;
+			if (!Dungeon.level.insideMap(cell) || Dungeon.level.distance(bolt.collisionPos, cell) > 1) continue;
+			opened |= ConvictLevel.shakeWall(cell);
+			if (!(Dungeon.level.traps.get(cell) instanceof TenguDartTrap)) {
+				Dungeon.level.pressCell(cell);
 			}
-			Plant plant = Dungeon.level.plants.get(bolt.collisionPos+i );
+			Plant plant = Dungeon.level.plants.get(cell);
 			if (plant != null){
 				if (plant instanceof VineTrap)
 					plant.wither();
 			}
 		}
+
+		if (opened) Dungeon.observe();
 
 		//throws other chars around the center.
 		final int w = Dungeon.level.width();
@@ -224,7 +231,7 @@ public class WandOfBlastWave extends DamageWand {
 				}
 				int oldPos = ch.pos;
 				ch.pos = newPos;
-				if (ch == Dungeon.hero && cause instanceof WandOfBlastWave) {
+				if (ch == Dungeon.hero && (cause instanceof WandOfBlastWave || cause == WandOfShockBomb.class)) {
 					Dungeon.hero.interrupt();
 				}
 				if (finalCollided && ch.isActive()) {

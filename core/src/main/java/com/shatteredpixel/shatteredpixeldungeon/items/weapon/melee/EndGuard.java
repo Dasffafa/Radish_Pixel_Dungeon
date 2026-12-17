@@ -27,7 +27,7 @@ public class EndGuard extends MeleeWeapon {
         if(isIdentified()){
             desc = Messages.get(this, "desc",( 20 * (level()+1) ));
         } else {
-            desc = Messages.get(this, "normal_desc",50);
+            desc = Messages.get(this, "normal_desc", 20);
         }
 
         return desc;

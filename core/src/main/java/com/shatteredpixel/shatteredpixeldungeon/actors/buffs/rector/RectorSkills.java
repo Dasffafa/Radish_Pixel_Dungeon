@@ -4,6 +4,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.YetWand.HolyLand;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.YetWand.WandOfCorret;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
@@ -29,9 +31,9 @@ public class RectorSkills extends Item {
         public String desc() {
             String desc = "";
             if(Dungeon.hero.hasSubClass(HeroSubClasses.BATTLEPREIST)){
-                desc += Messages.get(this, "desc_plus", Dungeon.depth+10);
+                desc += Messages.get(this, "desc_plus", WandOfCorret.baseSmiteDamage());
             } else {
-                desc += Messages.get(this, "desc",12 + Dungeon.depth);
+                desc += Messages.get(this, "desc", WandOfCorret.baseSmiteDamage());
             }
             return desc;
         }
@@ -104,7 +106,7 @@ public class RectorSkills extends Item {
             image = ItemSpriteSheet.HOLYLAND;
         }
         public String desc(){
-            return Messages.get(this, "desc", radius(),Dungeon.depth/5 == 0 ? 1 : Dungeon.depth/5);
+            return Messages.get(this, "desc", radius(),HolyLand.damagePerTick());
         }
 
         private String radius() {

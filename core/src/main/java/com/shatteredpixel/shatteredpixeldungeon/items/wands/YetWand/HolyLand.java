@@ -39,6 +39,8 @@ public class HolyLand extends Item {
 
     @Override
     protected void onThrow(int cell) {
+        Belief belief = hero.buff(Belief.class);
+        if (belief == null || !belief.payFor(Belief.SkillList.HOLYLAND)) return;
         Dungeon.level.pressCell(cell);
         shatter(cell);
     }
@@ -80,8 +82,6 @@ public class HolyLand extends Item {
                 }
             }
         }
-        Belief creaditSkills = hero.buff(Belief.class);
-        if(creaditSkills != null) creaditSkills.DownBelief(8);
     }
 
 
@@ -112,6 +112,10 @@ public class HolyLand extends Item {
         return 0;
     }
 
+    public static int damagePerTick() {
+        return Math.max(1, Dungeon.floorScalingDepth() / 5);
+    }
+
     public static class DemonDmage extends Buff {
 
         public static int level = 0;
@@ -120,7 +124,7 @@ public class HolyLand extends Item {
         @Override
         public boolean act() {
             if (target.isAlive()) {
-                int dmgS = Dungeon.depth/5 == 0 ? 1 : Dungeon.depth/5;
+                int dmgS = damagePerTick();
                 target.damage(new DamageInfo(dmgS, DamageType.HOLY, null, null, new DM100.LightningBolt()));
                 spend(interval);
                 if (level <= 0) {
@@ -181,7 +185,7 @@ public class HolyLand extends Item {
 
         @Override
         public String desc(){
-            return Messages.get(this, "desc",Dungeon.depth/5 == 0 ? 1 : Dungeon.depth/5);
+            return Messages.get(this, "desc",damagePerTick());
         }
     };
     public static class MobSlowSpeed extends FlavourBuff {
@@ -204,7 +208,7 @@ public class HolyLand extends Item {
         @Override
         public String desc(){
             if(Dungeon.hero.pointsInTalent(Talent.SKY_TOWER)>=3){
-                return Messages.get(this, "damage_desc",Dungeon.depth/5 == 0 ? 1 : Dungeon.depth/5);
+                return Messages.get(this, "damage_desc",damagePerTick());
             }
             return Messages.get(this, "desc");
         }

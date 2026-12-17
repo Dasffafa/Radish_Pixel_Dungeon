@@ -26,17 +26,37 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.g2d.PixmapPacker;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndSaveBackup;
 import com.watabou.input.ControllerHandler;
 import com.watabou.noosa.Game;
 import com.watabou.utils.PlatformSupport;
 import com.watabou.utils.Point;
 
+import org.lwjgl.util.tinyfd.TinyFileDialogs;
+
 import java.io.File;
+import java.io.FileInputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.util.HashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class DesktopPlatformSupport extends PlatformSupport {
+public class DesktopPlatformSupport extends PlatformSupport implements WndSaveBackup.Picker {
+
+	@Override
+	public void openBackup() {
+		String path = TinyFileDialogs.tinyfd_openFileDialog(WndSaveBackup.text("import"), "", null, null, false);
+		if (path != null) WndSaveBackup.importFrom(() -> new FileInputStream(path));
+	}
+
+	@Override
+	public void createBackup(int slot, String name) {
+		String path = TinyFileDialogs.tinyfd_saveFileDialog(WndSaveBackup.text("export"), name, null, null);
+		if (path != null) {
+			WndSaveBackup.exportTo(slot, () -> Files.newOutputStream(new File(path).toPath(), StandardOpenOption.CREATE_NEW));
+		}
+	}
 
 	//we recall previous window sizes as a workaround to not save maximized size to settings
 	//have to do this as updateDisplaySize is called before maximized is set =S

@@ -6,6 +6,7 @@
 
 - 一个楼层由 `branchId + depth` 唯一确定，不使用额外的 Floor ID。
 - 每个分支的层数独立计算，从 `1` 开始。
+- 主线右上角只显示层数，支线同时显示分支名和局部层数。名称取自 `levels.branches.branch.<id>`，窄屏可用 `<id>_short` 提供简称。
 - 一条双向楼梯连接的两端使用相同且稳定的 `linkId`。
 - `UP` 表示上楼，地形使用 `Terrain.ENTRANCE`。
 - `DOWN` 表示下楼，地形使用 `Terrain.EXIT`。
@@ -25,14 +26,14 @@
 
 ### 小恶魔宝库
 
-主线第 17 至 19 层之一生成委托房间。入口和返回点共享 `vault:main-<入口层数>`，宝库本身固定为 `vault:1`。入口层数由 `Imp.Quest.entranceDepth` 保存。宝库内的返回点供传送定位，离开时使用脱逃水晶，以便先完成选物、恢复原装备与快捷栏。
+主线第 17 至 19 层之一生成委托房间。入口和返回点共享 `vault:main-<入口层数>`，宝库本身固定为 `vault:1`。入口层数由 `Imp.Quest.entranceDepth` 保存。烈焰、毒气、固定陷阱、惩戒、藤蔓反伤、投掷中毒与流血等通过 `Dungeon.floorScalingDepth()` 按入口层数计算，登顶挑战的动态效果仍由 `Dungeon.scalingDepth()` 优先返回 26。存档、楼梯和楼层显示继续使用支线的局部层数。宝库内的返回点供传送定位，离开时使用逃脱棱晶，以便先完成选物、恢复原装备与快捷栏。
 
 任务和房间生成基于 [Shattered Pixel Dungeon v4.0.3](https://github.com/00-Evan/shattered-pixel-dungeon/tree/0fbf411d7e785c4cd99e2459d5361e2c534d65f6)，沿用上游 GPL 许可。旧存档中已生成小恶魔且没有 `old_quest` 字段时继续使用代币任务。
 
 - 宝库按探索、徽记、开门和首领已损失的生命比例计分。拿到雕像得 4000 分。机关扣分只影响排行，商店依据扣分前的分数判断，至少需要 1000 分。
-- 带回雕像时，任务暂存选定物品。与原楼层的小恶魔交谈后，交还雕像可获得物品并开启商店。已专精且没有护甲技能的英雄还可选择杀死小恶魔，直接获得恶魔之力，失去物品和商店。暂缓决定时保留待选状态。
+- 带回雕像时，任务暂存选定物品。与原楼层的小恶魔交谈后，交还雕像可获得物品并开启商店。已专精且没有护甲技能的英雄还可选择杀死小恶魔，直接获得恶魔之力，失去物品和商店。暂缓决定时保留待选状态。满包交还时，物品会落在小恶魔原本的位置。投掷武器带出整组，药剂等消耗品只带出一件。
 - 镜像对战士、法师、盗贼和女猎手使用对应奖励。其余职业暂用宝库专属附魔大剑，不可带出。
-- 定向回归场景为 `ImpVault`、`ImpVaultReward`、`ImpVaultLegacy`、`ImpVaultPartial`、`ImpVaultMirror`、`ImpVaultRetreat`。
+- 定向回归场景为 `ImpVault`、`ImpVaultReward`、`ImpVaultLegacy`、`ImpVaultPartial`、`ImpVaultMirror`、`ImpVaultRetreat`、`ImpVaultFullPack`、`ImpVaultStacks`、`ImpVaultFloor`、`ImpVaultEffects`、`ImpVaultBestiary`。
 
 ## 1. 注册新分支
 

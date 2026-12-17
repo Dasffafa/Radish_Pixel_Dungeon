@@ -4,17 +4,27 @@ import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AdrenalineSurge;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barkskin;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Healing;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.custom.dict.Dict;
+import com.shatteredpixel.shatteredpixeldungeon.custom.dict.DictionaryJournal;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.FrozenCarpaccio;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.Pasty;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.PhantomMeat;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.SupplyRation;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.DaughterWine;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfShielding;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Vampiric;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.HealingDart;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Holiday;
 import com.watabou.utils.Random;
 import rpdtest.Reflect;
 
@@ -43,7 +53,10 @@ public class Feedback_HealingTargets implements Scenario {
 	@Override
 	public void run(H h) {
 		Arena.start(h);
-		h.world("体质合剂和女儿红在普通和伤痛难愈下的效果", () -> {
+		h.check(h.get(() -> DictionaryJournal.ALCHEMY.keyList().contains("phantom_meat")
+				&& !Messages.get(Dict.class, "phantom_meat").equals(Messages.NO_TEXT_FOUND)
+				&& !Messages.get(Dict.class, "phantom_meat_d").equals(Messages.NO_TEXT_FOUND)), "神秘指南能查到幻影鱼肉及说明");
+		h.world("体质合剂、女儿红和幻影鱼肉在普通和伤痛难愈下的效果", () -> {
 			Hero hero = Dungeon.hero;
 			hero.updateHT(false);
 			for (boolean challenge : new boolean[]{false, true}) {
@@ -64,6 +77,40 @@ public class Feedback_HealingTargets implements Scenario {
 				new DaughterWine().apply(hero);
 				h.check(hero.HP == hero.HT, "满血饮用不会超过生命上限 " + challenge);
 				Buff.detach(hero, AdrenalineSurge.class);
+
+				hero.HP = 1;
+				Buff.affect(hero, Poison.class).set(5);
+				PhantomMeat.effect(hero);
+				h.check(hero.HP == 1 + (challenge ? 1 : hero.HT / 4),
+						"幻影鱼肉实际治疗 " + (hero.HP - 1) + "，伤痛难愈 " + challenge);
+				h.check(hero.buff(Barkskin.class).level() == hero.HT / 4 && hero.buff(Invisibility.class) != null
+						&& hero.buff(Poison.class) == null, "树肤、隐形和解毒不受影响 " + challenge);
+				Buff.detach(hero, Barkskin.class);
+				Buff.detach(hero, Invisibility.class);
+				hero.HP = 1;
+				Reflect.call(new SupplyRation(), "satisfy", new Class<?>[]{Hero.class}, hero);
+				h.check(hero.HP == (challenge ? 2 : 6), "备用口粮治疗 " + (hero.HP - 1) + "，伤痛难愈 " + challenge);
+				hero.HP = 1;
+				Random.pushGenerator(15);
+				try {
+					for (int n = 0; n < 50 && hero.HP == 1; n++) FrozenCarpaccio.effect(hero);
+					h.check(hero.HP == 1 + (challenge ? 1 : hero.HT / 4), "冷冻生肉片治疗分支保持原效果 " + challenge);
+				} finally {
+					Random.popGenerator();
+					Buff.detach(hero, Barkskin.class);
+					Buff.detach(hero, Invisibility.class);
+				}
+				hero.HP = 1;
+				Holiday date = Holiday.getCurrentHoliday();
+				try {
+					Reflect.setStatic(Holiday.class, "cached", Holiday.HALLOWEEN);
+					Reflect.call(new Pasty(), "satisfy", new Class<?>[]{Hero.class}, hero);
+					h.check(hero.HP == 1 + (challenge ? 1 : Math.max(3, hero.HT / 20)),
+							"南瓜派治疗 " + (hero.HP - 1) + "，伤痛难愈 " + challenge);
+				} finally {
+					Reflect.setStatic(Holiday.class, "cached", date);
+				}
+				hero.HP = hero.HT;
 			}
 		});
 		Rat ally = h.spawn(new Rat(), Arena.c(11, 10));

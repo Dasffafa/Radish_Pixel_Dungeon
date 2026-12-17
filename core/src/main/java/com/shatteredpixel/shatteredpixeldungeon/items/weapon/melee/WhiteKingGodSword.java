@@ -149,17 +149,13 @@ public class WhiteKingGodSword extends MeleeWeapon {
         }
     }
 
+    @Override
     public String desc() {
-    		String s;
-    		if(Dungeon.hero != null){
-    			int min = Math.round(((min() * 0.6f) * (augment == Augment.DAMAGE ? 1.5f : (augment == Augment.SPEED ? 0.7f : 1f))) + 0.1f * buffedLvl());
-    			int max = Math.round(((max() * 0.6f) * (augment == Augment.DAMAGE ? 1.5f : (augment == Augment.SPEED ? 0.7f : 1f))) + 0.1f * buffedLvl());
-    			s = Messages.get(this, "desc", min,max);
-    		} else {
-    			s = Messages.get(this, "desc", 0,0);
-    		}
-       
-        return s;
+        int lvl = buffedVisiblyUpgraded();
+        float factor = augment == Augment.DAMAGE ? 1.5f : augment == Augment.SPEED ? 0.7f : 1f;
+        int low = Math.round(min(lvl) * 0.6f * factor + 0.1f * lvl);
+        int high = Math.round(max(lvl) * 0.6f * factor + 0.1f * lvl);
+        return Messages.get(this, levelKnown ? "desc" : "typical_desc", low, high);
     }
 
     public static class WKNOR extends WhiteKingGodSword{

@@ -58,7 +58,7 @@ public class SnakeSpear extends MeleeWeapon{
     @Override
     public String statsInfo(){
         if(Dungeon.hero !=null){
-            if (isEquipped(Dungeon.hero)){
+            if (levelKnown && isEquipped(Dungeon.hero)){
                 int toget=4;
                 Hero owner=Dungeon.hero;
                 if (owner.belongings.armor!=null){

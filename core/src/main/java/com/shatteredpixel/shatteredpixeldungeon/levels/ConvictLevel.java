@@ -5,21 +5,33 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.badlogic.gdx.graphics.Pixmap;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM100;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Guard;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.LegendaryFelon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Grudge;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Skeleton;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Thief;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Sheep;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.watabou.gltextures.SmartTexture;
+import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.audio.Music;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
+import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -49,9 +61,70 @@ public class ConvictLevel extends Level {
 		color2 = 0x88924c;
 	}
 
+	private static final String ARENA_TILES = "convict_arena_tiles";
+
 	@Override
 	public String tilesTex() {
-		return Assets.Environment.TILES_PRISON;
+		if (!TextureCache.contains(ARENA_TILES)) {
+			// 只在牢房的图集中用血牢旧砖替换壁龛，保留原地形的拼接和破墙判定。
+			Pixmap prison = TextureCache.get(Assets.Environment.TILES_PRISON).bitmap;
+			Pixmap caves = TextureCache.get(Assets.Environment.TILES_CAVES).bitmap;
+			Pixmap arena = new Pixmap(prison.getWidth(), prison.getHeight(), Pixmap.Format.RGBA8888);
+			arena.setBlending(Pixmap.Blending.None);
+			arena.drawPixmap(prison, 0, 0);
+			Pixmap old = TextureCache.get(Assets.Environment.TILES_BLOOD_PRISON).bitmap;
+			copyTiles(arena, DungeonTileSheet.FLOOR_DECO, caves, DungeonTileSheet.FLOOR_DECO, 1);
+			copyTiles(arena, DungeonTileSheet.FLOOR_DECO_ALT, caves, DungeonTileSheet.FLOOR_DECO_ALT, 1);
+			copyTiles(arena, DungeonTileSheet.FLAT_WALL_DECO, old, DungeonTileSheet.FLAT_WALL, 1);
+			copyTiles(arena, DungeonTileSheet.FLAT_WALL_DECO_ALT, old, DungeonTileSheet.FLAT_WALL_ALT, 1);
+			copyTiles(arena, DungeonTileSheet.RAISED_WALL_DECO, old, DungeonTileSheet.RAISED_WALL, 4);
+			copyTiles(arena, DungeonTileSheet.RAISED_WALL_DECO_ALT, old, DungeonTileSheet.RAISED_WALL_ALT, 4);
+			copyTiles(arena, DungeonTileSheet.WALL_INTERNAL_DECO, old, DungeonTileSheet.WALLS_INTERNAL, 16);
+			copyTiles(arena, DungeonTileSheet.WALL_OVERHANG_DECO, old, DungeonTileSheet.WALL_OVERHANG, 4);
+			TextureCache.put(ARENA_TILES, new SmartTexture(arena));
+		}
+		return ARENA_TILES;
+	}
+
+	private static void copyTiles(Pixmap arena, int dest, Pixmap source, int src, int count) {
+		int size = DungeonTilemap.SIZE;
+		int cols = arena.getWidth() / size;
+		arena.drawPixmap(source, dest % cols * size, dest / cols * size,
+				src % cols * size, src / cols * size, count * size, size);
+	}
+
+	@Override
+	public String tileDesc(int tile) {
+		return tile == Terrain.WALL_DECO ? Messages.get(this, "cracked_wall") : super.tileDesc(tile);
+	}
+
+	public static boolean breakableWall(int cell) {
+		if (!(Dungeon.level instanceof ConvictLevel)) return false;
+		ConvictLevel level = (ConvictLevel) Dungeon.level;
+		return level.insideMap(cell) && level.inArena(cell)
+				&& (level.map[cell] == Terrain.WALL || level.map[cell] == Terrain.WALL_DECO);
+	}
+
+	public static boolean shakeWall(int cell) {
+		if (!breakableWall(cell)) return false;
+		if (Dungeon.level.map[cell] == Terrain.WALL_DECO) return blastWall(cell);
+		set(cell, Terrain.WALL_DECO);
+		GameScene.updateMap(cell);
+		return false;
+	}
+
+	public static boolean blastWall(int cell) {
+		if (!breakableWall(cell)) return false;
+		set(cell, Terrain.EMPTY_DECO);
+		Dungeon.level.cleanWalls();
+		GameScene.updateMap(cell);
+		return true;
+	}
+
+	@Override
+	public void destroy(int cell) {
+		// 门在开战前可以推开，提前炸掉它会让重犯无法封门。
+		if (cell != pointToCell(DOOR_X, DOOR_Y)) super.destroy(cell);
 	}
 
 	@Override
@@ -168,7 +241,17 @@ public class ConvictLevel extends Level {
 
 	@Override
 	protected void createMobs() {
-		//不在建关时放 Boss：站在门口就能看见他是不对的，要等英雄踏进竞技场才生成（见 occupyCell）
+		int[] corners = {pointToCell(1, 1), pointToCell(WIDTH - 2, 1),
+				pointToCell(1, DOOR_Y - 1), pointToCell(WIDTH - 2, DOOR_Y - 1)};
+		int guard = Random.Int(corners.length);
+		// 每份权重只抽一次，骷髅占两份，其余怪物最多各一只。
+		ArrayList<Class<? extends Mob>> pool = new ArrayList<>(Arrays.asList(
+				Thief.class, Skeleton.class, Skeleton.class, DM100.class, Grudge.class));
+		for (int i = 0; i < corners.length; i++) {
+			Mob mob = i == guard ? new Guard() : Reflection.newInstance(pool.remove(Random.Int(pool.size())));
+			mob.pos = corners[i];
+			mobs.add(mob);
+		}
 	}
 
 	@Override
@@ -208,6 +291,7 @@ public class ConvictLevel extends Level {
 		felonSpawned = true;
 		LegendaryFelon felon = new LegendaryFelon();
 		felon.pos = cell;
+		felon.resetLeapCooldown();
 		felon.aggro( Dungeon.hero );
 		GameScene.add( felon );
 		seal();

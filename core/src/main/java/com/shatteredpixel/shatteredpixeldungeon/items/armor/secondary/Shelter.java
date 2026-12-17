@@ -10,7 +10,7 @@ public class Shelter extends SecondaryArmor {
 
 	@Override
 	public Object[] effectArgs() {
-		return new Object[]{ 3 + level() };
+		return new Object[]{ 3 + buffedLvl() };
 	}
 
 

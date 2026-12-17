@@ -13,7 +13,7 @@ public class CatalystBracer extends SecondaryArmor {
 
 	@Override
 	public Object[] effectArgs() {
-		return new Object[]{ 1 + 0.2f * level() };
+		return new Object[]{ 1 + 0.2f * buffedLvl() };
 	}
 
 
@@ -29,7 +29,7 @@ public class CatalystBracer extends SecondaryArmor {
 		if (!(armor instanceof CatalystBracer)) return;
 		if (hero.STR() < armor.STRReq()) return;
 
-		float gain = 1f + 0.2f * armor.level();
+		float gain = 1f + 0.2f * armor.buffedLvl();
 		hero.alchemyEnergy += gain;
 		GLog.i( Messages.get( CatalystBracer.class, "energy_gain", gain ) );
 	}
