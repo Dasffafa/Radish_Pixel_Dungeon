@@ -23,6 +23,10 @@ public class ExecuteSpell extends DiceMageSpell {
     private static final float COOLDOWN = 15f;
     private static final int BASE_HP = 30;
 
+    public static int threshold(Hero hero) {
+        return BASE_HP + hero.STR();
+    }
+
     @Override
     public Talent school() {
         return Talent.SCHOOL_CONJURATION;
@@ -59,7 +63,7 @@ public class ExecuteSpell extends DiceMageSpell {
                     GLog.w(Messages.get(ExecuteSpell.this, "not_in_view"));
                     return;
                 }
-                if (target.HP > BASE_HP + hero.STR()) {
+                if (target.HP > threshold(hero)) {
                     GLog.w(Messages.get(ExecuteSpell.this, "out_of_range_hp", target.HP));
                     return;
                 }

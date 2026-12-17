@@ -57,7 +57,11 @@ public enum WeaponMatchup {
 		if (profile == NEUTRAL) return 1f;
 		WeaponFamily family = family(info);
 		if (family == null) return 1f;
-		return family.form == profile.strong ? 0.75f : family.form == profile.weak ? 1.25f : 1f;
+		return profile.factor(family.form);
+	}
+
+	public float factor(Form form) {
+		return form == strong ? 0.75f : form == weak ? 1.25f : 1f;
 	}
 
 	public String description() {

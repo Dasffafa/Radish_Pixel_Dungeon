@@ -92,7 +92,7 @@ public class FloatingText extends RenderedTextBlock {
 
 	public static int[] weaponIcons(int[] icons, WeaponFamily family, float factor, int edge) {
 		if (family != null) {
-			int form = family.form == WeaponFamily.Form.SLASH ? SLASH : family.form == WeaponFamily.Form.STRIKE ? STRIKE : PIERCE;
+			int form = formIndex(family.form);
 			if (icons.length == 1 && icons[0] == PHYS_DMG) icons[0] = form;
 			else icons = prepend(icons, form);
 			icons = prepend(icons, factor < 1f ? RESIST : factor > 1f ? WEAK : NORMAL);
@@ -108,7 +108,15 @@ public class FloatingText extends RenderedTextBlock {
 		return marked;
 	}
 
-	private static Image icon(int idx) {
+	private static int formIndex(WeaponFamily.Form form) {
+		return form == WeaponFamily.Form.SLASH ? SLASH : form == WeaponFamily.Form.STRIKE ? STRIKE : PIERCE;
+	}
+
+	public static Image formIcon(WeaponFamily.Form form) {
+		return icon(formIndex(form));
+	}
+
+	public static Image icon(int idx) {
 		if (idx == MAX_ROLL || idx == MIN_ROLL) {
 			return new Image(Assets.Effects.WEAPON_ARROWS, idx == MAX_ROLL ? 0 : 8, 0, ICON_SIZE, ICON_SIZE);
 		}

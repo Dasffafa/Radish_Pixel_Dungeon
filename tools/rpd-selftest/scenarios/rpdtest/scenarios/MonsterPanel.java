@@ -1,0 +1,121 @@
+package rpdtest.scenarios;
+
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.*;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.dicemage.spells.ExecuteSpell;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dagger;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoMob;
+import com.watabou.noosa.Gizmo;
+import com.watabou.noosa.ui.Component;
+import rpdtest.H;
+import rpdtest.Reflect;
+import rpdtest.Scenario;
+import java.util.List;
+
+public class MonsterPanel implements Scenario {
+	public String describe() { return "敌人倍率、基础攻防、护盾与诛杀门槛"; }
+
+	public void run(H h) {
+		Arena.start(h);
+		Rat rat = h.spawn(new Rat(), Arena.c(9, 9));
+		h.world("残血", () -> { rat.HT = 10; rat.HP = 7; });
+		show(h, rat);
+		RenderedTextBlock[] values = values(h);
+		h.check(values[8].text().equals("7/10"), "精确血量");
+		h.check(values[9].text().equals("1-4") && values[10].text().equals("0-1"), "小鼠基础攻防");
+		h.check(values[12].text().equals("8"), "基础命中");
+		h.screenshot("rat-stats");
+		h.closeWindows();
+
+		h.world("装备属性不可试算", () -> {
+			rat.mobEquipment.weapon = new Dagger() {
+				@Override public float delayFactor(Char owner) { throw new AssertionError("查看触发攻速结算"); }
+			};
+			rat.mobEquipment.armor = new ClothArmor() {
+				@Override public float speedFactor(Char owner, float speed) { throw new AssertionError("查看触发移速结算"); }
+			};
+		});
+		show(h, rat);
+		values = values(h);
+		h.check(values[13].text().equals("?") && values[14].text().equals("?"), "查看不触发装备结算");
+		h.closeWindows();
+		h.world("清除测试装备", () -> {
+			rat.mobEquipment.weapon = null;
+			rat.mobEquipment.armor = null;
+		});
+
+		Skeleton bone = h.spawn(new Skeleton(), Arena.c(11, 9));
+		h.world("咒法学派", () -> {
+			Hero hero = Dungeon.hero;
+			hero.subClass = HeroSubClasses.DICE_MAGE;
+			hero.talents.get(2).put(Talent.SCHOOL_CONJURATION, 1);
+			Buff.affect(hero, MagicPoint.class).learnSpell(ExecuteSpell.class);
+			bone.HT = bone.HP = ExecuteSpell.threshold(hero) + 7;
+			Buff.affect(bone, Barrier.class).setShield(12);
+		});
+		show(h, bone);
+		values = values(h);
+		h.check(values[0].text().equals("0.75") && values[1].text().equals("1.25")
+				&& values[2].text().equals("1.0"), "骷髅突刺打击斩击倍率");
+		WndInfoMob window = h.findWindow(WndInfoMob.class);
+		String details = h.get(() -> Reflect.call(window, "info", new Class<?>[]{Mob.class}, bone));
+		h.check(details.contains("护盾：_12_") && details.contains("削减 _7_"), "诛杀只看生命，护盾另列");
+		h.screenshot("dice-stats");
+		h.closeWindows();
+		h.world("高阶咒法", () -> {
+			Dungeon.hero.talents.get(2).put(Talent.SCHOOL_CONJURATION, 2);
+			Dungeon.hero.buff(MagicPoint.class).learnedSpells().remove(ExecuteSpell.class);
+		});
+		show(h, bone);
+		WndInfoMob higher = h.findWindow(WndInfoMob.class);
+		String upgraded = h.get(() -> Reflect.call(higher, "info", new Class<?>[]{Mob.class}, bone));
+		h.check(upgraded.contains("护盾：_12_") && !upgraded.contains("诛杀门槛"), "遗忘诛杀后只提示护盾");
+		h.closeWindows();
+		Rat longInfo = new Rat() {
+			@Override public String info() {
+				StringBuilder text = new StringBuilder();
+				for (int i = 0; i < 80; i++) text.append("很长的说明文字。\n");
+				return text.toString();
+			}
+		};
+		longInfo.pos = rat.pos;
+		show(h, longInfo);
+		WndInfoMob longWindow = h.findWindow(WndInfoMob.class);
+		h.check(h.get(() -> {
+			for (Gizmo child : Reflect.<List<Gizmo>>get(longWindow, "members")) {
+				if (child instanceof ScrollPane) return ((ScrollPane)child).content().height() > ((ScrollPane)child).height();
+			}
+			return false;
+		}), "长说明可滚动");
+		h.screenshot("long-stats");
+		h.closeWindows();
+		h.world("友方", () -> bone.alignment = Char.Alignment.ALLY);
+		show(h, bone);
+		h.check(values(h) == null, "友方不出现敌人面板");
+		h.closeWindows();
+	}
+
+	private static void show(H h, Mob mob) {
+		h.world("查看目标", () -> GameScene.show(new WndInfoMob(mob)));
+		h.frames(5);
+	}
+
+	private static RenderedTextBlock[] values(H h) {
+		WndInfoMob window = h.findWindow(WndInfoMob.class);
+		return h.get(() -> {
+			for (Gizmo child : Reflect.<List<Gizmo>>get(window, "members")) {
+				if (child instanceof Component && child.getClass().getSimpleName().equals("MobStats")) {
+					return Reflect.<RenderedTextBlock[]>get(child, "values");
+				}
+			}
+			return null;
+		});
+	}
+}

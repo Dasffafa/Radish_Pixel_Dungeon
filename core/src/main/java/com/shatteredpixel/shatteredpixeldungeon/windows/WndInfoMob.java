@@ -23,7 +23,10 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicPoint;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.dicemage.spells.ExecuteSpell;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -60,27 +63,46 @@ public class WndInfoMob extends Window {
 	}
 
 	private void layoutDefault(Mob mob) {
-		int width = WIDTH_MIN;
+		int width = mob.alignment == Char.Alignment.ENEMY ? 156 : WIDTH_MIN;
 		Component titlebar = new MobTitle(mob);
-		titlebar.setRect( 0, 0, width, 0 );
+		titlebar.setRect(0, 0, width, 0);
 		add(titlebar);
 
-		RenderedTextBlock text = PixelScene.renderTextBlock( 6 );
-		text.text( info(mob), width );
-		text.setPos( titlebar.left(), titlebar.bottom() + 2*GAP );
-		add( text );
-
-		while (PixelScene.landscape()
-				&& text.bottom() > (PixelScene.MIN_HEIGHT_L - 10)
-				&& width < WIDTH_MAX){
-			width += 20;
+		RenderedTextBlock text = PixelScene.renderTextBlock(6);
+		text.text(info(mob), width);
+		int extra = mob.alignment == Char.Alignment.ENEMY ? MobStats.HEIGHT + GAP : 0;
+		while (PixelScene.landscape() && titlebar.bottom() + extra + text.height() > PixelScene.MIN_HEIGHT_L - 10
+				&& width < WIDTH_MAX) {
+			width = Math.min(WIDTH_MAX, width + 20);
 			titlebar.setRect(0, 0, width, 0);
-			text.setPos( titlebar.left(), titlebar.bottom() + 2*GAP );
 			text.maxWidth(width);
 		}
+		float top = addStats(mob, 0, titlebar.bottom() + 2 * GAP, width);
+		resize(width, (int)Math.ceil(top + addText(text, 0, top, width, 2)) + 2);
+	}
 
-		bringToFront(titlebar);
-		resize( width, (int)text.bottom() + 2 );
+	private float addStats(Mob mob, float left, float top, int width) {
+		if (mob.alignment != Char.Alignment.ENEMY) return top;
+		MobStats stats = new MobStats(mob);
+		add(stats);
+		stats.setRect(left, top, width, MobStats.HEIGHT);
+		return stats.bottom() + GAP;
+	}
+
+	private float addText(RenderedTextBlock text, float left, float top, int width, int padding) {
+		float available = Math.max(16, PixelScene.uiCamera.height - top - padding - 20);
+		if (text.height() <= available) {
+			add(text);
+			text.setPos(left, top);
+			return text.height();
+		}
+		Component body = new Component();
+		body.add(text);
+		body.setSize(width, text.height());
+		ScrollPane scroll = new ScrollPane(body);
+		add(scroll);
+		scroll.setRect(left, top, width, available);
+		return available;
 	}
 
 	private void layoutDiceMob(Mob mob) {
@@ -116,15 +138,6 @@ public class WndInfoMob extends Window {
 		health.level(mob);
 		add(health);
 
-		// 咒法学派：血条右侧注明怪物当前真实血量
-		if (Dungeon.hero != null && Dungeon.hero.hasSubClass(HeroSubClasses.DICE_MAGE)
-				&& Dungeon.hero.pointsInTalent(Talent.SCHOOL_CONJURATION) > 0){
-			RenderedTextBlock hpText = PixelScene.renderTextBlock(String.valueOf(mob.HP), 6);
-			hpText.hardlight(DiceMageUI.RED);
-			hpText.setPos(health.right() + DICE_PAD, health.top());
-			add(hpText);
-		}
-
 		BuffIndicator buffs = new BuffIndicator(mob, false);
 		buffs.setSize(width - DICE_PORTRAIT - DICE_PAD * 3, 8);
 		buffs.setPos(name.left(), health.bottom() + 1);
@@ -133,7 +146,6 @@ public class WndInfoMob extends Window {
 		RenderedTextBlock info = PixelScene.renderTextBlock(info(mob), 6);
 		info.hardlight(DiceMageUI.CREAM);
 		info.maxWidth(width - DICE_PAD * 4);
-		info.setPos(DICE_PAD * 2, DICE_PORTRAIT + DICE_PAD * 4 + 8);
 
 		RenderedTextBlock section = PixelScene.renderTextBlock("[INFO]", 8);
 		section.hardlight(DiceMageUI.GOLD);
@@ -141,16 +153,28 @@ public class WndInfoMob extends Window {
 		add(section);
 
 		RoundedFrame body = UITheme.roundedFrame(DiceMageUI.PANEL, lineColor);
-		body.setRect(0, DICE_PORTRAIT + DICE_PAD, width, info.height() + DICE_PAD * 6 + 8);
 		add(body);
 		bringToFront(section);
-		add(info);
-
-		resize(width, (int)(body.bottom() + DICE_PAD));
+		int inner = width - DICE_PAD * 4;
+		float top = addStats(mob, DICE_PAD * 2, section.bottom() + DICE_PAD, inner);
+		float bottom = top + addText(info, DICE_PAD * 2, top, inner, DICE_PAD * 3);
+		body.setRect(0, DICE_PORTRAIT + DICE_PAD, width, bottom - DICE_PORTRAIT + DICE_PAD);
+		resize(width, (int)Math.ceil(body.bottom()) + DICE_PAD);
 	}
 
 	private String info(Mob mob) {
 		String info = mob.info() + WeaponMatchup.of(mob).description();
+		if (mob.alignment == Char.Alignment.ENEMY && Dungeon.hero != null
+				&& Dungeon.hero.hasSubClass(HeroSubClasses.DICE_MAGE)
+				&& Dungeon.hero.pointsInTalent(Talent.SCHOOL_CONJURATION) > 0) {
+			String details = Messages.get(WndInfoMob.class, "shield", mob.shielding());
+			MagicPoint mp = Dungeon.hero.buff(MagicPoint.class);
+			if (mp != null && mp.isLearned(ExecuteSpell.class)) {
+				int threshold = ExecuteSpell.threshold(Dungeon.hero);
+				details += "  " + Messages.get(WndInfoMob.class, "execute", threshold, Math.max(0, mob.HP - threshold));
+			}
+			info = details + "\n\n" + info;
+		}
 		if (!Dungeon.isChallenged(Challenges.REAL_INTELLIGENCE)) return info;
 
 		StringBuilder items = new StringBuilder();
@@ -177,11 +201,6 @@ public class WndInfoMob extends Window {
 		public MobTitle( Mob mob ) {
 			
 			String mobName = Messages.titleCase( mob.name() );
-			// 咒法学派：可看到怪物实际血量
-			if (Dungeon.hero != null && Dungeon.hero.hasSubClass(HeroSubClasses.DICE_MAGE)
-					&& Dungeon.hero.pointsInTalent(Talent.SCHOOL_CONJURATION) > 0){
-				mobName += "  [" + mob.HP + "/" + mob.HT + "]";
-			}
 			name = PixelScene.renderTextBlock( mobName, 9 );
 			name.hardlight( TITLE_COLOR );
 			add( name );
