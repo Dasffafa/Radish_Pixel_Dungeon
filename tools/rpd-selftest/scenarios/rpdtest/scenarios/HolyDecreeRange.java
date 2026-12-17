@@ -23,7 +23,7 @@ public class HolyDecreeRange implements Scenario {
 			hero.viewDistance = 10;
 			Dungeon.observe();
 		});
-		for (int distance : new int[]{8,7,6,4,3,1}) {
+		for (int distance : new int[]{8,7,6,5,4,3,2,1}) {
 			int cell = Arena.c(10 + distance, 10);
 			h.world("将目标放在 " + distance + " 格", () -> {
 				rat.pos = cell;
@@ -35,7 +35,7 @@ public class HolyDecreeRange implements Scenario {
 			float start = h.get(() -> hero.time);
 			h.attack(cell);
 			float taken = h.get(() -> hero.time) - start;
-			float expected = distance <= 3 ? 0.25f : distance <= 6 ? 0.5f : 1f;
+			float expected = distance <= 1 ? 0.25f : distance <= 4 ? 0.5f : 1f;
 			h.check(Math.abs(taken - expected) < 0.001f && h.heroPos() == Arena.c(10, 10),
 					distance + " 格原地出手耗时 " + taken + " 回合");
 		}

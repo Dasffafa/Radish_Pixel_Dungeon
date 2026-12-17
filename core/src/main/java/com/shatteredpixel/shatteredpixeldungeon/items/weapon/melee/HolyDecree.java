@@ -41,7 +41,7 @@ public class HolyDecree extends Whip {
 	}
 
 	public static float rangeDelay(int distance) {
-		return distance <= 3 ? 1f : distance <= 6 ? 2f : 4f;
+		return distance <= 1 ? 1f : distance <= 4 ? 2f : 4f;
 	}
 
 	@Override
