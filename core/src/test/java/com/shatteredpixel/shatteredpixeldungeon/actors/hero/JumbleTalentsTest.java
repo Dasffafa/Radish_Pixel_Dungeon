@@ -22,6 +22,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.JumbleChangeBuff;
 import com.watabou.utils.Bundle;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.HashSet;
 
 import static org.junit.Assert.*;
 
@@ -168,6 +169,7 @@ public class JumbleTalentsTest {
 		}
 		Hero previous = Dungeon.hero;
 		int checked = 0;
+		int rejected = 0;
 		Random.pushGenerator(70453);
 		try {
 			for (int i = 0; i < pool.size(); i++) {
@@ -179,6 +181,18 @@ public class JumbleTalentsTest {
 					hero.jumbleFirst = pool.get(i);
 					hero.jumbleSecond = pool.get(j);
 					String pair = hero.jumbleFirst.name() + " / " + hero.jumbleSecond.name();
+					HashSet<Talent> tier4 = new HashSet<>();
+					for (HeroSubClass sub : new HeroSubClass[]{hero.jumbleFirst, hero.jumbleSecond}) {
+						for (Talent talent : sub.subclassT4()) {
+							if (talent != Talent.ERROR && !talent.name().startsWith("PLACEHOLDER_")
+									&& !Talent.isReef(talent) && talent != Talent.D3_SKIPPED) tier4.add(talent);
+						}
+					}
+					if (tier4.size() < 2) {
+						assertFalse(pair, JumbleTalents.canRollWithReplacement(hero, null, null));
+						rejected++;
+						continue;
+					}
 					assertTrue(pair, JumbleTalents.canRollWithReplacement(hero, null, null));
 					JumbleTalents.initImp(hero);
 					checked++;
@@ -200,7 +214,8 @@ public class JumbleTalentsTest {
 				}
 			}
 			assertTrue(pool.size() >= 2);
-			assertEquals(pool.size() * (pool.size() - 1) / 2, checked);
+			assertTrue(checked > 0);
+			assertEquals(pool.size() * (pool.size() - 1) / 2, checked + rejected);
 		} finally {
 			Dungeon.hero = previous;
 			Random.popGenerator();

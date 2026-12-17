@@ -41,11 +41,11 @@ public class HungerDisplay implements Scenario {
 		BitmapText health = Reflect.get(pane, "hpText");
 		h.check(Math.abs(text.alpha() - health.alpha()) < 0.001f && Math.abs(text.alpha() - 0.6f) < 0.001f,
 				label + " 与生命值同亮度");
-		float offset = 0f;
+		float offset = (bar.length - text.baseLine() - text.scale.y) / 2f - 0.001f;
 		h.check(Math.abs(text.y - PixelScene.align(bar[0].y + offset)) < 0.001f,
 				label + " 垂直位置 " + (text.y - bar[0].y) + " 预期 " + offset);
 		Image exp = Reflect.get(pane, "exp");
-		h.check(bar[0].y >= hp.y + hp.height && text.y >= bar[0].y
+		h.check(bar[0].y >= hp.y + hp.height && text.y + text.scale.y >= bar[0].y
 				&& text.y + text.baseLine() <= bar[0].y + bar.length
 				&& (!large || bar[0].y + bar.length <= exp.y), label + " 不遮挡生命或经验");
 	}
@@ -91,8 +91,14 @@ public class HungerDisplay implements Scenario {
 					BitmapText text = Reflect.get(sample, "hungerText");
 					ColorBlock[] bar = Reflect.get(sample, "hungerBar");
 					float offset = text.y - bar[0].y;
-					h.check(offset >= -0.001f && offset + text.baseLine() <= bar.length + 0.001f
-							&& Math.abs(offset) < 0.001f, scale + " 倍顶对齐 " + offset + "，不越界");
+					Image hp = Reflect.get(sample, "hp");
+					BitmapText health = Reflect.get(sample, "hpText");
+					float top = offset + text.scale.y;
+					float bottom = bar.length - offset - text.baseLine();
+					h.check(Math.abs(offset - (health.y - hp.y)) < 0.001f && text.scale.y == health.scale.y,
+							scale + " 倍与生命数字使用相同字高和偏移");
+					h.check(top >= 0 && bottom >= 0 && Math.abs(top - bottom) <= 1f / scale + 0.001f,
+							scale + " 倍数字上下留白差不超过一个屏幕像素");
 					sample.destroy();
 				}
 			} finally {

@@ -87,10 +87,10 @@ import java.util.ArrayList;
 
 public class AlchemyScene extends PixelScene {
 
-	//max of 3 inputs, and 3 potential recipe outputs
+	// 律法残页与炸弹有四种可选产物。
 	private static final InputButton[] inputs = new InputButton[3];
-	private static final CombineButton[] combines = new CombineButton[3];
-	private static final OutputSlot[] outputs = new OutputSlot[3];
+	private static final CombineButton[] combines = new CombineButton[4];
+	private static final OutputSlot[] outputs = new OutputSlot[combines.length];
 
 	private IconButton cancel;
 	private IconButton repeat;
@@ -366,7 +366,7 @@ public class AlchemyScene extends PixelScene {
 		lastIngredients.clear();
 		lastRecipe = null;
 
-		for (int i = 0; i < inputs.length; i++){
+		for (int i = 0; i < combines.length; i++){
 			combines[i] = new CombineButton(i);
 			combines[i].enable(false);
 
@@ -626,8 +626,8 @@ public class AlchemyScene extends PixelScene {
 		cancel.enable(!ingredients.isEmpty());
 
 		if (recipes.isEmpty()){
-			combines[0].setPos(combines[0].left(), inputs[1].top()+5);
-			outputs[0].setPos(outputs[0].left(), inputs[1].top());
+			combines[0].setRect(combines[0].left(), inputs[1].top()+5, 30, BTN_SIZE-10);
+			outputs[0].setRect(outputs[0].left(), inputs[1].top(), BTN_SIZE, BTN_SIZE);
 			energyAddBlinking = false;
 			return;
 		}
@@ -636,7 +636,9 @@ public class AlchemyScene extends PixelScene {
 		float gap = recipes.size() == 2 ? 6 : 2;
 
 		float height = inputs[2].bottom() - inputs[0].top();
-		height -= recipes.size()*BTN_SIZE + (recipes.size()-1)*gap;
+		boolean compact = recipes.size() == 4;
+		float rowHeight = compact ? 21 : BTN_SIZE;
+		height -= recipes.size()*rowHeight + (recipes.size()-1)*gap;
 		float top = inputs[0].top() + height/2;
 
 		//positions and enables active buttons
@@ -648,9 +650,9 @@ public class AlchemyScene extends PixelScene {
 			int cost = com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Artificer.alchemyDiscount( Dungeon.hero, recipe.energyCost(ingredients) );
 
 			outputs[i].visible = true;
-			outputs[i].setRect(outputs[0].left(), top, BTN_SIZE, BTN_SIZE);
+			outputs[i].setRect(outputs[0].left(), top, BTN_SIZE, rowHeight);
 			outputs[i].item(recipe.sampleOutput(ingredients));
-			top += BTN_SIZE+gap;
+			top += rowHeight+gap;
 
 			int availableEnergy = Dungeon.energy;
 			if (toolkit != null){
@@ -658,7 +660,7 @@ public class AlchemyScene extends PixelScene {
 			}
 
 			combines[i].visible = true;
-			combines[i].setRect(combines[0].left(), outputs[i].top()+5, 30, 20);
+			combines[i].setRect(combines[0].left(), outputs[i].top() + (compact ? 6 : 5), 30, compact ? 15 : 20);
 			combines[i].enable(cost <= availableEnergy, cost);
 
 			if (cost > availableEnergy && recipe instanceof TrinketCatalyst.Recipe){
@@ -1154,7 +1156,7 @@ public class AlchemyScene extends PixelScene {
 
 				@Override
 				public GameAction keyAction() {
-					if (slot == 0 && !combines[1].active && !combines[2].active){
+					if (slot == 0 && !combines[1].active && !combines[2].active && !combines[3].active){
 						return SPDAction.TAG_LOOT;
 					}
 					return super.keyAction();

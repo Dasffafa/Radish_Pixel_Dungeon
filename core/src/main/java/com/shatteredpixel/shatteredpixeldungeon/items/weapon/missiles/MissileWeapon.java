@@ -151,14 +151,20 @@ abstract public class MissileWeapon extends Weapon {
 		}
 	}
 
+	public MissileWeapon splitForLevelChange() {
+		// 独立变更等级的投武不能再沿用原叠的等级和耐久。
+		MissileWeapon single = (MissileWeapon) split(1);
+		if (single != null) single.parent = null;
+		return single;
+	}
+
 	@Override
 	//FIXME some logic here assumes the items are in the player's inventory. Might need to adjust
 	public Item upgrade() {
 		if (!bundleRestoring) {
 			durability = MAX_DURABILITY;
 			if (quantity > 1) {
-				MissileWeapon upgraded = (MissileWeapon) split(1);
-				upgraded.parent = null;
+				MissileWeapon upgraded = splitForLevelChange();
 
 				upgraded = (MissileWeapon) upgraded.upgrade();
 

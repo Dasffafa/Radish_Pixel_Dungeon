@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -97,6 +98,40 @@ public class FlashCrystal extends Item {
 		return 3 * quantity;
 	}
 
+	private void downgrade(Item item) {
+		boolean stacked = item instanceof MissileWeapon && item.quantity() > 1;
+		if (stacked) item = ((MissileWeapon) item).splitForLevelChange();
+		if (item.trueLevel() == 0) {
+			GLog.n(Messages.get(FlashCrystal.class, "destroyed", item.name()));
+			if (!stacked) destroyEquipment(item);
+		} else {
+			item.degrade();
+			GLog.w(Messages.get(FlashCrystal.class, "down", item.name(), item.level()));
+			if (stacked && !item.collect()) Dungeon.level.drop(item, curUser.pos).sprite.drop();
+		}
+		Item.updateQuickslot();
+	}
+
+	private void destroyEquipment(Item item) {
+		//护甲上贴着的破损纹章先拆下来还给玩家：它是战士唯一的职业物品，不能跟着护甲一起消失。
+		//必须在 doUnequip 之前拆，那之后护甲连同附着物就被丢弃了
+		if (item instanceof Armor && ((Armor) item).checkSeal() != null) {
+			Armor armor = (Armor) item;
+			BrokenSeal seal = armor.checkSeal();
+			armor.detachSeal(curUser);
+			if (!seal.collect()) {
+				Dungeon.level.drop(seal, curUser.pos).sprite.drop();
+			}
+		}
+		if (item.isEquipped(curUser)) {
+			if (((EquipableItem) item).doUnequip(curUser, false, false)) {
+				curUser.spend(-curUser.cooldown());
+			}
+		} else {
+			item.detachAll(curUser.belongings.backpack);
+		}
+	}
+
 	private final WndBag.ItemSelector itemSelector = new WndBag.ItemSelector() {
 
 		@Override
@@ -133,7 +168,6 @@ public class FlashCrystal extends Item {
 			curUser.sprite.emitter().start(Speck.factory(Speck.LIGHT), 0.2f, 3);
 
 			float roll = Random.Float();
-			boolean destroyed = false;
 
 			if (roll < 0.33f) {
 				// 33% 上升一级
@@ -142,41 +176,10 @@ public class FlashCrystal extends Item {
 				Item.updateQuickslot();
 				GLog.p(Messages.get(FlashCrystal.class, "up", upgraded.name(), upgraded.level()));
 			} else if (roll < 0.66f) {
-				// 33% 下降一级
-				if (item.trueLevel() == 0) {
-					destroyed = true;
-				} else {
-					item.degrade();
-					Item.updateQuickslot();
-					GLog.w(Messages.get(FlashCrystal.class, "down", item.name(), item.level()));
-				}
+				downgrade(item);
 			} else {
 				// 33% 无事发生
 				GLog.i(Messages.get(FlashCrystal.class, "nothing"));
-			}
-
-			// 0级装备降级失败时会被直接摧毁
-			if (destroyed) {
-				GLog.n(Messages.get(FlashCrystal.class, "destroyed", item.name()));
-				//护甲上贴着的破损纹章先拆下来还给玩家：它是战士唯一的职业物品，不能跟着护甲一起消失。
-				//必须在 doUnequip 之前拆，那之后护甲连同附着物就被丢弃了
-				if (item instanceof Armor && ((Armor) item).checkSeal() != null) {
-					Armor armor = (Armor) item;
-					BrokenSeal seal = armor.checkSeal();
-					armor.detachSeal(curUser);
-					if (!seal.collect()) {
-						Dungeon.level.drop(seal, curUser.pos).sprite.drop();
-					}
-				}
-				if (item.isEquipped(curUser)) {
-					// Use the normal unequip path so equipment buffs and slot references are cleared.
-					if (((EquipableItem) item).doUnequip(curUser, false, false)) {
-						curUser.spend(-curUser.cooldown());
-					}
-				} else {
-					item.detachAll(curUser.belongings.backpack);
-				}
-				Item.updateQuickslot();
 			}
 
 			curUser.spendAndNext(1f);

@@ -43,6 +43,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.particles.RainbowParticl
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.LawFragment;
 import com.shatteredpixel.shatteredpixeldungeon.items.Recipe;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
@@ -518,6 +519,21 @@ public class Bomb extends Item {
 	}
 	
 	public static class EnhanceBomb extends Recipe {
+
+		private final Class<? extends Bomb> fragmentOutput;
+
+		public EnhanceBomb() {
+			this(null);
+		}
+
+		public EnhanceBomb(Class<? extends Bomb> fragmentOutput) {
+			this.fragmentOutput = fragmentOutput;
+		}
+
+		private Class<? extends Bomb> outputFor(Item item) {
+			if (fragmentOutput == null) return validIngredients.get(item.getClass());
+			return item instanceof LawFragment ? fragmentOutput : null;
+		}
 		
 		public static final LinkedHashMap<Class<?extends Item>, Class<?extends Bomb>> validIngredients = new LinkedHashMap<>();
 		static {
@@ -564,7 +580,7 @@ public class Bomb extends Item {
 				if (!i.isIdentified()) return false;
 				if (i.getClass().equals(Bomb.class) && !((Bomb) i).temporary()){
 					bomb = true;
-				} else if (validIngredients.containsKey(i.getClass())){
+				} else if (outputFor(i) != null){
 					ingredient = true;
 				}
 			}
@@ -575,8 +591,8 @@ public class Bomb extends Item {
 		@Override
 		public int cost(ArrayList<Item> ingredients) {
 			for (Item i : ingredients){
-				if (validIngredients.containsKey(i.getClass())){
-					return (bombCosts.get(validIngredients.get(i.getClass())));
+				if (outputFor(i) != null){
+					return (bombCosts.get(outputFor(i)));
 				}
 			}
 			return 0;
@@ -593,8 +609,8 @@ public class Bomb extends Item {
 		@Override
 		public Item sampleOutput(ArrayList<Item> ingredients) {
 			for (Item i : ingredients){
-				if (validIngredients.containsKey(i.getClass())){
-					Bomb result = Reflection.newInstance(validIngredients.get(i.getClass()));
+				if (outputFor(i) != null){
+					Bomb result = Reflection.newInstance(outputFor(i));
 					int level = hero != null && hero.pointsInTalent(Talent.ADDED_POWDER) >= 3 ? 1 : 0;
 					for (Item input : ingredients) {
 						if (input instanceof Bomb) level = Math.max(level, input.level());

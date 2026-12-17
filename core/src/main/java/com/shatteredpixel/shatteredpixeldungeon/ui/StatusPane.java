@@ -277,8 +277,7 @@ public class StatusPane extends Component {
 
 			hpText.scale.set(PixelScene.align(0.5f));
 			hpText.x = hp.x + 1;
-			hpText.y = hp.y + (hp.height - (hpText.baseLine()+hpText.scale.y))/2f;
-			hpText.y -= 0.001f;
+			hpText.y = barTextY(hp.y, hp.height, hpText);
 			PixelScene.align(hpText);
 
 			heroInfoOnBar.setRect(heroInfo.right(), y, 50, 9);
@@ -294,7 +293,7 @@ public class StatusPane extends Component {
 			hungerBar[i].y = hp.y + hp.height + 1 + i;
 		}
 		hungerText.scale.set(PixelScene.align(0.5f));
-		hungerText.y = hungerBar[0].y;
+		hungerText.y = barTextY(hungerBar[0].y, hungerBar.length, hungerText);
 		alignHungerText();
 
 		counter.point(busy.center());
@@ -328,6 +327,11 @@ public class StatusPane extends Component {
 	private int oldMax = 0;
 	private int oldvt = 0;
 	private int oldVitae = 0;
+
+	private float barTextY(float top, float height, BitmapText text) {
+		// 像素字在基线下还有一行描边，半像素取整方向与生命值保持一致。
+		return top + (height - text.baseLine() - text.scale.y) / 2f - 0.001f;
+	}
 
 	private void alignHungerText() {
 		hungerText.x = large ? hp.x + (hp.width - hungerText.width()) / 2f : hp.x + 1;

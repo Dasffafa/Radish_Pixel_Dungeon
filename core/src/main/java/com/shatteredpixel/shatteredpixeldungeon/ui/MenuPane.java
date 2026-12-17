@@ -30,7 +30,6 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
-import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branch;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -55,8 +54,16 @@ public class MenuPane extends Component {
 
 	private Image depthIcon;
 	private BitmapText depthText;
-	private Branch branch;
-	private RenderedTextBlock branchName;
+	private String branchPrefix;
+
+	private static String branchPrefix(String id) {
+		if (Branches.CONVICT.equals(id)) return "C";
+		if (Branches.MOSS.equals(id)) return "M";
+		if (Branches.MINING.equals(id)) return "G";
+		if (Branches.VAULT.equals(id)) return "V";
+		if (Branches.TEST.equals(id)) return "T";
+		return "";
+	}
 	private Button depthButton;
 
 	private Image challengeIcon;
@@ -89,17 +96,11 @@ public class MenuPane extends Component {
 		depthIcon = Icons.get(Dungeon.level.feeling);
 		add(depthIcon);
 
-		depthText = new BitmapText( Integer.toString( Dungeon.depth ), PixelScene.pixelFont);
+		branchPrefix = branchPrefix(Dungeon.branchId);
+		depthText = new BitmapText( branchPrefix + Dungeon.depth, PixelScene.pixelFont);
 		depthText.hardlight( 0xCACFC2 );
 		depthText.measure();
 		add( depthText );
-
-		branch = Branches.get(Dungeon.branchId);
-		if (branch != null && !Branches.MAIN.equals(branch.id)) {
-			branchName = PixelScene.renderTextBlock(branch.getLocalizedName(), 6);
-			branchName.hardlight(0xCACFC2);
-			add(branchName);
-		}
 
 		depthButton = new Button(){
 			@Override
@@ -183,25 +184,12 @@ public class MenuPane extends Component {
 
 		depthText.scale.set(PixelScene.align(0.67f));
 		depthText.x = depthIcon.x + (depthIcon.width() - depthText.width())/2f;
+		depthText.x = Math.min(depthText.x, btnJournal.left() - depthText.width());
 		depthText.y = depthIcon.y + depthIcon.height();
-		PixelScene.align(depthText);
-
-		if (branchName != null) {
-			// 窄屏要给左侧的生命条留出空间，分支名过长时优先用短名。
-			float available = depthText.x - 2 - (SPDSettings.interfaceSize() == 0 ? 81 : 0);
-			branchName.zoom(1f / PixelScene.defaultZoom);
-			branchName.text(branch.getLocalizedName());
-			if (branchName.width() > available) {
-				String compact = Messages.get(Branch.class, branch.id + "_short");
-				if (!Messages.NO_TEXT_FOUND.equals(compact)) branchName.text(compact);
-				if (branchName.width() > available && available > 0) {
-					branchName.zoom(available / branchName.width() / PixelScene.defaultZoom);
-				}
-			}
-			branchName.setPos(depthText.x - branchName.width() - 1,
-					depthText.y + (depthText.height() - branchName.height()) / 2f);
-			PixelScene.align(branchName);
+		if (!branchPrefix.isEmpty() && challengeIcon != null) {
+			depthText.y = Math.max(depthText.y, depthIcon.y + challengeIcon.height());
 		}
+		PixelScene.align(depthText);
 
 		depthButton.setRect(depthIcon.x, depthIcon.y, depthIcon.width(), depthIcon.height() + depthText.height());
 
@@ -212,7 +200,7 @@ public class MenuPane extends Component {
 			PixelScene.align(challengeIcon);
 
 			challengeText.scale.set(PixelScene.align(0.67f));
-			if (branchName == null) {
+			if (branchPrefix.isEmpty()) {
 				challengeText.x = challengeIcon.x + (challengeIcon.width() - challengeText.width())/2f;
 				challengeText.y = challengeIcon.y + challengeIcon.height();
 				challengeButton.setRect(challengeIcon.x, challengeIcon.y, challengeIcon.width(), challengeIcon.height() + challengeText.height());

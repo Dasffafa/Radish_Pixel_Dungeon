@@ -18,7 +18,6 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.MenuPane;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Image;
 import com.watabou.utils.Random;
@@ -31,15 +30,15 @@ public class ImpVaultFloor implements Scenario {
 
 	private void checkLabel(H h, MenuPane menu, int width) {
 		menu.setPos(width - MenuPane.WIDTH, 1);
-		RenderedTextBlock name = Reflect.get(menu, "branchName");
 		BitmapText depth = Reflect.get(menu, "depthText");
 		BitmapText challenges = Reflect.get(menu, "challengeText");
 		Image icon = Reflect.get(menu, "challengeIcon");
-		h.check(name != null && name.width() > 0 && !name.text().contains(Messages.NO_TEXT_FOUND)
-				&& name.left() >= 81 && name.right() < depth.x && "1".equals(depth.text()),
-				Messages.lang() + " 宽度 " + width + " 分支名位于支线层号左侧");
-		h.check(name != null && challenges.x >= 81 && challenges.y + challenges.baseLine() <= name.top()
-				&& icon.y + icon.height() <= name.top(), "挑战图标和数量不遮挡分支名");
+		h.check("V1".equals(depth.text()) && depth.x >= 81
+				&& depth.x + depth.width() <= Reflect.<com.shatteredpixel.shatteredpixeldungeon.ui.Button>get(menu, "btnJournal").left()+0.25f,
+				Messages.lang() + " 宽度 " + width + " 宝库层号位于生命条与日志之间");
+		h.check(challenges.x >= 81 && (challenges.y + challenges.baseLine() <= depth.y
+				|| challenges.x + challenges.width() <= depth.x)
+				&& (icon.y + icon.height() <= depth.y || icon.x + icon.width() <= depth.x), "挑战图标和数量不遮挡层号");
 	}
 
 	private void checkScaling(H h) {
@@ -102,8 +101,7 @@ public class ImpVaultFloor implements Scenario {
 				Messages.setup(language);
 			}
 			MenuPane current = Reflect.get(ShatteredPixelDungeon.scene(), "menu");
-			h.check(Reflect.<RenderedTextBlock>get(current, "branchName").text()
-					.equals(Branches.get(Branches.VAULT).getLocalizedName()), "正常宽度使用完整分支名");
+			h.check("V1".equals(Reflect.<BitmapText>get(current, "depthText").text()), "读档后保留宝库缩写");
 		});
 	}
 }

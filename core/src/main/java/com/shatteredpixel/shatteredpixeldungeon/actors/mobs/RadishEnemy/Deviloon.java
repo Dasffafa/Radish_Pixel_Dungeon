@@ -430,6 +430,7 @@ public class Deviloon extends Mob {
                     continue;
                 }
 
+                int hpBefore = ch.HP;
                 int dmg = Random.NormalIntRange(20,40);
 
                 if (dmg > 0) {
@@ -438,9 +439,8 @@ public class Deviloon extends Mob {
                     }
                     ch.damage(DamageInfo.of(dmg, DamageType.PHYSICAL, caster, this));
                 }
-                // 被这次伤害打死的角色已经在 damage 里结算过死亡，再调一次 die 会让经验、掉落、击杀数都算两遍；
-                // 只剩 1 点血的仍按原规则处死，并放到英雄死亡结算之前，否则这种死法不进排行榜
-                if(ch.isAlive() && ch.HP <= 1){
+                // 任务 NPC 原本就只有 1 点生命且免伤，只有本次实际扣血到 1 点才处决。
+                if (ch.isAlive() && hpBefore > ch.HP && ch.HP == 1) {
                     ch.die(BlastRune.class);
                 }
                 if (ch == Dungeon.hero && !ch.isAlive()) {

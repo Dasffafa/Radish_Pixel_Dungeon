@@ -26,6 +26,10 @@ import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.challenge.AlchemyApprenticeChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.HolyBomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Noisemaker;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.ShockBomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.WoollyBomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.Blandfruit;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.MeatPie;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.StewedMeat;
@@ -46,6 +50,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfMi
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfToxicEssence;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.Alchemize;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.BeaconOfReturning;
@@ -138,6 +145,13 @@ public abstract class Recipe {
 			return result;
 		}
 		
+		private boolean matchesInput(Item ingredient, Class<? extends Item> input) {
+			return ingredient.getClass() == input || (ingredient instanceof LawFragment && inputs.length > 1
+					&& (input == ScrollOfRemoveCurse.class
+					|| input == ScrollOfMagicMapping.class
+					|| input == ScrollOfRecharging.class));
+		}
+
 		@Override
 		public final boolean testIngredients(ArrayList<Item> ingredients) {
 			
@@ -146,7 +160,7 @@ public abstract class Recipe {
 			for (Item ingredient : ingredients){
 				if (!ingredient.isIdentified()) return false;
 				for (int i = 0; i < inputs.length; i++){
-					if (ingredient.getClass() == inputs[i]){
+					if (matchesInput(ingredient, inputs[i])){
 						needed[i] -= ingredient.quantity();
 						break;
 					}
@@ -174,7 +188,7 @@ public abstract class Recipe {
 			
 			for (Item ingredient : ingredients){
 				for (int i = 0; i < inputs.length; i++) {
-					if (ingredient.getClass() == inputs[i] && needed[i] > 0) {
+					if (matchesInput(ingredient, inputs[i]) && needed[i] > 0) {
 						if (needed[i] <= ingredient.quantity()) {
 							ingredient.quantity(ingredient.quantity() - needed[i]);
 							needed[i] = 0;
@@ -247,6 +261,10 @@ public abstract class Recipe {
 	private static Recipe[] twoIngredientRecipes = new Recipe[]{
 		new Blandfruit.CookFruit(),
 		new Bomb.EnhanceBomb(),
+		new Bomb.EnhanceBomb(WoollyBomb.class),
+		new Bomb.EnhanceBomb(Noisemaker.class),
+		new Bomb.EnhanceBomb(ShockBomb.class),
+		new Bomb.EnhanceBomb(HolyBomb.class),
 		new UnstableBrew.Recipe(),
 		new CausticBrew.Recipe(),
 		new ElixirOfArcaneArmor.Recipe(),
