@@ -10,6 +10,10 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.*;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoMob;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoItem;
+import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.DualDuelDaggers;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily.Category;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily.Form;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.watabou.utils.Random;
 import rpdtest.H;
@@ -45,7 +49,14 @@ public class WeaponMatchups implements Scenario {
 			hit(h, normal, packet(sword, DamageType.PHYSICAL_NO_ARMOR), 40);
 			hit(h, weak, packet(mace, DamageType.PHYSICAL_NO_ARMOR), 50);
 			h.check(WeaponFamily.of(new ThrowingSpear()) == WeaponFamily.SPEAR, "投矛按枪矛处理");
-			h.check(WeaponFamily.of(new ThrowingHammer()) == WeaponFamily.BLUNT, "飞锤按钝器处理");
+			checkCategory(h, Category.HAMMER, Form.STRIKE, new ThrowingHammer(), new Mace(),
+					new WarHammer(), new EchoplexHammer(), new Bolas(), new ThrowingClub());
+			checkCategory(h, Category.SCYTHE, Form.SLASH, new Scythe(), new Sickle(), new WarScythe());
+			checkCategory(h, Category.SCYTHE, Form.STRIKE, new LockChain());
+			checkCategory(h, Category.BLADE, Form.SLASH, new Glaive(), new KillBoatSword());
+			checkCategory(h, Category.BLADE, Form.STRIKE, new Taijutsu());
+			checkCategory(h, Category.SWORD, Form.PIERCE, new DualDuelDaggers());
+			checkCategory(h, Category.OTHER, Form.STRIKE, new Spanner(), new Waterwheel());
 			h.check(WeaponFamily.of(new DimensionalRipper()) == WeaponFamily.BLADE, "继承弯刀类别");
 			h.check(WeaponFamily.of(new SpiritBow().new SpiritArrow()) == WeaponFamily.ARROW, "灵能弓箭矢");
 			h.check(WeaponFamily.SPEAR.category() != WeaponFamily.CROSSBOW.category(), "长枪与火枪分开");
@@ -134,5 +145,21 @@ public class WeaponMatchups implements Scenario {
 		h.world("怪物说明", () -> GameScene.show(new WndInfoMob(bone)));
 		h.frames(5);
 		h.screenshot("weapon-description");
+		h.closeWindows();
+		h.world("镰刀说明", () -> GameScene.show(new WndInfoItem(new Scythe())));
+		h.frames(5);
+		h.screenshot("scythe");
+		h.closeWindows();
+		h.world("锤子说明", () -> GameScene.show(new WndInfoItem(new WarHammer())));
+		h.frames(5);
+		h.screenshot("hammer");
+	}
+
+	private void checkCategory(H h, Category category, Form form, Weapon... weapons) {
+		for (Weapon weapon : weapons) {
+			WeaponFamily family = WeaponFamily.of(weapon);
+			h.check(family != null && family.category() == category && family.form == form
+					&& weapon.info().contains(category.label()), weapon.getClass().getSimpleName() + " 分类和伤害形式");
+		}
 	}
 }
