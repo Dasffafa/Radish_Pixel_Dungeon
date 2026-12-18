@@ -24,6 +24,7 @@ public class SceneDetails extends Gizmo {
 	private int count, frog = -1, beetle = -1, pool = -1;
 	private float time, scanIn, dripIn = 6f;
 	private int dripCell = -1;
+	private float frogWait, beetleWait;
 
 	@Override
 	public void destroy() {
@@ -51,7 +52,18 @@ public class SceneDetails extends Gizmo {
 	private void scan() {
 		count = 0;
 		vineCount = 0;
-		frog = beetle = pool = -1;
+		pool = -1;
+		// 视野扩展不迁移已有动物。原栖息地消失时留出空档，避免同一帧换格。
+		if (frog >= 0 && (!ground(frog) || !beside(frog, level.water))) {
+			frog = -1;
+			frogWait = 1.5f;
+		}
+		if (beetle >= 0 && (!ground(beetle) || !beside(beetle, level.solid) || beside(beetle, level.water))) {
+			beetle = -1;
+			beetleWait = 1.5f;
+		}
+		boolean findFrog = frog < 0 && frogWait <= 0;
+		boolean findBeetle = beetle < 0 && beetleWait <= 0;
 		int w = level.width(), cx = Dungeon.hero.pos % w, cy = Dungeon.hero.pos / w;
 		for (int y = Math.max(1, cy - 10); y <= Math.min(level.height() - 2, cy + 10); y++) {
 			for (int x = Math.max(1, cx - 10); x <= Math.min(w - 2, cx + 10); x++) {
@@ -61,13 +73,12 @@ public class SceneDetails extends Gizmo {
 				if (level.water[c]) {
 					if (pool < 0 || level.distance(c, Dungeon.hero.pos) < level.distance(pool, Dungeon.hero.pos)) pool = c;
 					edge(c, c + w);
-					edge(c, c - w);
 					edge(c, c - 1);
 					edge(c, c + 1);
 				} else if (ground(c)) {
 					if (beside(c, level.water)) {
-						if (frog < 0 || c % 17 < frog % 17) frog = c;
-					} else if (beside(c, level.solid)
+						if (findFrog && (frog < 0 || c % 17 < frog % 17)) frog = c;
+					} else if (findBeetle && beside(c, level.solid)
 							&& (beetle < 0 || c % 23 < beetle % 23)) {
 						beetle = c;
 					}
@@ -92,6 +103,8 @@ public class SceneDetails extends Gizmo {
 		if (Dungeon.level != level || Dungeon.hero == null || Emitter.freezeEmitters) return;
 		float dt = Math.min(Game.elapsed, 0.1f);
 		time += dt;
+		if (frogWait > 0) frogWait -= dt;
+		if (beetleWait > 0) beetleWait -= dt;
 		if ((scanIn -= dt) <= 0) {
 			scan();
 			scanIn = 0.25f;
@@ -128,14 +141,18 @@ public class SceneDetails extends Gizmo {
 		for (int i = 0; i < count; i++) {
 			int src = sources[i], dst = falls[i];
 			if (!seen(src) || !seen(dst) || !level.water[src] || level.map[dst] != Terrain.CHASM) continue;
-			int dx = dst % w - src % w, dy = dst / w - src / w;
-			int x = dst % w * SIZE + 8 - dx * 7, y = dst / w * SIZE + 8 - dy * 7;
-			for (int k = -2; k <= 2; k++) {
-				float p = (time * 1.8f + (k + 2) * 0.37f + (src % 7) * 0.43f) % 1;
-				int px = x + (dx == 0 ? k * 2 : 0), py = y + (dy == 0 ? k * 2 : 0);
-				rect(px, py, 2, 1, 0xDEFFFF, 0.35f + p * 0.55f);
-				rect(px, py + 1, 2, 1 + p * 3, color, 0.35f * (1-p));
-				rect(px + dx * p * 4, py + dy * p * 5 + p * p * 5, 2, 2 + p * 2, color, 0.9f * (1-p));
+			int side = dst % w - src % w;
+			int x = dst % w * SIZE, y = dst / w * SIZE;
+			float foam = 0.48f + 0.12f * (float)Math.sin(12 * time + src);
+			int lip = side < 0 ? SIZE - 1 : 0;
+			rect(x + lip, y, side == 0 ? SIZE : 1, side == 0 ? 1 : SIZE, color, foam);
+			for (int k = 0; k < (side == 0 ? 6 : 3); k++) {
+				float phase = time * 2.2f + k * 0.38f + src * 0.17f;
+				float p = phase % 1;
+				int offset = 1 + (src + k * 5 + (int)phase * 3) % 14;
+				float dx = side == 0 ? offset : lip + side * p * (4 + k * 2);
+				float dy = side == 0 ? 1 + p * (2 + 9 * p) : offset * 0.55f + p * p * 4;
+				rect(x + dx, y + dy, 1, 1 + 2 * p, (k & 1) == 0 ? color : 0xDEFFFF, 0.85f * (1 - p * p));
 			}
 		}
 		if (seen(dripCell) && level.water[dripCell]) {

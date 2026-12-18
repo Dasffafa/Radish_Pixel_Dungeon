@@ -30,6 +30,17 @@ public class SceneDetailsTest implements Scenario {
 			Reflect.call(fx, "scan", new Class<?>[0]);
 			h.check((int)Reflect.get(fx, "count") == 6, "六格临渊水流");
 			h.check((int)Reflect.get(fx, "frog") >= 0 && (int)Reflect.get(fx, "beetle") >= 0, "水边和墙边装饰");
+			int frog = Reflect.get(fx, "frog"), beetle = Reflect.get(fx, "beetle");
+			Dungeon.level.heroFOV[frog] = Dungeon.level.heroFOV[beetle] = false;
+			Reflect.call(fx, "scan", new Class<?>[0]);
+			h.check((int)Reflect.get(fx, "frog") == -1 && (int)Reflect.get(fx, "beetle") == -1, "原位置不可见时不立即迁移");
+			Dungeon.level.heroFOV[frog] = Dungeon.level.heroFOV[beetle] = true;
+			Reflect.call(fx, "scan", new Class<?>[0]);
+			h.check((int)Reflect.get(fx, "frog") == -1 && (int)Reflect.get(fx, "beetle") == -1, "视野快速恢复不闪现");
+			Reflect.set(fx, "frogWait", 0f);
+			Reflect.set(fx, "beetleWait", 0f);
+			Reflect.call(fx, "scan", new Class<?>[0]);
+			h.check((int)Reflect.get(fx, "frog") == frog && (int)Reflect.get(fx, "beetle") == beetle, "恢复原栖息地");
 			h.check(Dungeon.level.mobs.isEmpty(), "没有新增怪物");
 			Buff.affect(Dungeon.hero, Barrier.class).setShield(10);
 			Reflect.set(fx, "dripIn", 0.31f);
@@ -60,6 +71,24 @@ public class SceneDetailsTest implements Scenario {
 		h.frames(80);
 		h.check(h.get(() -> landings[0] == 2), "第二次仅命中一次");
 		h.fillTerrain(7, 11, 12, 11, Terrain.EMPTY);
+		h.fillTerrain(8, 12, 11, 12, Terrain.WATER);
+		h.world("侧向落水", () -> {
+			for (int y = 11; y <= 13; y++) {
+				for (int x = 7; x <= 12; x++) Dungeon.level.heroFOV[Arena.c(x, y)] = true;
+			}
+			Reflect.call(fx, "scan", new Class<?>[0]);
+			h.check((int)Reflect.get(fx, "count") == 6, "正面四格与两侧各一格");
+		});
+		h.fillTerrain(8, 12, 11, 12, Terrain.EMPTY);
+		h.fillTerrain(8, 13, 11, 13, Terrain.WATER);
+		h.world("上方深渊", () -> {
+			for (int y = 12; y <= 13; y++) {
+				for (int x = 7; x <= 12; x++) Dungeon.level.heroFOV[Arena.c(x, y)] = true;
+			}
+			Reflect.call(fx, "scan", new Class<?>[0]);
+			h.check((int)Reflect.get(fx, "count") == 2, "水不向上倒流");
+		});
+		h.fillTerrain(8, 13, 11, 13, Terrain.EMPTY);
 		h.frames(80);
 		h.check(h.get(() -> (int)Reflect.get(fx, "count") == 0), "地形改变后撤销");
 	}
