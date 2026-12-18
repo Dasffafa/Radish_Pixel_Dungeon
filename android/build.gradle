@@ -10,7 +10,12 @@ android {
     buildFeatures {
         buildConfig true
     }
-    compileOptions.sourceCompatibility = compileOptions.targetCompatibility = appJavaCompatibility
+    compileOptions {
+        sourceCompatibility appJavaCompatibility
+        targetCompatibility appJavaCompatibility
+        // API 19–23 缺少战斗、事件注册和探险手册使用的 Java 8 集合接口。
+        coreLibraryDesugaringEnabled true
+    }
 
     sourceSets.main.assets.srcDirs = [new File(project(':core').projectDir, "/src/main/assets")]
 
@@ -154,6 +159,7 @@ tasks.matching { it.name in ['assembleRelease', 'bundleRelease'] }.configureEach
 }
 
 dependencies {
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
     implementation project(':core')
 
     // 事件系统模块引入（订阅者在 core 模块，annotationProcessor 已在 core 模块配置）
