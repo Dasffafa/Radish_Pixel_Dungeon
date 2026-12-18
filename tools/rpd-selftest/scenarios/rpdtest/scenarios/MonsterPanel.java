@@ -1,6 +1,8 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.watabou.gltextures.TextureCache;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.*;
@@ -143,7 +145,15 @@ public class MonsterPanel implements Scenario {
 					RenderedTextBlock[] labels = Reflect.get(child, "values");
 					for (int i = 0; i < 16; i++) {
 						Image icon = icons[i];
-						if (icon.width() != 7 || icon.height() != 7 || icon.x + 7 > labels[i].left()
+						String sheet = i < 3 ? Assets.Effects.WEAPON_MATCHUP : Assets.Effects.MOB_STATS;
+						int column = i < 3 ? i * 8 : i % 8 * 7;
+						if (icon.texture != TextureCache.get(sheet)
+								|| Math.round(icon.frame().left * icon.texture.width) != column
+								|| Math.round(icon.frame().top * icon.texture.height) != i / 8 * 7) {
+							throw new AssertionError("属性图标来源或顺序不符 " + i);
+						}
+						if (Math.abs(icon.width() - 7) > 0.001f || Math.abs(icon.height() - 7) > 0.001f
+								|| icon.x + icon.width() > labels[i].left()
 								|| labels[i].right() > ((Component) child).right() + 0.5f
 								|| (i > 0 && icon.y == icons[i-1].y && labels[i-1].right() > icon.x)) {
 							throw new AssertionError("属性图标或文字越界 " + i);

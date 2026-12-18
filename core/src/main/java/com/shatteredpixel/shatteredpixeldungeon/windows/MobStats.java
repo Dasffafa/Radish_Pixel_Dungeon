@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Jailer;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.damage.WeaponMatchup;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily.Form;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -73,11 +74,11 @@ class MobStats extends Button {
 	MobStats(Mob mob) {
 		WeaponMatchup profile = WeaponMatchup.of(mob);
 		for (Form form : new Form[]{Form.PIERCE, Form.STRIKE, Form.SLASH}) {
-			multiplier(profile.factor(form));
+			multiplier(FloatingText.formIcon(form), profile.factor(form));
 		}
 		for (DamageType type : new DamageType[]{DamageType.TOXIC, DamageType.CORROSIVE,
 				DamageType.FIRE, DamageType.LIGHTNING, DamageType.FROST}) {
-			multiplier(mob.isImmuneTo(type) ? 0 : mob.resistanceTo(type));
+			multiplier(statIcon(), mob.isImmuneTo(type) ? 0 : mob.resistanceTo(type));
 		}
 		String[] base = BASE.get(mob.getClass());
 		entry(mob.HP + "/" + mob.HT);
@@ -95,13 +96,21 @@ class MobStats extends Button {
 		return value == (int)value ? String.valueOf((int)value) : String.format(Locale.ROOT, "%.2f", value).replaceFirst("0$", "");
 	}
 
-	private void multiplier(float factor) {
-		entry(factor == 1 ? "1.0" : number(factor));
+	private void multiplier(Image icon, float factor) {
+		entry(icon, factor == 1 ? "1.0" : number(factor));
 		values[next - 1].hardlight(factor > 1 ? 0xFF6666 : factor < 1 ? 0x66FF88 : 0xBBBBBB);
 	}
 
+	private Image statIcon() {
+		return new Image(Assets.Effects.MOB_STATS, next % 8 * 7, next / 8 * 7, 7, 7);
+	}
+
 	private void entry(String value) {
-		add(icons[next] = new Image(Assets.Effects.MOB_STATS, next % 8 * 7, next / 8 * 7, 7, 7));
+		entry(statIcon(), value);
+	}
+
+	private void entry(Image icon, String value) {
+		add(icons[next] = icon);
 		add(values[next] = PixelScene.renderTextBlock(value, 6));
 		next++;
 	}
