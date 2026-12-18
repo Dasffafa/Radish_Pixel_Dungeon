@@ -15,6 +15,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ButterflyField;
 import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
@@ -42,6 +43,17 @@ public class HolyDecree extends Whip {
 
 	public static float rangeDelay(int distance) {
 		return distance <= 1 ? 1f : distance <= 4 ? 2f : 4f;
+	}
+
+	@Override
+	protected float baseDelay(Char owner) {
+		float delay = super.baseDelay(owner);
+		// 英雄在出手时锁定距离。怪物走自己的攻击回调，不能再次套用英雄的倍率。
+		if (owner instanceof Mob && Dungeon.level != null) {
+			Char target = ((Mob) owner).getEnemy();
+			if (target != null) delay *= rangeDelay(Dungeon.level.distance(owner.pos, target.pos));
+		}
+		return delay;
 	}
 
 	@Override
