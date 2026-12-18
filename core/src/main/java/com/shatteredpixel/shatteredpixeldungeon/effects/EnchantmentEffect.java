@@ -14,12 +14,13 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Gizmo;
+import com.watabou.noosa.Group;
 import com.watabou.utils.ColorMath;
 import com.watabou.utils.PointF;
 
 public class EnchantmentEffect extends Gizmo {
 
-	private enum Shape { EMBER, ICE, BOLT, LEAF, DROP, SHADE, STAR, FORCE }
+	enum Shape { EMBER, ICE, BOLT, LEAF, DROP, SHADE, STAR, FORCE }
 
 	private static Shape shape(Weapon.Enchantment e) {
 		if (e.curse() || e instanceof Grim || e instanceof Eclipse || e instanceof Corrupting
@@ -58,37 +59,13 @@ public class EnchantmentEffect extends Gizmo {
 
 		public void trail(float startX, float startY, float x, float y, float alpha) {
 			SceneDetails scene = GameScene.details();
-			if (scene == null || alpha <= 0) return;
-			float dx = x - startX, dy = y - startY;
-			float length = (float)Math.sqrt(dx*dx + dy*dy);
-			if (length < 2) return;
-			dx /= length;
-			dy /= length;
-			int phase = (int)length;
-			int step = shape == Shape.BOLT ? 1 : 2;
-			for (int i = 2; i <= 22 && i <= length; i += step) {
-				float t = i / 24f;
-				float a = alpha * (1 - t);
-				float bend = 0;
-				switch (shape) {
-					case BOLT: bend = Math.abs(((phase - i) & 7) - 4) - 2; break;
-					case LEAF: case DROP: case SHADE: bend = (float)Math.sin((length-i)*0.39f) * 2*t; break;
-					case EMBER: bend = ((phase - i) % 3 - 1)*t; break;
-				}
-				float px = x - dx*i - dy*bend, py = y - dy*i + dx*bend;
-				if (shape == Shape.EMBER) py -= 4*t*t;
-				if (!visible(px, py)) continue;
-				int size = i < 8 ? 3 : i < 18 ? 2 : 1;
-				if (shape == Shape.SHADE) {
-					scene.rect(px-1+dy, py-1-dx, size, size, light, a*0.85f);
-				}
-				scene.rect(px-1, py-1, size, size, color, a);
-				if (i <= 10) scene.rect(px, py, 1, 1, light, a);
-				if (((phase-i) % 8) < step) {
-					float side = ((phase-i) & 8) == 0 ? 3 : -3;
-					mote(scene, px - dy*side, py + dx*side, a, side > 0 ? 1 : -1);
-				}
-			}
+			if (scene != null) scene.trail.render(shape, color, startX, startY, x, y, alpha, 0);
+		}
+
+		public void fade(Group parent, float startX, float startY, float x, float y, float alpha) {
+			if (parent == null || alpha <= 0 || !visible(x, y)) return;
+			Afterglow tail = (Afterglow)parent.recycle(Afterglow.class);
+			if (tail != null) tail.reset(this, startX, startY, x, y, alpha);
 		}
 
 		private void mote(SceneDetails scene, float x, float y, float a, int side) {
@@ -129,7 +106,40 @@ public class EnchantmentEffect extends Gizmo {
 		}
 	}
 
-	private static boolean visible(float x, float y) {
+	// 飞行精灵到达后即可回收。余辉只保留落点和外观，不能延后命中回调。
+	public static class Afterglow extends Gizmo {
+		private Level level;
+		private Look look;
+		private float startX, startY, x, y, alpha, fade;
+
+		private void reset(Look look, float startX, float startY, float x, float y, float alpha) {
+			revive();
+			level = Dungeon.level;
+			this.look = look;
+			this.startX = startX;
+			this.startY = startY;
+			this.x = x;
+			this.y = y;
+			this.alpha = alpha;
+			fade = 0;
+		}
+
+		@Override
+		public void update() {
+			fade += Game.elapsed / 0.16f;
+			if (fade >= 1 || Dungeon.level != level || !visible(x, y)) kill();
+		}
+
+		@Override
+		public void draw() {
+			SceneDetails scene = GameScene.details();
+			if (scene != null && Dungeon.level == level) {
+				scene.trail.render(look.shape, look.color, startX, startY, x, y, alpha, fade);
+			}
+		}
+	}
+
+	static boolean visible(float x, float y) {
 		Level level = Dungeon.level;
 		int col = (int)(x/DungeonTilemap.SIZE), row = (int)(y/DungeonTilemap.SIZE);
 		return level != null && x >= 0 && y >= 0 && col < level.width() && row < level.height()

@@ -267,6 +267,10 @@ public class MissileSprite extends ItemSprite implements Tweener.Listener {
 
 	@Override
 	public void onComplete( Tweener tweener ) {
+		if (trail != null && visible) {
+			float cx = width()/2, cy = height()/2;
+			trail.fade(parent, startX+cx, startY+cy, x+cx, y+cy, alpha());
+		}
 		kill();
 		if (callback != null) {
 			callback.call();

@@ -17,6 +17,7 @@ public class SceneDetails extends Gizmo {
 	private static final int SIZE = DungeonTilemap.SIZE;
 	private final Level level = Dungeon.level;
 	private final ColorBlock pixel = new ColorBlock(1, 1, 0xFFFFFFFF);
+	final EnchantmentTrail trail = new EnchantmentTrail();
 	private final int[] falls = new int[12];
 	private final int[] sources = new int[falls.length];
 	private final int[] vines = new int[21 * 21];
@@ -28,6 +29,7 @@ public class SceneDetails extends Gizmo {
 
 	@Override
 	public void destroy() {
+		trail.destroy();
 		pixel.destroy();
 		super.destroy();
 	}
