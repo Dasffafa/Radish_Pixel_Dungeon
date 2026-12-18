@@ -26,30 +26,28 @@ public class Morello extends MeleeWeapon {
     }
 
     @Override
-    public boolean doEquip( Hero hero ) {
-        boolean ParentDoEquip = super.doEquip(hero);
-        // 装备可能失败（手里是脱不下来的诅咒武器、村正狂热），确认装上了再挂 buff
-        if (ParentDoEquip) {
-            Buff.affect(hero,MorelloCabala.class).updateMaxCharge(hero);
+    public boolean doEquip(Hero hero) {
+        if (!super.doEquip(hero)) return false;
+        Buff.affect(hero, MorelloCabala.class);
+        refreshWands(hero);
+        return true;
+    }
+
+    @Override
+    public boolean doUnequip(Hero hero, boolean collect, boolean single) {
+        if (!super.doUnequip(hero, collect, single)) return false;
+        Buff.detach(hero, MorelloCabala.class);
+        refreshWands(hero);
+        return true;
+    }
+
+    public static void refreshWands(Hero hero) {
+        for (Wand wand : hero.belongings.getAllItems(Wand.class)) {
+            wand.refreshMorello();
         }
-        return ParentDoEquip;
+        updateQuickslot();
     }
 
-
-    public boolean doUnequip( Hero hero, boolean collect, boolean single ) {
-       boolean ParentDoUnEquip =  super.doUnequip(hero,collect,single);
-       // 同理，秘典被诅咒卸不下来时 buff 不能摘
-       if (ParentDoUnEquip) {
-           if(hero.buff(MorelloCabala.class) != null)
-               Buff.detach(hero,MorelloCabala.class);
-           // 法杖只在「身上还有秘典」时才会重新计算充能上限。
-           // 把秘典从手上直接丢到地上之后就再没人算了，加出来的上限会一直留着，所以卸下时主动重算一遍
-           for (Wand wand : hero.belongings.getAllItems(Wand.class)) {
-               wand.updateLevel();
-           }
-       }
-       return ParentDoUnEquip;
-    }
     public static class MorelloCabala extends Buff {
 
         {
@@ -57,23 +55,10 @@ public class Morello extends MeleeWeapon {
             announced = true;
         }
 
-        private int buffCharge = 0;
-
-       public void updateMaxCharge(Hero hero){
-           if(hero.belongings.weapon instanceof Morello){
-           			KindOfWeapon morello = hero.belongings.weapon;
-           			this.buffCharge = 2 + (int)Math.ceil(morello.buffedLvl() * 0.5f);
-           		}
-       }
-
-        @Override
-        public void detach() {
-            super.detach();
-            updateQuickslot();
-        }
-
-        public int buffCharge(){
-            return this.buffCharge;
+        public int buffCharge() {
+            if (!(target instanceof Hero)) return 0;
+            KindOfWeapon weapon = ((Hero) target).belongings.weapon;
+            return weapon instanceof Morello ? 2 + (int)Math.ceil(weapon.buffedLvl() * 0.5f) : 0;
         }
 
         @Override
@@ -88,7 +73,6 @@ public class Morello extends MeleeWeapon {
 
         @Override
         public String desc() {
-            if (target instanceof Hero) updateMaxCharge((Hero) target);
             return Messages.get(this, "desc", buffCharge());
         }
 

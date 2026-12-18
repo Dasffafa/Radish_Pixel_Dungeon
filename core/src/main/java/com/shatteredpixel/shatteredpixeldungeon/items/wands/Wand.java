@@ -105,6 +105,7 @@ public abstract class Wand extends Item {
 	public float partialCharge = 0f;
 
 	protected Charger charger;
+	private int morelloBonus;
 
 	public boolean curChargeKnown = false;
 
@@ -253,6 +254,7 @@ public abstract class Wand extends Item {
 	public void charge( Char owner ) {
 		if (charger == null) charger = new Charger();
 		charger.attachTo( owner );
+		if (owner == hero && hero != null) refreshMorello();
 	}
 
 	public void charge( Char owner, float chargeScaleFactor ){
@@ -367,6 +369,7 @@ public abstract class Wand extends Item {
 
 	@Override
 	public String status() {
+		refreshMorello();
 		if (levelKnown) {
 			return (curChargeKnown ? curCharges : "?") + "/" + maxCharges;
 		} else {
@@ -426,6 +429,7 @@ public abstract class Wand extends Item {
 		boolean usedByHero = Dungeon.hero != null && (hero.belongings.contains(this)
 				|| charger != null && charger.target == hero);
 		if (usedByHero) {
+			refreshMorello();
 			Berserk berserk = Dungeon.hero.buff(Berserk.class);
 			int bonus = berserk != null ? berserk.WandBuffedLvl() : 0;
 			lvl += bonus;
@@ -465,16 +469,6 @@ public abstract class Wand extends Item {
 				lvl += 3;
 			}
 
-			// Morello func
-			// Date : 2024-07-08
-			// By	: DoggingDog
-			if(hero != null){
-				Morello morello = hero.belongings.getItem(Morello.class);
-				if(morello != null){
-					updateLevel();
-				}
-			}
-
 			WandOfMagicMissile.MagicCharge buff = charger.target.buff(WandOfMagicMissile.MagicCharge.class);
 			if (buff != null && buff.level() > lvl && charger.target.buff(SpellQueue.tmpTracker.class)==null){
 				return buff.level();
@@ -483,23 +477,27 @@ public abstract class Wand extends Item {
 		return lvl;
 	}
 
+	private int currentMorelloBonus() {
+		if (hero == null || charger == null || charger.target != hero) return 0;
+		Morello.MorelloCabala book = hero.buff(Morello.MorelloCabala.class);
+		return book == null ? 0 : book.buffCharge();
+	}
+
+	public void refreshMorello() {
+		int bonus = currentMorelloBonus();
+		if (morelloBonus == bonus) return;
+		// 读档重建上限时保留已存的过量充能，卸下秘典才需要截掉多出的次数。
+		int charges = curCharges;
+		boolean increased = bonus > morelloBonus;
+		morelloBonus = bonus;
+		updateLevel();
+		if (increased) curCharges = charges;
+	}
+
 	public void updateLevel() {
-		maxCharges = Math.min( initialCharges() + level(), 10 );
-
-		// Morello func
-		// Date : 2024-07-08
-		// By	: DoggingDog
-		if(charger != null){
-			if(charger.target !=null){
-				Morello.MorelloCabala morelloCabala = charger.target.buff(Morello.MorelloCabala.class);
-				if (charger.target == hero && morelloCabala != null){
-					morelloCabala.updateMaxCharge(hero);
-					this.maxCharges += morelloCabala.buffCharge();
-				}
-			}
-		}
-
-		curCharges = Math.min( curCharges, maxCharges );
+		morelloBonus = currentMorelloBonus();
+		maxCharges = Math.min(initialCharges() + level(), 10) + morelloBonus;
+		curCharges = Math.min(curCharges, maxCharges);
 	}
 
 	public int initialCharges() {

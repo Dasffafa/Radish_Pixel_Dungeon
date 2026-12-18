@@ -107,7 +107,6 @@ public class UnidentifiedWeapons implements Scenario {
 			Morello book = new Morello();
 			hero.belongings.weapon = book;
 			Morello.MorelloCabala cabala = Buff.affect(hero, Morello.MorelloCabala.class);
-			cabala.updateMaxCharge(hero);
 			String chargeText = cabala.desc();
 			book.level(4);
 			h.check(!book.levelKnown && !chargeText.equals(cabala.desc()) && cabala.desc().contains("+4")

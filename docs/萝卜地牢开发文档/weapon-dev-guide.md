@@ -74,7 +74,7 @@ public class ExampleSword extends MeleeWeapon {
 
 1. **`min(int lvl)` 与 `max(int lvl)`（面板 + 基础掷点范围）**
    - `MeleeWeapon.info()` 通过 `displayMin()` 和 `displayMax()` 显示面板伤害。等级未知时默认用 `min(0)` 和 `max(0)`，已知时用 `min()` 和 `max()`。依赖其他装备的特效也应检查那件装备的等级是否可见，参见 `CircleSword`。
-   - 说明中的等级用 `visiblyUpgraded()` 或 `buffedVisiblyUpgraded()`。未鉴定时标明是基础值或使用概述，充能上限也不能暴露等级。实际攻击使用原有的等级计算。已施加给敌人的状态保留实际数值和剩余回合，参见 `Belladonna` 和 `SpellVulnerable`。
+   - 说明中的等级用 `visiblyUpgraded()` 或 `buffedVisiblyUpgraded()`。武器未鉴定时标明是基础值或使用概述，武器自身的充能上限也不能暴露等级。装备莫雷洛秘典后，秘法状态和已鉴定法杖显示实际生效的加成与充能上限，法杖自身的鉴定规则不变。实际攻击使用原有的等级计算。已施加给敌人的状态保留实际数值和剩余回合，参见 `Belladonna` 和 `SpellVulnerable`。
    - **若武器伤害随外部状态变化（如护甲值、充能）且希望面板同步显示**，需同时覆写 `min(int lvl)`、`max(int lvl)` 和 `damageRoll(Char owner)`，并在面板中注意 `Dungeon.hero` 判空。
    - **参考：`CircleSword`**（将装备护甲的 `DRMin`/`DRMax` 与树肤计入攻击）：
      ```java
