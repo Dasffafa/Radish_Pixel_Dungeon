@@ -3,6 +3,10 @@ package rpdtest.scenarios;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.GrapplingHook;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import rpdtest.Reflect;
@@ -14,7 +18,7 @@ public class Feedback_Grapple implements Scenario {
 
 	@Override
 	public String describe() {
-		return "勾爪以十五力起步，升级降需求，从背包快捷动作读档后仍可选空地移动";
+		return "勾爪需装备才能拉取，不能穿过角色，读档后保留快捷动作";
 	}
 
 	@Override
@@ -40,14 +44,35 @@ public class Feedback_Grapple implements Scenario {
 		h.saveAndReload();
 		h.check(h.get(() -> Dungeon.quickslot.getItem(1) instanceof GrapplingHook
 				&& GrapplingHook.AC_GRAPPLE.equals(Dungeon.quickslot.getAction(1))), "读档保留勾爪动作");
+		GrapplingHook restored = (GrapplingHook) h.get(() -> Dungeon.quickslot.getItem(1));
+		float unequipped = h.now();
+		press(h);
+		h.check(!h.get(GameScene::cancelCellSelector) && unequipped == h.now(), "未装备时快捷栏不能选格，也不耗时");
+		h.use(restored, GrapplingHook.AC_GRAPPLE);
+		h.check(!h.get(GameScene::cancelCellSelector) && unequipped == h.now(), "背包里的勾爪也不能直接拉取");
+		h.useAndWait(restored, EquipableItem.AC_EQUIP);
+		h.require(h.get(() -> restored.isEquipped(Dungeon.hero)), "装备读档后的勾爪");
+		Rat enemy = Arena.dummy(h, Arena.c(12, 10));
+		Rat ally = Arena.dummy(h, Arena.c(12, 12));
+		h.world("沿直线与斜线设置角色", () -> ally.alignment = Char.Alignment.ALLY);
 		float before = h.get(Actor::now);
+		for (int cell : new int[]{enemy.pos, Arena.c(14, 10), Arena.c(14, 14)}) {
+			press(h);
+			h.world("选择有阻挡的格子", () -> GameScene.handleCell(cell));
+			h.waitReady();
+			if (!h.check(h.heroPos() == Arena.c(10, 10) && h.now() == before, "落点或中途有角色时不位移也不耗时 " + cell)) return;
+		}
+		press(h);
+		h.selectCell(Arena.c(10, 6));
+		h.waitReady();
+		h.check(h.heroPos() == Arena.c(10, 6), "拉到可抓握的空地");
+		h.check(Math.abs(h.get(Actor::now) - before - 4f) < 0.01f, "三级勾爪移动四格耗时四回合");
+	}
+
+	private void press(H h) {
 		h.world("点击第二个快捷按钮", () -> {
 			QuickSlotButton[] buttons = Reflect.getStatic(QuickSlotButton.class, "instance");
 			Reflect.call(Reflect.get(buttons[1], "slot"), "onClick", new Class<?>[0]);
 		});
-		h.selectCell(Arena.c(14, 10));
-		h.waitReady();
-		h.check(h.heroPos() == Arena.c(14, 10), "拉到可抓握的空地");
-		h.check(Math.abs(h.get(Actor::now) - before - 4f) < 0.01f, "三级勾爪移动四格耗时四回合");
 	}
 }

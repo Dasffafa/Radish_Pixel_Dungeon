@@ -368,10 +368,6 @@ public abstract class Wand extends Item {
 	@Override
 	public String status() {
 		if (levelKnown) {
-			if (hero != null && charger != null && charger.target == hero) {
-				Morello.MorelloCabala book = hero.buff(Morello.MorelloCabala.class);
-				if (book != null && book.hidesCharges()) return "?/?";
-			}
 			return (curChargeKnown ? curCharges : "?") + "/" + maxCharges;
 		} else {
 			return null;

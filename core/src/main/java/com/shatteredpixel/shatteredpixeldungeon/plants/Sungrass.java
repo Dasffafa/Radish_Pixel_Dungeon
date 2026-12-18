@@ -27,7 +27,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Healing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
@@ -49,19 +48,15 @@ public class Sungrass extends Plant {
 	@Override
 	public void activate( Char ch ) {
 		
-		if (ch != null){
-			if(Challenges.limitsHealing(ch)){
-				Buff.affect(ch, Health.class).boost(ch.HT/5);
+		if (ch != null) {
+			int amount = Challenges.limitsHealing(ch) ? ch.HT / 5 : ch.HT;
+			if (ch instanceof Hero && ((Hero) ch).hasSubClass(HeroSubClasses.WARDEN)) {
+				Buff.affect(ch, Healing.class).setHeal(amount, 0, 1);
 			} else {
-                if (ch instanceof Hero && ((Hero) ch).hasSubClass(HeroSubClasses.WARDEN)) {
-					Buff.affect(ch, Healing.class).setHeal(ch.HT, 0, 1);
-				} else {
-					Buff.affect(ch, Health.class).boost(ch.HT);
-				}
+				Buff.affect(ch, Health.class).boost(amount);
 			}
-
 		}
-		
+
 		if (Dungeon.level.heroFOV[pos]) {
 			CellEmitter.get( pos ).start( ShaftParticle.FACTORY, 0.2f, 3 );
 		}

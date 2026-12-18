@@ -86,14 +86,9 @@ public class Morello extends MeleeWeapon {
             icon.hardlight(0.2f, 0.6f, 1f);
         }
 
-        public boolean hidesCharges() {
-            return target instanceof Hero && ((Hero) target).belongings.weapon instanceof Morello
-                    && !((Hero) target).belongings.weapon.levelKnown;
-        }
-
         @Override
         public String desc() {
-            if (hidesCharges()) return Messages.get(this, "unknown");
+            if (target instanceof Hero) updateMaxCharge((Hero) target);
             return Messages.get(this, "desc", buffCharge());
         }
 

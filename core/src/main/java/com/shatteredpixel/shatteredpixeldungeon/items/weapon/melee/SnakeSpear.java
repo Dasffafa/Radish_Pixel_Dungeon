@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ArmoredStatue;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
@@ -26,57 +27,34 @@ public class SnakeSpear extends MeleeWeapon{
         return  4*(tier+1) +    //12 base, down from 20
                 lvl*(tier);     //+3 per level, down from +4
     }
+    private int bonusMax(Char owner) {
+        int empty = 4;
+        if (owner instanceof Hero) {
+            Belongings slots = ((Hero) owner).belongings;
+            empty = 0;
+            if (slots.armor == null) empty++;
+            if (slots.secondaryArmor == null) empty++;
+            if (slots.ring == null) empty++;
+            if (slots.misc == null) empty++;
+            if (slots.artifact == null) empty++;
+        } else if (owner instanceof ArmoredStatue && ((ArmoredStatue) owner).armor() != null) {
+            empty--;
+        } else if (owner instanceof DriedRose.GhostHero && ((DriedRose.GhostHero) owner).armor() != null) {
+            empty--;
+        }
+        return (3 + buffedLvl()) * empty;
+    }
+
     @Override
     public int damageRoll(Char owner) {
-        int dmg=super.damageRoll(owner);
-        int toget=4;
-        if (owner instanceof Hero){
-            if (((Hero) owner).belongings.armor!=null){
-                toget--;
-            }
-            if (((Hero) owner).belongings.ring!=null){
-                toget--;
-            }
-            if (((Hero) owner).belongings.misc!=null){
-                toget--;
-            }
-            if (((Hero) owner).belongings.artifact!=null){
-                toget--;
-            }
-        }else if (owner instanceof ArmoredStatue){
-            if (((ArmoredStatue) owner).armor()!=null){
-                toget--;
-            }
-        }else if (owner instanceof DriedRose.GhostHero){
-            if (((DriedRose.GhostHero) owner).armor() !=null){
-                toget--;
-            }
-        }
-        dmg +=Random.IntRange(0,(3+buffedLvl())*toget);
-        return dmg;
+        return super.damageRoll(owner) + Random.IntRange(0, bonusMax(owner));
     }
-    @Override
-    public String statsInfo(){
-        if(Dungeon.hero !=null){
-            if (levelKnown && isEquipped(Dungeon.hero)){
-                int toget=4;
-                Hero owner=Dungeon.hero;
-                if (owner.belongings.armor!=null){
-                    toget--;
-                }
-                if (owner.belongings.ring!=null){
-                    toget--;
-                }
-                if (owner.belongings.misc!=null){
-                    toget--;
-                }
-                if (owner.belongings.artifact!=null){
-                    toget--;
-                }
-                return Messages.get(this, "stats_desc2",(3+buffedLvl())*toget);
-            }
-        }
 
+    @Override
+    public String statsInfo() {
+        if (levelKnown && isEquipped(Dungeon.hero)) {
+            return Messages.get(this, "stats_desc2", bonusMax(Dungeon.hero));
+        }
         return Messages.get(this, "stats_desc");
     }
 }

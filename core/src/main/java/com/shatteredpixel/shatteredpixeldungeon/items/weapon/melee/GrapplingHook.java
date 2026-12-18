@@ -39,7 +39,6 @@ import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Callback;
-import com.watabou.utils.PathFinder;
 
 import java.util.ArrayList;
 
@@ -75,6 +74,10 @@ public class GrapplingHook extends MeleeWeapon {
 		super.execute(hero, action);
 
 		if (action.equals(AC_GRAPPLE)) {
+			if (!isEquipped(hero)) {
+				GLog.w(Messages.get(this, "not_equipped"));
+				return;
+			}
 			curUser = hero;
 			curItem = this;
 			GameScene.selectCell(grappler);
@@ -84,7 +87,7 @@ public class GrapplingHook extends MeleeWeapon {
 	private final CellSelector.Listener grappler = new CellSelector.Listener() {
 		@Override
 		public void onSelect(Integer cell) {
-			if (cell == null || curUser == null) return;
+			if (cell == null || !isEquipped(curUser)) return;
 
 			// 拆箱成 int 再用：下面要和 Ballistica 的落点（也是 Integer）比较，
 			// 两个 Integer 对象用 != 比的是引用，格子编号超过 127 时永远「不相等」，几乎所有格子都会被判成被阻挡
@@ -104,7 +107,7 @@ public class GrapplingHook extends MeleeWeapon {
 			}
 
 			// 与直线距离内没有阻挡
-			Ballistica line = new Ballistica(curUser.pos, target, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID);
+			Ballistica line = new Ballistica(curUser.pos, target, Ballistica.PROJECTILE);
 			if (line.collisionPos != target || Dungeon.level.distance(curUser.pos, target) == 0) {
 				GLog.w(Messages.get(GrapplingHook.class, "blocked"));
 				return;

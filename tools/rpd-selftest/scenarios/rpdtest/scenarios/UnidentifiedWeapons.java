@@ -110,19 +110,25 @@ public class UnidentifiedWeapons implements Scenario {
 			cabala.updateMaxCharge(hero);
 			String chargeText = cabala.desc();
 			book.level(4);
-			cabala.updateMaxCharge(hero);
-			h.check(chargeText.equals(cabala.desc()) && cabala.buffCharge() == 4, "秘典隐藏强化增益但仍增加实际充能");
+			h.check(!book.levelKnown && !chargeText.equals(cabala.desc()) && cabala.desc().contains("+4")
+					&& cabala.buffCharge() == 4, "装备后显示秘典的实际充能加成，不鉴定秘典");
 			WandOfMagicMissile wand = new WandOfMagicMissile();
 			wand.identify();
 			wand.charge(hero);
 			wand.updateLevel();
 			int cap = wand.maxCharges;
-			h.check("?/?".equals(wand.status()) && cap == wand.initialCharges() + 4,
-					"秘典未鉴定时隐藏法杖充能显示，实际加成保留");
+			h.check((wand.curCharges + "/" + cap).equals(wand.status()) && cap == wand.initialCharges() + 4,
+					"秘典未鉴定时已鉴定法杖仍显示当前充能和完整上限");
+			wand.curChargeKnown = false;
+			h.check(("?/" + cap).equals(wand.status()), "充能未知时仍隐藏当前值");
+			wand.levelKnown = false;
+			h.check(wand.status() == null, "不替法杖自身鉴定等级");
+			wand.identify();
+			String equipped = cabala.desc();
 			book.levelKnown = true;
-			h.check((wand.curCharges + "/" + cap).equals(wand.status()), "秘典鉴定后恢复法杖实际充能");
+			h.check((wand.curCharges + "/" + cap).equals(wand.status()), "鉴定秘典不改变法杖的显示");
 			wand.stopCharging();
-			h.check(!chargeText.equals(cabala.desc()), "鉴定后显示秘典实际加成");
+			h.check(equipped.equals(cabala.desc()), "鉴定秘典前后加成显示一致");
 			cabala.detach();
 
 			FogSword sword = new FogSword();

@@ -281,7 +281,18 @@ public class ItemSprite extends MovieClip {
 	}
 
 	public ItemSprite view( Heap heap ){
-		alpha( heap.hidden ? CrackedSpyglass.hiddenAlpha() : 1f);
+		// 无发光效果的物品在换图时会重置颜色，最后再应用物品堆的透明度。
+		viewHeapItem(heap);
+		alpha(heap.hidden ? CrackedSpyglass.hiddenAlpha() : 1f);
+		// 粒子挂在父容器上，不会继承物品的透明度。
+		if (heap.hidden && emitter != null) {
+			emitter.killAndErase();
+			emitter = null;
+		}
+		return this;
+	}
+
+	private ItemSprite viewHeapItem(Heap heap) {
 		if (heap.size() <= 0 || heap.items == null){
 			return view( ItemSpriteSheet.SOMETHING, null );
 		}
