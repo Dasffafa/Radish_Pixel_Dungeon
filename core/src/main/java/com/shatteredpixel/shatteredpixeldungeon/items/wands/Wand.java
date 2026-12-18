@@ -477,7 +477,7 @@ public abstract class Wand extends Item {
 		return lvl;
 	}
 
-	private int currentMorelloBonus() {
+	protected int currentMorelloBonus() {
 		if (hero == null || charger == null || charger.target != hero) return 0;
 		Morello.MorelloCabala book = hero.buff(Morello.MorelloCabala.class);
 		return book == null ? 0 : book.buffCharge();
@@ -486,12 +486,14 @@ public abstract class Wand extends Item {
 	public void refreshMorello() {
 		int bonus = currentMorelloBonus();
 		if (morelloBonus == bonus) return;
-		// 读档重建上限时保留已存的过量充能，卸下秘典才需要截掉多出的次数。
-		int charges = curCharges;
-		boolean increased = bonus > morelloBonus;
+		// 只调整秘典带来的部分，保留老魔杖自带的一格和读档时已有的过量充能。
+		maxCharges += bonus - morelloBonus;
+		if (bonus < morelloBonus) curCharges = Math.min(curCharges, maxCharges);
 		morelloBonus = bonus;
-		updateLevel();
-		if (increased) curCharges = charges;
+	}
+
+	public void addStaffCharge() {
+		maxCharges = Math.min(maxCharges + 1, 10 + morelloBonus);
 	}
 
 	public void updateLevel() {

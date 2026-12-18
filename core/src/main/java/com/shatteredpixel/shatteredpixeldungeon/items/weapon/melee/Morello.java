@@ -42,8 +42,8 @@ public class Morello extends MeleeWeapon {
     }
 
     public static void refreshWands(Hero hero) {
-        for (Wand wand : hero.belongings.getAllItems(Wand.class)) {
-            wand.refreshMorello();
+        for (Wand.Charger charger : hero.buffs(Wand.Charger.class)) {
+            charger.wand().refreshMorello();
         }
         updateQuickslot();
     }

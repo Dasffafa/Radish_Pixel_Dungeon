@@ -132,6 +132,11 @@ public class PulseWand extends Wand {
 	}
 
 	@Override
+	protected int currentMorelloBonus() {
+		return 0;
+	}
+
+	@Override
 	public void updateLevel() {
 		updateCapacity(Dungeon.hero);
 	}
