@@ -39,6 +39,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.Key;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.WeakFloorRoom;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -68,8 +69,11 @@ public class Notes {
 
 	public static abstract class Record implements Comparable<Record>, Bundlable {
 
-		//TODO currently notes can only relate to branch = 0, add branch support here if that changes
 		protected int depth;
+
+		public String branchId() {
+			return Branches.MAIN;
+		}
 
 		public int depth(){
 			return depth;
@@ -138,12 +142,19 @@ public class Notes {
 	public static class LandmarkRecord extends Record {
 
 		protected Landmark landmark;
+		private String branchId = Branches.MAIN;
+
+		@Override
+		public String branchId() {
+			return branchId;
+		}
 
 		public LandmarkRecord() {}
 
 		public LandmarkRecord(Landmark landmark, int depth ) {
 			this.landmark = landmark;
 			this.depth = depth;
+			this.branchId = Dungeon.branchId;
 		}
 
 		public Image icon(){
@@ -257,21 +268,26 @@ public class Notes {
 		public boolean equals(Object obj) {
 			return (obj instanceof LandmarkRecord)
 					&& landmark == ((LandmarkRecord) obj).landmark
-					&& depth() == ((LandmarkRecord) obj).depth();
+					&& depth() == ((LandmarkRecord) obj).depth()
+					&& branchId.equals(((LandmarkRecord) obj).branchId);
 		}
 
 		private static final String LANDMARK	= "landmark";
+		private static final String BRANCH_ID = "branch_id";
 
 		@Override
 		public void restoreFromBundle(Bundle bundle) {
 			super.restoreFromBundle(bundle);
 			landmark = Landmark.valueOf(bundle.getString(LANDMARK));
+			// 旧地标没有支线信息，不能用读档时所在的分支推断其来源。
+			branchId = bundle.contains(BRANCH_ID) ? bundle.getString(BRANCH_ID) : Branches.MAIN;
 		}
 
 		@Override
 		public void storeInBundle(Bundle bundle) {
 			super.storeInBundle(bundle);
 			bundle.put( LANDMARK, landmark.name() );
+			bundle.put( BRANCH_ID, branchId );
 		}
 	}
 
@@ -320,6 +336,7 @@ public class Notes {
 			return key.getClass();
 		}
 
+		@Override
 		public String branchId(){
 			return key.branchId;
 		}
@@ -530,7 +547,7 @@ public class Notes {
 	public static boolean add( Landmark landmark ) {
 		LandmarkRecord l = new LandmarkRecord( landmark, Dungeon.depth );
 		if (!records.contains(l)) {
-			boolean result = records.add(new LandmarkRecord(landmark, Dungeon.depth));
+			boolean result = records.add(l);
 			Collections.sort(records, comparator);
 			return result;
 		}
@@ -611,9 +628,13 @@ public class Notes {
 	}
 
 	public static ArrayList<Record> getRecords(int depth){
+		return getRecords(Dungeon.branchId, depth);
+	}
+
+	public static ArrayList<Record> getRecords(String branchId, int depth){
 		ArrayList<Record> filtered = new ArrayList<>();
 		for (Record rec : records){
-			if (rec.depth() == depth && !(rec instanceof CustomRecord)){
+			if (rec.depth() == depth && !(rec instanceof CustomRecord) && branchId.equals(rec.branchId())){
 				filtered.add(rec);
 			}
 		}

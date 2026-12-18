@@ -56,6 +56,7 @@ import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.journal.MobBestiary;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
@@ -79,6 +80,8 @@ import com.watabou.utils.Reflection;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.TreeMap;
+import java.util.TreeSet;
 
 public class WndJournal extends WndTabbed {
 
@@ -514,38 +517,24 @@ public class WndJournal extends WndTabbed {
 				}
 			}
 
-			for (int i = Statistics.deepestFloor; i > 0; i--){
+			if (!Branches.MAIN.equals(Dungeon.branchId)) {
+				addFloor(Dungeon.branchId, Dungeon.depth);
+				grid.addHeader(Messages.titleCase(Branches.get(Branches.MAIN).getLocalizedName()), 7, true);
+			}
+			for (int i = Statistics.deepestFloor; i > 0; i--) {
+				addFloor(Branches.MAIN, i);
+			}
 
-				ArrayList<Notes.Record> recs = Notes.getRecords(i);
-
-				if (i == Dungeon.depth) {
-					grid.addHeader("_" + Messages.get(this, "floor_header", i) + "_");
-				} else {
-					grid.addHeader(Messages.get(this, "floor_header", i));
-				}
-				for( Notes.Record rec : recs){
-
-					ScrollingGridPane.GridItem gridItem = new ScrollingGridPane.GridItem(rec.icon()){
-						@Override
-						public boolean onClick(float x, float y) {
-							if (inside(x, y)) {
-								GameScene.show(new WndJournalItem(rec.icon(),
-										Messages.titleCase(rec.title()),
-										rec.desc()));
-								return true;
-							} else {
-								return false;
-							}
-						}
-					};
-
-					Visual secondIcon = rec.secondIcon();
-					if (secondIcon != null){
-						gridItem.addSecondIcon( secondIcon );
-					}
-
-					grid.addItem(gridItem);
-				}
+			// 只列有记录的其他支线，避免在手册中提前透露未探索的楼层。
+			TreeMap<String, TreeSet<Integer>> others = new TreeMap<>();
+			for (Notes.Record rec : Notes.getRecords(Notes.Record.class)) {
+				String branch = rec.branchId();
+				if (Branches.MAIN.equals(branch) || !Branches.exists(branch)) continue;
+				if (branch.equals(Dungeon.branchId) && rec.depth() == Dungeon.depth) continue;
+				others.computeIfAbsent(branch, key -> new TreeSet<>()).add(rec.depth());
+			}
+			for (String branch : others.keySet()) {
+				for (int depth : others.get(branch)) addFloor(branch, depth);
 			}
 
 			custom = new CustomNoteButton();
@@ -554,6 +543,37 @@ public class WndJournal extends WndTabbed {
 
 			grid.setRect(x, y, width, height);
 
+		}
+
+		private void addFloor(String branch, int depth) {
+			boolean side = !Branches.MAIN.equals(branch);
+			String label = Messages.get(this, "floor_header", depth);
+			if (side) label = Messages.titleCase(Branches.get(branch).getLocalizedName()) + " · " + label;
+			if (branch.equals(Dungeon.branchId) && depth == Dungeon.depth) label = "_" + label + "_";
+			grid.addHeader(label, 7, side);
+			for (Notes.Record rec : Notes.getRecords(branch, depth)) {
+
+				ScrollingGridPane.GridItem gridItem = new ScrollingGridPane.GridItem(rec.icon()){
+					@Override
+					public boolean onClick(float x, float y) {
+						if (inside(x, y)) {
+							GameScene.show(new WndJournalItem(rec.icon(),
+									Messages.titleCase(rec.title()),
+									rec.desc()));
+							return true;
+						} else {
+							return false;
+						}
+					}
+				};
+
+				Visual secondIcon = rec.secondIcon();
+				if (secondIcon != null){
+					gridItem.addSecondIcon( secondIcon );
+				}
+
+				grid.addItem(gridItem);
+			}
 		}
 
 	}
