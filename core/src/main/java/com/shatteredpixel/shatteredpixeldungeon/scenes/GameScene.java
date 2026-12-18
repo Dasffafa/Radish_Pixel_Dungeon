@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
 import com.badlogic.gdx.Gdx;
+import com.shatteredpixel.shatteredpixeldungeon.effects.EnchantmentEffect;
 import com.shatteredpixel.shatteredpixeldungeon.effects.ImpactBurst;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SceneDetails;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -1262,6 +1263,10 @@ public class GameScene extends PixelScene {
 		scene.overFogEffects.add( effect );
 	}
 	
+	public static EnchantmentEffect enchantmentEffect() {
+		return scene == null || scene.effects == null ? null : (EnchantmentEffect) scene.effects.recycle(EnchantmentEffect.class);
+	}
+
 	public static ImpactBurst impactBurst() {
 		return scene == null || scene.effects == null ? null : (ImpactBurst) scene.effects.recycle(ImpactBurst.class);
 	}

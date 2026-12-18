@@ -80,9 +80,6 @@ public class ItemSprite extends MovieClip {
 
 	private Glowing glowing;
 
-	protected Glowing displayedGlow() {
-		return glowing;
-	}
 	private boolean invertDarkSprite;
 	//FIXME: a lot of this emitter functionality isn't very well implemented.
 	//right now I want to ship 0.3.0, but should refactor in the future.

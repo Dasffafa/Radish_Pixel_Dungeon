@@ -140,6 +140,11 @@ public class CompositeCrossbow extends MeleeWeapon{
             return 10+3*(CompositeCrossbow.this.buffedLvl()+ RingOfSharpshooting.levelDamageBonus(Dungeon.hero));
         }
         @Override
+        public CompositeCrossbow enchantmentSource(Char shooter) {
+            return CompositeCrossbow.this;
+        }
+
+        @Override
         public boolean hasEnchant(Class<? extends Enchantment> type, Char owner) {
             return CompositeCrossbow.this.hasEnchant(type, owner);
         }

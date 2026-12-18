@@ -471,6 +471,7 @@ public abstract class Char extends Actor {
 			com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle previousBundle =
 					com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle.begin(bundle);
 			try {
+				if (visibleFight) EnchantmentEffect.strike(this, enemy, atkWep, true);
 				int effectiveDamage = bundle.foldPostProcessing();
 
 				if (visibleFight) {
@@ -530,8 +531,10 @@ public abstract class Char extends Actor {
         } else {
             // 未命中事件：职业闪避（影舞者）、武器未命中效果（Yamato）、护甲反制（灰羽斗篷）、
             // 防御者持雾剑时获得隐身等
+            Item missedWith = attackingWeapon();
+            if (visibleFight) EnchantmentEffect.strike(this, enemy, missedWith, false);
             EventManager.emit(new AttackMissEvent(this, enemy,
-                    attackingWeapon(), defendingWeapon(enemy), defendingArmor(enemy)));
+                    missedWith, defendingWeapon(enemy), defendingArmor(enemy)));
 
             enemy.sprite.showStatus(CharSprite.NEUTRAL, enemy.defenseVerb());
 

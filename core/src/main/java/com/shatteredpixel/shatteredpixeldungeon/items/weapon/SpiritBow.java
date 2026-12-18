@@ -415,6 +415,11 @@ public class SpiritBow extends Weapon {
 			return (SpiritBow.this.min()/damgeMuilt);
 		}
 		@Override
+		public SpiritBow enchantmentSource(Char shooter) {
+			return SpiritBow.this;
+		}
+
+		@Override
 		public boolean hasEnchant(Class<? extends Enchantment> type, Char owner) {
 			return SpiritBow.this.hasEnchant(type, owner);
 		}
@@ -606,6 +611,11 @@ public class SpiritBow extends Weapon {
 			return SpiritBow.this.max();
 		}
 		
+		@Override
+		public SpiritBow enchantmentSource(Char shooter) {
+			return SpiritBow.this;
+		}
+
 		@Override
 		public boolean hasEnchant(Class<? extends Enchantment> type, Char owner) {
 			return SpiritBow.this.hasEnchant(type, owner);
