@@ -94,7 +94,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpd-selftest\run.ps1 -
 | `-HeapMb` | 1024 | 每个游戏进程的堆上限（`-Xmx`）。 |
 | `-Fps` | 120 | 隐藏窗口的帧率上限。 |
 | `-SkipDraw` | 关 | 不执行绘制，只跑逻辑。默认照常绘制，才能抓到绘制路径上的崩溃。带它运行时 `h.screenshot` 不截图（只记一条 note）。 |
-| `-Width` / `-Height` | 480 / 800 | 隐藏窗口的像素尺寸（竖屏手机比例），也就是 `h.screenshot` 存下来的 PNG 的尺寸。要看横屏 / 桌面布局就传 `-Width 1280 -Height 720` 之类。 |
+| `-Width` / `-Height` | 480 / 800 | 隐藏窗口和截图的像素尺寸。两项都不传时默认竖屏，有 `@Scenario.Viewport` 标注的场景使用标注的尺寸。手动传任一项会覆盖标注，另一项使用表中的默认值。 |
 | `-Overlay <目录>` | 无 | 试改：见第 8 节。 |
 
 `run.ps1` 做的事：
@@ -436,7 +436,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpd-selftest\run.ps1 -
   不模拟鼠标坐标去点工具栏、背包窗、快捷栏这些控件。所以「按钮本身接错了线」「背包窗里点不动」这类纯 UI 的 bug 测不到。
 - 崩溃判定基于「未捕获异常」。游戏自己 catch 住的异常不算 CRASH，但会计数：`summary.txt` 里的 `REPORTED_EXCEPTIONS`（走了 `Game.reportException`）和 `STDERR_EXCEPTION_LINES`（只打印到 stderr）；PASS 但有这类异常时 `run.ps1` 会在明细里提示。
 - **画面对不对，自动判定只能通过状态间接断言**（精灵的坐标、可见性、用的哪张贴图的哪几帧、是否挂在场景里）。`h.screenshot` 能把画面存成 PNG 给人看，但工具不做图像比对；
-  启动器预置的是小界面（`SPDSettings.interfaceSize( 0 )`）、中文、默认 480x800 竖屏，要看别的布局用 `-Width` / `-Height`（界面档位目前没有开关，需要的话在场景开局前用 `h.world` 改 `SPDSettings`，改完要重建场景才生效，没有实测过）。
+  启动器预置的是小界面（`SPDSettings.interfaceSize( 0 )`）、中文、默认 480x800 竖屏。特殊场景用 `@Scenario.Viewport` 指定尺寸，临时改尺寸用 `-Width` / `-Height`。测试全尺寸和桌面界面时，窗口需要足够宽高。切换档位后重建场景，示例见 `H1_BagWindowAboveToolbar`。
 - 没有按动作固定随机数：开局种子固定只决定关卡生成；战斗掷骰用的是全局随机数，受帧时序影响；`Dungeon.level.mobs` 是 `HashSet`，遍历顺序每次运行可能不同。
   结论依赖掷骰或遍历顺序的场景请用 `-Repeat` 多跑几次（`E4` 和 `Extra_ActivatedPrototypeAsleep` 就是这样）。写场景时尽量把随机性挤掉（500 血的靶子、2000 血的英雄、等足够多的回合）。
 - 游戏自己随机决定的东西（补生成的原型机落在哪一格、怪往哪走）也会让触发条件偶尔不成立。场景里凡是「靠游戏自己把局面摆出来」的地方，都要在读 / 打之前 `note` 一下实际局面

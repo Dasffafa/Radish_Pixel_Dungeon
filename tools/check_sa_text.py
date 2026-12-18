@@ -1,54 +1,74 @@
 # -*- coding: utf-8 -*-
-"""次要护甲文本占位符自检：effect_desc 的 %d 个数 必须等于 effectArgs() 返回的元素个数。"""
-import io, os, re, glob
+"""核对中英文次要护甲效果说明的格式参数与 effectArgs() 的元素个数。"""
+import re
+from pathlib import Path
 
-ROOT = r'core/src/main'
-PROPS = os.path.join(ROOT, 'assets/messages/items/items_zh.properties')
-PKG = os.path.join(ROOT, 'java/com/shatteredpixel/shatteredpixeldungeon/items/armor/secondary')
+ROOT = Path(__file__).resolve().parents[1] / "core/src/main"
+PKG = ROOT / "java/com/shatteredpixel/shatteredpixeldungeon/items/armor/secondary"
+PROPS = ROOT / "assets/messages/items"
 
-# 1) 读 effect_desc
-props = io.open(PROPS, encoding='utf-8').read().splitlines()
-eff = {}
-for line in props:
-    m = re.match(r'items\.armor\.secondary\.([a-z0-9]+)\.effect_desc=(.*)$', line)
-    if m:
-        eff[m.group(1)] = m.group(2)
 
-def count_ph(s):
-    # %d 与 %d%% 都算一个参数；%% 不计
-    s2 = s.replace('%d%%', '%d')
-    s2 = s2.replace('%%', '')
-    return len(re.findall(r'%d', s2)), len(re.findall(r'%s', s2))
-
-print('== effect_desc 占位符 ==')
-mismatch = []
-for cls, text in sorted(eff.items()):
-    n_int, n_str = count_ph(text)
-    print('%-18s %d int / %d str' % (cls, n_int, n_str))
-
-# 2) 读 effectArgs()
-print('\n== effectArgs() 元素数 ==')
-for path in sorted(glob.glob(os.path.join(PKG, '*.java'))):
-    src = io.open(path, encoding='utf-8').read()
-    name = os.path.basename(path)[:-5]
-    m = re.search(r'effectArgs\s*\(\)\s*\{(.*?)\n\t\}', src, re.S)
-    if not m:
-        print('%-20s (no effectArgs override)' % name)
-        continue
-    body = m.group(1)
-    if 'new Object[0]' in body or re.search(r'return\s+new\s+Object\s*\[\s*\]', body):
-        n = 0
-    else:
-        inner = re.search(r'new\s+Object\s*\[\s*\]\s*\{(.*?)\}', body, re.S)
-        if inner:
-            n = len([x for x in inner.group(1).split(',') if x.strip()])
+def placeholders(text):
+    # 先消耗 %% 本身，否则 %d%% 和 20%% 后面的正文可能被误计。
+    tokens = re.findall(r"%(?:%|(?:\d+\$)?\d*(?:\.\d+)?[dfs])", text)
+    implicit = highest = 0
+    for token in tokens:
+        if token == "%%":
+            continue
+        if "$" in token:
+            highest = max(highest, int(token[1:token.index("$")]))
         else:
-            n = -1
-    key = name.lower()
-    exp = count_ph(eff.get(key, ''))[0] if key in eff else -1
-    flag = 'OK' if n == exp else '  <<< MISMATCH'
-    print('%-20s args=%d  desc=%s%s' % (name, n, exp, flag))
-    if n != exp:
-        mismatch.append((name, n, exp))
+            implicit += 1
+    return max(implicit, highest)
 
-print('\nMISMATCH:', mismatch if mismatch else 'none')
+
+def arg_count(src):
+    method = re.search(r"\beffectArgs\s*\(\s*\)\s*\{", src)
+    if not method:
+        return 0  # 继承 SecondaryArmor 的空数组
+    body = src[method.end():]
+    if re.match(r"\s*return\s+new\s+Object\s*\[\s*0\s*\]\s*;", body):
+        return 0
+    array = re.match(r"\s*return\s+new\s+Object\s*\[\s*\]\s*\{(.*?)\}\s*;", body, re.S)
+    if not array:
+        raise ValueError("无法解析 effectArgs() 的返回值")
+    args = array.group(1).strip().rstrip(",").strip()
+    if not args:
+        return 0
+    # 函数调用内部的逗号不分隔数组元素。
+    depth = 0
+    count = 1
+    for char in args:
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+        elif char == "," and depth == 0:
+            count += 1
+    return count
+
+
+def main():
+    args = {}
+    for path in sorted(PKG.glob("*.java")):
+        try:
+            args[path.stem.lower()] = arg_count(path.read_text(encoding="utf-8"))
+        except ValueError as error:
+            raise SystemExit(f"{path.name} {error}") from error
+
+    errors = 0
+    for path in (PROPS / "items.properties", PROPS / "items_zh.properties"):
+        descriptions = dict(re.findall(r"^items\.armor\.secondary\.(\w+)\.effect_desc=(.*)$",
+                                       path.read_text(encoding="utf-8"), re.M))
+        for name, actual in args.items():
+            expected = placeholders(descriptions[name]) if name in descriptions else None
+            if actual != expected:
+                errors += 1
+                print(f"{path.name}  {name}  args={actual}  desc={expected}  MISMATCH")
+        print(f"{path.name}  checked={len(args)}")
+    print(f"MISMATCH={errors}")
+    return int(errors != 0)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

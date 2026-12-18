@@ -57,6 +57,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# Leave the launcher's per-scenario viewport intact unless the caller overrides the size.
+$overrideViewport = $PSBoundParameters.ContainsKey("Width") -or $PSBoundParameters.ContainsKey("Height")
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
@@ -404,8 +406,10 @@ function Start-Scenario($item) {
     [void]$lines.Add("-Drpd.versionCode=" + $versionCode)
     [void]$lines.Add("-Drpd.timescale=" + $TimeScale.ToString([System.Globalization.CultureInfo]::InvariantCulture))
     [void]$lines.Add("-Drpd.fps=" + $Fps)
-    [void]$lines.Add("-Drpd.width=" + $Width)
-    [void]$lines.Add("-Drpd.height=" + $Height)
+    if ($overrideViewport) {
+        [void]$lines.Add("-Drpd.width=" + $Width)
+        [void]$lines.Add("-Drpd.height=" + $Height)
+    }
     [void]$lines.Add("-Drpd.timeout=" + (Get-ScenarioTimeout $item.Name))
     [void]$lines.Add("-Drpd.parentPid=" + $PID)
     if ($SkipDraw) { [void]$lines.Add("-Drpd.skipdraw=true") }
