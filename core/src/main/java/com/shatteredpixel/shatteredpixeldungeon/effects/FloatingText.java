@@ -112,11 +112,7 @@ public class FloatingText extends RenderedTextBlock {
 		return form == WeaponFamily.Form.SLASH ? SLASH : form == WeaponFamily.Form.STRIKE ? STRIKE : PIERCE;
 	}
 
-	public static Image formIcon(WeaponFamily.Form form) {
-		return icon(formIndex(form));
-	}
-
-	public static Image icon(int idx) {
+	private static Image icon(int idx) {
 		if (idx == MAX_ROLL || idx == MIN_ROLL) {
 			return new Image(Assets.Effects.WEAPON_ARROWS, idx == MAX_ROLL ? 0 : 8, 0, ICON_SIZE, ICON_SIZE);
 		}

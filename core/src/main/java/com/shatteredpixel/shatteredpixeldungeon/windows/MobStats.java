@@ -3,13 +3,11 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.damage.WeaponMatchup;
-import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily.Form;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
-import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIcon;
-import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.watabou.noosa.Image;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Button;
@@ -73,35 +71,35 @@ class MobStats extends Button {
 	MobStats(Mob mob) {
 		WeaponMatchup profile = WeaponMatchup.of(mob);
 		for (Form form : new Form[]{Form.PIERCE, Form.STRIKE, Form.SLASH}) {
-			multiplier(FloatingText.formIcon(form), profile.factor(form));
+			multiplier(profile.factor(form));
 		}
-		for (DamageType type : new DamageType[]{DamageType.FIRE, DamageType.FROST,
-				DamageType.LIGHTNING, DamageType.TOXIC, DamageType.CORROSIVE}) {
-			multiplier(FloatingText.icon(type.getFloatingTextIcon()), mob.isImmuneTo(type) ? 0 : mob.resistanceTo(type));
+		for (DamageType type : new DamageType[]{DamageType.TOXIC, DamageType.CORROSIVE,
+				DamageType.FIRE, DamageType.LIGHTNING, DamageType.FROST}) {
+			multiplier(mob.isImmuneTo(type) ? 0 : mob.resistanceTo(type));
 		}
 		String[] base = BASE.get(mob.getClass());
-		entry(new BuffIcon(BuffIndicator.HEART, false), mob.HP + "/" + mob.HT);
-		entry(new BuffIcon(BuffIndicator.WEAPON, false), base == null ? "?" : base[0]);
-		entry(FloatingText.icon(FloatingText.SHIELDING), base == null ? "?" : base[1]);
-		entry(new BuffIcon(BuffIndicator.DUEL_EVASIVE, false), String.valueOf(mob.defenseSkill));
-		entry(new BuffIcon(BuffIndicator.MIND_VISION, false), base == null ? "?" : base[2]);
+		entry(mob.HP + "/" + mob.HT);
+		entry(base == null ? "?" : base[0]);
+		entry(base == null ? "?" : base[1]);
+		entry(String.valueOf(mob.defenseSkill));
+		entry(base == null ? "?" : base[2]);
 		// 装备的攻速诅咒会消耗随机数，迅捷刻印会改写寻路缓存，查看窗口不能触发这些结算。
-		entry(new BuffIcon(BuffIndicator.TIME, false), mob.mobEquipment.weapon == null ? number(mob.attackDelay()) : "?");
-		entry(new BuffIcon(BuffIndicator.HASTE, false), mob.mobEquipment.armor == null ? number(mob.speed()) : "?");
-		entry(FloatingText.icon(FloatingText.EXPERIENCE), mob.EXP > 0 ? mob.EXP + "/" + mob.maxLvl : "0");
+		entry(mob.mobEquipment.weapon == null ? number(mob.attackDelay()) : "?");
+		entry(mob.mobEquipment.armor == null ? number(mob.speed()) : "?");
+		entry(mob.EXP > 0 ? mob.EXP + "/" + mob.maxLvl : "0");
 	}
 
 	private static String number(float value) {
 		return value == (int)value ? String.valueOf((int)value) : String.format(Locale.ROOT, "%.2f", value).replaceFirst("0$", "");
 	}
 
-	private void multiplier(Image icon, float factor) {
-		entry(icon, factor == 1 ? "1.0" : number(factor));
+	private void multiplier(float factor) {
+		entry(factor == 1 ? "1.0" : number(factor));
 		values[next - 1].hardlight(factor > 1 ? 0xFF6666 : factor < 1 ? 0x66FF88 : 0xBBBBBB);
 	}
 
-	private void entry(Image icon, String value) {
-		add(icons[next] = icon);
+	private void entry(String value) {
+		add(icons[next] = new Image(Assets.Effects.MOB_STATS, next % 8 * 7, next / 8 * 7, 7, 7));
 		add(values[next] = PixelScene.renderTextBlock(value, 6));
 		next++;
 	}
@@ -110,15 +108,19 @@ class MobStats extends Button {
 	protected void layout() {
 		super.layout();
 		if (values == null) return;
-		float cell = width / 4;
 		for (int i = 0; i < next; i++) {
+			int columns = i < 8 ? 6 : 4;
+			float cell = width / columns;
 			Image icon = icons[i];
 			RenderedTextBlock value = values[i];
-			if (value.width() + icon.width() + 2 > cell) {
-				value.zoom((cell - icon.width() - 2) / value.width());
+			float zoom = 1f / PixelScene.defaultZoom;
+			value.zoom(zoom);
+			float available = cell - icon.width() - 3;
+			if (value.width() > available) {
+				value.zoom(zoom * available / value.width());
 			}
-			float left = x + i % 4 * cell;
-			float top = y + i / 4 * 10 + (i >= 8 ? 2 : 0);
+			float left = x + i % columns * cell;
+			float top = y + i / columns * 10 + (i >= 8 ? 2 : 0);
 			icon.x = left + Math.max(0, (cell - icon.width() - 2 - value.width()) / 2);
 			icon.y = top;
 			PixelScene.align(icon);

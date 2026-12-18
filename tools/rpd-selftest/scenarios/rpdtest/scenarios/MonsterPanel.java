@@ -13,6 +13,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoMob;
 import com.watabou.noosa.Gizmo;
+import com.watabou.noosa.Image;
 import com.watabou.noosa.ui.Component;
 import rpdtest.H;
 import rpdtest.Reflect;
@@ -86,7 +87,9 @@ public class MonsterPanel implements Scenario {
 			}
 		};
 		longInfo.pos = rat.pos;
+		longInfo.HP = longInfo.HT = 12345;
 		show(h, longInfo);
+		h.check(values(h)[8].text().equals("12345/12345"), "长血量不截断或遮挡相邻伤害");
 		WndInfoMob longWindow = h.findWindow(WndInfoMob.class);
 		h.check(h.get(() -> {
 			for (Gizmo child : Reflect.<List<Gizmo>>get(longWindow, "members")) {
@@ -112,7 +115,17 @@ public class MonsterPanel implements Scenario {
 		return h.get(() -> {
 			for (Gizmo child : Reflect.<List<Gizmo>>get(window, "members")) {
 				if (child instanceof Component && child.getClass().getSimpleName().equals("MobStats")) {
-					return Reflect.<RenderedTextBlock[]>get(child, "values");
+					Image[] icons = Reflect.get(child, "icons");
+					RenderedTextBlock[] labels = Reflect.get(child, "values");
+					for (int i = 0; i < 16; i++) {
+						Image icon = icons[i];
+						if (icon.width() != 7 || icon.height() != 7 || icon.x + 7 > labels[i].left()
+								|| labels[i].right() > ((Component) child).right() + 0.5f
+								|| (i > 0 && icon.y == icons[i-1].y && labels[i-1].right() > icon.x)) {
+							throw new AssertionError("属性图标或文字越界 " + i);
+						}
+					}
+					return labels;
 				}
 			}
 			return null;
