@@ -21,16 +21,16 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.effects;
 
+import com.badlogic.gdx.graphics.Pixmap;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
-import com.watabou.glwrap.Blending;
+import com.watabou.gltextures.SmartTexture;
+import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Game;
-import com.watabou.noosa.Halo;
-import com.watabou.utils.PointF;
+import com.watabou.noosa.Image;
 
-public class ShieldHalo extends Halo {
+public class ShieldHalo extends Image {
 
 	public interface Source {
 		default void updateShieldHalo(Char target, boolean on) {
@@ -45,66 +45,84 @@ public class ShieldHalo extends Halo {
 			}
 		}
 	}
-	
-	private CharSprite target;
-	
-	private float phase, orbit;
-	
-	public ShieldHalo( CharSprite sprite ) {
-		
-		//rectangular sprite to circular radius. Pythagorean theorem
-		super( (float)Math.sqrt(Math.pow(sprite.width()/2f, 2) + Math.pow(sprite.height()/2f, 2)), 0xBBAACC, 1f );
-		
-		am = -0.33f;
-		aa = +0.33f;
-		
+
+	private final CharSprite target;
+	private final float size;
+	private float phase = 1;
+
+	public ShieldHalo(CharSprite sprite) {
+		super(bubble());
 		target = sprite;
-		
+		size = (float) Math.ceil(Math.hypot(sprite.width(), sprite.height())) + 2;
+		resetBubble();
+	}
+
+	private static synchronized SmartTexture bubble() {
+		if (TextureCache.contains(ShieldHalo.class)) return TextureCache.get(ShieldHalo.class);
+
+		// 共用一张像素圆罩，中心留透，亮边和弧光不依赖场景粒子层。
+		Pixmap pixels = new Pixmap(24, 24, Pixmap.Format.RGBA8888);
+		pixels.setBlending(Pixmap.Blending.None);
+		for (int y = 0; y < 24; y++) {
+			for (int x = 0; x < 24; x++) {
+				float dx = x - 11.5f, dy = y - 11.5f;
+				float r2 = dx * dx + dy * dy;
+				if (r2 > 144) continue;
+				int color;
+				if (r2 > 121) {
+					color = dx + dy < -10 ? 0xD7FBFFFF : 0x70CFFFC0;
+				} else if (r2 > 100) {
+					color = 0x4FA9FF66;
+				} else if (r2 > 78 && dx < -3 && dy < -3) {
+					color = 0xCEFFFFBD;
+				} else {
+					color = r2 > 64 ? 0x56C4FF30 : 0x54BDFF10;
+				}
+				pixels.drawPixel(x, y, color);
+			}
+		}
+		SmartTexture texture = new SmartTexture(pixels);
+		TextureCache.put(ShieldHalo.class, texture);
+		return texture;
+	}
+
+	// 角色可能在行动线程补盾，检查和恢复不能跨过渲染线程的淡出回收。
+	public synchronized boolean tryRefresh() {
+		if (!alive || parent == null) return false;
+		resetBubble();
+		return true;
+	}
+
+	private void resetBubble() {
 		phase = 1;
+		scale.set(size / width);
+		alpha(1);
+		follow();
 	}
-	
+
+	private void follow() {
+		visible = target.visible && target.alive;
+		x = target.x + (target.width() - width()) / 2;
+		y = target.y + (target.height() - height()) / 2;
+	}
+
 	@Override
-	public void update() {
+	public synchronized void update() {
 		super.update();
-		orbit = (orbit + Game.elapsed * 2.2f) % 6.2831855f;
-		
 		if (phase < 1) {
-			if ((phase -= Game.elapsed) <= 0) {
+			phase -= Game.elapsed * 4;
+			if (phase <= 0) {
 				killAndErase();
-			} else {
-				scale.set( (2 - phase) * radius / RADIUS );
-				am = phase * (-1);
-				aa = phase * (+1);
+				destroy();
+				return;
 			}
+			scale.set(size / width * (1 + 0.25f * (1 - phase)));
+			alpha(phase);
 		}
-		
-		if (visible = target.visible) {
-			PointF p = target.center();
-			point( p.x, p.y );
-		}
+		follow();
 	}
-	
-	@Override
-	public void draw() {
-		Blending.setLightMode();
-		super.draw();
-		Blending.setNormalMode();
-		SceneDetails details = GameScene.details();
-		if (details == null || !target.visible || !target.alive || phase <= 0) return;
-		PointF center = target.center();
-		for (int i = 0; i < 3; i++) {
-			float a = orbit + i * 2.094395f;
-			for (int k = 0; k < 4; k++) {
-				float x = center.x + (float)Math.cos(a) * radius;
-				float y = center.y + (float)Math.sin(a) * radius * 0.75f;
-				details.rect(x, y, k == 0 ? 2 : 1, k == 0 ? 2 : 1, k == 0 ? 0xE3FFFF : 0x63CCFF, phase * (1 - k * 0.23f));
-				a -= 0.17f;
-			}
-		}
+
+	public synchronized void putOut() {
+		if (phase == 1) phase = 0.999f;
 	}
-	
-	public void putOut() {
-		phase = 0.999f;
-	}
-	
 }

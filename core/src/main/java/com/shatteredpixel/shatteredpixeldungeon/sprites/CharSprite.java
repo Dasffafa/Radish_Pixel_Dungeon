@@ -547,10 +547,9 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 				healing.pour(Speck.factory(Speck.HEALING), 0.5f);
 				break;
 			case SHIELDED:
-				if (shield != null) {
-					shield.killAndErase();
+				if (shield == null || !shield.tryRefresh()) {
+					GameScene.effect(shield = new ShieldHalo(this));
 				}
-				GameScene.effect(shield = new ShieldHalo(this));
 				break;
 			case HEARTS:
 				hearts = emitter();

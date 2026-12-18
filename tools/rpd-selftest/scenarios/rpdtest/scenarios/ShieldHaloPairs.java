@@ -10,6 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.ImmortalShieldAf
 import com.shatteredpixel.shatteredpixeldungeon.effects.ShieldHalo;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.EnergyArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blocking;
+import com.watabou.utils.PointF;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -46,6 +47,7 @@ public class ShieldHaloPairs implements Scenario {
 	@Override
 	public void run(H h) {
 		Arena.start(h, HeroClasses.ENGINEER);
+		checkBubble(h);
 		pair(h, new Barrier(), new Blocking.BlockBuff());
 		pair(h, new Blocking.BlockBuff(), new Barrier());
 		pair(h, new ForceField.Field(), new Barrier());
@@ -57,6 +59,42 @@ public class ShieldHaloPairs implements Scenario {
 		pair(h, new Barrier(), new EnergyArmor.myShield());
 		pair(h, new ImmortalShieldAffecter.ImmortalShield(), new Barrier());
 		checkReload(h);
+	}
+
+	private void checkBubble(H h) {
+		h.world("添加护盾", () -> Buff.affect(Dungeon.hero, Barrier.class).setShield(10));
+		h.frames(3);
+		ShieldHalo halo = h.get(() -> Reflect.get(Dungeon.hero.sprite, "shield"));
+		float size = h.get(halo::width);
+		h.walkTo(Arena.c(11, 10));
+		h.frames(3);
+		h.check(h.get(() -> PointF.distance(halo.center(), Dungeon.hero.sprite.center()) < 0.01f),
+				"移动后圆罩跟随角色中心");
+		h.world("隐藏、破盾和补盾", () -> {
+			Dungeon.hero.sprite.visible = false;
+			halo.update();
+			h.check(!halo.visible, "隐藏角色不显示护盾");
+			Dungeon.hero.sprite.visible = true;
+			Dungeon.hero.buff(Barrier.class).absorbDamage(20);
+			h.check(!lit(), "破盾开始淡出");
+			Buff.affect(Dungeon.hero, Barrier.class).setShield(7);
+			h.check(halo == Reflect.get(Dungeon.hero.sprite, "shield") && lit() && halo.visible
+					&& halo.width() == size && halo.alpha() == 1 && Dungeon.hero.shielding() == 7,
+					"立即补盾恢复原圆罩和透明度");
+		});
+		h.frames(40);
+		h.check(h.get(() -> halo.alive && halo.parent != null), "原淡出未误删补盾特效");
+		h.screenshot("shield-refresh");
+		h.detach(Dungeon.hero, Barrier.class);
+		h.frames(40);
+		h.check(h.get(() -> !halo.alive && halo.parent == null), "淡出后移出特效层");
+		h.screenshot("shield-removed");
+		h.world("淡出回收后重新加盾", () -> {
+			Buff.affect(Dungeon.hero, Barrier.class).setShield(5);
+			ShieldHalo fresh = Reflect.get(Dungeon.hero.sprite, "shield");
+			h.check(fresh != halo && fresh.texture == halo.texture && lit(), "新护盾复用贴图但不复活已回收的圆罩");
+			Dungeon.hero.buff(Barrier.class).detach();
+		});
 	}
 
 	private void checkReload(H h) {

@@ -57,7 +57,12 @@ public class SceneDetailsTest implements Scenario {
 			h.check(landings[0] == 1 && !missile.alive, "只命中一次");
 			h.check((float)Reflect.get(fx, "dripIn") > 0, "水滴计时重置");
 			ShieldHalo halo = Reflect.get(Dungeon.hero.sprite, "shield");
-			h.check((float)Reflect.get(halo, "orbit") > 0 && Dungeon.hero.shielding() == 10, "光点旋转不消耗护盾");
+			h.check(halo.visible && halo.width() == halo.height() && Dungeon.hero.shielding() == 10,
+					"圆形护盾持续显示且不消耗护盾值");
+			int middle = halo.texture.width / 2;
+			int rim = halo.texture.getPixel(0, middle) >>> 24;
+			h.check(rim > (halo.texture.getPixel(middle, middle) >>> 24)
+					&& (halo.texture.getPixel(0, 0) >>> 24) == 0, "圆罩边缘比中心亮且四角透明");
 			Shuriken star = new Shuriken();
 			star.enchant(new Annoying());
 			star.cursedKnown = false;
