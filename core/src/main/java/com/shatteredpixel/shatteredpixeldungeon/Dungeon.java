@@ -1056,9 +1056,9 @@ public class Dungeon {
 
 		if (level == null){
 			throw new IOException();
-		} else {
-			return level;
 		}
+		if (Branches.VAULT.equals(branchId)) Imp.Quest.restoreVaultEntrance(level);
+		return level;
 	}
 
 	public static Level loadOrCreateLevel(int save, String targetBranch, int targetDepth) throws IOException {

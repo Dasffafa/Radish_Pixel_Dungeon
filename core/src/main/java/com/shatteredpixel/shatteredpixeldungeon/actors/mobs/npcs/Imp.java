@@ -38,7 +38,10 @@ import com.shatteredpixel.shatteredpixeldungeon.items.quest.DwarfToken;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.AmbitiousImpRoom;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -281,11 +284,14 @@ public class Imp extends NPC {
 
 			reset();
 			Bundle node = bundle.getBundle( NODE );
+			if (node.isNull()) return;
+
 			entranceDepth = node.getInt("entrance_depth");
 			pendingStatue = node.getBoolean("pending_statue");
 			impKilled = node.getBoolean("imp_killed");
 
-			if (!node.isNull() && (spawned = node.getBoolean( SPAWNED ))) {
+			spawned = node.getBoolean( SPAWNED );
+			if (spawned) {
 
 				if (node.contains( OLD_QUEST )){
 					oldQuest = node.getBoolean( OLD_QUEST );
@@ -310,6 +316,26 @@ public class Imp extends NPC {
 				given = node.getBoolean( GIVEN );
 				completed = node.getBoolean( COMPLETED );
 			}
+		}
+
+		// 只有已接委托才能进宝库。缺失任务记录时，只能用地图中唯一配对的返程楼梯恢复入口。
+		public static void restoreVaultEntrance(Level level) throws Dungeon.IncompatibleSaveException {
+			LevelTransition exit = null;
+			for (LevelTransition t : level.transitions) {
+				if (!t.linkId.startsWith("vault:main-")) continue;
+				if (exit != null) throw new Dungeon.IncompatibleSaveException("Ambiguous vault entrance");
+				exit = t;
+			}
+			if (!(level instanceof VaultLevel) || exit == null || exit.type != LevelTransition.Type.BRANCH_ENTRANCE
+					|| exit.direction != LevelTransition.Direction.UP || !Branches.MAIN.equals(exit.destBranch)
+					|| exit.destDepth < 17 || exit.destDepth > 19
+					|| !("vault:main-" + exit.destDepth).equals(exit.linkId)
+					|| !Dungeon.levelHasBeenGenerated(exit.destDepth, Branches.MAIN)
+					|| (entranceDepth != 0 && entranceDepth != exit.destDepth) || oldQuest || (spawned && !given)) {
+				throw new Dungeon.IncompatibleSaveException("Invalid vault entrance");
+			}
+			entranceDepth = exit.destDepth;
+			spawned = given = true;
 		}
 
 		public static ArrayList<Room> spawn( ArrayList<Room> rooms ) {

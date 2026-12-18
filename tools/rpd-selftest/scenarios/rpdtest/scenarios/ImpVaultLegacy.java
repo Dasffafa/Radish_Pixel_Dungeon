@@ -16,6 +16,14 @@ public class ImpVaultLegacy implements Scenario {
 
 	public void run(H h) {
 		Arena.start(h);
+		h.world("读取缺少小恶魔记录的任务列表", () -> {
+			Imp.Quest.entranceDepth = 17;
+			Imp.Quest.pendingStatue = true;
+			Imp.Quest.reward = new RingOfMight();
+			Imp.Quest.restoreFromBundle(new Bundle());
+			h.check(Imp.Quest.entranceDepth == 0 && !Imp.Quest.pendingStatue && Imp.Quest.reward == null,
+					"没有小恶魔记录时不继承前一局的宝库、雕像和奖励");
+		});
 		h.world("恢复没有 old_quest 字段的旧任务", () -> {
 			Bundle quests = new Bundle();
 			Bundle node = new Bundle();
