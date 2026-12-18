@@ -51,6 +51,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bombs.GrenadierBombs;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MimicTooth;
@@ -999,6 +1000,11 @@ public class Dungeon {
 
 		gold = bundle.getInt( GOLD );
 		energy = bundle.getInt( ENERGY );
+		if (Branches.VAULT.equals(branchId)) {
+			EscapeCrystal crystal = hero.belongings.getItem(EscapeCrystal.class);
+			if (crystal != null) crystal.storeCatalystBalance(hero);
+		}
+		hero.settleAlchemyEnergy();
 
 		Statistics.restoreFromBundle( bundle );
 		Generator.restoreFromBundle( bundle );

@@ -1,0 +1,96 @@
+package rpdtest.scenarios;
+
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Web;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.*;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile;
+import com.watabou.utils.Random;
+import rpdtest.H;
+import rpdtest.Scenario;
+
+public class SecondaryArmorEffects implements Scenario {
+	public String describe() { return "次要护甲的攻防触发、力量限制与法杖增伤"; }
+
+	private static void hit(H h, Char victim, DamageType type, Char attacker, Object source, int expected, String label) {
+		int before = victim.HP;
+		victim.damage(DamageInfo.of(80, type, attacker, source));
+		int actual = before - victim.HP;
+		h.check(actual == expected, label + " 实扣 " + actual + "，预期 " + expected);
+	}
+
+	public void run(H h) {
+		Arena.start(h);
+		Rat rat = h.spawn(new Rat() {
+			@Override public int drRoll() { return 0; }
+		}, Arena.c(13, 10));
+		Rat other = Arena.dummy(h, Arena.c(14, 11));
+		h.world("逐项结算", () -> {
+			Hero hero = Dungeon.hero;
+			hero.belongings.armor = null;
+			hero.belongings.weapon = null;
+			hero.STR = 30;
+			hero.HP = hero.HT = rat.HP = rat.HT = 5000;
+			hero.belongings.secondaryArmor = new BlackBelt();
+			h.check(hero.attackProc(rat, 80) == 82 && rat.buff(Cripple.class) != null, "黑带空手加伤并残废");
+			hero.belongings.secondaryArmor = new ChampionBelt();
+			h.check(hero.attackProc(rat, 80) == 80, "冠军腰带不增伤普通怪");
+			rat.properties.add(Char.Property.MINIBOSS);
+			h.check(hero.attackProc(rat, 80) == 88, "冠军腰带增伤小头目");
+			rat.properties.remove(Char.Property.MINIBOSS);
+			Buff.affect(rat, ChampionEnemy.Blessed.class);
+			h.check(hero.attackProc(rat, 80) == 88, "冠军腰带增伤精英");
+			Buff.detach(rat, ChampionEnemy.Blessed.class);
+			hero.belongings.secondaryArmor = new ShiningGloves();
+			hit(h, rat, DamageType.MAGICAL, hero, hero, 125, "双方满血时两次增伤");
+			hit(h, rat, DamageType.MAGICAL, hero, hero, 100, "仅自身满血增伤");
+			hero.HP--;
+			hit(h, rat, DamageType.MAGICAL, hero, hero, 80, "双方残血无加成");
+			hero.belongings.secondaryArmor = new TridentGauntlet();
+			for (DamageType type : new DamageType[]{DamageType.FIRE, DamageType.FROST, DamageType.LIGHTNING}) {
+				hit(h, rat, type, hero, hero, 96, "三叉戟护手 " + type);
+			}
+			hit(h, rat, DamageType.PHYSICAL, hero, hero, 56, "三叉戟物理减伤");
+			hit(h, rat, DamageType.PHYSICAL_NO_ARMOR, hero, hero, 56, "三叉戟穿甲减伤");
+			hit(h, rat, DamageType.FIRE, other, other, 80, "三叉戟不影响其他来源");
+			hero.belongings.secondaryArmor = new GriffinEye();
+			hit(h, rat, DamageType.LIGHTNING, other, other, 100, "狮鹫之眼增幅其他来源的闪电");
+			hero.STR = 1;
+			hit(h, rat, DamageType.LIGHTNING, hero, hero, 80, "力量不足禁用增伤");
+			hero.STR = 30;
+			hero.belongings.secondaryArmor = new Greaves() {
+				@Override public int DRMin() { return 0; }
+				@Override public int DRMax() { return 0; }
+			};
+			hit(h, hero, DamageType.PHYSICAL, other, other, 72, "护胫甲物理减伤");
+			hit(h, hero, DamageType.MAGICAL, other, other, 80, "护胫甲不减魔法");
+			hero.belongings.secondaryArmor = new ThePure();
+			hit(h, hero, DamageType.MAGICAL, other, other, 78, "纯洁者无状态减伤");
+			hit(h, hero, DamageType.HUNGER, null, Hunger.class, 80, "纯洁者不能抵消饥饿");
+			Buff.affect(hero, Cripple.class, 3);
+			hit(h, hero, DamageType.MAGICAL, other, other, 80, "纯洁者有状态不减伤");
+			Buff.detach(hero, Cripple.class);
+			hero.belongings.secondaryArmor = new WebBelt();
+			hit(h, rat, DamageType.POISON, other, other, 92, "蛛网腰带增幅其他来源的毒素");
+			Random.pushGenerator(17L);
+			try {
+				for (int n = 0; n < 32 && Blob.volumeAt(hero.pos, Web.class) == 0; n++) {
+					hero.damage(DamageInfo.of(1, DamageType.PHYSICAL, other, other));
+				}
+				h.check(Blob.volumeAt(hero.pos, Web.class) > 0, "受物理攻击触发蛛网");
+			} finally {
+				Random.popGenerator();
+			}
+			hero.belongings.secondaryArmor = new InfusedArmband();
+			hit(h, rat, DamageType.MAGICAL, hero, new WandOfMagicMissile(), 80, "触发灌能的法杖不吃本次增伤");
+			h.check(hero.shielding() == 2, "灌能提供护盾");
+			hit(h, rat, DamageType.MAGICAL, hero, hero, 81, "灌能后续伤害");
+		});
+	}
+}

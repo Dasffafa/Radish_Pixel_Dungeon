@@ -31,6 +31,7 @@ public class CatalystBracer extends SecondaryArmor {
 
 		float gain = 1f + 0.2f * armor.buffedLvl();
 		hero.alchemyEnergy += gain;
+		hero.settleAlchemyEnergy();
 		GLog.i( Messages.get( CatalystBracer.class, "energy_gain", gain ) );
 	}
 }

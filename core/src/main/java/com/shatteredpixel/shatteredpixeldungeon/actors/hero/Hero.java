@@ -390,12 +390,18 @@ public class Hero extends Char {
 	public int lvl = 1;
 	public int exp = 0;
 
-	// 催化手环积累的炼金能量（暂时只做累积与提示）
+	// 沿用旧档字段保存催化手环不足一点的余量。按五分之一结算，避免多次累积丢失整数。
 	public float alchemyEnergy = 0f;
+
+	public void settleAlchemyEnergy() {
+		int fifths = Math.round(alchemyEnergy * 5);
+		Dungeon.energy += fifths / 5;
+		alchemyEnergy = (fifths % 5) / 5f;
+	}
 
 	// 仙女座：上一次视野内的敌人数与预警冷却
 	private int andromedaSeenFoes = 0;
-	private int andromedaCd = 0;
+	private float andromedaReadyAt;
 	private int resistHealth = 0;
 	public int HTBoost = 0;
 
@@ -631,6 +637,8 @@ public class Hero extends Char {
 			bundle.put( LEVEL, lvl );
 			bundle.put( EXPERIENCE, exp );
 			bundle.put( "alchemy_energy", alchemyEnergy );
+			bundle.put( "andromeda_foes", andromedaSeenFoes );
+			bundle.put( "andromeda_ready_at", andromedaReadyAt );
 
 			bundle.put( HTBOOST, HTBoost );
 			bundle.put( PAIN_SCAR_HEALTH, resistHealth );
@@ -652,6 +660,8 @@ public class Hero extends Char {
 		lvl = bundle.getInt( LEVEL );
 		exp = bundle.getInt( EXPERIENCE );
 		alchemyEnergy = bundle.getFloat( "alchemy_energy" );
+		andromedaSeenFoes = bundle.getInt( "andromeda_foes" );
+		andromedaReadyAt = bundle.getFloat( "andromeda_ready_at" );
 
 		HTBoost = bundle.getInt(HTBOOST);
 		resistHealth = bundle.getInt(PAIN_SCAR_HEALTH);
@@ -1329,9 +1339,9 @@ public class Hero extends Char {
 		//粘液逻辑
 		// 说明写的是「还有 N 回合」：按经过的游戏时间扣，而不是按 act() 被调用的次数扣
 		// （一次攻击 / 每走一步都会多调一次 act()）。Statistics.duration + Actor.now() 不受存档时 Actor.fixTime() 影响。
-		float slimeNow = Statistics.duration + Actor.now();
-		if (slimeClock < 0 || slimeNow < slimeClock) slimeClock = slimeNow;
-		int slimeTicks = (int)(slimeNow - slimeClock);
+		float turnTime = Statistics.duration + Actor.now();
+		if (slimeClock < 0 || turnTime < slimeClock) slimeClock = turnTime;
+		int slimeTicks = (int)(turnTime - slimeClock);
 		slimeClock += slimeTicks;
 		ArrayList<Frog.PoulWater> poulWaters = hero.belongings.getAllItems(Frog.PoulWater.class);
 		if(poulWaters != null){
@@ -1383,13 +1393,12 @@ public class Hero extends Char {
 			for (Mob am : Dungeon.level.mobs.toArray(new Mob[0])) {
 				if (am.alignment == Alignment.ENEMY && Dungeon.level.heroFOV[am.pos]) androFoes++;
 			}
-			if (androFoes >= 3 && andromedaSeenFoes < 3 && andromedaCd <= 0) {
+			if (androFoes >= 3 && andromedaSeenFoes < 3 && turnTime >= andromedaReadyAt) {
 				GLog.w( Messages.get( com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.Andromeda.class, "warning" ) );
-				andromedaCd = 30;
+				andromedaReadyAt = turnTime + 30;
 			}
 			andromedaSeenFoes = androFoes;
 		}
-		if (andromedaCd > 0) andromedaCd--;
 
 		int mobcount = 0;
 		if (hero.hasTalent(Talent.HIDE_IN_CROWD)){

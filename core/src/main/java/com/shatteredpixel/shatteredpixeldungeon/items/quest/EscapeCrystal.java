@@ -311,6 +311,15 @@ public class EscapeCrystal extends Item {
 	public static String QUICKSLOTS = "quickslots";
 	public static String GOLD       = "gold";
 	public static String ENERGY     = "energy";
+	private static final String CATALYST_BALANCE = "catalyst_balance";
+
+	// 旧宝库档把主线手环收益留在英雄身上，首次读档时一并封存，防止在宝库提前兑现。
+	public void storeCatalystBalance(Hero hero) {
+		if (storedItems != null && !storedItems.isNull() && !storedItems.contains(CATALYST_BALANCE)) {
+			storedItems.put(CATALYST_BALANCE, hero.alchemyEnergy);
+			hero.alchemyEnergy = 0;
+		}
+	}
 
 	public void storeHeroBelongings( Hero hero ){
 		storedItems = new Bundle();
@@ -325,6 +334,7 @@ public class EscapeCrystal extends Item {
 
 		storedItems.put(GOLD, Dungeon.gold);
 		storedItems.put(ENERGY, Dungeon.energy);
+		storeCatalystBalance(hero);
 
 		Dungeon.quickslot.reset();
 		updateQuickslot();
@@ -348,6 +358,8 @@ public class EscapeCrystal extends Item {
 
 		Dungeon.gold = storedItems.getInt(GOLD);
 		Dungeon.energy = storedItems.getInt(ENERGY);
+		hero.alchemyEnergy = storedItems.getFloat(CATALYST_BALANCE);
+		hero.settleAlchemyEnergy();
 
 		if (preserve != null){
 			if (!preserve.collect()) {

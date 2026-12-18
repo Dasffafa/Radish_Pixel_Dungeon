@@ -119,8 +119,16 @@ public class DruidOakSage extends Mob {
 				GameScene.selectCell( new CellSelector.Listener() {
 					@Override
 					public void onSelect( Integer cell ) {
-						if (cell == null) return;
+						if (cell == null || ch != Dungeon.hero || !ch.isAlive() || !isAlive()
+								|| !Dungeon.level.mobs.contains(DruidOakSage.this) || !canInteract(ch)) return;
 						Char ally = Actor.findChar( cell );
+						if (ally == DruidOakSage.this) {
+							int before = ch.pos;
+							DruidOakSage.super.interact(ch);
+							// 选格回调不经过英雄的默认输入，只有换位成功才交还行动。
+							if (ch.pos != before) ch.next();
+							return;
+						}
 						if (ally != null && ally.isAlive() && ally.alignment == Alignment.ALLY) {
 							followId = ally.id();
 						}
