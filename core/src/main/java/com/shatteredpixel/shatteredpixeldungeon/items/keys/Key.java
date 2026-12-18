@@ -56,7 +56,7 @@ public abstract class Key extends Item {
 	@Override
 	public boolean doPickUp(Hero hero, int pos) {
 		GameScene.pickUpJournal(this, pos);
-		WndJournal.last_index = 2;
+		WndJournal.last_index = WndJournal.TAB_NOTES;
 		Notes.add(this);
 		Sample.INSTANCE.play( Assets.Sounds.ITEM );
 		hero.spendAndNext( TIME_TO_PICK_UP );

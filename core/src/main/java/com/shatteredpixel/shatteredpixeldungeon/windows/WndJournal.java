@@ -99,7 +99,18 @@ public class WndJournal extends WndTabbed {
 	private CatalogTab catalogTab;
 	private BadgesTab badgesTab;
 
-	public static int last_index = 0;
+	public static final int TAB_NOTES = 0;
+	public static final int TAB_GUIDE = 1;
+	public static final int TAB_ALCHEMY = 2;
+	public static final int TAB_CATALOG = 3;
+	public static final int TAB_BADGES = 4;
+
+	public static int last_index = TAB_NOTES;
+
+	public static void selectAlchemyPage(String page) {
+		last_index = TAB_ALCHEMY;
+		AlchemyTab.currentPageIdx = Document.ALCHEMY_GUIDE.pageIdx(page);
+	}
 
 	public WndJournal(){
 
@@ -137,7 +148,7 @@ public class WndJournal extends WndTabbed {
 					protected void select( boolean value ) {
 						super.select( value );
 						notesTab.active = notesTab.visible = value;
-						if (value) last_index = 0;
+						if (value) last_index = TAB_NOTES;
 					}
 
 					@Override
@@ -149,7 +160,7 @@ public class WndJournal extends WndTabbed {
 					protected void select( boolean value ) {
 						super.select( value );
 						guideTab.active = guideTab.visible = value;
-						if (value) last_index = 1;
+						if (value) last_index = TAB_GUIDE;
 					}
 
 					@Override
@@ -161,7 +172,7 @@ public class WndJournal extends WndTabbed {
 					protected void select( boolean value ) {
 						super.select( value );
 						alchemyTab.active = alchemyTab.visible = value;
-						if (value) last_index = 2;
+						if (value) last_index = TAB_ALCHEMY;
 					}
 
 					@Override
@@ -173,7 +184,7 @@ public class WndJournal extends WndTabbed {
 					protected void select( boolean value ) {
 						super.select( value );
 						catalogTab.active = catalogTab.visible = value;
-						if (value) last_index = 3;
+						if (value) last_index = TAB_CATALOG;
 					}
 
 					@Override
@@ -185,7 +196,7 @@ public class WndJournal extends WndTabbed {
 					protected void select( boolean value ) {
 						super.select( value );
 						badgesTab.active = badgesTab.visible = value;
-						if (value) last_index = 4;
+						if (value) last_index = TAB_BADGES;
 					}
 
 					@Override

@@ -54,10 +54,11 @@ public abstract class DocumentPage extends Item {
 		GameScene.pickUpJournal(this, pos);
 		GameScene.flashForDocument(document(), page());
 		if (document() == Document.ALCHEMY_GUIDE){
-			WndJournal.last_index = 1;
-			WndJournal.AlchemyTab.currentPageIdx = document().pageIdx(page());
+			WndJournal.selectAlchemyPage(page());
+		} else if (document() == Document.ADVENTURERS_GUIDE) {
+			WndJournal.last_index = WndJournal.TAB_GUIDE;
 		} else {
-			WndJournal.last_index = 0;
+			WndJournal.last_index = WndJournal.TAB_NOTES;
 		}
 		document().findPage(page);
 		Sample.INSTANCE.play( Assets.Sounds.ITEM );
