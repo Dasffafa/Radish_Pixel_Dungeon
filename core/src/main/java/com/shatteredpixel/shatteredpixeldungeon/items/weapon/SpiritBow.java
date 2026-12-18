@@ -570,7 +570,7 @@ public class SpiritBow extends Weapon {
 	public class SpiritArrow extends MissileWeapon {
 		
 		{
-			image = ItemSpriteSheet.SPIRIT_ARROW;
+			image = ItemSpriteSheet.HUNTRESS_ARROW;
 
 			hitSound = Assets.Sounds.HIT_ARROW;
 		}

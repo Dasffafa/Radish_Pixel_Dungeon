@@ -21,15 +21,23 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
+import com.badlogic.gdx.graphics.Pixmap;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.challenge.SnakeBiteChallengeManager;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
+import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.ColorBlock;
+import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Sample;
 
 public class InventorySlot extends ItemSlot {
@@ -38,6 +46,7 @@ public class InventorySlot extends ItemSlot {
 	private static final int EQUIPPED	= 0x9991938C;
 
 	private ColorBlock bg;
+	private Image halo;
 	private ColorBlock lineTop;
 	private ColorBlock lineBottom;
 	private ColorBlock lineLeft;
@@ -53,6 +62,16 @@ public class InventorySlot extends ItemSlot {
 	protected void createChildren() {
 		bg = new ColorBlock( 1, 1, NORMAL );
 		add( bg );
+
+		halo = new Image() {
+			@Override
+			public void draw() {
+				alpha(sprite.alpha());
+				super.draw();
+			}
+		};
+		halo.visible = false;
+		add(halo);
 
 		super.createChildren();
 
@@ -95,6 +114,30 @@ public class InventorySlot extends ItemSlot {
 		roundedFrame.setRect(x, y, width, height);
 
 		super.layout();
+		if (halo.visible) {
+			halo.scale.set(Math.min(1, Math.min(width, height) / halo.width));
+			halo.x = sprite.x + (sprite.width - halo.width()) / 2;
+			halo.y = sprite.y + (sprite.height - halo.height()) / 2;
+			PixelScene.align(halo);
+		}
+	}
+
+	private static SmartTexture haloTexture() {
+		if (TextureCache.contains(InventorySlot.class)) return TextureCache.get(InventorySlot.class);
+		Pixmap pixels = new Pixmap(19, 19, Pixmap.Format.RGBA8888);
+		pixels.setBlending(Pixmap.Blending.None);
+		for (int y = -9; y <= 9; y++) {
+			for (int x = -9; x <= 9; x++) {
+				int d = (int)Math.hypot(x, y);
+				if (d < 10) pixels.drawPixel(x+9, y+9, 16*(10-d));
+			}
+		}
+		pixels.drawPixel(3, 5, 0x999999B0);
+		pixels.drawPixel(14, 14, 0xBBBBBBD0);
+		pixels.drawPixel(15, 13, 0x77777780);
+		SmartTexture texture = new SmartTexture(pixels, SmartTexture.NEAREST, SmartTexture.CLAMP, false);
+		TextureCache.put(InventorySlot.class, texture);
+		return texture;
 	}
 
 	@Override
@@ -111,10 +154,21 @@ public class InventorySlot extends ItemSlot {
 	@Override
 	public void item( Item item ) {
 
+		ItemSprite.Glowing glow = null;
+		if ((item instanceof Weapon || item instanceof Armor) && !SnakeBiteChallengeManager.shouldReplaceItemSprite(item)) {
+			glow = item.glowing();
+		}
+		halo.visible = glow != null;
+		if (glow != null) {
+			if (halo.texture == null) halo.texture(haloTexture());
+			halo.color(glow.color);
+			halo.rm = 1 - halo.ra;
+			halo.gm = 1 - halo.ga;
+			halo.bm = 1 - halo.ba;
+		}
 		super.item( item );
 
 		boolean diceMage = UITheme.isDiceMage();
-		bg.visible = !diceMage && !(item instanceof Gold || item instanceof Bag);
 		lineTop.visible = diceMage;
 		lineBottom.visible = diceMage;
 		lineLeft.visible = diceMage;

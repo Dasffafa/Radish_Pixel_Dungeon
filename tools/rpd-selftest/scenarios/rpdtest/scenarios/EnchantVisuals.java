@@ -138,6 +138,24 @@ public class EnchantVisuals implements Scenario {
 		h.timeScale(1);
 		h.frames(40);
 		h.check(arrived[0] == shots.length, "投射物回调各执行一次");
+		Rat[] targets = new Rat[patterns.length];
+		for (int i = 0; i < targets.length; i++) {
+			targets[i] = Arena.dummy(h, Arena.c(i%2 == 0 ? 8 : 12, 5 + 3*(i/2)));
+		}
+		h.timeScale(0.25f);
+		h.world("八种命中特效同屏", () -> {
+			for (int i = 0; i < targets.length; i++) {
+				Shuriken star = new Shuriken();
+				star.enchant(patterns[i]);
+				EnchantmentEffect.strike(Dungeon.hero, targets[i], star, true);
+			}
+		});
+		h.frames(24);
+		h.check(h.get(EnchantVisuals::active) != null, "附魔命中动画播放中");
+		h.screenshot("eight-impacts");
+		h.timeScale(1);
+		h.frames(40);
+		h.check(h.get(EnchantVisuals::active) == null, "命中特效回收");
 		h.world("回收后复用飞行精灵", () -> {
 			SpiritBow bow = new SpiritBow();
 			bow.enchant(new Blazing());

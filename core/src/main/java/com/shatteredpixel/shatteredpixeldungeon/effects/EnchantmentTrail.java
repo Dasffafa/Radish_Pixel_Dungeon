@@ -112,8 +112,7 @@ class EnchantmentTrail extends Image {
 		this.x = x - dx*span;
 		this.y = y - dy*span - origin.y;
 		scale.set(span / width, (12f / height) * (1 - fade*0.45f));
-		// 电击附魔本身是纯白，给白芯加冷色外晕，留出亮度层次。
-		color(shape == Shape.BOLT && color == 0xFFFFFF ? 0x4CCBFF : color);
+		color(color);
 		rm = 1 - ra;
 		gm = 1 - ga;
 		bm = 1 - ba;

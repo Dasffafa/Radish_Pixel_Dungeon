@@ -6,13 +6,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.effects.EclipseRing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
-import com.watabou.noosa.Camera;
-import com.watabou.noosa.ColorBlock;
-import com.watabou.noosa.Game;
-import com.watabou.noosa.tweeners.Tweener;
 
 /**
  * 日蚀附魔：装备者不处于房间边缘时，攻击会波及视野内的其他敌人。
@@ -20,7 +16,7 @@ import com.watabou.noosa.tweeners.Tweener;
  */
 public class Eclipse extends Weapon.Enchantment {
 
-    private static final ItemSprite.Glowing GOLD = new ItemSprite.Glowing( 0xFFD700 );
+    private static final ItemSprite.Glowing TWILIGHT = new ItemSprite.Glowing( 0x7246A1 );
 
     @Override
     public int proc( Weapon weapon, Char attacker, Char defender, int damage ) {
@@ -36,29 +32,7 @@ public class Eclipse extends Weapon.Enchantment {
             return damage;
         }
 
-        // 屏幕先变暗再恢复
-        if (Camera.main != null) {
-            final ColorBlock dark = new ColorBlock( Camera.main.width, Camera.main.height, 0xFF000000 );
-            dark.camera = Camera.main;
-            dark.alpha( 0f );
-            GameScene.effectOverFog( dark );
-            if (Game.scene() != null) {
-                Game.scene().add( new Tweener( dark, 0.7f ) {
-                    @Override
-                    protected void updateValues( float progress ) {
-                        float a = progress < 0.35f
-                                ? progress / 0.35f * 0.55f
-                                : (1f - progress) / 0.65f * 0.55f;
-                        dark.alpha( Math.max( 0f, a ) );
-                    }
-
-                    @Override
-                    protected void onComplete() {
-                        dark.killAndErase();
-                    }
-                } );
-            }
-        }
+        EclipseRing.show(hero.pos);
 
         int level = Math.max( 0, weapon.buffedLvl() );
         int aoe = Math.max( 1, Math.round( damage * (0.20f + 0.02f * level) ) );
@@ -99,6 +73,6 @@ public class Eclipse extends Weapon.Enchantment {
 
     @Override
     public ItemSprite.Glowing glowing() {
-        return GOLD;
+        return TWILIGHT;
     }
 }

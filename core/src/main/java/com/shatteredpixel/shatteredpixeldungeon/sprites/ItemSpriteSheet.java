@@ -64,6 +64,7 @@ public class ItemSpriteSheet {
 	public static final String PETAL = "petal";
 	public static final String SANDBAG = "sandbag";
 	public static final String SPIRIT_ARROW = "spirit_arrow";
+	public static final String HUNTRESS_ARROW = "huntress_arrow";
 	public static final String SPIRIT_ALT_ARROW = "spirit_alt_arrow";
 	public static final String CHALK_TIP = "chalk_tip";
 	

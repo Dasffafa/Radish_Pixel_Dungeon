@@ -68,6 +68,58 @@ public class EnchantmentEffect extends Gizmo {
 			if (tail != null) tail.reset(this, startX, startY, x, y, alpha);
 		}
 
+		private void impact(SceneDetails scene, float x, float y, float age) {
+			float a = 1 - age;
+			float spread = 1 - a*a;
+			int count = shape == Shape.FORCE ? 12 : 6;
+			for (int i = 0; i < count; i++) {
+				int side = (i & 1) == 0 ? 1 : -1;
+				float angle = (float)(2 * Math.PI * i / count);
+				float r = 4 + 10*spread + side*1.5f;
+				float lift = 0;
+				switch (shape) {
+					case EMBER:
+						lift = -age * (11 + 4*side);
+						r *= 0.78f;
+						break;
+					case ICE:
+						angle += 0.52f;
+						break;
+					case BOLT:
+						angle += side * ((int)(age*6) % 2 == 0 ? 0.18f : -0.18f);
+						break;
+					case LEAF:
+						angle += 1.5f*age;
+						lift = 12*age*age - 8*age;
+						break;
+					case DROP:
+						lift = 24*age*age - 13*age;
+						break;
+					case SHADE:
+						angle -= 1.8f*age;
+						r = 3 + 12*a;
+						break;
+					case STAR:
+						angle += age;
+						r += side * 2;
+						break;
+					case FORCE:
+						r = 5 + 10*spread;
+						break;
+				}
+				float dx = (float)Math.cos(angle), dy = (float)Math.sin(angle);
+				float px = x + r*dx, py = y + r*dy + lift;
+				mote(scene, px, py, a, side);
+				if (shape == Shape.BOLT || shape == Shape.ICE) {
+					for (int k = 1; k <= 3; k++) {
+						float bend = shape == Shape.BOLT && k == 2 ? 2*side : 0;
+						float sx = px - dx*k*2 - dy*bend, sy = py - dy*k*2 + dx*bend;
+						if (visible(sx, sy)) scene.rect(sx, sy, 2, 2, color, a*(1 - k*0.2f));
+					}
+				}
+			}
+		}
+
 		private void mote(SceneDetails scene, float x, float y, float a, int side) {
 			if (!visible(x, y)) return;
 			switch (shape) {
@@ -191,7 +243,7 @@ public class EnchantmentEffect extends Gizmo {
 
 	@Override
 	public void update() {
-		age += Game.elapsed / (landed ? 0.29f : 0.16f);
+		age += Game.elapsed / (landed ? 0.34f : 0.16f);
 		if (age >= 1 || level != Dungeon.level || !level.heroFOV[cell]) kill();
 	}
 
@@ -214,17 +266,6 @@ public class EnchantmentEffect extends Gizmo {
 				scene.rect(px, py, 1, 1, look.light, strength);
 			}
 		}
-		if (!landed) return;
-		float radius = 5 + 9*(1 - a*a);
-		for (int i = 0; i < 6; i++) {
-			float angle = i*1.0472f + 0.3f + age * 0.55f;
-			int sign = (i & 1) == 0 ? 1 : -1;
-			float r = radius + sign * 1.5f;
-			float px = x + r * (float)Math.cos(angle);
-			float py = y + r * (float)Math.sin(angle);
-			if (look.shape == Shape.EMBER) py -= age * 8;
-			if (look.shape == Shape.DROP) py += age * age * 8;
-			look.mote(scene, px, py, a, sign);
-		}
+		if (landed) look.impact(scene, x, y, age);
 	}
 }
