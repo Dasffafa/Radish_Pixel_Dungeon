@@ -6,6 +6,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.dicemage.spells.ExecuteSpell;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Jailer;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dagger;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
@@ -52,6 +54,15 @@ public class MonsterPanel implements Scenario {
 			rat.mobEquipment.weapon = null;
 			rat.mobEquipment.armor = null;
 		});
+
+		Jailer jailer = new Jailer();
+		jailer.pos = rat.pos;
+		show(h, jailer);
+		values = values(h);
+		h.check(values[9].text().equals("2-8") && values[10].text().equals("1-3")
+				&& values[12].text().equals("12"), "巡警基础攻防与命中");
+		h.screenshot("jailer-stats");
+		h.closeWindows();
 
 		Skeleton bone = h.spawn(new Skeleton(), Arena.c(11, 9));
 		h.world("咒法学派", () -> {
@@ -123,6 +134,9 @@ public class MonsterPanel implements Scenario {
 	private static RenderedTextBlock[] values(H h) {
 		WndInfoMob window = h.findWindow(WndInfoMob.class);
 		return h.get(() -> {
+			if (window.camera.width > PixelScene.uiCamera.width) {
+				throw new AssertionError("怪物窗口横向超出屏幕");
+			}
 			for (Gizmo child : Reflect.<List<Gizmo>>get(window, "members")) {
 				if (child instanceof Component && child.getClass().getSimpleName().equals("MobStats")) {
 					Image[] icons = Reflect.get(child, "icons");

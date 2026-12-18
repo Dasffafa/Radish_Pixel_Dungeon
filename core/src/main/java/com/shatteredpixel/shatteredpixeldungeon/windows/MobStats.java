@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Jailer;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.damage.WeaponMatchup;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -32,6 +33,7 @@ class MobStats extends Button {
 		base(Slime.class, "2-5", "0", 12);
 		base(Skeleton.class, "2-10", "0-5", 12);
 		base(Thief.class, "1-10", "0-3", 12);
+		base(Jailer.class, "2-8", "1-3", 12);
 		base(Guard.class, "4-12", "0-7", 12);
 		base(DM100.class, "2-8", "0-4", 11);
 		base(Bat.class, "5-18", "0-4", 16);

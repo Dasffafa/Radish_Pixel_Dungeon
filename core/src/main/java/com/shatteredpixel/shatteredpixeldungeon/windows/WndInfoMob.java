@@ -63,7 +63,8 @@ public class WndInfoMob extends Window {
 	}
 
 	private void layoutDefault(Mob mob) {
-		int width = mob.alignment == Char.Alignment.ENEMY ? 156 : WIDTH_MIN;
+		int limit = Math.min(WIDTH_MAX, PixelScene.uiCamera.width - chrome.marginHor());
+		int width = Math.min(mob.alignment == Char.Alignment.ENEMY ? 156 : WIDTH_MIN, limit);
 		Component titlebar = new MobTitle(mob);
 		titlebar.setRect(0, 0, width, 0);
 		add(titlebar);
@@ -72,8 +73,8 @@ public class WndInfoMob extends Window {
 		text.text(info(mob), width);
 		int extra = mob.alignment == Char.Alignment.ENEMY ? MobStats.HEIGHT + GAP : 0;
 		while (PixelScene.landscape() && titlebar.bottom() + extra + text.height() > PixelScene.MIN_HEIGHT_L - 10
-				&& width < WIDTH_MAX) {
-			width = Math.min(WIDTH_MAX, width + 20);
+				&& width < limit) {
+			width = Math.min(limit, width + 20);
 			titlebar.setRect(0, 0, width, 0);
 			text.maxWidth(width);
 		}
@@ -106,7 +107,8 @@ public class WndInfoMob extends Window {
 	}
 
 	private void layoutDiceMob(Mob mob) {
-		int width = PixelScene.landscape() ? DICE_WIDTH_L : DICE_WIDTH_P;
+		int width = Math.min(PixelScene.landscape() ? DICE_WIDTH_L : DICE_WIDTH_P,
+				PixelScene.uiCamera.width - chrome.marginHor());
 		chrome.hardlight(DiceMageUI.DARK);
 
 		int lineColor = mob.properties().contains(com.shatteredpixel.shatteredpixeldungeon.actors.Char.Property.BOSS)
