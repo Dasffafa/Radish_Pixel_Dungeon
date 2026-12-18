@@ -132,14 +132,15 @@ public class WndInfoMob extends Window {
 		add(name);
 
 		DiceMageUI.HealthPips health = new DiceMageUI.HealthPips();
-		int healthPips = DiceMageUI.pipCount(mob.HT);
-		health.setRect(name.left(), name.bottom() + 1,
-				DiceMageUI.pipWidth(healthPips), DiceMageUI.pipHeight(healthPips));
+		health.setPos(name.left(), name.bottom() + 1);
+		float buffHeight = 8;
+		health.fit(width - DICE_PAD - name.left(),
+				Math.max(1, titleFrame.bottom() - DICE_PAD - buffHeight - 1 - health.top()));
 		health.level(mob);
 		add(health);
 
 		BuffIndicator buffs = new BuffIndicator(mob, false);
-		buffs.setSize(width - DICE_PORTRAIT - DICE_PAD * 3, 8);
+		buffs.setSize(width - DICE_PORTRAIT - DICE_PAD * 3, buffHeight);
 		buffs.setPos(name.left(), health.bottom() + 1);
 		add(buffs);
 

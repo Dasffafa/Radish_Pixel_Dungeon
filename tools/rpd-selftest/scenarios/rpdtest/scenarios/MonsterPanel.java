@@ -9,6 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dagger;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
+import com.shatteredpixel.shatteredpixeldungeon.ui.DiceMageUI;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoMob;
@@ -91,6 +92,15 @@ public class MonsterPanel implements Scenario {
 		show(h, longInfo);
 		h.check(values(h)[8].text().equals("12345/12345"), "长血量不截断或遮挡相邻伤害");
 		WndInfoMob longWindow = h.findWindow(WndInfoMob.class);
+		h.check(h.get(() -> {
+			for (Gizmo child : Reflect.<List<Gizmo>>get(longWindow, "members")) {
+				if (child instanceof DiceMageUI.HealthPips) {
+					DiceMageUI.HealthPips pips = (DiceMageUI.HealthPips) child;
+					return pips.height() > 0 && pips.bottom() + 9 <= 38;
+				}
+			}
+			return false;
+		}), "高血量生命格为状态栏留出空间");
 		h.check(h.get(() -> {
 			for (Gizmo child : Reflect.<List<Gizmo>>get(longWindow, "members")) {
 				if (child instanceof ScrollPane) return ((ScrollPane)child).content().height() > ((ScrollPane)child).height();
