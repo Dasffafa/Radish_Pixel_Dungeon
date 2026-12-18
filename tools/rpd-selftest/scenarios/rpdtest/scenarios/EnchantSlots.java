@@ -7,6 +7,7 @@ import com.shatteredpixel.shatteredpixeldungeon.challenge.SnakeBiteChallengeMana
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.curses.Bulk;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Flow;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Annoying;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sword;
@@ -29,6 +30,11 @@ public class EnchantSlots implements Scenario {
 			slot.setRect(0, 0, 22, 22);
 			Image halo = Reflect.get(slot, "halo");
 			h.check(!halo.visible, "普通武器无光晕");
+			Pickaxe pick = new Pickaxe();
+			pick.bloodStained = true;
+			slot.item(pick);
+			h.check(!halo.visible, "染血矿镐无附魔光晕");
+			slot.item(sword);
 			sword.enchant(new Blazing());
 			slot.item(sword);
 			h.check(halo.visible && halo.ra == sword.glowing().red && halo.ga == sword.glowing().green

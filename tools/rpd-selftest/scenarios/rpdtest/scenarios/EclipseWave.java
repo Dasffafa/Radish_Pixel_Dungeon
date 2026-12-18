@@ -11,6 +11,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Eclips
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CompositeCrossbow;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
+import com.watabou.glwrap.Vertexbuffer;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Gizmo;
 import com.watabou.noosa.Group;
@@ -63,9 +64,12 @@ public class EclipseWave implements Scenario {
 		h.frames(36);
 		h.check(h.get(() -> wave.alive && wave.scale.x > start && wave.alpha() < 1), "暗环向外扩散并渐隐");
 		h.screenshot("outer");
+		Vertexbuffer buffer = h.get(() -> Reflect.get(wave, "buffer"));
 		h.timeScale(2);
 		h.frames(35);
 		h.check(h.get(this::ring) == null && h.now() == time, "特效自行结束，不消耗回合");
+		h.check(h.get(() -> buffer != null && !Reflect.<ArrayList<Vertexbuffer>>getStatic(Vertexbuffer.class, "buffers").contains(buffer)),
+				"动画结束后释放绘图缓冲");
 		h.world("零伤害", () -> h.check(eclipse.proc(bow, Dungeon.hero, target, 0) == 0, "零伤害不触发"));
 		h.frames(3);
 		h.check(h.get(this::ring) == null, "零伤害没有暗环");

@@ -53,10 +53,9 @@ public class SpyglassLoot implements Scenario {
 			Dungeon.level.drop(new Gold(1), pos);
 			h.check(!hidden.hidden && hidden.sprite.alpha() == 1, "叠放解除隐藏后恢复亮度");
 			Heap revealed = Dungeon.level.heaps.get(weapon);
-			revealed.hidden = false;
-			revealed.sprite.view(revealed);
+			revealed.burn();
 			Emitter butterflies = Reflect.get(revealed.sprite, "emitter");
-			h.check(revealed.sprite.alpha() == 1 && butterflies != null && butterflies.visible, "武器恢复亮度与粒子");
+			h.check(!revealed.hidden && revealed.sprite.alpha() == 1 && butterflies != null && butterflies.visible, "武器恢复亮度与粒子");
 		});
 	}
 

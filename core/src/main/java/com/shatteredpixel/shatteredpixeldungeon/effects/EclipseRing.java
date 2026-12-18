@@ -62,6 +62,7 @@ public class EclipseRing extends Image {
 		age += Game.elapsed / 0.62f;
 		if (age >= 1 || Dungeon.level != level || !level.heroFOV[cell]) {
 			killAndErase();
+			destroy();
 			return;
 		}
 		scale.set(0.1f + 1.9f * age * (1.45f - 0.45f * age));

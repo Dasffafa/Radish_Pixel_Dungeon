@@ -155,7 +155,9 @@ public class InventorySlot extends ItemSlot {
 	public void item( Item item ) {
 
 		ItemSprite.Glowing glow = null;
-		if ((item instanceof Weapon || item instanceof Armor) && !SnakeBiteChallengeManager.shouldReplaceItemSprite(item)) {
+		boolean enchanted = item instanceof Weapon && ((Weapon)item).enchantment != null
+				|| item instanceof Armor && ((Armor)item).glyph != null;
+		if (enchanted && !SnakeBiteChallengeManager.shouldReplaceItemSprite(item)) {
 			glow = item.glowing();
 		}
 		halo.visible = glow != null;

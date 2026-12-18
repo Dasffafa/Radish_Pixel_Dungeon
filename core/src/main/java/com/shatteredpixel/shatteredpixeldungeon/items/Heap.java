@@ -85,7 +85,7 @@ public class Heap implements Bundlable {
 	public boolean seen = false;
 	public boolean haunted = false;
 	public boolean autoExplored = false; //used to determine if this heap should count for exploration bonus
-	public boolean hidden = false; //sets alpha to 15%
+	public boolean hidden = false;
 	
 	public LinkedList<Item> items = new LinkedList<>();
 	
@@ -246,6 +246,7 @@ public class Heap implements Bundlable {
 	}
 	
 	public void burn() {
+		boolean wasHidden = hidden;
 		hidden = false;
 
 		if (type != Type.HEAP) {
@@ -277,9 +278,9 @@ public class Heap implements Bundlable {
 			}
 		}
 		
-		if (burnt || evaporated) {
-			
-			if (Dungeon.level.heroFOV[pos]) {
+		if (burnt || evaporated || wasHidden) {
+
+			if ((burnt || evaporated) && Dungeon.level.heroFOV[pos]) {
 				if (burnt) {
 					burnFX( pos );
 				} else {
