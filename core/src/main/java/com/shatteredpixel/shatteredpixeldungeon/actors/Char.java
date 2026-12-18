@@ -1153,13 +1153,13 @@ public abstract class Char extends Actor {
                     ? info.getFloatingTextAmount()
                     : dmg + shielded;
             // 跳字颜色取伤害图标的代表色（见 DamagePalette）
-            WeaponFamily family = weaponPhysical ? WeaponMatchup.family(info) : null;
+            WeaponFamily.Form form = weaponPhysical ? WeaponMatchup.form(info) : null;
             int color;
-            if (info.isMixed() || family != null || info.weaponRollEdge != 0) {
+            if (info.isMixed() || form != null || info.weaponRollEdge != 0) {
                 int[] icons = info.getFloatingTextIcons();
                 color = DamagePalette.colorFor(icons.length > 0 ? icons[0] : FloatingText.NO_ICON);
                 sprite.showStatusWithIcons(color, Integer.toString(displayAmount),
-                        FloatingText.weaponIcons(icons, family, weaponFactor, info.weaponRollEdge));
+                        FloatingText.weaponIcons(icons, form, weaponFactor, info.weaponRollEdge));
             } else {
                 int icon = info.getFloatingTextIcon();
                 color = DamagePalette.colorFor(icon);

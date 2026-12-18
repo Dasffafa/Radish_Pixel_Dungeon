@@ -164,6 +164,9 @@ public class WndInfoMob extends Window {
 
 	private String info(Mob mob) {
 		String info = mob.info() + WeaponMatchup.of(mob).description();
+		if (mob.alignment == Char.Alignment.ENEMY) {
+			info += "\n\n" + Messages.get(WndInfoMob.class, "attack_form", WeaponMatchup.attackForm(mob).label());
+		}
 		if (mob.alignment == Char.Alignment.ENEMY && Dungeon.hero != null
 				&& Dungeon.hero.hasSubClass(HeroSubClasses.DICE_MAGE)
 				&& Dungeon.hero.pointsInTalent(Talent.SCHOOL_CONJURATION) > 0) {

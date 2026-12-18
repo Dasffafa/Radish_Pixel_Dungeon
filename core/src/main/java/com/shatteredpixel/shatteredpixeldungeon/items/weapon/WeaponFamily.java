@@ -13,7 +13,8 @@ public enum WeaponFamily {
 	SWORD(Form.SLASH, Aberforth.class, Sword.class, Greatsword.class, Shortsword.class, Longsword.class, WornShortsword.class, CircleSword.class, Bloodblade.class, DarkShadowSword.class, Darksword.class, FogSword.class, GiantKiller.class, Glasssword.class, KillBoatSword.class, KnightGS.class, RunicBlade.class, SilentPriceBlade.class, WhiteKingGodSword.class, WingSword.class),
 	BLADE(Form.SLASH, AntiqueKatana.class, Masamune.class, Muramasa.class, Scimitar.class, Katana.class, Yamato.class, RuneSlade.class, MultiTool.class, PaperCutter.class, SpaceFragment.class, Cutterhead.class),
 	AXE(Form.SLASH, Axe_D.class, BattleAxe.class, Greataxe.class, HandAxe.class, HeadCleaver.class, Tomahawk.class),
-	POLEARM(Form.SLASH, Glaive.class, Scythe.class, Sickle.class, WarScythe.class),
+	POLEARM(Form.SLASH, Glaive.class),
+	SCYTHE(Form.SLASH, Scythe.class, Sickle.class, WarScythe.class),
 	CLAW(Form.SLASH, BoneClaw.class),
 	SPEAR(Form.PIERCE, Chibayari.class, BoneSpear.class, RottenLance.class, Seekingspear.class, SnakeSpear.class, Spear.class, FishingSpear.class, Javelin.class, ThrowingSpear.class, Trident.class),
 	DAGGER(Form.PIERCE, DualDuelDaggers.class, AssassinsBlade.class, Dagger.class, Dirk.class, DirkOfB.class, Grimtooth.class, Katar.class, Sai.class, SilverSting.class, SufferingDagger.class, Kunai.class, ThrowingKnife.class),
@@ -21,11 +22,11 @@ public enum WeaponFamily {
 	SPIKE(Form.PIERCE, Pickaxe.class, ReplacePoint.class, Senbon.class, ThrowingSpike.class, GrapplingHook.class),
 	ARROW(Form.PIERCE, Dart.class, SpiritBow.SpiritArrow.class, SpiritBow.ALTSpiritArrow.class, CompositeCrossbow.CrossbowArrow.class),
 	BOW(Form.PIERCE, SpiritBow.class),
-	BLUNT(Form.STRIKE, Crowbar.class, EchoplexHammer.class, Flail.class, JutteChampionWeapon.class, Mace.class, Spanner.class, Tonfa.class, WarHammer.class, Waterwheel.class, ThrowingClub.class, ThrowingHammer.class),
-	STAFF(Form.STRIKE, Belladonna.class, EnemyFlag.class, LongStick.class, MagesStaff.class, Quarterstaff.class),
+	BLUNT(Form.STRIKE, Crowbar.class, EchoplexHammer.class, Mace.class, Spanner.class, WarHammer.class, Waterwheel.class, ThrowingHammer.class),
+	STAFF(Form.STRIKE, JutteChampionWeapon.class, Tonfa.class, ThrowingClub.class, Belladonna.class, EnemyFlag.class, LongStick.class, MagesStaff.class, Quarterstaff.class),
 	FIST(Form.STRIKE, Gauntlet.class, Gloves.class, PneumFistGloves.class, Taijutsu.class),
 	SHIELD(Form.STRIKE, BladeShield.class, EndGuard.class, Greatshield.class, RoundShield.class),
-	FLEXIBLE(Form.STRIKE, LockChain.class, Whip.class, Bolas.class, ThrowingChain.class),
+	FLEXIBLE(Form.STRIKE, Flail.class, LockChain.class, Whip.class, Bolas.class, ThrowingChain.class),
 	CROSSBOW(Form.STRIKE, Crossbow.class, CompositeCrossbow.class, ScorpionCrossbow.class),
 	RELIC(Form.STRIKE, Beecomb.class, CelestialSphere.class, Holyankh.class, MetalCross.class, Morello.class, Rlyeh.class, ShadowBooks.class),
 	HEAVY(Form.STRIKE, BreakBall.class, ForceCube.class, HeavyBoomerang.class, TheGreatDead.class, ThrowingStone.class),
@@ -64,10 +65,31 @@ public enum WeaponFamily {
 		return null;
 	}
 
+	public enum Category {
+		SWORD, BLADE, SPEAR, WHIP, STAFF, SHIELD, FIREARM, OTHER;
+
+		public String label() {
+			return Messages.get(WeaponFamily.class, "category_" + name());
+		}
+	}
+
+	public Category category() {
+		switch (this) {
+			case SWORD: case THRUSTING_SWORD: return Category.SWORD;
+			case BLADE: case DAGGER: case THROWING_BLADE: case SCYTHE: return Category.BLADE;
+			case SPEAR: case POLEARM: return Category.SPEAR;
+			case FLEXIBLE: return Category.WHIP;
+			case STAFF: return Category.STAFF;
+			case SHIELD: return Category.SHIELD;
+			case CROSSBOW: case CANNON: return Category.FIREARM;
+			default: return Category.OTHER;
+		}
+	}
+
 	public static String describe(Weapon weapon) {
 		WeaponFamily family = of(weapon);
 		if (family == null) return "";
 		return "\n\n" + Messages.get(WeaponFamily.class, "summary",
-				Messages.get(WeaponFamily.class, family.name()), family.form.label());
+				family.category().label(), family.form.label());
 	}
 }

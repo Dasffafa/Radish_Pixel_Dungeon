@@ -170,6 +170,9 @@ public final class AttackBundle {
 		DamageInfo info = new DamageInfo(baseDamage,
 				ignoresArmor(attacker, defender) ? DamageType.PHYSICAL_NO_ARMOR : DamageType.PHYSICAL,
 				attacker, sourceItem(attacker), attacker);
+		if (defender instanceof Hero && attacker instanceof Mob && attacker.alignment == Char.Alignment.ENEMY) {
+			info.mobAttackForm = WeaponMatchup.attackForm((Mob)attacker);
+		}
 		info.setCritical(critical, criticalMultiplier);
 		info.addDirectMultModifier(damageMultiplier, "attack multiplier");
 

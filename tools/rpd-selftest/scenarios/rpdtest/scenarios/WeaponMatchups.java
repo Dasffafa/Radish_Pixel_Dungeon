@@ -48,6 +48,13 @@ public class WeaponMatchups implements Scenario {
 			h.check(WeaponFamily.of(new ThrowingHammer()) == WeaponFamily.BLUNT, "飞锤按钝器处理");
 			h.check(WeaponFamily.of(new DimensionalRipper()) == WeaponFamily.BLADE, "继承弯刀类别");
 			h.check(WeaponFamily.of(new SpiritBow().new SpiritArrow()) == WeaponFamily.ARROW, "灵能弓箭矢");
+			h.check(WeaponFamily.SPEAR.category() != WeaponFamily.CROSSBOW.category(), "长枪与火枪分开");
+			h.check(WeaponFamily.of(new HolyDecree()).category() == WeaponFamily.Category.WHIP, "圣宣归鞭");
+			h.check(WeaponFamily.THRUSTING_SWORD.category() == WeaponFamily.Category.SWORD
+					&& WeaponFamily.THRUSTING_SWORD.form == WeaponFamily.Form.PIERCE, "刺剑归剑仍突刺");
+			for (WeaponFamily.Category category : WeaponFamily.Category.values()) {
+				h.check(!category.label().contains("!!!"), "武器类别 " + category);
+			}
 			h.check(spear.info().contains(WeaponFamily.Form.PIERCE.label()), "武器说明");
 			h.check(WeaponMatchup.of(bone).description().contains("25%"), "怪物强弱说明");
 		});

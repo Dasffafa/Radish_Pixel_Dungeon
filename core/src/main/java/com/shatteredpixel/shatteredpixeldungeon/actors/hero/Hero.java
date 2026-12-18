@@ -2633,7 +2633,13 @@ public class Hero extends Char {
 		int preHP = HP + shielding();
 		int preTrueHP = HP;
 
-		super.damage( DamageInfo.of( dmg, info.getType(), info.getAttacker(), src ) );
+		// 伤害数值已应用攻击修正，重建时只传递普通攻击的形式与混合比例，不能重复应用修正。
+		DamageInfo incoming = DamageInfo.of(dmg, info.getType(), info.getAttacker(), src);
+		incoming.mobAttackForm = info.mobAttackForm;
+		if (info.mobAttackForm != null && info.isMixed() && info.getMixed() != null) {
+			incoming.setMixedDamage(info.getMixed());
+		}
+		super.damage(incoming);
 		if (recoil != null) {
 			if (recoil.cancelled()) return;
 			if (thorns != null) thorns.applyDeflection(capeDamage, null, this, deflected);

@@ -2,6 +2,9 @@ package com.shatteredpixel.shatteredpixeldungeon.damage;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.*;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily.Form;
@@ -42,25 +45,53 @@ public enum WeaponMatchup {
 		return profile == null ? NEUTRAL : profile;
 	}
 
-	public static WeaponFamily family(DamageInfo info) {
+	// 职业护甲会保留原甲阶级，转职或重载不改变强弱关系。次要护甲不叠加。
+	public static WeaponMatchup armor(Armor armor) {
+		if (armor == null) return NEUTRAL;
+		switch (armor.tier) {
+			case 1: return NIMBLE;
+			case 2: return ARMORED;
+			case 3: return SHELL;
+			case 4: return MASSIVE;
+			case 5: return BRITTLE;
+			default: return NEUTRAL;
+		}
+	}
+
+	public static Form attackForm(Mob mob) {
+		WeaponFamily family = WeaponFamily.of(mob.attackingWeapon());
+		if (family != null) return family.form;
+		if (mob instanceof Rat || mob instanceof Snake || mob instanceof Bat || mob instanceof Bee
+				|| mob instanceof Swarm || mob instanceof Spinner || mob instanceof Scorpio
+				|| mob instanceof Piranha || mob instanceof Dog || mob instanceof GiantWorm
+				|| mob instanceof Artillerist || mob instanceof RipperDemon) return PIERCE;
+		if (mob instanceof Crab || mob instanceof Skeleton || mob instanceof Thief
+				|| mob instanceof Guard || mob instanceof Ghoul || mob instanceof Succubus
+				|| mob instanceof GnollTrickster || mob instanceof Tengu || mob instanceof ClusteredSkeleton) return SLASH;
+		return STRIKE;
+	}
+
+	public static Form form(DamageInfo info) {
+		if (info.mobAttackForm != null) return info.mobAttackForm;
 		WeaponFamily family = WeaponFamily.of(info.getSourceItem());
 		if (info.getSourceItem() == null && info.getSource() instanceof Weapon) {
 			family = WeaponFamily.of((Weapon) info.getSource());
 		}
-		return family;
+		return family == null ? null : family.form;
 	}
 
 	public static float factor(Char target, DamageInfo info, DamageType component) {
 		if (component != DamageType.PHYSICAL && component != DamageType.PHYSICAL_NO_ARMOR) return 1f;
 		if (info.getType() == null || info.getType() == DamageType.UNKNOWN) return 1f;
-		WeaponMatchup profile = of(target);
-		if (profile == NEUTRAL) return 1f;
-		WeaponFamily family = family(info);
-		if (family == null) return 1f;
-		return profile.factor(family.form);
+		if (target instanceof Hero) {
+			if (info.mobAttackForm == null) return 1f;
+			return armor(((Hero)target).belongings.armor()).factor(info.mobAttackForm);
+		}
+		return of(target).factor(form(info));
 	}
 
 	public float factor(Form form) {
+		if (form == null) return 1f;
 		return form == strong ? 0.75f : form == weak ? 1.25f : 1f;
 	}
 

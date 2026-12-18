@@ -25,6 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.damage;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.AntiMagic;
@@ -92,6 +93,7 @@ public class DamageInfo {
 	/** 来源物品（武器、法杖等，可能为空） */
 	private Item sourceItem;
 	public int weaponRollEdge;
+	public WeaponFamily.Form mobAttackForm;
 	
 	/** 来源对象（Buff、Blob、Trap等，可能为空） */
 	private Object source;
@@ -803,6 +805,7 @@ public class DamageInfo {
 	public DamageInfo copy() {
 		DamageInfo copy = new DamageInfo(baseDamage, type, attacker, sourceItem, source);
 		copy.weaponRollEdge = weaponRollEdge;
+		copy.mobAttackForm = mobAttackForm;
 		copy.critical = this.critical;
 		copy.criticalMultiplier = this.criticalMultiplier;
 		copy.floatingTextIcon = this.floatingTextIcon;

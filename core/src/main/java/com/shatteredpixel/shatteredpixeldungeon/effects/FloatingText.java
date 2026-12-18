@@ -90,9 +90,9 @@ public class FloatingText extends RenderedTextBlock {
 	private static final int MAX_ROLL = -4, MIN_ROLL = -5;
 	private static final int PIERCE = -7, STRIKE = -8, SLASH = -9;
 
-	public static int[] weaponIcons(int[] icons, WeaponFamily family, float factor, int edge) {
-		if (family != null) {
-			int form = formIndex(family.form);
+	public static int[] weaponIcons(int[] icons, WeaponFamily.Form attackForm, float factor, int edge) {
+		if (attackForm != null) {
+			int form = formIndex(attackForm);
 			if (icons.length == 1 && icons[0] == PHYS_DMG) icons[0] = form;
 			else icons = prepend(icons, form);
 			icons = prepend(icons, factor < 1f ? RESIST : factor > 1f ? WEAK : NORMAL);
