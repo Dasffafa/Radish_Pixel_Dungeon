@@ -170,6 +170,7 @@ public class Assets {
 		public static final String MISC     = "messages/misc/misc";
 		public static final String PLANTS   = "messages/plants/plants";
 		public static final String SCENES   = "messages/scenes/scenes";
+		public static final String SHATTERED_CHANGES = "messages/scenes/shattered";
 		public static final String UI       = "messages/ui/ui";
 		public static final String WINDOWS  = "messages/windows/windows";
 
@@ -360,6 +361,7 @@ public class Assets {
 		public static final String AVATARS_ENGINEER = "sprites/avatars_engineer.png";
 
 		public static final String WARRIOR  = "sprites/warrior.png";
+		public static final String DUELIST = "sprites/duelist.png";
 		public static final String MAGE     = "sprites/mage.png";
 		public static final String ROGUE    = "sprites/rogue.png";
 		public static final String HUNTRESS = "sprites/huntress.png";

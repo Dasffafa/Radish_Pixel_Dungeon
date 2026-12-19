@@ -27,6 +27,8 @@ import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.ui.Component;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public class ChangeInfo extends Component {
 	
@@ -62,6 +64,14 @@ public class ChangeInfo extends Component {
 		
 	}
 	
+	String heading() {
+		return title.text();
+	}
+
+	List<ChangeButton> entries() {
+		return Collections.unmodifiableList(buttons);
+	}
+
 	public void hardlight( int color ){
 		title.hardlight( color );
 		if (text != null){
