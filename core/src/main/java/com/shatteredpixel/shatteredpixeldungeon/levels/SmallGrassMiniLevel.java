@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.GoblinRider;
+import com.shatteredpixel.shatteredpixeldungeon.effects.SnDBGM;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.BlessScrollRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.MossEntranceRoom;
@@ -20,7 +21,7 @@ public class SmallGrassMiniLevel extends SewerLevel {
 
     @Override
     public void playLevelMusic(){
-        Music.INSTANCE.play(Assets.Music.SEWERS_TENSE, true);
+        if (!SnDBGM.playLevelMusic()) Music.INSTANCE.playTracks(SEWER_TRACK_LIST, SEWER_TRACK_CHANCES, false);
     }
 
     @Override

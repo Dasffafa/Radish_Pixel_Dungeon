@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.effects;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.SmallGrassMiniLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.plants.VineTrap;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
@@ -22,6 +23,9 @@ public class SceneDetails extends Gizmo {
 	private final int[] sources = new int[falls.length];
 	private final int[] vines = new int[21 * 21];
 	private int vineCount;
+	private final int[] rainCells = level instanceof SmallGrassMiniLevel ? new int[vines.length] : null;
+	private int rainCount;
+	private float rainIn;
 	private int count, frog = -1, beetle = -1, pool = -1;
 	private float time, scanIn, dripIn = 6f;
 	private int dripCell = -1;
@@ -54,6 +58,7 @@ public class SceneDetails extends Gizmo {
 	private void scan() {
 		count = 0;
 		vineCount = 0;
+		rainCount = 0;
 		pool = -1;
 		// 视野扩展不迁移已有动物。原栖息地消失时留出空档，避免同一帧换格。
 		if (frog >= 0 && (!ground(frog) || !beside(frog, level.water))) {
@@ -71,6 +76,7 @@ public class SceneDetails extends Gizmo {
 			for (int x = Math.max(1, cx - 10); x <= Math.min(w - 2, cx + 10); x++) {
 				int c = x + y * w;
 				if (!seen(c)) continue;
+				if (rainCells != null && !level.solid[c] && !level.pit[c]) rainCells[rainCount++] = c;
 				if (hasVine(c)) vines[vineCount++] = c;
 				if (level.water[c]) {
 					if (pool < 0 || level.distance(c, Dungeon.hero.pos) < level.distance(pool, Dungeon.hero.pos)) pool = c;
@@ -111,6 +117,11 @@ public class SceneDetails extends Gizmo {
 			scan();
 			scanIn = 0.25f;
 		}
+		if (rainCount > 0 && (rainIn -= dt) <= 0) {
+			float pitch = 1f + 0.05f * (float)Math.sin(time * 1.7f);
+			Sample.INSTANCE.play(Assets.Sounds.MOSS_RAIN, 0.32f, pitch);
+			rainIn = 1.5f / pitch;
+		}
 		float before = dripIn;
 		dripIn -= dt;
 		if (before > 0.3f && dripIn <= 0.3f) dripCell = pool;
@@ -127,6 +138,7 @@ public class SceneDetails extends Gizmo {
 	public void draw() {
 		if (Dungeon.level != level || Dungeon.hero == null) return;
 		int w = level.width(), color = ImpactBurst.waterColor();
+		if (rainCount > 0) drawRain(w);
 		for (int i = 0; i < vineCount; i++) {
 			int cell = vines[i];
 			if (!hasVine(cell)) continue;
@@ -179,6 +191,33 @@ public class SceneDetails extends Gizmo {
 			rect(x-1, y, 2, 1, 0xB57341, 1);
 			rect(x+dir*2, y-1, 1, 1, 0x46251C, 1);
 			rect(x+dir*2, y+2, 1, 1, 0x46251C, 1);
+		}
+	}
+
+	private void drawRain(int width) {
+		for (int i = 0; i < rainCount; i++) {
+			int cell = rainCells[i];
+			if (!seen(cell) || level.solid[cell] || level.pit[cell]) continue;
+			// 以格号错开落雨的间隔与落点，雨丝和水花都不越出可见地格。
+			float cycle = time * (0.65f + cell % 7 * 0.07f) + cell * 0.618034f;
+			float age = cycle - (int)cycle;
+			if (age >= 0.32f) continue;
+			int x = cell % width * SIZE + 3 + (cell * 7 + (int)cycle * 3) % 10;
+			int y = cell / width * SIZE;
+			if (age < 0.18f) {
+				int tail = Math.round(age * 60);
+				rect(x, y + tail, 1, 4, 0xAAE3ED, 0.36f);
+				rect(x, y + tail + 3, 1, 1, 0xDAFFFF, 0.46f);
+			} else {
+				float fade = (0.32f - age) / 0.14f;
+				if (level.water[cell]) {
+					int radius = Math.round(2 * (1 - fade));
+					rect(x - radius, y + 14, 1 + 2 * radius, 1, 0xB7F2FF, 0.66f * fade);
+				} else {
+					rect(x - 1, y + 13, 1, 1, 0xDCFFFF, 0.55f * fade);
+					rect(x + 1, y + 14, 1, 1, 0xB5E1E1, 0.42f * fade);
+				}
+			}
 		}
 	}
 

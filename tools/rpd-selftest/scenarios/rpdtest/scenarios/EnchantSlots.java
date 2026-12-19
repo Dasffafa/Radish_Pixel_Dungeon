@@ -15,6 +15,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.InventorySlot;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.watabou.noosa.Image;
+import com.watabou.utils.RectF;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -41,6 +42,28 @@ public class EnchantSlots implements Scenario {
 					&& halo.ba == sword.glowing().blue, "原地附魔显示对应颜色");
 			h.check(halo.x >= 0 && halo.y >= 0 && halo.x + halo.width() <= 22
 					&& halo.y + halo.height() <= 22, "光晕不越过格子");
+			RectF[] frames = Reflect.getStatic(InventorySlot.class, "FRAMES");
+			boolean onEdge = true;
+			int lastPoint = -1;
+			for (RectF frame : frames) {
+				int left = Math.round(frame.left * halo.texture.width);
+				int top = Math.round(frame.top * halo.texture.height);
+				int points = 0, firstPoint = -1;
+				for (int x = 0; x < halo.width; x++) {
+					for (int y = 0; y < halo.height; y++) {
+						int alpha = halo.texture.getPixel(left + x, top + y) >>> 24;
+						boolean edge = x == 0 || y == 0 || x == halo.width - 1 || y == halo.height - 1;
+						onEdge &= edge == (alpha != 0);
+						if (alpha == 255 && points++ == 0) firstPoint = x + y * (int)halo.width;
+					}
+				}
+				onEdge &= points == 3 && firstPoint != lastPoint;
+				lastPoint = firstPoint;
+			}
+			h.check(onEdge, "全部帧只占一像素内边，三个亮点沿边移动，格子中央透明");
+			slot.setRect(4, 7, 19, 27);
+			h.check(halo.x == 4 && halo.y == 7 && Math.abs(halo.width() - 19) < 0.01f
+					&& Math.abs(halo.height() - 27) < 0.01f, "窄长格按实际宽高对齐");
 			int challenges = Dungeon.challenges;
 			boolean replace = SnakeBiteChallengeManager.isItemSpriteEnabled();
 			try {
