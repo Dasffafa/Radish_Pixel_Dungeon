@@ -15,9 +15,22 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_3_Changes(changeInfos);
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_3_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.3", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        changes = group(changeInfos, "rpd093_fixes");
+        entry(changes, new ItemSprite(ItemSpriteSheet.RLYEH_BOOK), "rpd093_reflect", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARMOR_COUNTESS), "rpd093_dress", 1);
+        entry(changes, Icons.get(Icons.BACKPACK), "rpd093_slots", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.DEWDROP), "rpd093_moss", 2);
     }
 
     public static void add_v09_2_Changes(ArrayList<ChangeInfo> changeInfos) {
