@@ -29,12 +29,13 @@ public class EngineerBeaconTravel implements Scenario {
 		Level level = Dungeon.level;
 		int w = level.width();
 		for (int pos = 2 * w + 2; pos < level.length() - 2 * w; pos++) {
-			if (pos % w < 2 || pos % w > w - 3 || level.map[pos] != Terrain.EMPTY) continue;
+			if (pos % w < 2 || pos % w > w - 4 || level.map[pos] != Terrain.EMPTY) continue;
 			if (level.distance(pos, level.entrance()) <= 2 || level.distance(pos, level.exit()) <= 2) continue;
 			boolean clear = true;
 			for (int offset : PathFinder.NEIGHBOURS9) {
 				int cell = pos + offset;
-				if (Actor.findChar(cell) != null || level.traps.get(cell) != null) clear = false;
+				if (Actor.findChar(cell) != null || level.traps.get(cell) != null
+						|| Actor.findChar(cell + 1) != null || level.traps.get(cell + 1) != null) clear = false;
 			}
 			if (clear) return pos;
 		}
@@ -67,6 +68,8 @@ public class EngineerBeaconTravel implements Scenario {
 			hero.powerOfImp = true;
 			Talent.initT4Talents(hero);
 			for (int offset : PathFinder.NEIGHBOURS8) Level.set(origin + offset, Terrain.WALL);
+			// 机械抵达前还有三个回合，封住窄道另一侧，避免巡逻怪占据唯一落点。
+			for (int dy = -1; dy <= 1; dy++) Level.set(origin + 2 + dy * Dungeon.level.width(), Terrain.WALL);
 			Level.set(origin + 1, Terrain.EMPTY);
 		});
 		KingsCrown crown = h.give(new KingsCrown());
@@ -80,7 +83,8 @@ public class EngineerBeaconTravel implements Scenario {
 		});
 		h.useAndWait(armor, armor.defaultAction());
 		h.rest(2);
-		h.checkFatal(h.get(() -> ally() != null && ally().pos == origin + 1), "首批仅一台小型机械");
+		h.checkFatal(h.get(() -> Dungeon.level.mobs.stream().filter(m -> m.alignment == Char.Alignment.ALLY).count() == 1
+				&& ally().pos == origin + 1 && !Char.hasProp(ally(), Char.Property.LARGE)), "首批仅一台小型机械");
 		stairs(h, true);
 		h.checkFatal(h.get(() -> Dungeon.depth == 2 && ally() != null), "首批机械正常跟随进入二层");
 		h.saveAndReload();

@@ -7,6 +7,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.engineer.SummoningBeacon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM100;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.DM175;
 import com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
@@ -50,6 +51,17 @@ public class EngineerBeacon implements Scenario {
 		h.setTerrain(pos + 1, Terrain.EMPTY);
 		h.world("恢复信标能量", () -> armor.charge = 100);
 		h.checkFatal(h.get(() -> !Dungeon.level.openSpace[pos + 1]), "窄道只能容纳小型机械");
+		h.useAndWait(armor, armor.defaultAction());
+		h.rest(1);
+		Rat blocker = Arena.dummy(h, pos + 1);
+		h.rest(1);
+		h.check(h.get(() -> allies() == 0 && Dungeon.level.findMob(pos + 1) == blocker
+				&& hero.buff(SummoningBeacon.Beacon.class) == null), "倒计时中途被占位时不叠放机械");
+		h.world("让出窄道", () -> {
+			blocker.destroy();
+			blocker.sprite.killAndErase();
+			armor.charge = 100;
+		});
 		h.useAndWait(armor, armor.defaultAction());
 		h.rest(2);
 		h.check(h.get(() -> allies() == 1 && (Dungeon.level.findMob(pos + 1) instanceof DM100
