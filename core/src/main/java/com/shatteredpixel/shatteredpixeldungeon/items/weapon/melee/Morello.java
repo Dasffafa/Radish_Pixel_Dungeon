@@ -1,5 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
@@ -26,22 +28,23 @@ public class Morello extends MeleeWeapon {
     }
 
     @Override
-    public boolean doEquip(Hero hero) {
-        if (!super.doEquip(hero)) return false;
-        Buff.affect(hero, MorelloCabala.class);
-        refreshWands(hero);
-        return true;
-    }
-
-    @Override
-    public boolean doUnequip(Hero hero, boolean collect, boolean single) {
-        if (!super.doUnequip(hero, collect, single)) return false;
-        Buff.detach(hero, MorelloCabala.class);
-        refreshWands(hero);
-        return true;
+    public void activate(Char owner) {
+        super.activate(owner);
+        // 复活保留或拾回背包时只会重新激活装备，不经过主手替换。
+        if (owner instanceof Hero && owner == Dungeon.hero && ((Hero) owner).belongings.equippedWeapon() == this
+                && owner.buff(MorelloCabala.class) == null) {
+            refreshWands((Hero) owner);
+        }
     }
 
     public static void refreshWands(Hero hero) {
+        if (hero.belongings.equippedWeapon() instanceof Morello) {
+            Buff.affect(hero, MorelloCabala.class);
+        } else if (hero.buff(MorelloCabala.class) != null) {
+            Buff.detach(hero, MorelloCabala.class);
+        } else {
+            return;
+        }
         for (Wand.Charger charger : hero.buffs(Wand.Charger.class)) {
             charger.wand().refreshMorello();
         }
@@ -57,7 +60,7 @@ public class Morello extends MeleeWeapon {
 
         public int buffCharge() {
             if (!(target instanceof Hero)) return 0;
-            KindOfWeapon weapon = ((Hero) target).belongings.weapon;
+            KindOfWeapon weapon = ((Hero) target).belongings.equippedWeapon();
             return weapon instanceof Morello ? 2 + (int)Math.ceil(weapon.buffedLvl() * 0.5f) : 0;
         }
 

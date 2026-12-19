@@ -232,7 +232,7 @@ public class JutteChampionWeapon extends MeleeWeapon {
                         if (hero.belongings.secondWep == self) {
                             hero.belongings.secondWep = null;
                         } else if (hero.belongings.weapon == self) {
-                            hero.belongings.weapon = null;
+                            hero.belongings.setWeapon(null);
                         }
                         self.onDetach();
                         Dungeon.quickslot.clearItem(self);

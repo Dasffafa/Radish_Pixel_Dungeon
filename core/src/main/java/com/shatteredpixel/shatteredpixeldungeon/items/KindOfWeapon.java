@@ -185,7 +185,7 @@ abstract public class KindOfWeapon extends EquipableItem {
 
 		if (hero.belongings.weapon == null || hero.belongings.weapon.doUnequip( hero, true )) {
 
-			hero.belongings.weapon = this;
+			hero.belongings.setWeapon(this);
 			activate( hero );
 			Talent.onItemEquipped(hero, this);
 			updateQuickslot();
@@ -311,7 +311,7 @@ abstract public class KindOfWeapon extends EquipableItem {
 
 			if (!second){
 				Buff.detach(hero, ForceField.Momentum.class);
-				hero.belongings.weapon = null;
+				hero.belongings.setWeapon(null);
 			}
 			return true;
 
@@ -505,7 +505,7 @@ abstract public class KindOfWeapon extends EquipableItem {
 			if (second) {
 				hero.belongings.secondWep = jutte;
 			} else {
-				hero.belongings.weapon = jutte;
+				hero.belongings.setWeapon(jutte);
 			}
 			jutte.activate(hero);
 			Talent.onItemEquipped(hero, jutte);

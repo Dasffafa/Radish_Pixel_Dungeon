@@ -610,9 +610,9 @@ public class MeleeWeapon extends Weapon {
 				return;
 			}
 
-			KindOfWeapon temp = Dungeon.hero.belongings.weapon;
-			Dungeon.hero.belongings.weapon = Dungeon.hero.belongings.secondWep;
-			Dungeon.hero.belongings.secondWep = temp;
+			KindOfWeapon next = Dungeon.hero.belongings.secondWep;
+			Dungeon.hero.belongings.secondWep = Dungeon.hero.belongings.weapon;
+			Dungeon.hero.belongings.setWeapon(next);
 
 			Dungeon.hero.sprite.operate(Dungeon.hero.pos);
 			Sample.INSTANCE.play(Assets.Sounds.UNLOCK);

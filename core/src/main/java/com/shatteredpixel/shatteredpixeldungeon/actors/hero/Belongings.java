@@ -43,6 +43,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Morello;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ArmorOutfit;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.Bundle;
@@ -129,6 +130,13 @@ public class Belongings implements Iterable<Item> {
 		//no point in lost invent check, if it's assigned it must be usable
 		if (thrownWeapon != null) return thrownWeapon;
 		return equippedWeapon();
+	}
+
+	// 变身、主副手互换和强制掉落都可能绕过普通的穿脱流程。
+	public void setWeapon(KindOfWeapon next) {
+		KindOfWeapon previous = weapon;
+		weapon = next;
+		if (previous instanceof Morello || next instanceof Morello) Morello.refreshWands(owner);
 	}
 
 	// 射击结算期间 weapon() 临时指向弹药，追寻等效果需要取真正的主手。
@@ -252,6 +260,7 @@ public class Belongings implements Iterable<Item> {
 		restoringVault.set(true);
 		try {
 			restoreFromBundle(bundle);
+			Morello.refreshWands(owner);
 		} finally {
 			restoringVault.remove();
 		}
@@ -259,7 +268,8 @@ public class Belongings implements Iterable<Item> {
 
 	public void clearForVault() {
 		backpack.clear();
-		weapon = secondWep = thrownWeapon = abilityWeapon = null;
+		setWeapon(null);
+		secondWep = thrownWeapon = abilityWeapon = null;
 		armor = null;
 		secondaryArmor = null;
 		artifact = null;

@@ -72,9 +72,9 @@ public class Slippery extends Weapon.Enchantment {
                     detach();
                     return true;
                 }
-                KindOfWeapon weapon = hero.belongings.weapon;
+                KindOfWeapon weapon = hero.belongings.equippedWeapon();
                 if (weapon instanceof Weapon && ((Weapon) weapon).enchantment instanceof Slippery) {
-                    hero.belongings.weapon = null;
+                    hero.belongings.setWeapon(null);
                     Dungeon.quickslot.clearItem( weapon );
                     weapon.updateQuickslot();
 

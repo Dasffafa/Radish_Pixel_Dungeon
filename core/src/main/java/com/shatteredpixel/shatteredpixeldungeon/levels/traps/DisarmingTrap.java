@@ -84,11 +84,11 @@ public class DisarmingTrap extends Trap{
 			}
 		} else if (target == Dungeon.hero && !Dungeon.hero.flying) {
 			Hero hero = Dungeon.hero;
-			KindOfWeapon weapon = hero.belongings.weapon;
+			KindOfWeapon weapon = hero.belongings.equippedWeapon();
 			if (weapon == null || weapon.cursed) return;
 			int cell = destination(true);
 			if (cell == -1) return;
-			hero.belongings.weapon = null;
+			hero.belongings.setWeapon(null);
 			Dungeon.quickslot.clearItem(weapon);
 			weapon.updateQuickslot();
 

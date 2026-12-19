@@ -159,7 +159,7 @@ public final class EquipmentTransmuter {
 		}
 		if (equipped) {
 			if (hero.belongings.weapon == oldItem) {
-				hero.belongings.weapon = newItem instanceof KindOfWeapon ? (KindOfWeapon) newItem : null;
+				hero.belongings.setWeapon(newItem instanceof KindOfWeapon ? (KindOfWeapon) newItem : null);
 			} else if (hero.belongings.secondWep == oldItem) {
 				hero.belongings.secondWep = newItem instanceof KindOfWeapon ? (KindOfWeapon) newItem : null;
 			} else if (oldItem instanceof Armor && newItem instanceof Armor) {

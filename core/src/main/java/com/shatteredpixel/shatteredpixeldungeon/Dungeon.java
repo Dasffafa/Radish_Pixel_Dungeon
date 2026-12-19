@@ -1007,7 +1007,7 @@ public class Dungeon {
 		}
 		hero.settleAlchemyEnergy();
 		// 背包先于主手和饰品恢复，秘典要等虚拟等级也可用后再计算上限。
-		if (hero.belongings.weapon instanceof Morello) Morello.refreshWands(hero);
+		Morello.refreshWands(hero);
 
 		Statistics.restoreFromBundle( bundle );
 		Generator.restoreFromBundle( bundle );
