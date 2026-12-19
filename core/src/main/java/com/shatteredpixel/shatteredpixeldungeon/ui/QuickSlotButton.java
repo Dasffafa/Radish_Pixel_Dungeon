@@ -86,7 +86,7 @@ public class QuickSlotButton extends Button {
 		themedBg.visible = false;
 		add(themedBg);
 		
-		slot = new ItemSlot() {
+		slot = new EnchantedItemSlot() {
 			@Override
 			protected void onClick() {
 				if (!Dungeon.hero.isAlive() || !Dungeon.hero.ready){

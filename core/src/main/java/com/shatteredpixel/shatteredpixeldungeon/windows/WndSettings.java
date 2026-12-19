@@ -552,7 +552,6 @@ public class WndSettings extends WndTabbed {
 										super.onClick();
 										SPDSettings.moreQuickslots(checked());
 										Toolbar.updateLayout();
-										GameScene.layoutTags();
 									}
 								};
 								chkMoreQuickslots.checked(SPDSettings.moreQuickslots());

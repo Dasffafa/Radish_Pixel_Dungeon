@@ -4,10 +4,13 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.InventoryPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Toolbar;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.Image;
+import com.watabou.noosa.ui.Component;
 
 import rpdtest.H;
 import rpdtest.Reflect;
@@ -57,7 +60,7 @@ public class H1_BagWindowAboveToolbar implements Scenario {
 						toolbar.height(),
 						pane == null || !pane.visible ? -1 : pane.top(),
 						members.indexOf( wnd ) > members.indexOf( toolbar ) ? 1 : 0, // 窗口是否在工具栏之前绘制
-						com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene.uiCamera.width
+						PixelScene.uiCamera.width
 				};
 			} );
 
@@ -80,6 +83,34 @@ public class H1_BagWindowAboveToolbar implements Scenario {
 				h.check( paneTop >= toolbarTop + toolbarHeight - 0.5f,
 						"布局 2：工具栏整体位于常驻背包面板上方（toolbarTop+height=" + (toolbarTop + toolbarHeight)
 								+ " <= paneTop=" + paneTop + "）" );
+			}
+			if (size > 0) {
+				h.world("检查底部状态栏与快捷栏", () -> {
+					GameScene scene = (GameScene)Game.scene();
+					Toolbar toolbar = Reflect.get(scene, "toolbar");
+					Component status = Reflect.get(scene, "status");
+					Image busy = Reflect.get(status, "busy");
+					Component hp = Reflect.get(status, "heroInfoOnBar");
+					Component[] buttons = Reflect.get(toolbar, "btnQuick");
+					InventoryPane pane = Reflect.get(scene, "inventory");
+					boolean collapse = pane != null && pane.visible;
+					if (collapse) GameScene.toggleInvPane();
+					float width = toolbar.width();
+					try {
+						for (float w : new float[]{width, PixelScene.MIN_WIDTH_FULL}) {
+							toolbar.setSize(w, toolbar.height());
+							float left = toolbar.right();
+							for (Component button : buttons) {
+								if (button.visible) left = Math.min(left, button.left());
+							}
+							float boundary = Math.max(hp.right(), busy.x + busy.width());
+							h.check(left >= boundary, "布局 " + size + " 宽 " + w + " 首格左边 " + left + " 避开血条和时钟 " + boundary);
+						}
+					} finally {
+						toolbar.setSize(width, toolbar.height());
+						if (collapse) GameScene.toggleInvPane();
+					}
+				});
 			}
 		}
 	}

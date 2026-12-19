@@ -514,6 +514,16 @@ public class Toolbar extends Component {
 			}
 		}
 
+		// 大界面左下角有生命条和行动计时，收起常驻背包也要保留这块区域。
+		float available = SPDSettings.interfaceSize() > 0 ? Math.min(width, InventoryPane.WIDTH) : width;
+		available -= btnInventory.width() + btnWait.width() + btnSearch.width();
+		if (btnSwap.visible) available -= btnSwap.width();
+		int side = Math.min(24, (int)(available / quickslotsToShow));
+		float slotY = y + height - side;
+		for (int i = startingSlot; i <= endingSlot; i++) {
+			btnQuick[i].setSize(side, side);
+		}
+
 		if (SPDSettings.interfaceSize() > 0){
 			btnInventory.setPos(right - btnInventory.width(), y);
 			btnWait.setPos(btnInventory.left() - btnWait.width(), y);
@@ -521,41 +531,12 @@ public class Toolbar extends Component {
 
 			right = btnSearch.left();
 			for(int i = endingSlot; i >= startingSlot; i--) {
-				if (i == endingSlot){
-					btnQuick[i].border(0, 2);
-					btnQuick[i].frame(106, 0, 19, 24);
-				} else if (i == 0){
-					btnQuick[i].border(2, 1);
-					btnQuick[i].frame(86, 0, 20, 24);
-				} else {
-					btnQuick[i].border(0, 1);
-					btnQuick[i].frame(88, 0, 18, 24);
-				}
-				btnQuick[i].setPos(right-btnQuick[i].width(), y+2);
+				btnQuick[i].setPos(right - side, slotY);
 				right = btnQuick[i].left();
 			}
-
-			//swap button never appears on larger interface sizes
-
 			return;
 		}
 
-		for(int i = startingSlot; i <= endingSlot; i++) {
-			if (i == startingSlot && !SPDSettings.flipToolbar() ||
-				i == endingSlot && SPDSettings.flipToolbar()){
-				btnQuick[i].border(0, 2);
-				btnQuick[i].frame(106, 0, 19, 24);
-			} else if (i == startingSlot && SPDSettings.flipToolbar() ||
-					i == endingSlot && !SPDSettings.flipToolbar()){
-				btnQuick[i].border(2, 1);
-				btnQuick[i].frame(86, 0, 20, 24);
-			} else {
-				btnQuick[i].border(0, 1);
-				btnQuick[i].frame(88, 0, 18, 24);
-			}
-		}
-
-		float shift = 0;
 		switch(Mode.valueOf(SPDSettings.toolbarMode())){
 			case SPLIT:
 				btnWait.setPos(x, y);
@@ -563,17 +544,13 @@ public class Toolbar extends Component {
 
 				btnInventory.setPos(right - btnInventory.width(), y);
 
-				float left = 0;
-
-				btnQuick[startingSlot].setPos(btnInventory.left() - btnQuick[startingSlot].width(), y + 2);
+				btnQuick[startingSlot].setPos(btnInventory.left() - btnQuick[startingSlot].width(), slotY);
 				for (int i = startingSlot+1; i <= endingSlot; i++) {
-					btnQuick[i].setPos(btnQuick[i-1].left() - btnQuick[i].width(), y + 2);
-					shift = btnSearch.right() - btnQuick[i].left();
+					btnQuick[i].setPos(btnQuick[i-1].left() - btnQuick[i].width(), slotY);
 				}
 
 				if (btnSwap.visible){
-					btnSwap.setPos(btnQuick[endingSlot].left() - (btnSwap.width()-2), y+3);
-					shift = btnSearch.right() - btnSwap.left();
+					btnSwap.setPos(btnQuick[endingSlot].left() - btnSwap.width(), y+3);
 				}
 
 				break;
@@ -584,36 +561,24 @@ public class Toolbar extends Component {
 				for(Button slot : btnQuick){
 					if (slot.visible) toolbarWidth += slot.width();
 				}
-				if (btnSwap.visible) toolbarWidth += btnSwap.width()-2;
-				right = (width + toolbarWidth)/2;
+				if (btnSwap.visible) toolbarWidth += btnSwap.width();
+				right = Math.round((width + toolbarWidth)/2);
 
 			case GROUP:
 				btnWait.setPos(right - btnWait.width(), y);
 				btnSearch.setPos(btnWait.left() - btnSearch.width(), y);
 				btnInventory.setPos(btnSearch.left() - btnInventory.width(), y);
 
-				btnQuick[startingSlot].setPos(btnInventory.left() - btnQuick[startingSlot].width(), y + 2);
+				btnQuick[startingSlot].setPos(btnInventory.left() - btnQuick[startingSlot].width(), slotY);
 				for (int i = startingSlot+1; i <= endingSlot; i++) {
-					btnQuick[i].setPos(btnQuick[i-1].left() - btnQuick[i].width(), y + 2);
-					shift = -btnQuick[i].left();
+					btnQuick[i].setPos(btnQuick[i-1].left() - btnQuick[i].width(), slotY);
 				}
 
 				if (btnSwap.visible){
-					btnSwap.setPos(btnQuick[endingSlot].left() - (btnSwap.width()-2), y+3);
-					shift = -btnSwap.left();
+					btnSwap.setPos(btnQuick[endingSlot].left() - btnSwap.width(), y+3);
 				}
 				
 				break;
-		}
-
-		if (shift > 0){
-			shift /= 2; //we want to center;
-			for (int i = startingSlot; i <= endingSlot; i++) {
-				btnQuick[i].setPos(btnQuick[i].left()+shift,  btnQuick[i].top());
-			}
-			if (btnSwap.visible){
-				btnSwap.setPos(btnSwap.left()+shift, btnSwap.top());
-			}
 		}
 
 		right = width;
@@ -625,7 +590,7 @@ public class Toolbar extends Component {
 			btnInventory.setPos( (right - btnInventory.right()), y);
 
 			for(int i = startingSlot; i <= endingSlot; i++) {
-				btnQuick[i].setPos( right - btnQuick[i].right(), y+2);
+				btnQuick[i].setPos( right - btnQuick[i].right(), slotY);
 			}
 
 			if (btnSwap.visible){
@@ -640,19 +605,28 @@ public class Toolbar extends Component {
 				btnQuick[i].visible = base.visible;
 				btnQuick[i].enable(base.visible && lastEnabled);
 				if (base.visible) {
-					btnQuick[i].border(0, 1);
-					btnQuick[i].frame(88, 0, 18, 24);
-					btnQuick[i].setPos(base.left(), base.top() - btnQuick[i].height());
+					btnQuick[i].setRect(base.left(), base.top() - side, side, side);
 				}
 			}
 		}
 
 	}
 
-	public static void updateLayout(){
-		if (instance != null) instance.layout();
+	public float visibleTop() {
+		float top = top();
+		for (QuickslotTool slot : btnQuick) {
+			if (slot.visible) top = Math.min(top, slot.top());
+		}
+		return top;
 	}
-	
+
+	public static void updateLayout() {
+		if (instance != null) {
+			instance.layout();
+			GameScene.layoutTags();
+		}
+	}
+
 	@Override
 	public void update() {
 		super.update();
@@ -745,6 +719,7 @@ public class Toolbar extends Component {
 			
 			base.x = x;
 			base.y = y;
+			base.scale.set(width / base.width, height / base.height);
 
 			if (icon != null){
 				icon.x = x + (width()- icon.width())/2f;
@@ -782,8 +757,6 @@ public class Toolbar extends Component {
 	private static class QuickslotTool extends Tool {
 		
 		private QuickSlotButton slot;
-		private int borderLeft = 2;
-		private int borderRight = 2;
 		
 		public QuickslotTool( int x, int y, int width, int height, int slotNum ) {
 			super( x, y, width, height );
@@ -792,17 +765,12 @@ public class Toolbar extends Component {
 			add( slot );
 		}
 
-		public void border( int left, int right ){
-			borderLeft = left;
-			borderRight = right;
-			layout();
-		}
-		
 		@Override
 		protected void layout() {
 			super.layout();
-			slot.setRect( x, y, width, height );
-			slot.slotMargins(borderLeft, 2, borderRight, 2);
+			slot.setRect(x, y, width, height);
+			int margin = Math.min(2, Math.max(0, ((int)width - 16) / 2));
+			slot.slotMargins(margin, margin, margin, margin);
 		}
 
 		@Override

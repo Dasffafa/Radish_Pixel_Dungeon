@@ -1003,7 +1003,7 @@ public class GameScene extends PixelScene {
 		float tagWidth = Tag.SIZE + (tagsOnLeft ? insets.left : insets.right);
 		float tagLeft = tagsOnLeft ? 0 : uiCamera.width - tagWidth;
 
-		float pos = scene.toolbar.top() - (SPDSettings.moreQuickslots() ? 24 : 0);
+		float pos = scene.toolbar.visibleTop();
 		float y = (SPDSettings.interfaceSize() == 0 ? pos : scene.status.top()) - 2;
 		if (SPDSettings.interfaceSize() == 0){
 			if (tagsOnLeft) {
@@ -1458,7 +1458,7 @@ public class GameScene extends PixelScene {
 			if (wnd instanceof WndBag && scene.toolbar != null && scene.toolbar.visible) {
 				float zoom = wnd.camera().zoom;
 				float windowBottom = wnd.camera().y / zoom + wnd.camera().screenHeight() / zoom;
-				float limit = scene.toolbar.top();
+				float limit = scene.toolbar.visibleTop();
 				float lift = Math.min( windowBottom - limit, wnd.camera().y / zoom );
 				if (lift > 0) {
 					wnd.offset(wnd.getOffset().x, wnd.getOffset().y - (int)Math.ceil(lift));

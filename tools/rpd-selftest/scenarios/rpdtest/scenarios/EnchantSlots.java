@@ -53,14 +53,15 @@ public class EnchantSlots implements Scenario {
 					for (int y = 0; y < halo.height; y++) {
 						int alpha = halo.texture.getPixel(left + x, top + y) >>> 24;
 						boolean edge = x == 0 || y == 0 || x == halo.width - 1 || y == halo.height - 1;
-						onEdge &= edge == (alpha != 0);
+						onEdge &= edge ? alpha >= 64 : alpha <= 110;
+						if (x == 11 && y == 11) onEdge &= alpha > 90;
 						if (alpha == 255 && points++ == 0) firstPoint = x + y * (int)halo.width;
 					}
 				}
 				onEdge &= points == 3 && firstPoint != lastPoint;
 				lastPoint = firstPoint;
 			}
-			h.check(onEdge, "全部帧只占一像素内边，三个亮点沿边移动，格子中央透明");
+			h.check(onEdge, "全部帧的三个亮点沿一像素内边移动，中央保留半透明柔光");
 			slot.setRect(4, 7, 19, 27);
 			h.check(halo.x == 4 && halo.y == 7 && Math.abs(halo.width() - 19) < 0.01f
 					&& Math.abs(halo.height() - 27) < 0.01f, "窄长格按实际宽高对齐");
