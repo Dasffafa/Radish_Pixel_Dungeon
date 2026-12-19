@@ -31,6 +31,13 @@ core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/ui/changelist/
 - 参照 `RA_v0_9_X_Changes`，为各版本的分组、标题和正文使用不同的消息前缀。中英文写入 `messages/scenes/scenes_zh.properties` 和 `scenes.properties`。正文从 `_1` 起逐页编号，页数与 `entry` 最后一个参数一致。
 - 竖屏列表每行两个分组，每组可放四个 16 像素图标。多页内容会显示罗马数字页签，宽屏双栏模式下按段落显示。用 `RadishChanges` 核对两种语言和竖屏窗口，再从主菜单打开公告实测。
 
+## 校对破碎地牢历史公告
+
+- 从萝卜公告顶部进入破碎公告。七个版本页由 `ShatteredChanges.forPage` 组装，保留原版 `v*_X_Changes.java` 中的顺序和分页。中文详情只在打开破碎公告时加载，位置是 `core/src/main/assets/messages/scenes/shattered_zh.properties`。
+- 以 `v2.0.g1.b2.title` 为例，版本号取主标题原文，保留早期版本的大写 `X`。主标题这一行是 `g0`，其后的小分组从 `g1` 开始。每组图标从左到右从 `b1` 开始。标题用 `.title`，第几页正文就用 `.1`、`.2` 等后缀。缺标题或缺任一页时，整条沿用原文。
+- v0.8.0 的 `g2.b4` 在电脑上介绍键鼠操作，在手机上介绍更新提醒。手机专用键在图标编号后加 `.mobile`，例如 `v0.8.0.g2.b4.mobile.title`。更新旧版内容时对照两端，避免后面的图标错位。
+- 用 `ShatteredHistory` 在竖屏核对条目数、正文、页签、长文滑动和关闭手势，用 `HistoryPanel` 核对宽屏分栏。手机上还要点开更新提醒，确认没有误用电脑文案。
+
 ## 萝卜地牢版本文件的组织方式
 
 每个 `RA_v0_X_X_Changes.java` 代表一个 0.x 版本系列。文件内通过 `addAllChanges` 依次调用各子版本方法：
@@ -89,8 +96,8 @@ public class RA_v0_8_X_Changes {
 ## ChangeButton 参数
 
 ```java
-// 用物品对象做图标
-new ChangeButton(Item item, String title, String... messages)
+// 使用物品的名称和图标，正文为单页
+new ChangeButton(Item item, String message)
 
 // 用自定义 Image 图标
 new ChangeButton(Image icon, String title, String... messages)
@@ -109,12 +116,12 @@ new ChangeButton(Image icon, String title, String... messages)
 |-----|------|------|
 | `_文字_` | 高亮 | `_斩舰刀_` |
 | `\n` | 换行 | `"第一行\n第二行"` |
-| `_-_ 列表` | 列表项 | `"_-_ 改动 1\n"_-_ 改动 2"` |
+| `_-_ 列表` | 列表项 | `"_-_ 改动 1\n_-_ 改动 2"` |
 
 ### 颜色设置
 
 ```java
-changes.hardlight(Window.TITLE_COLOR);  // 标题颜色（白色）
+changes.hardlight(Window.TITLE_COLOR);  // 标题颜色
 changes.hardlight(CharSprite.WARNING);  // 分组强调色
 changes.hardlight(0xFF6644);            // 自定义颜色
 ```
@@ -127,7 +134,7 @@ changes.hardlight(0xFF6644);            // 自定义颜色
 - `changes` — 改动/平衡性调整
 - `bugfixes` — Bug 修复（如存在）
 
-> 具体有哪些 key 以 `ChangesScene` 的消息文件为准，可查看 `ui/changelist/ChangesWindow.java` 或 `assets/messages/` 下的对应文案。
+> 具体有哪些 key 以 `ChangesScene` 的消息文件为准，可查看 `assets/messages/scenes/scenes_zh.properties` 和 `scenes.properties`。
 
 ## 注意事项
 
