@@ -199,6 +199,11 @@ public class RenderedTextBlock extends Component {
 		layout();
 	}
 
+	private static boolean keepTogether(String left, String right) {
+		return (!left.isEmpty() && "（【《「『〈“‘".indexOf(left.charAt(left.length()-1)) >= 0)
+				|| (!right.isEmpty() && "，。！？；：、）】》」』〉”’…".indexOf(right.charAt(0)) >= 0);
+	}
+
 	@Override
 	protected synchronized void layout() {
 		super.layout();
@@ -211,6 +216,9 @@ public class RenderedTextBlock extends Component {
 		ArrayList<RenderedText> curLine = new ArrayList<>();
 		lines.add(curLine);
 
+		boolean chinese = Messages.lang() == Languages.CHINESE;
+		boolean japanese = Messages.lang() == Languages.JAPANESE;
+		float spacing = chinese && !words.isEmpty() && Game.platform.tannFontMode() ? 1.33f : -0.667f;
 		width = 0;
 		for (int i = 0; i < words.size(); i++){
 			RenderedText word = words.get(i);
@@ -227,14 +235,14 @@ public class RenderedTextBlock extends Component {
 				if (word.height() > height) height = word.height();
 
 				float fullWidth = word.width();
-				int j = i+1;
-
-				//this is so that words split only by highlighting are still grouped in layout
-				//Chinese/Japanese always render every character separately without spaces however
-				while (Messages.lang() != Languages.CHINESE && Messages.lang() != Languages.JAPANESE
-						&& j < words.size() && words.get(j) != SPACE && words.get(j) != NEWLINE){
-					fullWidth += words.get(j).width() - 0.667f;
-					j++;
+				// 中文给相邻标点留出空间；西文保留高亮切开的整词。
+				for (int j = i+1; !japanese && j < words.size(); j++) {
+					RenderedText next = words.get(j);
+					if (next == SPACE || next == NEWLINE) break;
+					if (chinese && (!multiline || !keepTogether(words.get(j-1).text(), next.text()))) break;
+					float combined = fullWidth + (next.width() + spacing);
+					if (chinese && combined > maxWidth + 0.001f) break;
+					fullWidth = combined;
 				}
 
 				if ((x - this.x) + fullWidth - 0.001f > maxWidth && !curLine.isEmpty()){
@@ -252,16 +260,7 @@ public class RenderedTextBlock extends Component {
 				curLine.add(word);
 
 				if ((x - this.x) > width) width = (x - this.x);
-				
-				//Note that spacing currently doesn't factor in halfwidth and fullwidth characters
-				//(e.g. Ideographic full stop)
-				// 骰子法师模式下中文不减少间距，避免笔画重叠
-				if (Game.platform.tannFontMode() && Messages.lang() == Languages.CHINESE) {
-					x += 1.33f;
-				} else {
-					x -= 0.667f;
-				}
-
+				x += spacing;
 			}
 		}
 		this.height = (y - this.y) + height;
