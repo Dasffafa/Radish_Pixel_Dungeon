@@ -24,29 +24,32 @@ import java.util.List;
 import java.util.Set;
 
 public class RadishChanges implements Scenario {
-	public String describe() { return "逐页检查萝卜 0.9.0 公告、双语竖屏布局和页签切换"; }
+	public String describe() { return "逐页检查萝卜 0.9 系列公告、双语竖屏布局和页签切换"; }
 
 	private WndChangesTabbed sample;
 
 	private void checkLanguage(H h, Languages language) {
 		Messages.setup(language);
 		String welcome = Messages.get(WelcomeScene.class, "update_msg");
-		h.check(welcome.contains("0.9.0") && !welcome.contains("v1.4.0") && !welcome.contains("v2.4.0"), "升级提示对应萝卜公告");
+		h.check(welcome.contains("0.9.1") && Messages.get(WelcomeScene.class, "patch_changes").contains("0.9.1") && !welcome.contains("v1.4.0") && !welcome.contains("v2.4.0"), "升级提示对应萝卜公告");
 		h.check((int)Reflect.getStatic(WelcomeScene.class, "RADISH_0_9_0") == 2608061
 				&& (int)Reflect.getStatic(WelcomeScene.class, "RANKINGS_UPDATE") == 780, "升级提示和历史排行迁移分别判断");
 		ArrayList<ChangeInfo> groups = new ArrayList<>();
-		RA_v0_9_X_Changes.add_v09_0_Changes(groups);
+		RA_v0_9_X_Changes.addAllChanges(groups);
 		Set<String> entries = new HashSet<>();
 		int pages = 0, peak = 0;
 		float halfWidth = 133 / 2f;
-		h.require(groups.size() == 9 && groups.get(0).major, "版本标题和八组改动");
-		for (ChangeInfo group : groups) {
+		int[] counts = {0, 4, 1, 0, 4, 4, 4, 4, 4, 4, 4, 4};
+		h.require(groups.size() == counts.length, "两个版本、十组改动");
+		for (int index = 0; index < groups.size(); index++) {
+			ChangeInfo group = groups.get(index);
 			group.setRect(0, 0, group.major ? 2 * halfWidth : halfWidth, 0);
 			RenderedTextBlock label = Reflect.get(group, "title");
-			h.check(group.major ? label.text().equals("v0.9.0") :
-					label.width() <= halfWidth && valid(label.text()), "分组宽度 " + label.text());
+			h.check(group.major == (counts[index] == 0) && (group.major
+					? label.text().equals(index == 0 ? "v0.9.1" : "v0.9.0")
+					: label.width() <= halfWidth && valid(label.text())), "分组宽度 " + label.text());
 			List<ChangeButton> buttons = Reflect.get(group, "buttons");
-			h.check(buttons.size() == (group.major ? 0 : 4), "四列图标 " + label.text());
+			h.check(buttons.size() == counts[index], "图标数 " + label.text());
 			for (ChangeButton button : buttons) {
 				String title = Reflect.get(button, "title");
 				String[] messages = Reflect.get(button, "messages");
@@ -82,7 +85,7 @@ public class RadishChanges implements Scenario {
 			}
 			group.destroy();
 		}
-		h.check(entries.size() == 32 && pages == 70, "32个条目共70页");
+		h.check(entries.size() == 37 && pages == 78, "37个条目共78页");
 		h.note(language.name() + " 最大窗口高度 " + peak + " / " + PixelScene.uiCamera.height);
 		h.require(sample != null, "追寻四个页签");
 		GameScene.show(sample);
@@ -90,7 +93,7 @@ public class RadishChanges implements Scenario {
 
 	private boolean valid(String text) {
 		return text != null && !text.trim().isEmpty() && !text.contains(Messages.NO_TEXT_FOUND)
-				&& !text.contains("rpd090_") && !text.contains("%%") && !text.startsWith("m:");
+				&& !text.contains("rpd09") && !text.contains("%%") && !text.startsWith("m:");
 	}
 
 	public void run(H h) {
