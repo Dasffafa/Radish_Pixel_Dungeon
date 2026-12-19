@@ -122,13 +122,13 @@ public class NewChangesScene extends PixelScene {
 
             changeTitle = new IconTitle(Icons.get(Icons.CHANGES), Messages.get(ChangesScene.class, "right_title"));
             changeTitle.setPos(0, 1);
-            changeTitle.setSize(pw, 20);
+            changeTitle.setSize(rightScroll.width() - 4, 20);
             rightScroll.content().add(changeTitle);
 
             String body =  Messages.get(ChangesScene.class, "right_body");
 
             changeBody = PixelScene.renderTextBlock(body, 6);
-            changeBody.maxWidth(pw - panel.marginHor());
+            changeBody.maxWidth((int) rightScroll.width() - 4);
             changeBody.setPos(0, changeTitle.bottom()+2);
             rightScroll.content().add(changeBody);
 
@@ -249,6 +249,7 @@ public class NewChangesScene extends PixelScene {
                 }
             }
             changeBody.text(message);
+            changeBody.setPos(0, changeTitle.bottom() + 2);
             rightScroll.content().setSize(rightScroll.width(), changeBody.bottom()+2);
             rightScroll.setSize(rightScroll.width(), rightScroll.height());
             rightScroll.scrollTo(0, 0);

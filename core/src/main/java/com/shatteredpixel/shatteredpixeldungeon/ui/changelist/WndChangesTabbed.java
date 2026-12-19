@@ -38,6 +38,7 @@ public class WndChangesTabbed extends WndTabbed {
 	protected static final int GAP	= 2;
 
 	private ArrayList<RenderedTextBlock> texts = new ArrayList<>();
+	private ChangeScrollPane body;
 
 	public WndChangesTabbed(Image icon, String title, String... messages ) {
 
@@ -76,6 +77,7 @@ public class WndChangesTabbed extends WndTabbed {
 				protected void select(boolean value) {
 					super.select( value );
 					texts.get(finalI).visible = value;
+					if (value && body != null) body.showPage(texts.get(finalI));
 				}
 			});
 		}
@@ -98,7 +100,12 @@ public class WndChangesTabbed extends WndTabbed {
 
 		bringToFront(titlebar);
 
-		resize( width, (int)largest.bottom() + 2 );
+		int contentHeight = (int) largest.bottom() + 2;
+		int maxHeight = PixelScene.uiCamera.height - chrome.marginTop() - tabHeight() - 2;
+		resize(width, Math.min(contentHeight, maxHeight));
+		if (contentHeight > maxHeight) {
+			body = new ChangeScrollPane(this, width, height, texts);
+		}
 
 		layoutTabs();
 		select(0);

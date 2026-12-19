@@ -27,6 +27,8 @@ import com.watabou.input.PointerEvent;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.PointerArea;
 
+import java.util.Collections;
+
 public class WndChanges extends WndTitledMessage {
 	
 	public WndChanges( Image icon, String title, String message ) {
@@ -40,6 +42,12 @@ public class WndChanges extends WndTitledMessage {
 		};
 		blocker.camera = PixelScene.uiCamera;
 		add(blocker);
+
+		if (camera.height > PixelScene.uiCamera.height) {
+			resize(width, PixelScene.uiCamera.height - chrome.marginVer() - 2);
+			ChangeScrollPane body = new ChangeScrollPane(this, width, height, Collections.singletonList(messageBody));
+			body.showPage(messageBody);
+		}
 		
 	}
 	
