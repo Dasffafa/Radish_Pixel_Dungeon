@@ -38,7 +38,10 @@ public class RingOfTenacity extends Ring {
 
 	@Override
 	public String statsInfo() {
-		if (!isIdentified()) return Messages.get(this, "typical_stats", 5, 10);
+		if (!isIdentified()) {
+			if (wieldingCircleSword()) return Messages.get(this, "typical_stats_sword", attackText(1));
+			return Messages.get(this, "typical_stats", 5, 10);
+		}
 		int bonus = soloBuffedBonus();
 		String info = statsFor(bonus, false);
 		if (isEquipped(Dungeon.hero) && bonus != combinedBuffedBonus(Dungeon.hero)) {

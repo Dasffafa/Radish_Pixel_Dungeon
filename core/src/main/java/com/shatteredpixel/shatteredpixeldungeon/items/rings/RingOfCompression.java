@@ -64,12 +64,12 @@ public class RingOfCompression extends Ring {
 	@Override
 	public String statsInfo() {
 		if (isIdentified()) {
-			// 第二个参数是碰撞伤害倍率（1.25^等级），原先传的是等级本身，+0 戒指会显示成「1 倍」
+			// 先合计两枚戒指的效果等级，冲击波只使用正的击退加成。
 			int level = soloBuffedBonus();
-			String info = Messages.get(this, "stats", level, multiplierText(level));
+			String info = Messages.get(this, "stats", Math.max(0, level), multiplierText(level));
 			if (isEquippedDungeonHero() && soloBuffedBonus() != combinedBuffedBonusDungeonHero()) {
 				level = combinedBuffedBonusDungeonHero();
-				info += "\n\n" + Messages.get(this, "combined_stats", level, multiplierText(level));
+				info += "\n\n" + Messages.get(this, "combined_stats", Math.max(0, level), multiplierText(level));
 			}
 			return info;
 		} else {
@@ -101,8 +101,8 @@ public class RingOfCompression extends Ring {
 
 	@Override
 	public String upgradeStat1(int level) {
-		int bonus = previewBonus(level);
-		return bonus > 0 ? "+" + bonus : Integer.toString(bonus);
+		int bonus = Math.max(0, previewBonus(level));
+		return bonus > 0 ? "+" + bonus : "0";
 	}
 
 	@Override

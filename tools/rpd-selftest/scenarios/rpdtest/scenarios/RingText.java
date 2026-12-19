@@ -1,12 +1,14 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CircleSword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WornShortsword;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
@@ -91,11 +93,13 @@ public class RingText implements Scenario {
 		compression.identify();
 		preview(h, compression, "+1", "x1.25").destroy();
 		compression.cursed = true;
-		h.check(compression.statsInfo().contains("-2") && !compression.statsInfo().contains("+-"), "挤压之戒负值符号");
-		preview(h, compression, "-2", "-1", "x1").destroy();
+		h.check(compression.statsInfo().contains("_0_") && compression.statsInfo().contains("_1_")
+				&& !compression.statsInfo().contains("-2"), "诅咒挤压不会降低基础距离和伤害");
+		preview(h, compression, "0", "x1").destroy();
+		h.check(compression.upgradeStat1(1).equals("0"), "升到 +1 仍没有额外击退");
 		compression.activate(Dungeon.hero);
 		h.check(RingOfCompression.collisionDamageMultiplier(Dungeon.hero) == 1f
-				&& RingOfCompression.knockbackDistanceBonus(Dungeon.hero) == -2, "诅咒挤压仅影响击退距离");
+				&& RingOfCompression.knockbackDistanceBonus(Dungeon.hero) == -2, "负的效果等级保留用于抵消第二枚戒指");
 		compression.onLoss(Dungeon.hero);
 		RingOfTenacity tenacity = new RingOfTenacity();
 		preview(h, tenacity.identify(), "10%", "5%").destroy();
@@ -110,6 +114,14 @@ public class RingText implements Scenario {
 				&& Math.abs(RingOfTenacity.damageMultiplier(Dungeon.hero) - 0.844f) < 0.0001f, "恒定之戒合计");
 		Dungeon.hero.belongings.weapon = new CircleSword();
 		preview(h, tenacity, "0%", "15.76%").destroy();
+		RingOfTenacity unknown = new RingOfTenacity();
+		unknown.setKnown();
+		unknown.level(8);
+		unknown.cursed = true;
+		unknown.cursedKnown = false;
+		h.check(!unknown.isIdentified() && unknown.statsInfo().contains("15.76%")
+				&& !unknown.statsInfo().contains("10%"), "轮刃下的典型值不读未知等级或诅咒");
+		h.check(tenacity.desc().contains(lang == Languages.CHINESE ? "必暴" : "Guaranteed"), "必暴效果例外");
 		text = tenacity.statsInfo();
 		h.check(text.contains("15.76%") && text.contains("27.63%") && !text.contains("15.6%")
 				&& RingOfTenacity.damageMultiplier(Dungeon.hero) == 1f
@@ -125,6 +137,43 @@ public class RingText implements Scenario {
 		GameScene.show(preview(h, furor, "-40%", "-20%"));
 	}
 
+	private void knockback(H h) {
+		RingOfCompression cursed = new RingOfCompression();
+		RingOfCompression normal = new RingOfCompression();
+		WandOfBlastWave wand = h.give(new WandOfBlastWave());
+		h.world("单枚诅咒戒指", () -> {
+			cursed.identify();
+			cursed.cursed = true;
+			Dungeon.hero.belongings.ring = cursed;
+			cursed.activate(Dungeon.hero);
+			wand.curCharges = wand.maxCharges;
+		});
+		Rat east = Arena.dummy(h, Arena.c(12, 10));
+		h.zap(wand, east.pos);
+		h.frames(30);
+		h.check(h.get(() -> east.pos) == Arena.c(15, 10), "单戴诅咒戒指仍击退 3 格");
+		h.world("另一枚戒指的加成被抵消", () -> {
+			normal.identify();
+			Dungeon.hero.belongings.misc = normal;
+			normal.activate(Dungeon.hero);
+			h.check(normal.statsInfo().contains("_0_") && RingOfCompression.collisionDamageMultiplier(Dungeon.hero) == 1f,
+					"双戒合计无加成");
+		});
+		Rat west = Arena.dummy(h, Arena.c(8, 10));
+		h.zap(wand, west.pos);
+		h.frames(30);
+		h.check(h.get(() -> west.pos) == Arena.c(5, 10), "合计为负时仍击退 3 格");
+		h.world("单枚正常戒指", () -> {
+			cursed.onLoss(Dungeon.hero);
+			Dungeon.hero.belongings.ring = null;
+			wand.curCharges = wand.maxCharges;
+		});
+		Rat north = Arena.dummy(h, Arena.c(10, 8));
+		h.zap(wand, north.pos);
+		h.frames(30);
+		h.check(h.get(() -> north.pos) == Arena.c(10, 4), "正常 +0 戒指击退 4 格");
+	}
+
 	public void run(H h) {
 		Arena.start(h);
 		for (Languages lang : new Languages[]{Languages.CHINESE, Languages.ENGLISH}) {
@@ -133,5 +182,6 @@ public class RingText implements Scenario {
 			h.screenshot(lang.name() + "-furor");
 			h.closeWindows();
 		}
+		knockback(h);
 	}
 }
