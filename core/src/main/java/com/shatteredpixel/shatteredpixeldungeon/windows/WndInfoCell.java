@@ -43,113 +43,73 @@ public class WndInfoCell extends Window {
 	
 	private static final int WIDTH = 120;
 
-	public static Image cellImage( int cell ){
-		int tile = Dungeon.level.map[cell];
+	// 同一格可能同时有传送门和分支楼梯的黄边。贴图集合无序，装饰层不能盖掉可调查的内容。
+	private static class CellVisual {
+		Image image;
+		String name;
+		String desc;
+
+		CellVisual(int cell) {
+			int x = cell % Dungeon.level.width();
+			int y = cell / Dungeon.level.width();
+			for (CustomTilemap tile : Dungeon.level.customTiles) {
+				int tx = x - tile.tileX, ty = y - tile.tileY;
+				if (tx < 0 || tx >= tile.tileW || ty < 0 || ty >= tile.tileH) continue;
+				Image icon = tile.image(tx, ty);
+				if (icon == null) continue;
+				if (image == null) image = icon;
+				String title = tile.name(tx, ty);
+				String text = tile.desc(tx, ty);
+				if (title != null || text != null) {
+					image = icon;
+					name = title;
+					desc = text;
+					break;
+				}
+			}
+		}
+	}
+
+	private static Image terrainImage(int cell) {
 		if (Dungeon.level.water[cell]) {
-			tile = Terrain.WATER;
-		} else if (Dungeon.level.pit[cell]) {
-			tile = Terrain.CHASM;
+			Image water = new Image(Dungeon.level.waterTex());
+			water.frame(0, 0, DungeonTilemap.SIZE, DungeonTilemap.SIZE);
+			return water;
 		}
-
-		Image customImage = null;
-		int x = cell % Dungeon.level.width();
-		int y = cell / Dungeon.level.width();
-		for (CustomTilemap i : Dungeon.level.customTiles){
-			if ((x >= i.tileX && x < i.tileX+i.tileW) &&
-					(y >= i.tileY && y < i.tileY+i.tileH)){
-				if ((customImage = i.image(x - i.tileX, y - i.tileY)) != null) {
-					break;
-				}
-			}
-		}
-
-		if (customImage != null){
-			return customImage;
-		} else {
-
-			if (tile == Terrain.WATER) {
-				Image water = new Image(Dungeon.level.waterTex());
-				water.frame(0, 0, DungeonTilemap.SIZE, DungeonTilemap.SIZE);
-				return water;
-			} else {
-				return DungeonTerrainTilemap.tile(cell, tile);
-			}
-		}
+		int tile = Dungeon.level.pit[cell] ? Terrain.CHASM : Dungeon.level.map[cell];
+		return DungeonTerrainTilemap.tile(cell, tile);
 	}
 
-	public static String cellName( int cell ){
-
-		CustomTilemap customTile = null;
-		int x = cell % Dungeon.level.width();
-		int y = cell / Dungeon.level.width();
-		for (CustomTilemap i : Dungeon.level.customTiles){
-			if ((x >= i.tileX && x < i.tileX+i.tileW) &&
-					(y >= i.tileY && y < i.tileY+i.tileH)){
-				if (i.image(x - i.tileX, y - i.tileY) != null) {
-					x -= i.tileX;
-					y -= i.tileY;
-					customTile = i;
-					break;
-				}
-			}
-		}
-
-		if (customTile != null && customTile.name(x, y) != null){
-			return customTile.name(x, y);
-		} else {
-			return Dungeon.level.tileName(Dungeon.level.map[cell]);
-		}
+	public static Image cellImage(int cell) {
+		Image image = new CellVisual(cell).image;
+		return image != null ? image : terrainImage(cell);
 	}
-	
-	public WndInfoCell( int cell ) {
-		
-		super();
 
-		CustomTilemap customTile = null;
-		int x = cell % Dungeon.level.width();
-		int y = cell / Dungeon.level.width();
-		for (CustomTilemap i : Dungeon.level.customTiles){
-			if ((x >= i.tileX && x < i.tileX+i.tileW) &&
-					(y >= i.tileY && y < i.tileY+i.tileH)){
-				if (i.image(x - i.tileX, y - i.tileY) != null) {
-					x -= i.tileX;
-					y -= i.tileY;
-					customTile = i;
-					break;
-				}
-			}
-		}
+	public static String cellName(int cell) {
+		String name = new CellVisual(cell).name;
+		return name != null ? name : Dungeon.level.tileName(Dungeon.level.map[cell]);
+	}
 
-
-		String desc = "";
-
+	public WndInfoCell(int cell) {
+		CellVisual visual = new CellVisual(cell);
+		int tile = Dungeon.level.map[cell];
 		IconTitle titlebar = new IconTitle();
-		titlebar.icon(cellImage(cell));
-		String cellLabel = cellName(cell);
+		titlebar.icon(visual.image != null ? visual.image : terrainImage(cell));
+		String cellLabel = visual.name != null ? visual.name : Dungeon.level.tileName(tile);
 
 		LevelTransition trans = Dungeon.level.getTransition(cell);
 		SpecialStair stair = SpecialStairs.of(Dungeon.level, trans);
 		if (stair != null) {
-			cellLabel += Messages.get(SpecialStairs.class, "short");
+			cellLabel = Messages.get(SpecialStairs.class, "short", cellLabel);
 		}
 		titlebar.label(cellLabel);
 
-		if (customTile != null){
-			String customDesc = customTile.desc(x, y);
-			if (customDesc != null) {
-				desc += customDesc;
-			} else {
-				desc += Dungeon.level.tileDesc(Dungeon.level.map[cell]);
-			}
-
-		} else {
-
-			desc += Dungeon.level.tileDesc(Dungeon.level.map[cell]);
-		}
+		String desc = visual.desc != null ? visual.desc : Dungeon.level.tileDesc(tile);
 		if (stair != null) {
 			String blocked = SpecialStairs.blockMessage(stair);
 			if (blocked != null) {
-				desc += "\n\n" + blocked;
+				if (!desc.isEmpty()) desc += "\n\n";
+				desc += blocked;
 			}
 		}
 

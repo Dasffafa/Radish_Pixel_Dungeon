@@ -44,6 +44,8 @@ SpecialStairs.add(level, transition).locked("signal:boss.defeated");
 
 循环楼梯通过 `SpecialStairs.addCycle(level, cell, chainId, slot)` 声明 A/B/C 端点，并设置 `destCell(...)`（同层）或 `dest(branch, depth, destCell)`（跨层）。同一条链使用相同 ID，slot 依次为 0、1、2。落点必须可通行且无人占用；无效落点不得推进链条或消耗一次性状态。
 
+检视分支楼梯时，传送门和黄边标记可能覆盖同一格。`WndInfoCell` 优先使用有名称或说明的贴图，单向、锁定等状态仍由 `SpecialStairs.blockMessage` 提供。检查新入口时应分别测试生成和读档后的检视窗口。
+
 ## CombatRoom 示例
 
 `levels/rooms/standard/CombatRoom.java` 展示一种完整的房间机制组合：

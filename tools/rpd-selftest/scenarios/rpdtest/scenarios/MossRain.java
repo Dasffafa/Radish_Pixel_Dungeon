@@ -4,17 +4,26 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SceneDetails;
+import com.shatteredpixel.shatteredpixeldungeon.levels.BranchStairsVisual;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SmallGrassMiniLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoCell;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.utils.Random;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -39,6 +48,8 @@ public class MossRain implements Scenario {
 		h.screenshot(tag);
 		h.world("降雨和曲目", () -> {
 			SceneDetails details = GameScene.details();
+			float volume = Reflect.getStatic(SceneDetails.class, "RAIN_VOLUME");
+			h.check(volume > 0 && volume <= 0.12f, "保留雨声并降低环境音量 " + volume);
 			Level level = Dungeon.level;
 			h.require(level instanceof SmallGrassMiniLevel, "使用苔藓洞穴地形");
 			String[] tracks = Reflect.get(Music.INSTANCE, "trackList");
@@ -99,5 +110,41 @@ public class MossRain implements Scenario {
 		inspect(h, "moss-2");
 		enter(h, Branches.MAIN, 3);
 		h.check(h.get(() -> Reflect.get(GameScene.details(), "rainCells") == null), "返回主线不再下雨");
+		for (Languages language : new Languages[]{Languages.CHINESE, Languages.ENGLISH}) {
+			if (language == Languages.ENGLISH) h.saveAndReload();
+			h.world("检视主线第三层的苔藓单向传送门", () -> {
+				Messages.setup(language);
+				int cell = Dungeon.level.requireTransition("moss:main-3").cell();
+				boolean zh = language == Languages.CHINESE;
+				Level level = Dungeon.level;
+				HashSet<CustomTilemap> original = level.customTiles;
+				try {
+					for (boolean borderFirst : new boolean[]{true, false}) {
+						level.customTiles = new LinkedHashSet<>();
+						for (CustomTilemap tile : original) {
+							if ((tile instanceof BranchStairsVisual) == borderFirst) level.customTiles.add(tile);
+						}
+						level.customTiles.addAll(original);
+						String name = WndInfoCell.cellName(cell);
+						h.check(EnchantmentText.readable(name, zh) && name.contains(zh ? "单向" : "One-way"),
+								"黄边优先 " + borderFirst + " 标题 " + name);
+						WndInfoCell window = new WndInfoCell(cell);
+						String desc = "";
+						for (Object child : Reflect.<List<?>>get(window, "members")) {
+							if (child instanceof RenderedTextBlock) desc = ((RenderedTextBlock) child).text();
+						}
+						h.check(EnchantmentText.readable(desc, zh) && desc.contains(zh ? "苔藓" : "mossy")
+								&& desc.contains(zh ? "另一侧" : "other side"), "黄边优先 " + borderFirst + " 说明 " + desc);
+						if (borderFirst) window.destroy();
+						else GameScene.show(window);
+					}
+				} finally {
+					level.customTiles = original;
+				}
+			});
+			h.frames(12);
+			h.screenshot("one-way-" + language);
+			h.closeWindows();
+		}
 	}
 }

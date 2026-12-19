@@ -16,6 +16,7 @@ import com.watabou.noosa.particles.Emitter;
 public class SceneDetails extends Gizmo {
 
 	private static final int SIZE = DungeonTilemap.SIZE;
+	private static final float RAIN_VOLUME = 0.10f;
 	private final Level level = Dungeon.level;
 	private final ColorBlock pixel = new ColorBlock(1, 1, 0xFFFFFFFF);
 	final EnchantmentTrail trail = new EnchantmentTrail();
@@ -119,7 +120,7 @@ public class SceneDetails extends Gizmo {
 		}
 		if (rainCount > 0 && (rainIn -= dt) <= 0) {
 			float pitch = 1f + 0.05f * (float)Math.sin(time * 1.7f);
-			Sample.INSTANCE.play(Assets.Sounds.MOSS_RAIN, 0.32f, pitch);
+			Sample.INSTANCE.play(Assets.Sounds.MOSS_RAIN, RAIN_VOLUME, pitch);
 			rainIn = 1.5f / pitch;
 		}
 		float before = dripIn;
