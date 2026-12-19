@@ -37,11 +37,11 @@ public class Reversal extends Weapon.Enchantment {
             return;
         }
         Weapon weapon = (Weapon) event.getAttackerWeapon();
-        if (!(weapon.enchantment instanceof Reversal)) {
+        Char attacker = event.getAttacker();
+        if (!(weapon.enchantmentSource(attacker).enchantment instanceof Reversal)) {
             return;
         }
 
-        Char attacker = event.getAttacker();
         Char defender = event.getDefender();
         if (defender == null || !defender.isAlive() || attacker == null || !attacker.isAlive()) {
             return;

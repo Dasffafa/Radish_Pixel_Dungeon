@@ -2,8 +2,10 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
@@ -31,6 +33,41 @@ public class Insight extends Weapon.Enchantment {
         return LIGHT_BLUE;
     }
 
+    // 用状态自身的存档编号关联发射弓，避免按背包顺序错认。
+    private static final String TRACKER_ID = "tracker_id";
+    private int trackerId;
+
+    @Override
+    public void storeInBundle(Bundle bundle) {
+        if (trackerId > 0) bundle.put(TRACKER_ID, trackerId);
+    }
+
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        trackerId = bundle.getInt(TRACKER_ID);
+    }
+
+    public static MindEyeTracker trackerFor(Char attacker, Weapon weapon) {
+        Weapon source = weapon.enchantmentSource(attacker);
+        if (!(source.enchantment instanceof Insight) || attacker.buff(MagicImmune.class) != null) {
+            return null;
+        }
+
+        boolean fromBow = source instanceof SpiritBow;
+        Insight insight = (Insight) source.enchantment;
+        MindEyeTracker tracker = attacker.buff(MindEyeTracker.class);
+        if (tracker != null && (tracker.fromBow != fromBow || (fromBow && insight.trackerId != tracker.id()))) {
+            tracker.detach();
+            tracker = null;
+        }
+        if (tracker == null) {
+            tracker = Buff.affect(attacker, MindEyeTracker.class);
+            tracker.fromBow = fromBow;
+            if (fromBow) insight.trackerId = tracker.id();
+        }
+        return tracker;
+    }
+
     /** 未暴击的积累层数。 */
     public static class MindEyeTracker extends Buff {
 
@@ -43,6 +80,8 @@ public class Insight extends Weapon.Enchantment {
         public float critChance = 0f;
         public float critDamage = 0f;
 
+        private boolean fromBow;
+        private static final String FROM_BOW = "from_bow";
         private static final String STACKS = "stacks";
         private static final String CRIT_CHANCE = "crit_chance";
         private static final String CRIT_DAMAGE = "crit_damage";
@@ -50,6 +89,7 @@ public class Insight extends Weapon.Enchantment {
         @Override
         public void storeInBundle( Bundle bundle ) {
             super.storeInBundle( bundle );
+            bundle.put( FROM_BOW, fromBow );
             bundle.put( STACKS, stacks );
             bundle.put( CRIT_CHANCE, critChance );
             bundle.put( CRIT_DAMAGE, critDamage );
@@ -58,19 +98,30 @@ public class Insight extends Weapon.Enchantment {
         @Override
         public void restoreFromBundle( Bundle bundle ) {
             super.restoreFromBundle( bundle );
+            fromBow = bundle.getBoolean( FROM_BOW );
             stacks = bundle.getInt( STACKS );
             critChance = bundle.getFloat( CRIT_CHANCE );
             critDamage = bundle.getFloat( CRIT_DAMAGE );
         }
 
+        private boolean stillActive(Hero owner) {
+            if (fromBow) {
+                for (SpiritBow bow : owner.belongings.getAllItems(SpiritBow.class)) {
+                    if (bow.enchantment instanceof Insight && ((Insight) bow.enchantment).trackerId == id()) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            KindOfWeapon w = owner.belongings.weapon();
+            return w instanceof Weapon && ((Weapon) w).enchantment instanceof Insight;
+        }
+
         @Override
         public boolean act() {
-            if (target instanceof Hero) {
-                KindOfWeapon w = ((Hero) target).belongings.weapon();
-                if (!(w instanceof Weapon) || !(((Weapon) w).enchantment instanceof Insight)) {
-                    detach();
-                    return true;
-                }
+            if (target instanceof Hero && !stillActive((Hero) target)) {
+                detach();
+                return true;
             }
             spend( TICK );
             return true;

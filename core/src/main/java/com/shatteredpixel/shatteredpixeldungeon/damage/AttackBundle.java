@@ -19,6 +19,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Radish;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Insight;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scythe;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
@@ -307,12 +308,9 @@ public final class AttackBundle {
 		}
 
 		// 心眼附魔：未暴击积累暴击率/暴击伤害，暴击后清空
-		com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Insight.MindEyeTracker insight = null;
-		if (weapon instanceof Weapon
-				&& ((Weapon) weapon).enchantment
-				instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Insight) {
-			insight = Buff.affect(attacker,
-					com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Insight.MindEyeTracker.class);
+		Insight.MindEyeTracker insight = weapon instanceof Weapon
+				? Insight.trackerFor(attacker, (Weapon) weapon) : null;
+		if (insight != null) {
 			chance += insight.critChance;
 			multiplier += insight.critDamage;
 		}
@@ -346,12 +344,9 @@ public final class AttackBundle {
 				insight.detach();
 			} else {
 				insight.stacks++;
-				insight.critChance = Math.min(
-						com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Insight.MAX_CRIT_CHANCE,
-						insight.critChance
-								+ com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Insight.CRIT_CHANCE_PER_STACK);
-				insight.critDamage +=
-						com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Insight.CRIT_DAMAGE_PER_STACK;
+				insight.critChance = Math.min(Insight.MAX_CRIT_CHANCE,
+						insight.critChance + Insight.CRIT_CHANCE_PER_STACK);
+				insight.critDamage += Insight.CRIT_DAMAGE_PER_STACK;
 			}
 		}
 

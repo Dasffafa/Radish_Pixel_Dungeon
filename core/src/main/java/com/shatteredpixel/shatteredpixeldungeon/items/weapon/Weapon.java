@@ -559,6 +559,11 @@ abstract public class Weapon extends KindOfWeapon {
 		return enchant( ench );
 	}
 
+	// 灵能箭和弩箭只借用发射武器的附魔，伤害来源和武器掷骰仍属于弹药。
+	public Weapon enchantmentSource(Char shooter) {
+		return this;
+	}
+
 	public boolean hasEnchant(Class<?extends Enchantment> type, Char owner) {
 		return enchantment != null && enchantment.getClass() == type && owner.buff(MagicImmune.class) == null;
 	}
@@ -569,8 +574,9 @@ abstract public class Weapon extends KindOfWeapon {
 	 */
 	public void modifyDamageInfo(Char attacker, Char defender, DamageInfo info) {
 		//与 proc() 一致：魔法免疫期间附魔不生效，否则精制、逆转这类改伤害数值的附魔会照常起作用
-		if (enchantment != null && attacker.buff(MagicImmune.class) == null) {
-			enchantment.modifyDamageInfo(this, attacker, defender, info);
+		Weapon source = enchantmentSource(attacker);
+		if (source.enchantment != null && attacker.buff(MagicImmune.class) == null) {
+			source.enchantment.modifyDamageInfo(source, attacker, defender, info);
 		}
 	}
 

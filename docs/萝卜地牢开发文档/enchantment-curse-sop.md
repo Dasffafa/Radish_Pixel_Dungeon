@@ -158,7 +158,8 @@ items.armor.glyphs.xxx.desc=...
 3. **`buffedLvl()` 分支多**：`MeleeWeapon` / `Armor` 有 GoldRadish、RiverCrystal、GIFT 等分支，改等级相关逻辑时要逐个覆盖。
 4. **内部类消息 key** 用 `$`：`items.armor.curses.swamp$waterlogged.name`。
 5. **力量需求修正**放在现有计算之后（`req += curseStrReqMod()`），避免打乱国王之戒等加成。
-6. **存档兼容需逐项判断**：新增持久化字段、改动 Bundle key 或旧状态含义时，应检查现有存档读取兼容性；不可由通用规则推断无需迁移。
+6. **远程附魔来源**。灵能箭与弩箭等弹药可通过 `Weapon.enchantmentSource(shooter)` 取得发射武器。触发前先核对弹药的 `proc` 是否已委托给发射武器，避免重复结算。暴击、伤害修正和落空回调使用同一附魔来源，伤害来源仍保留弹药。用 `BowDamage`、`BowInsight` 和 `EnchantedShots` 检查命中、落空、魔法免疫和存读档。
+7. **存档兼容需逐项判断**：新增持久化字段、改动 Bundle key 或旧状态含义时，应检查现有存档读取兼容性；不可由通用规则推断无需迁移。
 
 ---
 

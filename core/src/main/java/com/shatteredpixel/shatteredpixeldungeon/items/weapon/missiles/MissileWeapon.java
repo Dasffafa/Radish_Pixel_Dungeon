@@ -225,11 +225,6 @@ abstract public class MissileWeapon extends Weapon {
 		return placeholder == null ? null : placeholder.quantity(0);
 	}
 
-	// 灵能弓等弹药用发射武器的附魔，飞行效果应与命中时的来源一致。
-	public Weapon enchantmentSource(Char shooter) {
-		return this;
-	}
-
 	@Override
 	public int throwPos(Hero user, int dst) {
 
