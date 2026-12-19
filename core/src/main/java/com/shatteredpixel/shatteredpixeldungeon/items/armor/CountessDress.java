@@ -12,6 +12,7 @@
  */
 package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -27,7 +28,10 @@ public class CountessDress extends Armor {
 	@Override public int DRMax(int lvl){ return 4 + 2 * lvl + augment.defenseFactor(lvl); }
 	@Override public int DRMin(int lvl){ return 1 + lvl; }
 
-	private static int healAmount( int lvl ){ return Math.round( 1 + 0.5f * lvl ); }
+	private static int healAmount( int lvl ){
+		int amount = Math.round( 1 + 0.5f * lvl );
+		return Challenges.limitsHealing(Dungeon.hero) ? Math.min(1, amount) : amount;
+	}
 
 	// 未鉴定时只给 +0 的数值，否则能从描述里的数字反推出等级
 	@Override

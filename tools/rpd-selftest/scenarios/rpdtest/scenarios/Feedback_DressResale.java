@@ -1,5 +1,6 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -76,5 +77,21 @@ public class Feedback_DressResale implements Scenario {
 			h.check(Dungeon.hero.HP == 11, "普通拾金仍能回血");
 		});
 		h.waitReady();
+		h.world("强化礼服的回复和面板遵守伤痛难愈", () -> {
+			Hero hero = Dungeon.hero;
+			CountessDress dress = (CountessDress) hero.belongings.armor();
+			dress.identify();
+			for (boolean restricted : new boolean[]{false, true}) {
+				if (restricted) Dungeon.challenges |= Challenges.DAMAGE_NO;
+				for (int level : new int[]{0, 1, 6}) {
+					dress.level(level);
+					hero.HP = 10;
+					CountessDress.onGoldChanged();
+					int amount = restricted ? 1 : Math.round(1 + 0.5f * level);
+					h.check(hero.HP == 10 + amount && dress.statsInfo().contains("_" + amount + "_"),
+							"挑战 " + restricted + " 礼服 +" + level + " 实际回复 " + (hero.HP - 10) + " / " + amount);
+				}
+			}
+		});
 	}
 }
