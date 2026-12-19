@@ -31,6 +31,7 @@ public class HistoryPanel implements Scenario {
 			if (child instanceof ScrollPane && child != right) list = (ScrollPane) child;
 		}
 		h.require(list != null, "有公告列表");
+		if (Game.width == 1280 && Game.height == 800) h.require(right != null, "宽屏显示详情栏");
 		List<Gizmo> content = Reflect.get(list.content(), "members");
 		int entries = 0;
 		for (Gizmo child : content) {

@@ -30,6 +30,7 @@ public class ShatteredHistory implements Scenario {
 
 	private static final int[] ENTRIES = {63, 81, 46, 55, 96, 90, 69};
 	private static final int[] PAGES = {96, 95, 53, 60, 99, 90, 69};
+	private static final int[] FIXES = {280, 182, 127, 77, 106, 70, 0};
 	private static final Pattern CHINESE = Pattern.compile("[一-龥]");
 	private WndChangesTabbed sample;
 
@@ -39,7 +40,7 @@ public class ShatteredHistory implements Scenario {
 	}
 
 	private void page(H h, int selected, boolean cn) {
-		int entries = 0, pages = 0, peak = 0;
+		int entries = 0, pages = 0, peak = 0, fixes = 0;
 		for (ChangeInfo group : ShatteredChanges.forPage(selected)) {
 			float width = group.major ? 133 : 66.5f;
 			group.setRect(0, 0, width, 0);
@@ -53,6 +54,11 @@ public class ShatteredHistory implements Scenario {
 						button.right() <= width && button.bottom() <= group.height(), "条目 " + label);
 				for (String paragraph : text) {
 					pages++;
+					if (title.equals(cn ? "问题修复" : "Bug Fixes")) {
+						for (String line : paragraph.split("\\n")) {
+							if (line.startsWith("_-_")) fixes++;
+						}
+					}
 					h.check(valid(paragraph) && CHINESE.matcher(paragraph).find() == cn, "正文 " + label);
 				}
 				if (selected == 0 && entries == 53) {
@@ -86,6 +92,7 @@ public class ShatteredHistory implements Scenario {
 			}
 			group.destroy();
 		}
+		h.check(fixes == FIXES[selected], "逐项列出修复 " + fixes);
 		h.check(entries == ENTRIES[selected] && pages == PAGES[selected], "条目和页数 " + entries + "/" + pages);
 		h.note(Messages.lang().name() + " " + selected + " 最大窗口高度 " + peak + " / " + PixelScene.uiCamera.height);
 	}
@@ -135,6 +142,22 @@ public class ShatteredHistory implements Scenario {
 		h.closeWindows();
 	}
 
+	private void incomplete(H h) {
+		Messages.setup(Languages.CHINESE);
+		ChangeButton button = new ChangeButton(Icons.get(Icons.CHANGES), "战士", "The WARRIOR", "Warrior");
+		try {
+			Reflect.method(ShatteredChanges.class, "prepareEntry", ChangeButton.class, String.class)
+					.invoke(null, button, "v2.0.g1.b2");
+			String[] pages = Reflect.get(button, "messages");
+			h.check("Duelist".equals(Reflect.get(button, "title")) && pages.length == 2 &&
+					"The Duelist".equals(pages[0]) && "Warrior".equals(pages[1]), "新增页缺译时整条回退并保留原职业");
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		} finally {
+			button.destroy();
+		}
+	}
+
 	private void longPages(H h) {
 		StringBuilder message = new StringBuilder();
 		for (int i = 1; i <= 90; i++) message.append("第").append(i).append("行\n");
@@ -164,6 +187,7 @@ public class ShatteredHistory implements Scenario {
 			h.screenshot(lang.name() + "-last");
 			h.closeWindows();
 		}
+		h.world("模拟缺失最后一页译文", () -> incomplete(h));
 		longPages(h);
 	}
 }

@@ -3,7 +3,6 @@ package com.shatteredpixel.shatteredpixeldungeon.ui.changelist;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.utils.I18NBundle;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.utils.DeviceCompat;
@@ -43,7 +42,6 @@ public class ShatteredChanges {
 				break;
 		}
 
-		boolean chinese = Messages.lang() == Languages.CHINESE;
 		String version = "";
 		int section = 0;
 		for (ChangeInfo group : changeInfos) {
@@ -56,11 +54,24 @@ public class ShatteredChanges {
 			int entry = 0;
 			for (ChangeButton button : group.entries()) {
 				String key = version + ".g" + section + ".b" + (++entry);
-				if (version.startsWith("v2.")) fixDuelist(button, key);
-				if (chinese) translateEntry(button, key);
+				prepareEntry(button, key);
 			}
 		}
 		return changeInfos;
+	}
+
+	// 先校正移植过来的原文，以免缺少任一页译文时又显示旧称。
+	private static void prepareEntry(ChangeButton button, String key) {
+		if (key.startsWith("v2.")) {
+			fixDuelist(button, key);
+		} else if (key.equals("v1.4.g2.b5")) {
+			for (int i = 0; i < button.messages.length; i++) {
+				button.messages[i] = button.messages[i].replace("lullaby_-_", "lullaby\n_-_");
+			}
+		} else if (key.equals("v0.8.1.g2.b1") && button.title.equals("Item Droprate and Inventory Managment")) {
+			button.title = "Item Drop Rates and Inventory Management";
+		}
+		if (Messages.lang() == Languages.CHINESE) translateEntry(button, key);
 	}
 
 	// 仅打开中文版破碎公告时加载，英文原文仍由历史版本文件提供。
@@ -69,16 +80,20 @@ public class ShatteredChanges {
 				Gdx.files.internal(Assets.Messages.SHATTERED_CHANGES), Locale.CHINESE);
 	}
 
+	private static boolean missing(String value) {
+		return value == null || value.trim().isEmpty() || value.startsWith("???");
+	}
+
 	private static void translateEntry(ChangeButton button, String key) {
 		// 同一个图标位在电脑上介绍键鼠操作，在手机上介绍更新提醒。
 		if (!DeviceCompat.isDesktop() && key.equals("v0.8.0.g2.b4")) key += ".mobile";
 		I18NBundle text = ChineseHistory.TEXT;
 		String title = text.get(key + ".title");
-		if (title == null || title.startsWith("???")) return;
+		if (missing(title)) return;
 		String[] pages = new String[button.messages.length];
 		for (int i = 0; i < pages.length; i++) {
 			pages[i] = text.get(key + "." + (i + 1));
-			if (pages[i] == null || pages[i].startsWith("???")) return;
+			if (missing(pages[i])) return;
 		}
 		button.title = title;
 		button.messages = pages;
@@ -86,12 +101,9 @@ public class ShatteredChanges {
 
 	// 旧移植把决斗家替换成了全大写的 WARRIOR。保留原本指向战士的 Warrior。
 	private static void fixDuelist(ChangeButton button, String key) {
-		if (Messages.lang() == Languages.ENGLISH) {
-			String duelist = Messages.capitalize(Messages.get(HeroClass.class, "duelist"));
-			button.title = key.equals("v2.0.g1.b2") ? duelist : button.title.replace("WARRIOR", duelist);
-			for (int i = 0; i < button.messages.length; i++) {
-				button.messages[i] = button.messages[i].replace("WARRIOR", duelist);
-			}
+		button.title = key.equals("v2.0.g1.b2") ? "Duelist" : button.title.replace("WARRIOR", "Duelist");
+		for (int i = 0; i < button.messages.length; i++) {
+			button.messages[i] = button.messages[i].replace("WARRIOR", "Duelist");
 		}
 
 		int tier;
