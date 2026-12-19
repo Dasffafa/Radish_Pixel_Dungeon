@@ -4,7 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.ChangesScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.NewChangesScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.TitleScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MoonLightSprite;
@@ -72,8 +72,7 @@ public class RDChangesButton extends StyledButton {
 			AvailableUpdateData update = Updates.updateData();
 			ShatteredPixelDungeon.scene().addToFront(new WndUpdate(update));
 		} else {
-			ChangesScene.changesSelected = 0;
-			ShatteredPixelDungeon.switchNoFade(ChangesScene.class);
+			NewChangesScene.showLatest();
 		}
 	}
 
@@ -233,7 +232,7 @@ public class RDChangesButton extends StyledButton {
 			RedButton btn3 = new RedButton(Messages.get(RDChangesButton.class,"download3")) {
 				@Override
 				protected void onClick() {
-					ShatteredPixelDungeon.switchNoFade(ChangesScene.class);
+					NewChangesScene.showLatest();
 				}
 			};
 			btn3.setRect(0, pos, width, BUTTON_HEIGHT);

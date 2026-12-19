@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.WelcomeScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.ChangeButton;
@@ -29,6 +30,10 @@ public class RadishChanges implements Scenario {
 
 	private void checkLanguage(H h, Languages language) {
 		Messages.setup(language);
+		String welcome = Messages.get(WelcomeScene.class, "update_msg");
+		h.check(welcome.contains("0.9.0") && !welcome.contains("v1.4.0") && !welcome.contains("v2.4.0"), "升级提示对应萝卜公告");
+		h.check((int)Reflect.getStatic(WelcomeScene.class, "RADISH_0_9_0") == 2608061
+				&& (int)Reflect.getStatic(WelcomeScene.class, "RANKINGS_UPDATE") == 780, "升级提示和历史排行迁移分别判断");
 		ArrayList<ChangeInfo> groups = new ArrayList<>();
 		RA_v0_9_X_Changes.add_v09_0_Changes(groups);
 		Set<String> entries = new HashSet<>();

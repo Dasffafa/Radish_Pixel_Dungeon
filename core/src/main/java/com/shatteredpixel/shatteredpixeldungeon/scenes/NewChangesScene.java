@@ -60,6 +60,11 @@ public class NewChangesScene extends PixelScene {
 
     public static int changesSelected = 0;
 
+    public static void showLatest() {
+        changesSelected = 0;
+        ShatteredPixelDungeon.switchNoFade(NewChangesScene.class);
+    }
+
     private NinePatch rightPanel;
     private ScrollPane rightScroll;
     private IconTitle changeTitle;

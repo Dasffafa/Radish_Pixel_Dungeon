@@ -53,7 +53,9 @@ import java.util.Collections;
 
 public class WelcomeScene extends PixelScene {
 
-	private static final int LATEST_UPDATE = ShatteredPixelDungeon.v2_4_0;
+	// 公告版本与破碎旧排行榜的迁移门槛相互独立。
+	private static final int RADISH_0_9_0 = 2608061;
+	private static final int RANKINGS_UPDATE = ShatteredPixelDungeon.v2_4_0;
 
 	//used so that the game does not keep showing the window forever if cleaning fails
 	private static boolean triedCleaningTemp = false;
@@ -168,7 +170,8 @@ public class WelcomeScene extends PixelScene {
 				protected void onClick() {
 					super.onClick();
 					updateVersion(previousVersion);
-					ShatteredPixelDungeon.switchScene(ChangesScene.class);
+					NewChangesScene.changesSelected = 0;
+					ShatteredPixelDungeon.switchScene(NewChangesScene.class);
 				}
 			};
 			okay.setRect(title.x, buttonY, (title.width()/2)-2, 20);
@@ -189,7 +192,7 @@ public class WelcomeScene extends PixelScene {
 		if (previousVersion == 0 || SPDSettings.intro()) {
 			message = Document.INTROS.pageBody(0);
 		} else if (previousVersion <= ShatteredPixelDungeon.versionCode) {
-			if (previousVersion < LATEST_UPDATE){
+			if (previousVersion < RADISH_0_9_0){
 				message = Messages.get(this, "update_intro");
 				message += "\n\n" + Messages.get(this, "update_msg");
 			} else {
@@ -234,7 +237,7 @@ public class WelcomeScene extends PixelScene {
 	private void updateVersion(int previousVersion){
 
 		//update rankings, to update any data which may be outdated
-		if (previousVersion < LATEST_UPDATE){
+		if (previousVersion < RANKINGS_UPDATE){
 
 			Badges.loadGlobal();
 			Journal.loadGlobal();

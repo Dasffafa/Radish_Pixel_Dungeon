@@ -201,8 +201,7 @@ public class ChangesScene extends PixelScene {
 			ChangeSelection selection1 = new ChangeSelection("RAPD", Messages.get(this, "rapd")) {
 				@Override
 				public void onClick() {
-					NewChangesScene.changesSelected = 0;
-					ShatteredPixelDungeon.switchNoFade(NewChangesScene.class);
+					NewChangesScene.showLatest();
 				}
 			};
 			selection1.icon(new Image(new ItemSprite(new Seekingspear())));

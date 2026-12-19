@@ -26,6 +26,7 @@ core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/ui/changelist/
 ## 从 0.9.0 起新增一版公告
 
 - 萝卜公告的实际入口是 `scenes/NewChangesScene.java`。新系列的 `addAllChanges` 注册在旧系列之前。版本标题取根目录 `build.gradle` 的三段版本号，保留构建配置中的底包后缀。
+- 主菜单、升级欢迎页及更新弹窗的“改动”都应打开萝卜公告。破碎的历史公告从列表顶端的 SHPD 入口进入。跨系列换欢迎文案时，同步 `WelcomeScene` 的公告版本门槛，不要调整排行榜迁移版本。
 - 每次发新测试版时递增版本号与 `appVersionCode`，单独列出本次改动。通过复核的同一版本转正式时沿用其版本号。
 - 参照 `RA_v0_9_X_Changes`，为各版本的分组、标题和正文使用不同的消息前缀。中英文写入 `messages/scenes/scenes_zh.properties` 和 `scenes.properties`。正文从 `_1` 起逐页编号，页数与 `entry` 最后一个参数一致。
 - 竖屏列表每行两个分组，每组可放四个 16 像素图标。多页内容会显示罗马数字页签，宽屏双栏模式下按段落显示。用 `RadishChanges` 核对两种语言和竖屏窗口，再从主菜单打开公告实测。
