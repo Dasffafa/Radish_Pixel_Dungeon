@@ -19,6 +19,11 @@ import com.watabou.utils.Random;
  */
 public class Slippery extends Weapon.Enchantment {
 
+    @Override
+    public boolean canEnchant(Weapon weapon) {
+        return !isRangedWeapon(weapon);
+    }
+
     private static final ItemSprite.Glowing BLACK = new ItemSprite.Glowing( 0x333333 );
 
     private static final float DROP_CHANCE = 0.05f;

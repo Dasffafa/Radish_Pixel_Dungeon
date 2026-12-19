@@ -35,6 +35,11 @@ import com.watabou.utils.Random;
 
 public class DoubleEdged extends Weapon.Enchantment {
 
+	@Override
+	public boolean canEnchant(Weapon weapon) {
+		return !isRangedWeapon(weapon);
+	}
+
 	private static ItemSprite.Glowing BLACK = new ItemSprite.Glowing( 0x000000 );
 
 	//反伤触发概率 = 反伤比例，随武器等级指数衰减（0.1 * 0.5^(lvl/3)），+3 时约为 5%

@@ -41,6 +41,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.TacticalThrowTalen4B
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.AshKing;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfSharpshooting;
@@ -228,17 +229,7 @@ abstract public class MissileWeapon extends Weapon {
 	@Override
 	public int throwPos(Hero user, int dst) {
 
-		boolean projecting = hasEnchant(Projecting.class, user);
-		if (!projecting && Random.Int(3) < user.pointsInTalent(Talent.SHARED_ENCHANTMENT)){
-			if (this instanceof Dart && ((Dart) this).crossbowHasEnchant(Dungeon.hero)){
-				//do nothing
-			} else {
-				SpiritBow bow = Dungeon.hero.belongings.getItem(SpiritBow.class);
-				if (bow != null && bow.hasEnchant(Projecting.class, user)) {
-					projecting = true;
-				}
-			}
-		}
+		boolean projecting = hasEnchant(Projecting.class, user) || rollSharedBow(user, true) != null;
 
 		// Change: 4 battle mage talent: War throw (if magestaff inj Disint)
 		// date  : 2024-06-28
@@ -386,12 +377,43 @@ abstract public class MissileWeapon extends Weapon {
 		if (previousHits >= 2) return;
 		shot.hitCounts.put(target.id(), previousHits + 1);
 
+		resolveShot(shot.thrower, target, 0.75f);
+	}
+
+	private transient SpiritBow sharedBow;
+
+	// 联动附魔必须先于命中和暴击判定，同一次投掷的落空、伤害和命中回调共用这次结果。
+	public boolean resolveShot(Hero user, Char target, float multiplier) {
+		KindOfWeapon previous = user.belongings.thrownWeapon;
+		SpiritBow previousBow = sharedBow;
 		try {
-			shot.thrower.belongings.thrownWeapon = this;
-			shot.thrower.attack(target, 0.75f, 0f, 1f);
+			sharedBow = rollSharedBow(user, false);
+			user.belongings.thrownWeapon = this;
+			return user.attack(target, multiplier, 0, 1);
 		} finally {
-			shot.thrower.belongings.thrownWeapon = null;
+			user.belongings.thrownWeapon = previous;
+			sharedBow = previousBow;
 		}
+	}
+
+	private SpiritBow rollSharedBow(Hero user, boolean aiming) {
+		int points = user.pointsInTalent(Talent.SHARED_ENCHANTMENT);
+		if (points == 0 || user != Dungeon.hero || user.buff(MagicImmune.class) != null) return null;
+		if (this instanceof Dart) {
+			if (((Dart)this).crossbowHasEnchant(user)) return null;
+		} else if (!aiming && enchantmentSource(user) != this) {
+			return null;
+		}
+		SpiritBow bow = user.belongings.getItem(SpiritBow.class);
+		// 只有索敌附魔能在瞄准时改变落点，其余效果留到真正投掷时再判定。
+		if (bow == null || bow.enchantment == null || (bow.enchantment instanceof Projecting) != aiming) return null;
+		if (enchantment != null && bow.enchantment.getClass() == enchantment.getClass()) return null;
+		return Random.Int(3) < points ? bow : null;
+	}
+
+	@Override
+	protected SpiritBow sharedEnchantmentSource(Char user) {
+		return user != null && user == Dungeon.hero && Dungeon.hero.belongings.thrownWeapon == this ? sharedBow : null;
 	}
 
 	@Override
@@ -411,14 +433,11 @@ abstract public class MissileWeapon extends Weapon {
 							defender.pos, 250, com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas.class));
 		}
 
-		if (attacker == Dungeon.hero && Random.Int(3) < Dungeon.hero.pointsInTalent(Talent.SHARED_ENCHANTMENT)){
-			if (this instanceof Dart && ((Dart) this).crossbowHasEnchant(Dungeon.hero)){
-				//do nothing
-			} else {
-				SpiritBow bow = Dungeon.hero.belongings.getItem(SpiritBow.class);
-				if (bow != null && bow.enchantment != null && Dungeon.hero.buff(MagicImmune.class) == null) {
-					damage = bow.enchantment.proc(this, attacker, defender, damage);
-				}
+		if (attacker == Dungeon.hero && attacker.buff(MagicImmune.class) == null) {
+			// 蓄力飞镖的溅射也可能单独调用 proc，没有经过 resolveShot。
+			SpiritBow bow = Dungeon.hero.belongings.thrownWeapon == this ? sharedBow : rollSharedBow(Dungeon.hero, false);
+			if (bow != null && bow.enchantment != null) {
+				damage = bow.enchantment.proc(this, attacker, defender, damage);
 			}
 		}
 

@@ -128,7 +128,11 @@ public class Belongings implements Iterable<Item> {
 	public KindOfWeapon weapon(){
 		//no point in lost invent check, if it's assigned it must be usable
 		if (thrownWeapon != null) return thrownWeapon;
+		return equippedWeapon();
+	}
 
+	// 射击结算期间 weapon() 临时指向弹药，追寻等效果需要取真正的主手。
+	public KindOfWeapon equippedWeapon(){
 		boolean lostInvent = owner != null && owner.buff(LostInventory.class) != null;
 		if (!lostInvent || (weapon != null && weapon.keptThoughLostInvent)){
 			return weapon;

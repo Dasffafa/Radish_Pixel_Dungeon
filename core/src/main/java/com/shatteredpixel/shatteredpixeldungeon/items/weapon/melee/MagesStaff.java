@@ -309,17 +309,10 @@ public class MagesStaff extends MeleeWeapon {
 					curUser.sprite.operate( curUser.pos );
 					break;
 				case 2: case 3: case 4:
-					Weapon item2 = this;
-					final Weapon.Enchantment[] enchants = new Weapon.Enchantment[3];
-					Class<? extends Weapon.Enchantment> existing = item2.enchantment != null ? item2.enchantment.getClass() : null;
-					enchants[0] = Weapon.Enchantment.randomCommon( item2, existing );
-					enchants[1] = Weapon.Enchantment.randomUncommon( item2, existing );
-					//池子被过滤空时 pick() 会返回 null，这里兜底成不带武器过滤的抽取
-					if (enchants[0] == null) enchants[0] = Weapon.Enchantment.randomCommon( existing );
-					if (enchants[1] == null) enchants[1] = Weapon.Enchantment.randomUncommon( existing );
-					enchants[2] = Weapon.Enchantment.random( item2, existing, enchants[0].getClass(), enchants[1].getClass());
-					if (enchants[2] == null) enchants[2] = enchants[0];
-					GameScene.show(new WndEnchantSelect(item2, enchants[0], enchants[1], enchants[2]));
+					Weapon.Enchantment[] enchants = Weapon.Enchantment.choices(this);
+					if (enchants != null) {
+						GameScene.show(new WndEnchantSelect(this, enchants[0], enchants[1], enchants[2]));
+					}
 					break;
 			}
 		} else {

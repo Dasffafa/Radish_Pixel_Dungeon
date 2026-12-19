@@ -119,7 +119,7 @@ public final class EquipmentTransmuter {
 
 	public static void rerollWeaponEnchant(Weapon oldW, Weapon newW) {
 		if (oldW.hasCurseEnchant()) {
-			newW.enchant(Weapon.Enchantment.randomCurse());
+			newW.enchant(Weapon.Enchantment.randomCurseFor(newW));
 		} else if (oldW.hasGoodEnchant()) {
 			newW.enchant();
 		} else {

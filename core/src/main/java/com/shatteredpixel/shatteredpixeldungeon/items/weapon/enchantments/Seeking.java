@@ -5,17 +5,20 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.utils.Bundle;
 
-/**
- * 追寻附魔：命中后标记目标，使施加标记的那把武器可以无视距离追击目标。
- * 标记与武器绑定，最长持续 20 回合；换下武器或任一方死亡时消失。
- */
 public class Seeking extends Weapon.Enchantment {
+
+    @Override
+    public boolean canEnchant(Weapon weapon) {
+        return !(weapon instanceof MissileWeapon);
+    }
 
     private static final ItemSprite.Glowing SEEKING = new ItemSprite.Glowing( 0xF0FFF0 );
 
@@ -24,9 +27,22 @@ public class Seeking extends Weapon.Enchantment {
 
     @Override
     public int proc( Weapon weapon, Char attacker, Char defender, int damage ) {
+        // 联动附魔传入的是投掷物，标记要绑定射击时的主手，不能绑定离手的弹药。
+        if ((weapon instanceof SpiritBow || weapon instanceof MissileWeapon) && attacker instanceof Hero) {
+            KindOfWeapon held = ((Hero) attacker).belongings.equippedWeapon();
+            if (!(held instanceof Weapon) || held instanceof SpiritBow || held instanceof MissileWeapon) return damage;
+            weapon = (Weapon) held;
+        }
         SeekingBuff buff = Buff.affect( defender, SeekingBuff.class );
         buff.bind( attacker, weapon );
         return damage;
+    }
+
+    public static boolean canPursue(Hero hero, Char enemy) {
+        SeekingBuff mark = enemy.buff(SeekingBuff.class);
+        if (mark == null || mark.attackerID != hero.id() || !enemy.isAlive()) return false;
+        KindOfWeapon weapon = hero.belongings.equippedWeapon();
+        return weapon != null && weapon == hero.belongings.attackingWeapon() && mark.isBoundWeapon(weapon);
     }
 
     @Override
@@ -43,14 +59,9 @@ public class Seeking extends Weapon.Enchantment {
 
         public int attackerID = -1;
 
-        //标记绑定的武器（仅内存中有效，读档后按类名重新建立）
-        public transient Weapon weapon;
-
-        //读档时记下的武器类名。读档那一刻角色还没注册进回合系统，找不到攻击者，
-        //只能等之后第一次用到时再和英雄手里的武器对上
-        private String savedWeaponClass = null;
-
-        //剩余标记回合数，最多为 MAX_DURATION
+        private transient Weapon weapon;
+        private String weaponKey;
+        private String savedWeaponClass;
         public float left = 0;
 
         @Override
@@ -60,24 +71,30 @@ public class Seeking extends Weapon.Enchantment {
 
         private static final String ATTACKER_ID = "attacker_id";
         private static final String LEFT = "left";
+        private static final String WEAPON_KEY = "weapon_key";
         private static final String WEAPON_CLASS = "weapon_class";
 
         /** 与施加标记的武器绑定，并把持续时间重置为 20 回合上限。 */
         public void bind( Char attacker, Weapon weapon ) {
             this.attackerID = attacker.id();
             this.weapon = weapon;
+            this.weaponKey = weapon.seekingKey();
             this.savedWeaponClass = null;
             this.left = MAX_DURATION;
         }
 
         public boolean isBoundWeapon( KindOfWeapon w ) {
-            //读档后第一次比对：类名对得上就重新绑定
-            if (weapon == null && savedWeaponClass != null
-                    && w instanceof Weapon && w.getClass().getName().equals( savedWeaponClass )) {
+            if (!(w instanceof Weapon)) return false;
+            if (weapon == null) {
+                // 旧档只存了类名，首次匹配后改用实例标识。
+                boolean matches = weaponKey != null ? weaponKey.equals(((Weapon) w).seekingKey())
+                        : w.getClass().getName().equals(savedWeaponClass);
+                if (!matches) return false;
                 weapon = (Weapon) w;
+                weaponKey = weapon.seekingKey();
                 savedWeaponClass = null;
             }
-            return w == weapon;
+            return weapon == w;
         }
 
         @Override
@@ -85,8 +102,8 @@ public class Seeking extends Weapon.Enchantment {
             super.storeInBundle( bundle );
             bundle.put( ATTACKER_ID, attackerID );
             bundle.put( LEFT, left );
-            if (weapon != null) {
-                bundle.put( WEAPON_CLASS, weapon.getClass().getName() );
+            if (weaponKey != null) {
+                bundle.put( WEAPON_KEY, weaponKey );
             } else if (savedWeaponClass != null) {
                 //读档后还没来得及重新绑定就又存档
                 bundle.put( WEAPON_CLASS, savedWeaponClass );
@@ -98,9 +115,8 @@ public class Seeking extends Weapon.Enchantment {
             super.restoreFromBundle( bundle );
             attackerID = bundle.getInt( ATTACKER_ID );
             left = Math.min( MAX_DURATION, bundle.getFloat( LEFT ) );
-            //武器对象没有稳定 id，读档后按类名在英雄当前武器中重新绑定（见 isBoundWeapon）；
-            //对不上时 act() 会移除标记
             weapon = null;
+            weaponKey = bundle.contains(WEAPON_KEY) ? bundle.getString(WEAPON_KEY) : null;
             savedWeaponClass = bundle.contains( WEAPON_CLASS ) ? bundle.getString( WEAPON_CLASS ) : null;
         }
 
@@ -114,7 +130,7 @@ public class Seeking extends Weapon.Enchantment {
 
             //只有英雄的标记与武器绑定：换下这把武器则标记消失
             if (attacker instanceof Hero) {
-                KindOfWeapon current = ((Hero) attacker).belongings.attackingWeapon();
+                KindOfWeapon current = ((Hero) attacker).belongings.equippedWeapon();
                 if (current == null || !isBoundWeapon( current )) {
                     detach();
                     return true;

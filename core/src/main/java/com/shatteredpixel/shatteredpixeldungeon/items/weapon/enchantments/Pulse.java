@@ -14,6 +14,11 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
  */
 public class Pulse extends Weapon.Enchantment {
 
+    @Override
+    public boolean canEnchant(Weapon weapon) {
+        return !isRangedWeapon(weapon);
+    }
+
 	@Override
 	public void onLoss(Char owner) {
 		Buff.detach(owner, PulseTracker.class);

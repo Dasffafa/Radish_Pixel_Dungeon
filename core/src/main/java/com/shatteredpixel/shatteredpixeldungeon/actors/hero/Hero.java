@@ -858,11 +858,8 @@ public class Hero extends Char {
 		boolean wasEnemy = enemy.alignment == Alignment.ENEMY
 				|| (enemy instanceof Mimic && enemy.alignment == Alignment.NEUTRAL);
 
-		// 攻击结算期间临时使用投掷武器，结算后恢复装备。
-		belongings.thrownWeapon = wep;
-		boolean hit = attack( enemy );
+		boolean hit = wep.resolveShot(this, enemy, 1f);
 		Invisibility.dispel();
-		belongings.thrownWeapon = null;
 
 		Talent.HoldBreathTracker hb=buff(Talent.HoldBreathTracker.class);
 		if (hb!=null){
@@ -1224,18 +1221,8 @@ public class Hero extends Char {
 			return true;
 		}
 
-		KindOfWeapon wep = Dungeon.hero.belongings.attackingWeapon();
-
-		if (wep != null){
-			// 追寻附魔：只有当前武器就是施加标记的那把武器时，才能无视距离追击
-			Seeking.SeekingBuff seeking = enemy.buff(Seeking.SeekingBuff.class);
-			if(seeking != null && seeking.isBoundWeapon(wep)){
-				return true;
-			}
-			return wep.canReach(this, enemy.pos);
-		} else {
-			return false;
-		}
+		KindOfWeapon wep = belongings.attackingWeapon();
+		return wep != null && (Seeking.canPursue(this, enemy) || wep.canReach(this, enemy.pos));
 	}
 
 	public float attackDelay() {
@@ -2160,7 +2147,7 @@ public class Hero extends Char {
 			if(Dungeon.level.distance( enemy.pos, pos ) <= 1){
 				sprite.attack(enemy.pos);
 			} else if(Dungeon.level.distance( enemy.pos,pos ) <= lk.RCH
-					|| enemy.buff(Seeking.SeekingBuff.class) != null) {
+					|| Seeking.canPursue(this, enemy)) {
 				if (!chain(enemy.pos)) {
 					ready();
 					GLog.w( Messages.get(LockChain.class, "cant_attack_2"));

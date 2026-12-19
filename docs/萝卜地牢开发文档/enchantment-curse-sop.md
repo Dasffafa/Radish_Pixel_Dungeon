@@ -159,7 +159,10 @@ items.armor.glyphs.xxx.desc=...
 4. **内部类消息 key** 用 `$`：`items.armor.curses.swamp$waterlogged.name`。
 5. **力量需求修正**放在现有计算之后（`req += curseStrReqMod()`），避免打乱国王之戒等加成。
 6. **远程附魔来源**。灵能箭与弩箭等弹药可通过 `Weapon.enchantmentSource(shooter)` 取得发射武器。触发前先核对弹药的 `proc` 是否已委托给发射武器，避免重复结算。暴击、伤害修正和落空回调使用同一附魔来源，伤害来源仍保留弹药。用 `BowDamage`、`BowInsight` 和 `EnchantedShots` 检查命中、落空、魔法免疫和存读档。
-7. **存档兼容需逐项判断**：新增持久化字段、改动 Bundle key 或旧状态含义时，应检查现有存档读取兼容性；不可由通用规则推断无需迁移。
+7. **远程候选池**。不适合某类武器时，在附魔或诅咒中重写 `canEnchant(Weapon)`。传入实际武器调用 `Enchantment.random(weapon)`、`randomCurseFor(weapon)` 或三选一的 `choices(weapon)`。排除后没有候选会返回 `null`，不能回退到未筛选的池子，也不能把诅咒改抽成正面附魔。旧档已有的附魔继续保留。
+8. **追寻标记**。弓、盒装粉笔与联动附魔命中时，使用 `Belongings.equippedWeapon()` 取主手，不能把临时投出的弹药当成追击武器。新标记按武器实例的持久标识恢复，旧档缺少标识时才按旧类名回退。用 `SeekingBow` 和 `RangedEnchantPool` 覆盖换装、读档和各档候选池。
+9. **联动附魔**。`MissileWeapon.resolveShot` 在命中判定前选定要借用的弓。命中、暴击、伤害和落空都使用同一次判定，结束时恢复原来的弹药与联动来源。检查某种实际生效的附魔时调用 `activeEnchantmentSource(owner, type)`。投掷武器保留自身附魔，同名附魔只生效一次。飞镖配已附魔的弩时不借用短弓。新增效果时用 `SharedBow` 对照有无联动和魔免。
+10. **存档兼容需逐项判断**：新增持久化字段、改动 Bundle key 或旧状态含义时，应检查现有存档读取兼容性；不可由通用规则推断无需迁移。
 
 ---
 

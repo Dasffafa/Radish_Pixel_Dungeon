@@ -24,12 +24,18 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.items.curses.CurseTempLevels;
 import com.shatteredpixel.shatteredpixeldungeon.items.curses.ITempLevelCurse;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
 public class Ultralight extends Weapon.Enchantment implements ITempLevelCurse {
 
 	private static ItemSprite.Glowing BLACK = new ItemSprite.Glowing( 0x000000 );
+
+	@Override
+	public boolean canEnchant(Weapon weapon) {
+		return !(weapon instanceof SpiritBow);
+	}
 
 	@Override
 	public int proc( Weapon weapon, Char attacker, Char defender, int damage ) {

@@ -111,7 +111,7 @@ public class CursingTrap extends Trap {
 		if (item instanceof Weapon){
 			Weapon w = (Weapon) item;
 			if (w.enchantment == null){
-				w.enchant(Weapon.Enchantment.randomCurse());
+				w.enchant(Weapon.Enchantment.randomCurseFor(w));
 			}
 		}
 		if (item instanceof Armor){

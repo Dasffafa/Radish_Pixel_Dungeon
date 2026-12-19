@@ -169,21 +169,23 @@ public class Dart extends MissileWeapon {
 		}
 	}
 
+	// bow 是飞镖共用的缓存，换下弩后或其他角色攻击时不能沿用上一发的附魔。
+	private boolean firedFromCrossbow(Char shooter) {
+		return shooter != null && shooter == Dungeon.hero && bow != null && bow == Dungeon.hero.belongings.equippedWeapon();
+	}
+
 	@Override
 	public Weapon enchantmentSource(Char shooter) {
-		// bow 是飞镖共用的缓存；陷阱和敌人的飞镖不能借用玩家弩上的附魔。
-		return enchantment == null && shooter != null && shooter == Dungeon.hero
-				&& bow != null && bow == Dungeon.hero.belongings.weapon
-				? bow : this;
+		return enchantment == null && firedFromCrossbow(shooter) ? bow : this;
 	}
 
 	public boolean crossbowHasEnchant( Char owner ){
-		return bow != null && bow.enchantment != null && owner.buff(MagicImmune.class) == null;
+		return firedFromCrossbow(owner) && bow.enchantment != null && owner.buff(MagicImmune.class) == null;
 	}
 
 	@Override
 	public boolean hasEnchant(Class<? extends Enchantment> type, Char owner) {
-		if (bow != null && bow.hasEnchant(type, owner)){
+		if (firedFromCrossbow(owner) && bow.hasEnchant(type, owner)){
 			return true;
 		} else {
 			return super.hasEnchant(type, owner);
@@ -192,7 +194,7 @@ public class Dart extends MissileWeapon {
 
 	@Override
 	public int proc(Char attacker, Char defender, int damage) {
-		if (bow != null){
+		if (firedFromCrossbow(attacker)){
 			damage = bow.proc(attacker, defender, damage);
 		}
 

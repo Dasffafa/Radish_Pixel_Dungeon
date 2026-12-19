@@ -2,11 +2,11 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.watabou.utils.Bundle;
@@ -15,6 +15,11 @@ import com.watabou.utils.Bundle;
  * 心眼附魔：攻击未暴击时积累暴击率与暴击伤害，直到下一次攻击暴击后清空。
  */
 public class Insight extends Weapon.Enchantment {
+
+    @Override
+    public boolean canEnchant(Weapon weapon) {
+        return !(weapon instanceof MissileWeapon);
+    }
 
     private static final ItemSprite.Glowing LIGHT_BLUE = new ItemSprite.Glowing( 0x66CCFF );
 
@@ -48,8 +53,8 @@ public class Insight extends Weapon.Enchantment {
     }
 
     public static MindEyeTracker trackerFor(Char attacker, Weapon weapon) {
-        Weapon source = weapon.enchantmentSource(attacker);
-        if (!(source.enchantment instanceof Insight) || attacker.buff(MagicImmune.class) != null) {
+        Weapon source = weapon.activeEnchantmentSource(attacker, Insight.class);
+        if (source == null) {
             return null;
         }
 

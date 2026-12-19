@@ -124,6 +124,7 @@ import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.UUID;
 
 abstract public class Weapon extends KindOfWeapon {
 	public boolean isShining=false;
@@ -244,6 +245,15 @@ abstract public class Weapon extends KindOfWeapon {
 	
 	private static final String USES_LEFT_TO_ID = "uses_left_to_id";
 	private static final String AVAILABLE_USES  = "available_uses";
+	private static final String SEEKING_KEY = "seeking_key";
+	private String seekingKey;
+
+	// 同名武器可以同时持有，只有被追寻标记绑定的武器需要跨存档保留身份。
+	public String seekingKey() {
+		if (seekingKey == null) seekingKey = UUID.randomUUID().toString();
+		return seekingKey;
+	}
+
 	private static final String ENCHANTMENT	    = "enchantment";
 	private static final String ENCHANT_HARDENED = "enchant_hardened";
 	private static final String CURSE_INFUSION_BONUS = "curse_infusion_bonus";
@@ -255,6 +265,7 @@ abstract public class Weapon extends KindOfWeapon {
 		super.storeInBundle( bundle );
 		bundle.put( USES_LEFT_TO_ID, usesLeftToID );
 		bundle.put( AVAILABLE_USES, availableUsesToID );
+		if (seekingKey != null) bundle.put(SEEKING_KEY, seekingKey);
 		bundle.put( ENCHANTMENT, enchantment );
 		bundle.put( ENCHANT_HARDENED, enchantHardened );
 		bundle.put( CURSE_INFUSION_BONUS, curseInfusionBonus );
@@ -271,6 +282,7 @@ abstract public class Weapon extends KindOfWeapon {
 		super.restoreFromBundle( bundle );
 		usesLeftToID = bundle.getFloat( USES_LEFT_TO_ID );
 		availableUsesToID = bundle.getFloat( AVAILABLE_USES );
+		seekingKey = bundle.contains(SEEKING_KEY) ? bundle.getString(SEEKING_KEY) : null;
 		enchantment = (Enchantment)bundle.get( ENCHANTMENT );
 		enchantHardened = bundle.getBoolean( ENCHANT_HARDENED );
 		curseInfusionBonus = bundle.getBoolean( CURSE_INFUSION_BONUS );
@@ -306,13 +318,14 @@ abstract public class Weapon extends KindOfWeapon {
 
 		float ACC = this.ACC * ModEffects.accuracy(owner, this);
 
-		if (owner.buff(Wayward.WaywardBuff.class) != null && enchantment instanceof Wayward){
+		if (owner.buff(Wayward.WaywardBuff.class) != null && activeEnchantmentSource(owner, Wayward.class) != null){
 			ACC /= 5;
 		}
 
 		//求生附魔：已损失生命值越多，命中越高
-		if (hasEnchant(Survival.class, owner)){
-			ACC *= Survival.accuracyMultiplier(owner, Math.max(0, buffedLvl()));
+		Weapon source = activeEnchantmentSource(owner, Survival.class);
+		if (source != null){
+			ACC *= Survival.accuracyMultiplier(owner, Math.max(0, source.buffedLvl()));
 		}
 
 		//脉冲附魔：强化期间命中提高
@@ -466,7 +479,7 @@ abstract public class Weapon extends KindOfWeapon {
 
 			if (enchant){
 				if (enchantment == null){
-					enchant(Enchantment.random());
+					enchant();
 				}
 			} else if (enchantment != null) {
 				// 小骑士濡湿附魔+3天赋：升级不移除附魔
@@ -521,7 +534,7 @@ abstract public class Weapon extends KindOfWeapon {
 		//10% chance to be enchanted
 		float effectRoll = Random.Float();
 		if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier()) {
-			enchant(Enchantment.randomCurse());
+			enchant(Enchantment.randomCurseFor(this));
 			cursed = true;
 		} else if (effectRoll >= 1f - (0.1f * ParchmentScrap.enchantChanceMultiplier())){
 			enchant();
@@ -533,10 +546,8 @@ abstract public class Weapon extends KindOfWeapon {
 	public Weapon enchant( Enchantment ench ) {
 		//兜底：不合该武器的附魔（比如灵能弓上的近战专属附魔）在这里换掉
 		if (ench != null && !ench.canEnchant(this)){
-			Enchantment alt = Enchantment.random( this, ench.getClass() );
-			if (alt != null){
-				ench = alt;
-			}
+			ench = ench.curse() ? Enchantment.randomCurseFor(this) : Enchantment.random(this);
+			if (ench == null) return this;
 		}
 		if (ench == null || !ench.curse()) curseInfusionBonus = false;
 		enchantment = ench;
@@ -564,6 +575,18 @@ abstract public class Weapon extends KindOfWeapon {
 		return this;
 	}
 
+	protected Weapon sharedEnchantmentSource(Char shooter) {
+		return null;
+	}
+
+	public Weapon activeEnchantmentSource(Char owner, Class<? extends Enchantment> type) {
+		if (owner == null || owner.buff(MagicImmune.class) != null) return null;
+		Weapon source = enchantmentSource(owner);
+		if (type.isInstance(source.enchantment)) return source;
+		Weapon shared = sharedEnchantmentSource(owner);
+		return shared != null && type.isInstance(shared.enchantment) ? shared : null;
+	}
+
 	public boolean hasEnchant(Class<?extends Enchantment> type, Char owner) {
 		return enchantment != null && enchantment.getClass() == type && owner.buff(MagicImmune.class) == null;
 	}
@@ -574,9 +597,14 @@ abstract public class Weapon extends KindOfWeapon {
 	 */
 	public void modifyDamageInfo(Char attacker, Char defender, DamageInfo info) {
 		//与 proc() 一致：魔法免疫期间附魔不生效，否则精制、逆转这类改伤害数值的附魔会照常起作用
+		if (attacker.buff(MagicImmune.class) != null) return;
 		Weapon source = enchantmentSource(attacker);
-		if (source.enchantment != null && attacker.buff(MagicImmune.class) == null) {
+		if (source.enchantment != null) {
 			source.enchantment.modifyDamageInfo(source, attacker, defender, info);
+		}
+		Weapon shared = sharedEnchantmentSource(attacker);
+		if (shared != null && shared.enchantment != null) {
+			shared.enchantment.modifyDamageInfo(shared, attacker, defender, info);
 		}
 	}
 
@@ -587,7 +615,11 @@ abstract public class Weapon extends KindOfWeapon {
 
 	/** 本武器是否会把已储存的恒动伤害释放到持有者的下一次普通攻击上。 */
 	public boolean releasesConservedDamage(Char owner) {
-		return enchantment != null && enchantment.releasesConservedDamage() && owner.buff(MagicImmune.class) == null;
+		if (owner.buff(MagicImmune.class) != null) return false;
+		Enchantment effect = enchantmentSource(owner).enchantment;
+		if (effect != null && effect.releasesConservedDamage()) return true;
+		Weapon shared = sharedEnchantmentSource(owner);
+		return shared != null && shared.enchantment != null && shared.enchantment.releasesConservedDamage();
 	}
 	
 	//these are not used to process specific enchant effects, so magic immune doesn't affect them
@@ -777,10 +809,15 @@ abstract public class Weapon extends KindOfWeapon {
 			}
 		}
 
-		/**
-		 * 从池子里抽一个附魔。weapon 不为 null 时过滤掉不适用的附魔；
-		 * 过滤后为空则退回不过滤的池子，避免返回 null。
-		 */
+		public static Enchantment[] choices(Weapon weapon) {
+			Class<? extends Enchantment> old = weapon.enchantment == null ? null : weapon.enchantment.getClass();
+			Enchantment first = randomCommon(weapon, old);
+			Enchantment second = randomUncommon(weapon, old);
+			if (first == null || second == null) return null;
+			Enchantment third = random(weapon, old, first.getClass(), second.getClass());
+			return third == null ? null : new Enchantment[]{first, second, third};
+		}
+
 		@SuppressWarnings("unchecked")
 		private static Enchantment pick( Class<?>[] pool, Weapon weapon, Class<? extends Enchantment> ... toIgnore ) {
 			ArrayList<Class<?>> enchants = new ArrayList<>(Arrays.asList(pool));
@@ -795,10 +832,6 @@ abstract public class Weapon extends KindOfWeapon {
 				}
 			}
 
-			if (enchants.isEmpty()){
-				enchants = new ArrayList<>(Arrays.asList(pool));
-				enchants.removeAll(Arrays.asList(toIgnore));
-			}
 			if (enchants.isEmpty()){
 				return null;
 			}
@@ -835,16 +868,15 @@ abstract public class Weapon extends KindOfWeapon {
 			return pick( rare, weapon, toIgnore );
 		}
 
-		@SuppressWarnings("unchecked")
+		@SafeVarargs
 		public static Enchantment randomCurse( Class<? extends Enchantment> ... toIgnore ){
-			ArrayList<Class<?>> enchants = new ArrayList<>(Arrays.asList(curses));
-			enchants.removeAll(Arrays.asList(toIgnore));
-			if (enchants.isEmpty()) {
-				return random();
-			} else {
-				return (Enchantment) Reflection.newInstance(Random.element(enchants));
-			}
+			return randomCurseFor(null, toIgnore);
 		}
-		
+
+		@SafeVarargs
+		public static Enchantment randomCurseFor( Weapon weapon, Class<? extends Enchantment> ... toIgnore ){
+			return pick(curses, weapon, toIgnore);
+		}
+
 	}
 }

@@ -120,8 +120,8 @@ public class HexSpell extends DiceMageSpell {
             if (item instanceof MeleeWeapon || item instanceof SpiritBow) {
                 Weapon weapon = (Weapon) item;
                 weapon.enchant(weapon.enchantment == null
-                        ? Weapon.Enchantment.randomCurse()
-                        : Weapon.Enchantment.randomCurse(weapon.enchantment.getClass()));
+                        ? Weapon.Enchantment.randomCurseFor(weapon)
+                        : Weapon.Enchantment.randomCurseFor(weapon, weapon.enchantment.getClass()));
             } else if (item instanceof Armor) {
                 Armor armor = (Armor) item;
                 armor.inscribe(armor.glyph == null

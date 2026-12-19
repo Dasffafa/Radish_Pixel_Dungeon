@@ -61,7 +61,7 @@ public class Resonance extends Weapon.Enchantment {
 				? ((Hero) owner).belongings.armor()
 				: owner.armor();
 		if (arm == null) return false;
-		boolean weaponHasResonance = weapon.enchantment instanceof Resonance;
+		boolean weaponHasResonance = weapon.activeEnchantmentSource(owner, Resonance.class) != null;
 		boolean armorHasResonance = arm.glyph instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Resonance;
 		return weaponHasResonance && armorHasResonance;
 	}

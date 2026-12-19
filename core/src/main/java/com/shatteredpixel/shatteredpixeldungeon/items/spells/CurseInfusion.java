@@ -70,10 +70,10 @@ public class CurseInfusion extends InventorySpell {
 			if (w.enchantment != null) {
 				//if we are freshly applying curse infusion, don't replace an existing curse
 				if (w.hasGoodEnchant() || w.curseInfusionBonus) {
-					w.enchant(Weapon.Enchantment.randomCurse(w.enchantment.getClass()));
+					w.enchant(Weapon.Enchantment.randomCurseFor(w, w.enchantment.getClass()));
 				}
 			} else {
-				w.enchant(Weapon.Enchantment.randomCurse());
+				w.enchant(Weapon.Enchantment.randomCurseFor(w));
 			}
 			w.curseInfusionBonus = true;
 			if (w instanceof MagesStaff){

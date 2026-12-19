@@ -16,6 +16,11 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
  */
 public class Meteor extends Weapon.Enchantment {
 
+    @Override
+    public boolean canEnchant(Weapon weapon) {
+        return !isRangedWeapon(weapon);
+    }
+
     private static final ItemSprite.Glowing ORANGE_RED = new ItemSprite.Glowing( 0xFF4500 );
 
     @Override
