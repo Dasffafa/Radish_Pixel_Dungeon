@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
 /**
@@ -76,6 +77,11 @@ public class Clash extends Weapon.Enchantment {
         public void modifyOutgoingAttackDamage( Char attacker, Char defender, DamageInfo info ) {
             info.addDirectMultModifier( 1f + ENEMY_BONUS, "clash" );
             detach();
+        }
+
+        @Override
+        public String desc() {
+            return Messages.get(this, "desc", left);
         }
 
         @Override

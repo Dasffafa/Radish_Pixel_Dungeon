@@ -9,14 +9,9 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon.Enchantment;
-import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.watabou.utils.Random;
 
-/**
- * 濡湿附魔
- * 造成0-等级的魔法伤害，25%概率使敌人虚弱3回合
- */
 public class WetEnchantment extends Enchantment {
 
     private static final int GREEN = 0x00AA88;
@@ -40,16 +35,6 @@ public class WetEnchantment extends Enchantment {
     @Override
     public ItemSprite.Glowing glowing() {
         return new ItemSprite.Glowing(GREEN);
-    }
-
-    @Override
-    public String name() {
-        return Messages.get(this, "name");
-    }
-
-    @Override
-    public String desc() {
-        return Messages.get(this, "desc");
     }
 
     /**

@@ -5,12 +5,12 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.watabou.utils.Bundle;
 
 /**
  * 心眼附魔：攻击未暴击时积累暴击率与暴击伤害，直到下一次攻击暴击后清空。
- * 每层 +3% 暴击率、+5% 暴击伤害，暴击率加成最多 60%。
  */
 public class Insight extends Weapon.Enchantment {
 
@@ -74,6 +74,12 @@ public class Insight extends Weapon.Enchantment {
             }
             spend( TICK );
             return true;
+        }
+
+        @Override
+        public String desc() {
+            return Messages.get(this, "desc", Messages.decimalFormat("#.##", critChance),
+                    Messages.decimalFormat("#.##", critDamage));
         }
 
         @Override

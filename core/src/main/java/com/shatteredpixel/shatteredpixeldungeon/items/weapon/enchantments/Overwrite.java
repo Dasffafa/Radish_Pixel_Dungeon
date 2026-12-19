@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.watabou.utils.Bundle;
 
@@ -69,6 +70,11 @@ public class Overwrite extends Weapon.Enchantment {
 
         public void refresh() {
             postpone( DURATION );
+        }
+
+        @Override
+        public String desc() {
+            return Messages.get(this, "desc", floor, dispTurns());
         }
 
         @Override

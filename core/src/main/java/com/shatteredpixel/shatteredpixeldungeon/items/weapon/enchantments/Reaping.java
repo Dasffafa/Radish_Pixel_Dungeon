@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.watabou.utils.Bundle;
 
@@ -73,6 +74,11 @@ public class Reaping extends Weapon.Enchantment {
         public void restoreFromBundle( Bundle bundle ) {
             super.restoreFromBundle( bundle );
             stacks = bundle.getInt( STACKS );
+        }
+
+        @Override
+        public String desc() {
+            return Messages.get(this, "desc", stacks);
         }
 
         @Override

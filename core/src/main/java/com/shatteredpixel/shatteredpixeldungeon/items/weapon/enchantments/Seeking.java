@@ -138,7 +138,7 @@ public class Seeking extends Weapon.Enchantment {
 
         @Override
         public String desc() {
-            return Messages.get( this, "desc" );
+            return Messages.get(this, "desc", dispTurns(left));
         }
     }
 }

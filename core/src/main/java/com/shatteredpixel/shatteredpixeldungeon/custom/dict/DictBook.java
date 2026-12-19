@@ -233,7 +233,7 @@ public class DictBook extends ChallengeItem {
 
             public boolean onClick(float x, float y) {
                 if (inside(x, y)) {
-                    GameScene.show(new WndScrollTitledMessage(new Image(icon), M.TL(Dict.class, k ), M.L(Dict.class, k + "_d"), 152, Chrome.Type.WINDOW));
+                    GameScene.show(new WndScrollTitledMessage(new Image(icon), M.TL(Dict.class, k ), Dict.description(k), 152, Chrome.Type.WINDOW));
                     return true;
                 }
                 return false;

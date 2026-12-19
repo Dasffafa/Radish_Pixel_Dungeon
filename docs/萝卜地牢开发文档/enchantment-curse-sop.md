@@ -65,6 +65,12 @@ items.weapon.enchantments.xxx.elestrike_desc=...
 
 诅咒使用 `items.weapon.curses.xxx.*`。key = 类全名去掉包名前缀后小写；内部类用 `$`，如 `items.weapon.curses.xxx$buff.name`。
 
+名称中的 `%s` 用于填入武器名或“附魔”“诅咒”，中文写作 `xxx%s`，英文按语序保留占位符。只有元素打击有专属效果时才写 `elestrike_desc`，其余类型沿用 `Weapon.Enchantment` 的通用说明。效果映射以 `ElementalStrike` 为准。
+
+测试手册的附魔、刻印和诅咒分类由 `Dict.description` 读取随机池和各自的名称、效果文本。条目顺序随数组变化。调整分组权重时同步修改 `custom.properties` 和 `custom_zh.properties` 的分组简介。手册直接用类名查表，避免构造附魔时消耗随机数。
+
+状态说明里的百分号要按调用方式书写。`Buff.desc()` 原样读取，写 `50%`。`FlavourBuff.desc()` 会传入剩余回合，写 `50%%` 和 `%s`。重写 `desc()` 时按实际传给 `Messages.get` 的参数核对。
+
 ### 5. 高级钩子
 
 - 攻速：改 `Weapon.delayFactor()`
@@ -139,7 +145,7 @@ items.armor.glyphs.xxx.desc=...
 - [ ] 等级 + 奥术倍率都参与成长（本项目规范）
 - [ ] 加入对应随机池数组
 - [ ] 如需参与 ElementalStrike 效果映射，再核对并更新 `ElementalStrike`
-- [ ] 中英文 key / desc 齐全
+- [ ] 中英文 key / desc 齐全，竖屏运行 `EnchantmentText`、`DictionaryText` 和 `OtherText` 检查物品名、手册和状态说明
 - [ ] 触发概率用 `procChanceMultiplier`；`MagicImmune` 由 `hasEnchant` / `hasGlyph` 统一处理
 - [ ] 按项目配置的 JDK 编译：`./gradlew :core:compileJava --offline`
 
