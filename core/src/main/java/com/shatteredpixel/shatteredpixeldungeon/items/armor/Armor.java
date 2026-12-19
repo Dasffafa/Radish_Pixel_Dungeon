@@ -1223,12 +1223,8 @@ public class Armor extends EquipableItem {
 		if(req2 != 0 ){
 			req = req2;
 		}
-		int multi = RingOfKing.updateMultiplier(Dungeon.hero);
-		if( RingOfKing.curItem != null && RingOfKing.curItem.cursed )
-			multi = 1;
-		// 暂时这样吧，先把问题修了
-		// bug fix 20240727
 		if(hero != null){
+			int multi = RingOfKing.updateMultiplier(hero);
 			RingOfKing ringOfKing = hero.belongings.getItem(RingOfKing.class);
 			if(ringOfKing != null){
 				if(hero.belongings.armor == this && (hero.belongings.misc instanceof RingOfKing || hero.belongings.ring instanceof RingOfKing)) req = req + multi;

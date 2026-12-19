@@ -394,11 +394,8 @@ abstract public class Weapon extends KindOfWeapon {
 			req = req2;
 		}
 
-		// 暂时这样吧，先把问题修了
 		if(hero != null){
 			int multi = RingOfKing.updateMultiplier(hero);
-			if( RingOfKing.curItem != null && RingOfKing.curItem.cursed )
-				multi = 1;
 			RingOfKing ringOfKing = hero.belongings.getItem(RingOfKing.class);
 			if(ringOfKing != null){
 				if(hero.belongings.weapon == this && (hero.belongings.misc instanceof RingOfKing || hero.belongings.ring instanceof RingOfKing)) req = req + multi;
