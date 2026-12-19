@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.GoldenKey;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Rlyeh;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.FishingSpear;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -168,6 +169,7 @@ public class GoblinRider extends Goblin {
         if (projectileHit(target, spear)) {
             int dmg = Random.NormalIntRange(3, 6);
             dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
+            if (Rlyeh.reflect(this, target, dmg)) return;
             dmg = target.defenseProc(this, dmg);
             target.damage(DamageInfo.of(dmg, DamageType.PHYSICAL, this, spear));
 

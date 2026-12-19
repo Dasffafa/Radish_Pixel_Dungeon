@@ -176,7 +176,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.LongStick;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Rlyeh;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SpaceFragment;
@@ -3761,13 +3760,6 @@ public class Hero extends Char {
 		MagicalHolster holster = belongings.getItem(MagicalHolster.class);
 
 		Buff.affect(this, LostInventory.class);
-
-		Weapon w2 = (Weapon) hero.belongings.weapon;
-		if(w2 instanceof Rlyeh){
-			if(w2.keptThoughLostInvent && hero.buff(LostInventory.class) != null){
-				Buff.affect(this, Rlyeh.StateProject.class);
-			}
-		}
 
 		Buff.affect(this, Invisibility.class, 3f);
 		for (Item i : belongings){

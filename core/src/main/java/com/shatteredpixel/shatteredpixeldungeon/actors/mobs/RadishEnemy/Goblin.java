@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Rlyeh;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MakeshiftSlingshot;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingStone;
@@ -105,6 +106,7 @@ public class Goblin extends Mob {
         if (projectileHit(enemy, stone)) {
             DamageInfo stoneDmg = AttackBundle.build(this, enemy, Random.NormalIntRange(2, 4), false, 1f, 1f, 0f);
             stoneDmg.setSource(stone);
+            if (Rlyeh.reflect(this, enemy, stoneDmg.getDamage())) return;
             AttackBundle.foldPostProcessing(this, enemy, stoneDmg);
             if (!enemy.isAlive()) {
                 return;

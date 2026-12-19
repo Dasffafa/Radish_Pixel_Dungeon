@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Rlyeh;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -118,7 +119,9 @@ public class Headcrab extends Crab {
 		}
 
 		if (Char.hit( this, target, 1f, false )) {
-			target.damage( new DamageInfo( damageRoll(), DamageType.PHYSICAL, this, null, this ) );
+			int damage = damageRoll();
+			if (Rlyeh.reflect(this, target, damage)) return;
+			target.damage( new DamageInfo( damage, DamageType.PHYSICAL, this, null, this ) );
 
 			// 这一箭不经过 Char.attack，射死英雄要自己记录死因，否则这局不会进排行榜
 			if (target == Dungeon.hero && !target.isAlive()) {

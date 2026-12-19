@@ -240,6 +240,7 @@ Hero.attackDelay()
    - 掷基础伤害（潜行时走 `Preparation` 公式）→ 暴击判定 → 构建 `DamageInfo`（出伤各类 modifier）→ `Weapon.modifyDamageInfo()`。
 2. **`AttackEvent`**（命中通过、伤害构建完成、`foldPostProcessing` 前）
    - 调用 `event.cancel()` 可取消本次攻击（如 `Rlyeh` 的反弹机制），取消后播放命中音效并返回 `true`。
+   - 猎头蟹的箭、哥布林的石块和骑手的投矛有独立命中流程，命中后在防御处理前调用 `Rlyeh.reflect` 一次。走 `Char.attack` 的攻击由订阅者处理，不能在受伤时再掷一次。反弹伤害沿用这次攻击的伤害值，仍由攻击者自身的防御结算。
 3. **`AttackBundle.foldPostProcessing()` → `Weapon.proc(AttackBundle bundle, int damage)`（透传 `proc(Char, Char, int)`）**
    - 依次执行：守方 `defenseProc` → 攻击方 `attackProc`（优先调用当前武器的 `wep.proc(bundle, damage)`，默认透传到三参 `proc(attacker, defender, damage)`，既有武器无需改动）。
    - **`proc()` 返回的 `int` 会写回主 `DamageInfo` 参与后续管线**，最后务必 `return super.proc(bundle, damage);`（或三参 `super.proc(attacker, defender, damage)`，父类负责触发附魔与武器自动鉴定进度）。
