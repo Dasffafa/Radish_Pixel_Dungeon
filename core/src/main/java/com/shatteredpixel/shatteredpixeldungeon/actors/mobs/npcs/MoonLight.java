@@ -140,7 +140,6 @@ public class MoonLight extends NPC{
         private static final int BTN_SIZE = 32;
         private static final float GAP = 2;
 
-        private ItemButton btnPressed;
         private ItemButton btnWeaponInput;
         private RedButton btnTransform;
 
@@ -173,13 +172,12 @@ public class MoonLight extends NPC{
             btnWeaponInput = new ItemButton() {
                 @Override
                 protected void onClick() {
-                    btnPressed = btnWeaponInput;
                     GameScene.selectItem(weaponSelector);
                 }
             };
             btnWeaponInput.setRect(
                     (float) (WIDTH - BTN_SIZE) / 2,
-                    message.top() + message.height(),
+                    message.bottom() + GAP,
                     BTN_SIZE,
                     BTN_SIZE
             );
@@ -188,15 +186,28 @@ public class MoonLight extends NPC{
             btnTransform = new RedButton(Messages.get(this, prefix + "transform")) {
                 @Override
                 protected void onClick() {
-                    if (btnWeaponInput.item() instanceof Weapon) {
-                        handleWeaponTransformation((Weapon) btnWeaponInput.item(), get);
-                        hide();
-                        if (wndParent != null) {
-                            wndParent.hide();
-                        }
-                        get.hastalk++;
-                        get.yell(Messages.get(get, get.getMessagePrefix() + "loop"));
-                        get.die(true);
+                    Item selected = btnWeaponInput.item();
+                    if (!weaponSelector.itemSelectable(selected)) {
+                        btnWeaponInput.item(null);
+                        btnTransform.enable(false);
+                        return;
+                    }
+                    Weapon weapon = (Weapon) selected;
+                    boolean equipped = weapon == hero.belongings.weapon || weapon == hero.belongings.secondWep;
+                    if (equipped) {
+                        if (!weapon.doUnequip(hero, false, false)) return;
+                    } else if (weapon.detach(hero.belongings.backpack) == null) {
+                        return;
+                    }
+                    hide();
+                    if (wndParent != null) wndParent.hide();
+                    giveReward(weapon, get, equipped);
+                    get.hastalk++;
+                    get.yell(Messages.get(get, get.getMessagePrefix() + "loop"));
+                    get.die(true);
+                    if (equipped) {
+                        hero.busy();
+                        hero.next();
                     }
                 }
             };
@@ -207,57 +218,41 @@ public class MoonLight extends NPC{
             resize(WIDTH, (int) btnTransform.bottom());
         }
 
-        /**
-         * 处理武器转换逻辑：移除原武器，生成随机2阶武器
-         */
-        private void handleWeaponTransformation(Weapon oldWeapon, MoonLight npc) {
-            oldWeapon.detach(hero.belongings.backpack);
+        private void giveReward(Weapon oldWeapon, MoonLight npc, boolean equipped) {
             GLog.i(Messages.get(this, npc.getMessagePrefix() + "weapon_removed", oldWeapon.name()));
-            Weapon newWeapon = generateRandomTier2Weapon(oldWeapon);
-            // 背包放不下（交出的是一叠投掷武器里的一件时格子并没有空出来）或暂时不能拾取时放在脚下，
-            // 否则换来的武器就凭空消失了
-            if (!newWeapon.doPickUp(hero)) {
-                Dungeon.level.drop(newWeapon, hero.pos).sprite.drop();
-            }
-            GLog.p(Messages.get(this, npc.getMessagePrefix() + "new_weapon_gained", newWeapon.name()));
-        }
-
-        /**
-         * 生成随机的2阶武器
-         */
-        private Weapon generateRandomTier2Weapon(Weapon oldweapon) {
-            Weapon newWeapon = oldweapon;
-            if(newWeapon instanceof MeleeWeapon){
-                newWeapon = (MeleeWeapon)Generator.randomUsingDefaults(Generator.Category.WEP_T2);
-            } else if(newWeapon instanceof MissileWeapon){
-                newWeapon = (MissileWeapon)Generator.randomUsingDefaults(Generator.Category.MIS_T2);
-            }
-            newWeapon.level = 0;
+            Generator.Category category = oldWeapon instanceof MeleeWeapon
+                    ? Generator.Category.WEP_T2 : Generator.Category.MIS_T2;
+            Weapon newWeapon = (Weapon) Generator.randomUsingDefaults(category);
+            newWeapon.level(0);
             newWeapon.identify(false);
-            // 移除2次诅咒以避免顽疾诅咒出现的情况
-            ScrollOfRemoveCurse.uncurse( hero, newWeapon );
-            ScrollOfRemoveCurse.uncurse( hero, newWeapon );
-            return newWeapon;
+            // 顽疾需要净化两次。
+            ScrollOfRemoveCurse.uncurse(hero, newWeapon);
+            ScrollOfRemoveCurse.uncurse(hero, newWeapon);
+            // 交出装备已经支付卸装时间，领取奖励不再额外消耗一回合。
+            if (equipped ? newWeapon.doPickUpInstantly(hero) : newWeapon.doPickUp(hero)) {
+                GLog.p(Messages.get(this, npc.getMessagePrefix() + "new_weapon_gained", newWeapon.name()));
+            } else {
+                Dungeon.level.drop(newWeapon, hero.pos).sprite.drop();
+                GLog.p(Messages.get(this, "dropped", newWeapon.name()));
+            }
         }
 
-        /**
-         * 武器选择器：仅允许选择任意武器
-         */
-        protected WndBag.ItemSelector weaponSelector = new WndBag.ItemSelector() {
+        private final WndBag.ItemSelector weaponSelector = new WndBag.ItemSelector() {
             @Override
             public String textPrompt() {
-                return Messages.get(this, "select_weapon");
+                return Messages.get(WndWeaponTransform.class, "select_weapon");
             }
 
             @Override
             public boolean itemSelectable(Item item) {
-                // 副手武器不在背包里，detach 收不走它；和主手一样不让选，否则不用交出武器也能换到新的
-                return item instanceof Weapon && item != hero.belongings.weapon() && item != hero.belongings.secondWep() && !(item instanceof Pickaxe);
+                return (item instanceof MeleeWeapon || item instanceof MissileWeapon)
+                        && !item.isClassSpecific() && !(item instanceof Pickaxe)
+                        && item.quantity() > 0 && hero.belongings.contains(item);
             }
 
             @Override
             public void onSelect(Item item) {
-                if (item != null && btnPressed.parent != null) {
+                if (btnWeaponInput.parent != null && itemSelectable(item)) {
                     btnWeaponInput.item(item);
                     btnTransform.enable(true);
                 }
