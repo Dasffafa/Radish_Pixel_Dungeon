@@ -6,6 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.custom.dict.Dict;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.EtherealChains;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfFuror;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Tonfa;
@@ -40,6 +41,8 @@ public class HuntressText implements Scenario {
 		String sniper = HeroSubClasses.SNIPER.desc();
 		h.check(readable(sniper, zh) && readable(mark.desc(), zh) && sniper.contains(zh ? "不相邻" : "adjacent"),
 				language + " 远程穿甲条件");
+		String delay = zh ? "基础耗时" : "base attack time";
+		h.check(sniper.contains(delay) && mark.desc().contains(delay), language + " 标明追击的基础耗时");
 		for (Weapon.Augment augment : Weapon.Augment.values()) {
 			bow.augment = augment;
 			String action = mark.actionName();
@@ -84,6 +87,22 @@ public class HuntressText implements Scenario {
 			buff.gainExp(1f);
 			float total = Reflect.get(chains, "partialCharge");
 			h.check(total - earned == 5, "两倍阈值时经验充能减半");
+		});
+		h.world("核对追击耗时与攻速加成", () -> {
+			SpiritBow bow = Dungeon.hero.belongings.getItem(SpiritBow.class);
+			bow.sniperSpecial = true;
+			bow.augment = Weapon.Augment.SPEED;
+			h.check(bow.delayFactor(Dungeon.hero) == 1f, "齐射基础耗时1回合");
+			bow.augment = Weapon.Augment.DAMAGE;
+			h.check(bow.delayFactor(Dungeon.hero) == 2f, "强射基础耗时2回合");
+			Dungeon.hero.belongings.ring = new RingOfFuror();
+			Dungeon.hero.belongings.ring.activate(Dungeon.hero);
+			h.check(bow.delayFactor(Dungeon.hero) < 2f, "攻速提高后强射耗时缩短");
+			bow.augment = Weapon.Augment.SPEED;
+			h.check(bow.delayFactor(Dungeon.hero) < 1f, "攻速提高后齐射耗时缩短");
+			bow.augment = Weapon.Augment.NONE;
+			h.check(bow.delayFactor(Dungeon.hero) == 0f, "速射不耗时");
+			bow.sniperSpecial = false;
 			GameScene.show(new WndInfoBuff(new SnipersMark()));
 		});
 		h.frames(24);
