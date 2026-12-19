@@ -194,7 +194,7 @@ public class SpiritBow extends Weapon {
 	public String info() {
 		String info = desc() + WeaponFamily.describe(this);
 		
-		info += "\n\n" + Messages.get( SpiritBow.class, "stats",
+		info += "\n\n" + Messages.get( SpiritBow.class, isBallisticsProfessor() ? "chalk_stats" : "stats",
 				Math.round(augment.damageFactor(min())),
 				Math.round(augment.damageFactor(max())),
 				STRReq());
