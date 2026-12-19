@@ -277,8 +277,7 @@ public class SeedFinder {
 	// Walks a whole run in "full-clear" order: main floors 1..maxMainDepth in order,
 	// and any side branch whose downward entrance appears on a generated main level is
 	// cleared (all its floors, in order) right there, before the next main floor.
-	// Branches are entered with their own independent deck state (see Generator.ensureBranchState),
-	// so the generated content of any floor is independent of the route taken by the player.
+	// 神器遇到跨分支重复时按实际生成顺序跳过，找种按此处的全探索路线计算。
 	private boolean generateFloor(String branchId, int depth, HashSet<String> cleared, FloorProcessor processor){
 		Dungeon.branchId = branchId;
 		Dungeon.depth = depth;

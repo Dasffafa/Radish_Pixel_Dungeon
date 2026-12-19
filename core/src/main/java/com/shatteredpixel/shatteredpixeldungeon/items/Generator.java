@@ -804,8 +804,7 @@ public class Generator {
 	// ===== per-branch deck state =====
 	// The static fields above (usingFirstDeck, categoryProbs) and each Category's
 	// seed/dropped/probs/using2ndProbs always reflect the ACTIVE branch's deck state.
-	// Each branch keeps its own independent decks so that whether or when a branch is
-	// explored never perturbs another branch's generated items (route-independent seeds).
+	// 分支牌堆独立，只有神器需要跳过同一局在其他分支已生成的种类。
 	private static String activeBranch = Branches.MAIN;
 
 	private static class BranchDeck {
@@ -1220,37 +1219,45 @@ public class Generator {
 		return w;
 	}
 
-	//enforces uniqueness of artifacts throughout a run.
+	// 各分支仍按自己的种子抽取。遇到别处已出的神器才顺延，不提前改动未冲突的牌序。
 	public static Artifact randomArtifact() {
-
 		Category cat = Category.ARTIFACT;
-
-		if (cat.defaultProbs != null && cat.seed != null){
-			Random.pushGenerator(cat.seed);
-			for (int i = 0; i < cat.dropped; i++) Random.Long();
+		while (true) {
+			int index = nextArtifactIndex(cat);
+			if (index < 0) return null;
+			cat.probs[index] = 0;
+			if (!drawnInOtherBranch(index)) {
+				return (Artifact) Reflection.newInstance((Class<? extends Artifact>) cat.classes[index]).random();
+			}
 		}
-
-		int i = Random.chances( cat.probs );
-
-		if (cat.defaultProbs != null && cat.seed != null){
-			Random.popGenerator();
-			cat.dropped++;
-		}
-
-		//if no artifacts are left, return null
-		if (i == -1){
-			return null;
-		}
-
-		cat.probs[i]--;
-		return (Artifact) Reflection.newInstance((Class<? extends Artifact>) cat.classes[i]).random();
-
 	}
 
-	public static boolean removeArtifact(Class<?extends Artifact> artifact) {
+	private static int nextArtifactIndex(Category cat) {
+		if (cat.seed == null) return Random.chances(cat.probs);
+
+		Random.pushGenerator(cat.seed);
+		try {
+			for (int i = 0; i < cat.dropped; i++) Random.Long();
+			cat.dropped++;
+			return Random.chances(cat.probs);
+		} finally {
+			Random.popGenerator();
+		}
+	}
+
+	private static boolean drawnInOtherBranch(int index) {
+		for (String branch : branchDecks.keySet()) {
+			if (branch.equals(activeBranch)) continue;
+			CategoryDeck deck = branchDecks.get(branch).decks.get(Category.ARTIFACT);
+			if (deck.probs[index] <= 0) return true;
+		}
+		return false;
+	}
+
+	public static boolean removeArtifact(Class<? extends Artifact> artifact) {
 		Category cat = Category.ARTIFACT;
-		for (int i = 0; i < cat.classes.length; i++){
-			if (cat.classes[i].equals(artifact) && cat.probs[i] > 0) {
+		for (int i = 0; i < cat.classes.length; i++) {
+			if (cat.classes[i] == artifact && cat.probs[i] > 0 && !drawnInOtherBranch(i)) {
 				cat.probs[i] = 0;
 				return true;
 			}
