@@ -102,9 +102,9 @@ public class DictBook extends ChallengeItem {
                 ItemSpriteSheet.RING_HOLDER,
                 ItemSpriteSheet.ARTIFACT_HOLDER,
                 ItemSpriteSheet.STONE_HOLDER,
-                ItemSpriteSheet.SOMETHING,
-                ItemSpriteSheet.SOMETHING,
-                ItemSpriteSheet.SOMETHING
+                ItemSpriteSheet.MOB_HOLDER,
+                ItemSpriteSheet.TRINKET_HOLDER,
+                ItemSpriteSheet.DOCUMENT_HOLDER
         };
 
         private ScrollPane list;
@@ -149,6 +149,9 @@ public class DictBook extends ChallengeItem {
             float buttonWidth = width() / perRow;
 
             for (int i = 0; i < NUM_BUTTONS; i++) {
+                // 竖屏每个分类只有 14 像素宽，图标两边各留一像素。
+                Image icon = itemButtons[i].icon();
+                icon.scale.set(Math.min(1f, (buttonWidth - 2) / icon.width));
                 itemButtons[i].setRect((i % perRow) * (buttonWidth), (i / perRow) * (ITEM_HEIGHT),
                         buttonWidth, ITEM_HEIGHT);
                 PixelScene.align(itemButtons[i]);
