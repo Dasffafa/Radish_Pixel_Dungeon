@@ -39,7 +39,7 @@ public class RadishChanges implements Scenario {
 		Set<String> entries = new HashSet<>();
 		int pages = 0, peak = 0;
 		float halfWidth = 133 / 2f;
-		int[] counts = {0, 1, 0, 4, 1, 0, 4, 4, 4, 4, 4, 4, 4, 4};
+		int[] counts = {0, 2, 0, 4, 1, 0, 4, 4, 4, 4, 4, 4, 4, 4};
 		h.require(groups.size() == counts.length, "三个版本、十一组改动");
 		for (int index = 0; index < groups.size(); index++) {
 			ChangeInfo group = groups.get(index);
@@ -85,7 +85,7 @@ public class RadishChanges implements Scenario {
 			}
 			group.destroy();
 		}
-		h.check(entries.size() == 38 && pages == 79, "38个条目共79页");
+		h.check(entries.size() == 39 && pages == 80, "39个条目共80页");
 		h.note(language.name() + " 最大窗口高度 " + peak + " / " + PixelScene.uiCamera.height);
 		h.require(sample != null, "追寻四个页签");
 		GameScene.show(sample);

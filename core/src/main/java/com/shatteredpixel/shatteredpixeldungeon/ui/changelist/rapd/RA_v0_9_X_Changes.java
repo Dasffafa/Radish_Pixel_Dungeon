@@ -25,8 +25,9 @@ public class RA_v0_9_X_Changes {
         changes.hardlight(Window.TITLE_COLOR);
         changeInfos.add(changes);
 
-        changes = group(changeInfos, "rpd092_history");
+        changes = group(changeInfos, "rpd092_interface");
         entry(changes, Icons.get(Icons.CHANGES), "rpd092_shattered", 1);
+        entry(changes, Icons.get(Icons.SEED), "rpd092_menu", 1);
     }
 
     public static void add_v09_1_Changes(ArrayList<ChangeInfo> changeInfos) {

@@ -134,7 +134,8 @@ public class TitleScene extends PixelScene {
 		btnPlay.icon(Icons.get(Icons.ENTER));
 		add(btnPlay);
 
-		StyledButton btnRankings = new StyledButton(GREY_TR,Messages.get(this, "rankings")){
+		int narrowTextSize = landscape() ? 8 : 9;
+		StyledButton btnRankings = new StyledButton(GREY_TR, Messages.get(this, "rankings"), narrowTextSize){
 			@Override
 			protected void onClick() {
 				ShatteredPixelDungeon.switchNoFade( RankingsScene.class );
@@ -173,7 +174,7 @@ public class TitleScene extends PixelScene {
 		btnAbout.icon(Icons.get(Icons.SHPX));
 		add(btnAbout);
 
-		StyledButton btnSeedTest = new StyledButton(GREY_TR, Messages.get(this, "seed_find")){
+		StyledButton btnSeedTest = new StyledButton(GREY_TR, Messages.get(this, "seed_find"), narrowTextSize){
 			@Override
 			protected void onClick() {
 				ShatteredPixelDungeon.switchScene( SeedFindScene.class );
@@ -182,7 +183,7 @@ public class TitleScene extends PixelScene {
 		btnSeedTest.icon(Icons.get(Icons.SEED));
 		add(btnSeedTest);
 
-		StyledButton btnSeedAnalysis = new StyledButton(GREY_TR, Messages.get(this, "seed_analysis")){
+		StyledButton btnSeedAnalysis = new StyledButton(GREY_TR, Messages.get(this, "seed_analysis"), narrowTextSize){
 			@Override
 			protected void onClick() {
 				ShatteredPixelDungeon.switchScene( SeedAnalysisScene.class );
@@ -191,7 +192,7 @@ public class TitleScene extends PixelScene {
 		btnSeedAnalysis.icon(Icons.get(Icons.MAGNIFY));
 		add(btnSeedAnalysis);
 
-		StyledButton seed = new JoinButton(Chrome.Type.GREY_BUTTON_TR, Messages.get(this, "seed"));
+		StyledButton seed = new JoinButton(Chrome.Type.GREY_BUTTON_TR, Messages.get(this, "seed"), narrowTextSize);
 		seed.icon(Icons.get(Icons.ENERGY));
 		seed.icon().scale.set(align(0.5f));
 		add(seed);
@@ -225,11 +226,12 @@ public class TitleScene extends PixelScene {
 		add( version );
 
 		// 按钮区宽度固定成破碎原版的版心宽度并居中，不再跟着 logo 宽度走（高倍缩放下 logo 很宽，会把按钮撑出屏幕）
-		float contentWidth = Math.min(w - 8,
+		int sideMargin = landscape() ? 3 : 4;
+		float contentWidth = Math.min(w - 2 * sideMargin,
 				landscape() ? PixelScene.MIN_WIDTH_L - 6 : PixelScene.MIN_WIDTH_P - 2);
 		contentWidth = Math.max(contentWidth, 80);
 		float left = (w - contentWidth) / 2f;
-		if (left < 4) left = 4;
+		if (left < sideMargin) left = sideMargin;
 
 		float halfW = (contentWidth - 2) / 2f;
 		float quarterW = (contentWidth - 6) / 4f;
@@ -382,8 +384,8 @@ public class TitleScene extends PixelScene {
 
 	private static class JoinButton extends StyledButton {
 
-		public JoinButton( Chrome.Type type, String label ){
-			super(type, label);
+		public JoinButton(Chrome.Type type, String label, int size){
+			super(type, label, size);
 		}
 
 		@Override
