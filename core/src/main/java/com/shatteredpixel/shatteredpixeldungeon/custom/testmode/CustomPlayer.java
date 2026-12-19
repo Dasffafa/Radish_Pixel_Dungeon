@@ -232,7 +232,7 @@ public class CustomPlayer extends TestItem{
             baseArmorButton.setRect(0, baseDamageButton.bottom() + GAP, WIDTH, 16);
             add(baseArmorButton);
 
-            attackDelayButton = new RedButton(Messages.get(CustomPlayer.class, "attackdelay_button", hero.attackDelay()), 7) {
+            attackDelayButton = new RedButton(Messages.get(CustomPlayer.class, "attackdelay_button", hero.attackDelayBeforeKill()), 7) {
                 @Override
                 protected void onClick() {
                     Game.runOnRenderThread(() ->GameScene.show(new WndTextNumberInput(
@@ -426,7 +426,7 @@ public class CustomPlayer extends TestItem{
             float[] baseArmorResult = CalculateBaseArmor();
             baseArmorButton.text(Messages.get(CustomPlayer.class, "basearmor_button", baseArmorResult[0],baseArmorResult[1]));
 
-            attackDelayButton.text(Messages.get(CustomPlayer.class, "attackdelay_button", hero.attackDelay()));
+            attackDelayButton.text(Messages.get(CustomPlayer.class, "attackdelay_button", hero.attackDelayBeforeKill()));
             accuracyButton.text(Messages.get(CustomPlayer.class, "accuracy_button", hero.attackSkill(null)));
             evasionBotton.text(Messages.get(CustomPlayer.class, "evasion_button", hero.defenseSkill(null)));
             speedButton.text(Messages.get(CustomPlayer.class, "speed_button", hero.speed()));

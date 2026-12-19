@@ -163,9 +163,11 @@ result = baseDamage
 ```text
 Hero.attackDelay()
   └─ belongings.attackingWeapon().delayFactor(owner)
-       └─ baseDelay(owner) * (1f / speedMultiplier(owner))   // 再叠加 Temporal 诅咒等
+       └─ baseDelay(owner) * ModEffects.weaponDelay(this) / speedMultiplier(owner)   // 再叠加 Temporal 诅咒等
 ```
 
+- **狂怒之戒与剑舞**　持武器时由武器的 `speedMultiplier` 统一计算，投掷和射箭也会直接调用 `delayFactor`。空手时才由 `Hero.attackDelay` 补算这两项。自定义固定基础间隔的武器也应保留这一步，例如十手。双诅咒 +0 狂怒戒指使攻速剩 20%，基础耗时 0.5 回合的手套变为 2.5 回合。
+- **手起刀落**　命中和伤害查询保留击杀减免。近战在距离、改装等倍率生效后，以实际耗时调用一次 `Hero.applyLethalMomentum`，投掷、千本整束、投石索和两种狙击齐射同样只在结算时调用一次。镜像、暗影映像和面板查询使用 `Hero.attackDelayBeforeKill`，不消耗英雄的减免。
 - **静态攻速**：直接设置字段 `DLY = 0.5f;` 或 `DLY = 1.3f;`（如 `HeadCleaver` 设置 `DLY = 1.3f`），`traitsInfo()` 会自动生成快/慢武器词条。
 - **攻速倍率加成**：覆写 `protected float speedMultiplier(Char owner)`，先 `float multi = super.speedMultiplier(owner);`（保留狂怒之戒、剑舞等加成）再叠加。
 - **动态攻击间隔**：覆写 `public float delayFactor(Char owner)`，先调用 `super.delayFactor(owner)` 再乘以动态系数。

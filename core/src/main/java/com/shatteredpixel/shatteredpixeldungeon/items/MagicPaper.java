@@ -7,7 +7,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.dicemage.DiceMageSpell;
-import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamagePipeline;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.Blandfruit;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
@@ -55,14 +54,8 @@ public class MagicPaper extends Item {
 	}
 
 	private static boolean killedBy(Hero hero, Object cause) {
-		if (cause instanceof Char) return cause == hero;
-		DamageInfo hit = DamagePipeline.activeInfo();
-		if (hit != null && hit.getSource() == cause) {
-			if (hit.getAttacker() != null) return hit.getAttacker() == hero;
-			for (Object origin : hit.getCauseChain()) {
-				if (origin instanceof Char) return origin == hero;
-			}
-		}
+		Char attacker = DamagePipeline.activeAttacker(cause);
+		if (attacker != null) return attacker == hero;
 		return cause instanceof Weapon || cause instanceof Weapon.Enchantment
 				|| cause instanceof Wand || cause instanceof DiceMageSpell;
 	}

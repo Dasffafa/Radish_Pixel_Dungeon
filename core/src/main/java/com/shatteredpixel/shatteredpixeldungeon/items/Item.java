@@ -909,19 +909,10 @@ public class Item implements Bundlable {
 			Buff.affect(user, Talent.CardRigidCooldown.class, 50f);
 		}
 		if (rapid) {
+			Buff.detach(user, Talent.LethalMomentumTracker.class);
 			user.next();
-			return;
-		}
-		if (user.buff(Talent.LethalMomentumTracker.class) != null){
-			float dec_dly;
-			user.buff(Talent.LethalMomentumTracker.class).detach();
-			switch (user.pointsInTalent(Talent.LETHAL_MOMENTUM)){
-				case 1: default: dec_dly=1f;break;
-				case 2:dec_dly=1.5f;
-			}
-			user.spendAndNext(Math.max(0f,delay-dec_dly));
 		} else {
-			user.spendAndNext(delay);
+			user.spendAndNext(user.applyLethalMomentum(delay));
 		}
 	}
 

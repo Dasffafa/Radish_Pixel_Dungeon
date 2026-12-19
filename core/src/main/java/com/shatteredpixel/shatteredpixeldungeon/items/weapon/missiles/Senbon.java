@@ -81,7 +81,7 @@ public class Senbon extends MissileWeapon {
 			@Override
 			public void call() {
 				if (--pending[0] == 0) {
-					user.spendAndNext(delay);
+					user.spendAndNext(user.applyLethalMomentum(delay));
 					//这里只清标记，不用 finishAnimationNoTime：它会立刻 ready()，让玩家在敌人行动前就能操作
 					user.animationBusy = false;
 				}

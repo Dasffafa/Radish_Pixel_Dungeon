@@ -34,12 +34,15 @@ public class RingOfFuror extends Ring {
 
 	public String statsInfo() {
 		if (isIdentified()) {
-			// 每级增加20%
-			String info = Messages.get(this, "stats",
-					Messages.decimalFormat("#.##", 20f * soloBuffedBonus()));
-			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)) {
-				info += "\n\n" + Messages.get(this, "combined_stats",
-						Messages.decimalFormat("#.##", 20f * combinedBuffedBonus(Dungeon.hero)));
+			int solo = soloBuffedBonus();
+			String info = Messages.get(this, solo < 0 ? "penalty" : "stats",
+					Messages.decimalFormat("#.##", 20f * Math.abs(solo)));
+			if (isEquipped(Dungeon.hero)) {
+				int combined = combinedBuffedBonus(Dungeon.hero);
+				if (solo != combined) {
+					info += "\n\n" + Messages.get(this, combined < 0 ? "combined_penalty" : "combined_stats",
+							Messages.decimalFormat("#.##", 20f * Math.abs(combined)));
+				}
 			}
 			return info;
 		} else {

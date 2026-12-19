@@ -11,6 +11,18 @@ public final class DamagePipeline {
 	/** 返回当前正在管线中执行的 DamageInfo（嵌套伤害时用于上下文）。 */
 	public static DamageInfo activeInfo() { return ACTIVE.get(); }
 
+	// 直接死亡和嵌套伤害可能发生在另一笔伤害的执行中，只追溯来源相符的那一笔。
+	public static Char activeAttacker(Object source) {
+		if (source instanceof Char) return (Char) source;
+		DamageInfo hit = activeInfo();
+		if (hit == null || hit.getSource() != source) return null;
+		if (hit.getAttacker() != null) return hit.getAttacker();
+		for (Object origin : hit.getCauseChain()) {
+			if (origin instanceof Char) return (Char) origin;
+		}
+		return null;
+	}
+
 	public static DamageResult apply(Char target, DamageInfo info) {
 		if (target == null) throw new IllegalArgumentException("target cannot be null");
 		if (info == null) throw new IllegalArgumentException("info cannot be null");

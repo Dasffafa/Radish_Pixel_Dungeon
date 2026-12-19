@@ -37,6 +37,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamagePipeline;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Adrenaline;
@@ -1219,9 +1220,11 @@ public abstract class Mob extends Char {
 
 			if (cause == Dungeon.hero || cause instanceof Weapon || cause instanceof Weapon.Enchantment){
 
-				if (Dungeon.hero.hasTalent(Talent.LETHAL_MOMENTUM))
-				{
-					Buff.affect(Dungeon.hero, Talent.LethalMomentumTracker.class, 1f);
+				if (Dungeon.hero.hasTalent(Talent.LETHAL_MOMENTUM)) {
+					Char attacker = DamagePipeline.activeAttacker(cause);
+					if (attacker == null || attacker == Dungeon.hero) {
+						Buff.affect(Dungeon.hero, Talent.LethalMomentumTracker.class, 1f);
+					}
 				}
 
 				if (Dungeon.hero.hasTalent(Talent.IRON_WILL)){

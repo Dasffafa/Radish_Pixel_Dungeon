@@ -209,7 +209,8 @@ public class ShadowClone extends ArmorAbility {
 		public int damageRoll() {
 			int damage = Char.combatRoll(10, 20);
 			int heroDamage = Dungeon.hero.damageRoll();
-			heroDamage /= Dungeon.hero.attackDelay(); //normalize hero damage based on atk speed
+			float delay = Dungeon.hero.attackDelayBeforeKill();
+			if (delay > 0) heroDamage /= delay;
 			heroDamage = Math.round(0.08f * Dungeon.hero.pointsInTalent(Talent.SHADOW_BLADE) * heroDamage);
 			if (heroDamage > 0){
 				damage += heroDamage;

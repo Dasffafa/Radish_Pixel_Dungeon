@@ -20,9 +20,8 @@ public class WetEnchantment extends Enchantment {
     public int proc(Weapon weapon, Char attacker, Char defender, int damage) {
         int lvl = weapon.buffedLvl();
         if (lvl > 0 && attacker.buff(MagicImmune.class) == null) {
-            // 魔法伤害：0-等级，使用 WetMagicDamage 来源以单独显示
             int magicDmg = Random.IntRange(0, lvl);
-            AttackBundle.enqueue(defender, new DamageInfo(magicDmg, DamageType.MAGICAL, attacker, weapon, new WetMagicDamage()));
+            AttackBundle.enqueue(defender, new DamageInfo(magicDmg, DamageType.MAGICAL, attacker, weapon, this));
 
             // 25%概率虚弱（受奥术加成）
             if (Random.Float() < Math.min(1f, 0.25f * procChanceMultiplier(attacker))) {
@@ -36,9 +35,4 @@ public class WetEnchantment extends Enchantment {
     public ItemSprite.Glowing glowing() {
         return new ItemSprite.Glowing(GREEN);
     }
-
-    /**
-     * Wet 附魔魔法伤害来源类，用于单独显示魔法伤害数字
-     */
-    public static class WetMagicDamage {}
 }

@@ -127,17 +127,7 @@ public class JutteChampionWeapon extends MeleeWeapon {
 
     @Override
     public float delayFactor(Char owner) {
-        float delay = ATTACK_DELAY;
-        // One Jutte talent: throw speed bonus
-        if (owner instanceof Hero) {
-            Hero hero = (Hero) owner;
-            if (hero.hasSubClass(HeroSubClasses.JUTTE_CHAMPION) && hero.hasTalent(Talent.ONE_JUTTE)) {
-                int points = hero.pointsInTalent(Talent.ONE_JUTTE);
-                // Throw speed bonus: +1: 20%, +2: 35%, +3: 50%
-                // Note: this affects overall attack speed, not just throw
-            }
-        }
-        return delay;
+        return ATTACK_DELAY / speedMultiplier(owner);
     }
 
     @Override

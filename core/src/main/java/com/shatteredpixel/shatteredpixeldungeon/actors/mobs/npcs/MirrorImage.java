@@ -144,7 +144,8 @@ public class MirrorImage extends NPC {
 	
 	@Override
 	public float attackDelay() {
-		return hero.attackDelay(); //handles ring of furor
+		float delay = hero.attackDelayBeforeKill();
+		return delay > 0 ? delay : TICK;
 	}
 	
 	@Override

@@ -880,12 +880,7 @@ public class Hero extends Char {
 		accuracy *= RingOfAccuracy.accuracyMultiplier( this );
 		accuracy *= RingOfConcentration.accuracyMultiplier( this );
 
-		int killBoatSwordBonus = wep instanceof KillBoatSword ? 1 : 0;
-		float talentPointBonus = 0.5f * pointsInTalent(Talent.STRONGMAN);
-		if(attackDelay() > 1 && hasTalent(Talent.STRONGMAN)){
-			accuracy += accuracy * (attackDelay() + killBoatSwordBonus - 1) * talentPointBonus;
-		}
-
+		accuracy *= 1f + strongmanDelayBonus() * 0.5f;
 
 		if (buff(Scimitar.SwordDance.class) != null){
 			accuracy *= 1.50f;
@@ -1085,11 +1080,7 @@ public class Hero extends Char {
 		}
 		dmg += LittleKnight.spiritDamage( this );
 
-		if( attackDelay() >1 && hasTalent(Talent.STRONGMAN)){
-			int killBoatSwordBonus = hero.belongings.attackingWeapon() instanceof KillBoatSword ? 1 : 0;
-			float pointBonus = 0.33f * pointsInTalent(Talent.STRONGMAN);
-			dmg += (int) (dmg * (attackDelay() + killBoatSwordBonus - 1) * pointBonus);
-		}
+		dmg += (int) (dmg * strongmanDelayBonus() * 0.33f);
 
 		if (heroClass != HeroClasses.CARDTRICKSTER) {
 			int empowerment = pointsInTalent(Talent.BLANK_EMPOWERMENT);
@@ -1225,42 +1216,47 @@ public class Hero extends Char {
 		return wep != null && (Seeking.canPursue(this, enemy) || wep.canReach(this, enemy.pos));
 	}
 
-	public float attackDelay() {
-		if (buff(Talent.LethalMomentumTracker.class) != null){
-			buff(Talent.LethalMomentumTracker.class).detach();
-			return 0;
-		}
+	private float strongmanDelayBonus() {
+		int rank = pointsInTalent(Talent.STRONGMAN);
+		if (rank == 0) return 0;
+		// 命中与伤害只读取攻击耗时，不能提前消耗手起刀落。
+		float delay = attackDelayBeforeKill();
+		if (belongings.attackingWeapon() instanceof KillBoatSword) delay += 1f;
+		return Math.max(0f, delay - 1f) * rank;
+	}
 
+	public float attackDelay() {
+		return applyLethalMomentum(attackDelayBeforeKill());
+	}
+
+	public float applyLethalMomentum(float delay) {
+		Talent.LethalMomentumTracker tracker = buff(Talent.LethalMomentumTracker.class);
+		if (tracker == null) return delay;
+		tracker.detach();
+		return Math.max(0f, delay - (pointsInTalent(Talent.LETHAL_MOMENTUM) >= 2 ? 1.5f : 1f));
+	}
+
+	public float attackDelayBeforeKill() {
 		if (LittleKnight.pokeIsPlain( this )) {
 			return 1f;
 		}
 
-		float delay = 1f;
-
-		if (buff(Talent.LethalMomentumTracker.class) != null){
-			buff(Talent.LethalMomentumTracker.class).detach();
-			switch (pointsInTalent(Talent.LETHAL_MOMENTUM)){
-				case 1: default:
-					break;
-				case 2:	delay=1.5f;
-			}
-		}
-
-        float speed = RingOfFuror.attackSpeedMultiplier(this);
+		// 持武器时，武器和弹药的 delayFactor 已结算狂怒与剑舞。
+		KindOfWeapon weapon = belongings.attackingWeapon();
+		float speed = weapon == null ? RingOfFuror.attackSpeedMultiplier(this) : 1f;
 		if (buff(com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidOakSage.OakAura.class) != null) speed *= 1.25f;
 
-        if (hasTalent(Talent.BOW_DULES) && (buff(SnipersMark.class) != null
-                || Dungeon.level != null && Dungeon.level.mobs.stream().anyMatch(
-                        mob -> mob.isAlive() && mob.buff(SnipersMark.class) != null))) {
-            speed += 0.5f;
-        }
+		if (hasTalent(Talent.BOW_DULES) && (buff(SnipersMark.class) != null
+				|| Dungeon.level != null && Dungeon.level.mobs.stream().anyMatch(
+						mob -> mob.isAlive() && mob.buff(SnipersMark.class) != null))) {
+			speed += 0.5f;
+		}
 
-        if (buff(Scimitar.SwordDance.class) != null){
-            speed += 0.6f;
-        }
+		if (weapon == null && buff(Scimitar.SwordDance.class) != null) {
+			speed += 0.6f;
+		}
 
-		if(belongings.attackingWeapon() != null)
-			delay *= belongings.attackingWeapon().delayFactor( this );
+		float delay = weapon == null ? 1f : weapon.delayFactor(this);
 
 		// DoggingDog on 20250520
 		// 用 armor() 而不是字段：丢失背包期间没被保留的护甲不生效
@@ -1279,8 +1275,8 @@ public class Hero extends Char {
 			speed *= (1f + ((float) t_lvl)/3);
 		}
 
-        return delay/speed;
-    }
+		return delay / speed;
+	}
 
 	@Override
 	public void spend( float time ) {
@@ -3491,6 +3487,7 @@ public class Hero extends Char {
 		CancelAttackBuff cancelBuff = buff(CancelAttackBuff.class);
 		if (cancelBuff != null) {
 			Buff.detach(this, CancelAttackBuff.class);
+			Buff.detach(this, Talent.LethalMomentumTracker.class);
 		} else {
 			boolean surpriseAttack = enemy instanceof Mob && ((Mob) enemy).surprisedBy(this);
 			float multiplier = subClass.attackDelayMultiplier(this, enemy, surpriseAttack);
@@ -3498,7 +3495,7 @@ public class Hero extends Char {
 				multiplier *= jumbleFirst.attackDelayMultiplier(this, enemy, surpriseAttack);
 				multiplier *= jumbleSecond.attackDelayMultiplier(this, enemy, surpriseAttack);
 			}
-			float delay = attackDelay() * multiplier * rangeDelay;
+			float delay = attackDelayBeforeKill() * multiplier * rangeDelay;
 			if (startWeapon == attackingWeapon()) delay *= modDelay / ModEffects.weaponDelay(startWeapon);
 			Talent.CardScrollConditioningTracker conditioning = buff(Talent.CardScrollConditioningTracker.class);
 			if (conditioning != null) {
@@ -3506,7 +3503,7 @@ public class Hero extends Char {
 				conditioning.charges--;
 				if (conditioning.charges <= 0) conditioning.detach();
 			}
-			spend(delay);
+			spend(applyLethalMomentum(delay));
 		}
 
 		subClass.onAttackComplete(this, enemy, hit, wasEnemy);

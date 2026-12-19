@@ -127,7 +127,7 @@ public class MakeshiftSlingshot extends Item {
 						Char enemy = Actor.findChar(cell);
 						if (enemy != null && enemy != user) shot.shootFromSling(user, enemy);
 					} finally {
-						user.spendAndNext(1f);
+						user.spendAndNext(user.applyLethalMomentum(1f));
 					}
 				}, 2f);
 			}
