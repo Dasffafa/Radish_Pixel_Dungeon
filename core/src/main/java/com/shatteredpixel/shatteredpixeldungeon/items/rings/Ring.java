@@ -54,6 +54,11 @@ public class Ring extends KindofMisc {
 
 	protected Buff buff;
 
+	// 升级窗口可以预览已知种类的未鉴定戒指，不能借数值推断出未知诅咒。
+	protected int previewBonus(int level) {
+		return cursed && cursedKnown ? Math.min(0, level - 2) : level + 1;
+	}
+
 	public String upgradeStat1(int level){
 		return null;
 	}

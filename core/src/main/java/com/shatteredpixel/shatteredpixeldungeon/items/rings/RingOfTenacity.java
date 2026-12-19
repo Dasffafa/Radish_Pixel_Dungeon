@@ -30,27 +30,37 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CircleSword;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
-import java.text.DecimalFormat;
-
 public class RingOfTenacity extends Ring {
 
 	{
 		icon = ItemSpriteSheet.Icons.RING_TENACITY;
 	}
 
+	@Override
 	public String statsInfo() {
-		if (isIdentified()){
-			if (wieldingCircleSword()){
-				int effLevel = 2*soloBuffedBonus() + 1;
-				return Messages.get(this, "stats_sword", new DecimalFormat("#.##").format(100f * (Math.pow(1.05f, effLevel) - 1f)));
-			}
-			if (!cursed)
-				return Messages.get(this, "stats", new DecimalFormat("#.##").format(100f * (Math.pow(1.05f, soloBuffedBonus()) - 1f)),new DecimalFormat("#.##").format(100f*(1.1f-Math.max(0.11f,Math.pow(0.944, soloBuffedBonus()-1f)))));
-			else
-				return Messages.get(this, "stats", new DecimalFormat("#.##").format(100f * (Math.pow(1.05f, soloBuffedBonus()) - 1f)),new DecimalFormat("#.##").format(100f*(1f-Math.pow(0.944, soloBuffedBonus()))));
-		} else {
-			return Messages.get(this, "typical_stats", new DecimalFormat("#.##").format(5f),new DecimalFormat("#.##").format(10f));
+		if (!isIdentified()) return Messages.get(this, "typical_stats", 5, 10);
+		int bonus = soloBuffedBonus();
+		String info = statsFor(bonus, false);
+		if (isEquipped(Dungeon.hero) && bonus != combinedBuffedBonus(Dungeon.hero)) {
+			info += "\n\n" + statsFor(combinedBuffedBonus(Dungeon.hero), true);
 		}
+		return info;
+	}
+
+	private String statsFor(int bonus, boolean combined) {
+		String key = combined ? "combined_stats" : "stats";
+		if (wieldingCircleSword()) return Messages.get(this, key + "_sword", attackText(bonus));
+		return Messages.get(this, key, attackText(bonus), reductionText(bonus));
+	}
+
+	private String attackText(int bonus) {
+		if (wieldingCircleSword()) bonus = 2 * bonus + 1;
+		return Messages.decimalFormat("#.##", 100 * (Math.pow(1.05, bonus) - 1));
+	}
+
+	private String reductionText(int bonus) {
+		if (wieldingCircleSword()) return "0";
+		return Messages.decimalFormat("#.##", 100f * (1f - damageMultiplier(bonus)));
 	}
 
 	private boolean wieldingCircleSword(){
@@ -66,11 +76,14 @@ public class RingOfTenacity extends Ring {
 		return new Tenacity();
 	}
 
+	@Override
+	public String upgradeStat1(int level) {
+		return reductionText(previewBonus(level)) + "%";
+	}
 
-	public String upgradeStat1(int level){
-		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		// 用实际结算的同一条公式；这里原先留着原版的 1 - 0.85^等级（+0 显示 15%，实际只有 10%）
-		return Messages.decimalFormat("#.##", 100f * (1f - damageMultiplier(level+1))) + "%";
+	@Override
+	public String upgradeStat2(int level) {
+		return attackText(previewBonus(level)) + "%";
 	}
 
 	public static float damageMultiplier( Char t ){

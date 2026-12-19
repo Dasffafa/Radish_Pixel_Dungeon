@@ -101,14 +101,13 @@ public class RingOfCompression extends Ring {
 
 	@Override
 	public String upgradeStat1(int level) {
-		if (cursed && cursedKnown) level = Math.min(-1, level - 3);
-		return "+" + (level + 1);
+		int bonus = previewBonus(level);
+		return bonus > 0 ? "+" + bonus : Integer.toString(bonus);
 	}
 
 	@Override
 	public String upgradeStat2(int level) {
-		if (cursed && cursedKnown) level = Math.min(-1, level - 3);
-		return "x" + String.format("%.2f", Math.pow(1.25, level + 1));
+		return "x" + multiplierText(previewBonus(level));
 	}
 
 	public class Compression extends RingBuff {

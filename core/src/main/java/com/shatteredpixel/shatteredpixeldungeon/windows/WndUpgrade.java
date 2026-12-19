@@ -491,10 +491,9 @@ public class WndUpgrade extends Window {
 
     private float fillFields(String title, String msg1, String msg2, float bottom){
 
-        //the ~ symbol is more commonly used in Chinese
         if (Messages.lang() == Languages.CHINESE){
-            msg1 = msg1.replace('-', '~');
-            msg2 = msg2.replace('-', '~');
+            msg1 = msg1.replaceAll("(?<=[0-9])-(?=[0-9])", "~");
+            msg2 = msg2.replaceAll("(?<=[0-9])-(?=[0-9])", "~");
         }
 
         RenderedTextBlock ttl = PixelScene.renderTextBlock(6);
