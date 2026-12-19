@@ -79,6 +79,11 @@ public class GateTester extends TestItem {
 		GLog.w(Messages.get(this, "no_gate"));
 	}
 
+	private String switched(String mode) {
+		String name = Messages.get(this, "mode_" + mode.replace('-', '_'));
+		return Messages.get(this, "switched", name);
+	}
+
 	private void cycleStair(LevelTransition transition) {
 		SpecialStair stair = SpecialStairs.of(Dungeon.level, transition);
 		if (stair == null) {
@@ -95,7 +100,7 @@ public class GateTester extends TestItem {
 			Dungeon.level.specialStairs.remove(stair.cell);
 			stair = null;
 		}
-		GLog.i(Messages.get(this, "switched", SpecialStairs.describe(stair)));
+		GLog.i(switched(SpecialStairs.describe(stair)));
 	}
 
 	private void cycleDoor(int cell) {
@@ -117,6 +122,6 @@ public class GateTester extends TestItem {
 		}
 		SpecialDoors.applyLevelFlags(Dungeon.level);
 		GameScene.updateMap();
-		GLog.i(Messages.get(this, "switched", SpecialDoors.describe(door)));
+		GLog.i(switched(SpecialDoors.describe(door)));
 	}
 }
