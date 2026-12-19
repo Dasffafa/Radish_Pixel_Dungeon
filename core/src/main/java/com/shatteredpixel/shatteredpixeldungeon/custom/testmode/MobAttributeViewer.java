@@ -102,7 +102,7 @@ public class MobAttributeViewer extends TestItem{
                     desc += M.L(MobAttributeViewer.class, "attack_delay", ((Mob) ch).attackDelay());
                     desc += "\n";
                 }else if(ch instanceof Hero){
-                    desc += M.L(MobAttributeViewer.class, "attack_delay", ((Hero) ch).attackDelay());
+                    desc += M.L(MobAttributeViewer.class, "attack_delay", ((Hero) ch).attackDelayBeforeKill());
                     desc += "\n";
                 }
                 desc += M.L(MobAttributeViewer.class, "view_distance", ch.viewDistance);

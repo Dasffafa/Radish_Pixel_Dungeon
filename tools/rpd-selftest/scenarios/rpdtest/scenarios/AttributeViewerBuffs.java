@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidBear;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidOakSage;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.MobAttributeViewer;
@@ -70,8 +71,10 @@ public class AttributeViewerBuffs implements Scenario {
 		inspect(h, restoredViewer, cell);
 		checkWindow(h, h.findWindow(MobAttributeViewer.WndMobInfo.class), restored, "读档后");
 		BuffIndicator hud = h.get(() -> Reflect.getStatic(BuffIndicator.class, "heroInstance"));
+		h.affect(h.get(() -> Dungeon.hero), Talent.LethalMomentumTracker.class, 1f);
 		inspect(h, restoredViewer, h.heroPos());
 		h.require(h.findWindow(MobAttributeViewer.WndMobInfo.class) != null, "查看英雄");
+		h.check(h.get(() -> Dungeon.hero.buff(Talent.LethalMomentumTracker.class) != null), "查看英雄不会用掉手起刀落");
 		h.closeWindows();
 		h.check(hud != null && h.get(() -> hud == Reflect.getStatic(BuffIndicator.class, "heroInstance")), "英雄状态栏仍接收刷新");
 	}
