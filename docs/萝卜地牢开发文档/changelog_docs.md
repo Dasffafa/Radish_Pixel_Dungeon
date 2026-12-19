@@ -17,10 +17,18 @@ core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/ui/changelist/
 │   ├── RA_v0_3_X_Changes.java
 │   ├── RA_v0_4_X_Changes.java
 │   ├── ...
-│   └── RA_v0_8_X_Changes.java
+│   ├── RA_v0_8_X_Changes.java
+│   └── RA_v0_9_X_Changes.java
 ├── v0_1_X_Changes.java    // 原版版本文件（萝卜地牢不直接改动）
 └── ...
 ```
+
+## 从 0.9.0 起新增一版公告
+
+- 萝卜公告的实际入口是 `scenes/NewChangesScene.java`。新系列的 `addAllChanges` 注册在旧系列之前。版本标题取根目录 `build.gradle` 的三段版本号，保留构建配置中的底包后缀。
+- 每次发新测试版时递增版本号与 `appVersionCode`，单独列出本次改动。通过复核的同一版本转正式时沿用其版本号。
+- 参照 `RA_v0_9_X_Changes`，为各版本的分组、标题和正文使用不同的消息前缀。中英文写入 `messages/scenes/scenes_zh.properties` 和 `scenes.properties`。正文从 `_1` 起逐页编号，页数与 `entry` 最后一个参数一致。
+- 竖屏列表每行两个分组，每组可放四个 16 像素图标。多页内容会显示罗马数字页签，宽屏双栏模式下按段落显示。用 `RadishChanges` 核对两种语言和竖屏窗口，再从主菜单打开公告实测。
 
 ## 萝卜地牢版本文件的组织方式
 
@@ -98,8 +106,7 @@ new ChangeButton(Image icon, String title, String... messages)
 
 | 语法 | 效果 | 示例 |
 |-----|------|------|
-| `_文字_` | 斜体 | `_斩舰刀_` → _斩舰刀_ |
-| `**文字**` | 粗体 | `**重要**` → **重要** |
+| `_文字_` | 高亮 | `_斩舰刀_` |
 | `\n` | 换行 | `"第一行\n第二行"` |
 | `_-_ 列表` | 列表项 | `"_-_ 改动 1\n"_-_ 改动 2"` |
 

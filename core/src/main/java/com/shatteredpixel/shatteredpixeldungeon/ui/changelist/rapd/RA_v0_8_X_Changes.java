@@ -25,12 +25,6 @@ public class RA_v0_8_X_Changes {
         add_v08_0_Changes(changeInfos);
     }
 
-    private static void addEntry(ChangeInfo changes, Image icon, String key) {
-        String entry = "rpd084_" + key;
-        changes.addButton(new ChangeButton(icon, Messages.get(ChangesScene.class, entry),
-                Messages.get(ChangesScene.class, entry + "_desc")));
-    }
-
     public static void add_v08_4_Changes(ArrayList<ChangeInfo> changeInfos) {
         ChangeInfo changes = new ChangeInfo("v0.8.4", true, "");
         changes.hardlight(Window.TITLE_COLOR);
@@ -42,9 +36,6 @@ public class RA_v0_8_X_Changes {
         changes = new ChangeInfo(Messages.get(ChangesScene.class, "new"), false, null);
         changes.hardlight(Window.TITLE_COLOR);
         changeInfos.add(changes);
-
-        addEntry(changes, new ItemSprite(IMP_STATUE), "vault");
-        addEntry(changes, Icons.get(Icons.COPY), "backup");
 
         changes.addButton(new ChangeButton(new ItemSprite(SENBON), "新投掷物：千本",
                 ("_-_ 千本：一次扇形甩出 12 枚钢针，各自飞行，真正扎中目标才结算一次普通物理伤害。")));
@@ -137,10 +128,6 @@ public class RA_v0_8_X_Changes {
         changes.hardlight(CharSprite.WARNING);
         changeInfos.add(changes);
 
-        addEntry(changes, new ItemSprite(BOMB), "convict");
-        addEntry(changes, new ItemSprite(MULTITOOL), "engineer");
-        addEntry(changes, Icons.get(Icons.PREFS), "controls");
-
         changes.addButton(new ChangeButton(new TalentIcon(Talent.SCHOOL_BLADES), "骰子法师法术调整",
                 ("_-_ 刃雨：获得力量加成，投射物改为纯视觉表现，伤害改为同步结算，飞刀会穿过倒下的尸体，以避免实际投射物导致的卡顿。\n\n" +
                         "_-_ 收集：效果改为将7格内的物品全部拉到自己脚下，也会回收范围内怪物身上的投掷物。\n\n" +
@@ -180,13 +167,6 @@ public class RA_v0_8_X_Changes {
         changes = new ChangeInfo(Messages.get(ChangesScene.class, "bugfixes"), false, null);
         changes.hardlight(CharSprite.NEGATIVE);
         changeInfos.add(changes);
-
-        addEntry(changes, new ItemSprite(TENGU_BOMB), "bosses");
-        addEntry(changes, new ItemSprite(PHANTOM_MEAT), "food");
-        addEntry(changes, new ItemSprite(STONE_ENCHANT), "gear");
-        addEntry(changes, new ItemSprite(WAND_BOMBWAVES), "travel");
-        addEntry(changes, new ItemSprite(BONES), "floors");
-        addEntry(changes, new ItemSprite(ARMOR_CARDTRICKSTER), "heroes");
 
         changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "战斗与技能修复",
                 ("_-_ 修复 骰子法师学派升级时在部分设备闪退、刃雨飞刀无法穿过尸体、伤害结算不稳定的bug\n\n" +

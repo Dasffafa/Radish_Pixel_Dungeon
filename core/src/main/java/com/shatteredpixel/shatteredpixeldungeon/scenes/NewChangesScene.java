@@ -45,6 +45,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.rapd.RA_v0_5_X_Cha
 import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.rapd.RA_v0_6_X_Changes;
 import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.rapd.RA_v0_7_X_Changes;
 import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.rapd.RA_v0_8_X_Changes;
+import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.rapd.RA_v0_9_X_Changes;
 import com.shatteredpixel.shatteredpixeldungeon.windows.IconTitle;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.Image;
@@ -144,6 +145,7 @@ public class NewChangesScene extends PixelScene {
 
         switch (changesSelected){
             case 0: default:
+                RA_v0_9_X_Changes.addAllChanges(changeInfos);
                 RA_v0_8_X_Changes.addAllChanges(changeInfos);
                 RA_v0_7_X_Changes.addAllChanges(changeInfos);
                 RA_v0_6_X_Changes.addAllChanges(changeInfos);

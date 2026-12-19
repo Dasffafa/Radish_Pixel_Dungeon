@@ -132,7 +132,7 @@ android {
     applicationVariants.all { variant ->
         variant.outputs.all { output ->
             if (variant.buildType.name == 'beta') {
-                outputFileName = "Radish Pixel Dungeon Test Version Build ${betaTimestamp}.apk.rename"
+                outputFileName = "Radish Pixel Dungeon Test Version ${appVersionName} Build ${betaTimestamp}.apk.rename"
             } else if (variant.buildType.name == 'release') {
                 outputFileName = "${appName} ${appVersionName}.apk.rename"
             }

@@ -1,0 +1,104 @@
+package rpdtest.scenarios;
+
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
+import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.ChangeButton;
+import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.ChangeInfo;
+import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.WndChanges;
+import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.WndChangesTabbed;
+import com.shatteredpixel.shatteredpixeldungeon.ui.changelist.rapd.RA_v0_9_X_Changes;
+import com.watabou.noosa.Image;
+import rpdtest.H;
+import rpdtest.Reflect;
+import rpdtest.Scenario;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+public class RadishChanges implements Scenario {
+	public String describe() { return "逐页检查萝卜 0.9.0 公告、双语竖屏布局和页签切换"; }
+
+	private WndChangesTabbed sample;
+
+	private void checkLanguage(H h, Languages language) {
+		Messages.setup(language);
+		ArrayList<ChangeInfo> groups = new ArrayList<>();
+		RA_v0_9_X_Changes.add_v09_0_Changes(groups);
+		Set<String> entries = new HashSet<>();
+		int pages = 0, peak = 0;
+		float halfWidth = 133 / 2f;
+		h.require(groups.size() == 9 && groups.get(0).major, "版本标题和八组改动");
+		for (ChangeInfo group : groups) {
+			group.setRect(0, 0, group.major ? 2 * halfWidth : halfWidth, 0);
+			RenderedTextBlock label = Reflect.get(group, "title");
+			h.check(group.major ? label.text().equals("v0.9.0") :
+					label.width() <= halfWidth && valid(label.text()), "分组宽度 " + label.text());
+			List<ChangeButton> buttons = Reflect.get(group, "buttons");
+			h.check(buttons.size() == (group.major ? 0 : 4), "四列图标 " + label.text());
+			for (ChangeButton button : buttons) {
+				String title = Reflect.get(button, "title");
+				String[] messages = Reflect.get(button, "messages");
+				Image icon = new Image((Image)Reflect.get(button, "icon"));
+				h.check(entries.add(title) && valid(title) && icon.width() > 0 && button.left() >= 0 &&
+						button.right() <= halfWidth && button.bottom() <= group.height(), "公告图标 " + title);
+				Window window;
+				if (messages.length == 1) {
+					window = new WndChanges(icon, title, messages[0]);
+				} else {
+					WndChangesTabbed tabs = new WndChangesTabbed(icon, title, messages);
+					window = tabs;
+					List<RenderedTextBlock> texts = Reflect.get(tabs, "texts");
+					for (int i = 0; i < messages.length; i++) {
+						tabs.select(i);
+						for (int k = 0; k < texts.size(); k++) {
+							h.check(texts.get(k).visible == (i == k), title + " 切换至第 " + (i + 1) + " 页");
+						}
+					}
+					if (messages.length == 4 && sample == null) {
+						sample = tabs;
+						tabs.select(0);
+					}
+				}
+				for (String message : messages) {
+					pages++;
+					h.check(valid(message) && (language != Languages.CHINESE || message.matches(".*[一-龥].*")), title + " 正文");
+				}
+				peak = Math.max(peak, window.camera.height);
+				h.check(window.camera.width <= PixelScene.uiCamera.width && window.camera.height <= PixelScene.uiCamera.height,
+						title + " 窗口 " + window.camera.width + "×" + window.camera.height);
+				if (window != sample) window.destroy();
+			}
+			group.destroy();
+		}
+		h.check(entries.size() == 32 && pages == 70, "32个条目共70页");
+		h.note(language.name() + " 最大窗口高度 " + peak + " / " + PixelScene.uiCamera.height);
+		h.require(sample != null, "追寻四个页签");
+		GameScene.show(sample);
+	}
+
+	private boolean valid(String text) {
+		return text != null && !text.trim().isEmpty() && !text.contains(Messages.NO_TEXT_FOUND)
+				&& !text.contains("rpd090_") && !text.contains("%%") && !text.startsWith("m:");
+	}
+
+	public void run(H h) {
+		Arena.start(h, HeroClasses.HUNTRESS);
+		for (Languages language : new Languages[]{Languages.ENGLISH, Languages.CHINESE}) {
+			sample = null;
+			h.world("查看所有公告", () -> checkLanguage(h, language));
+			h.frames(16);
+			h.screenshot(language.name() + "-first");
+			h.world("点最后一个页签", () -> sample.select(3));
+			h.frames(16);
+			h.screenshot(language.name() + "-last");
+			h.closeWindows();
+		}
+	}
+}
