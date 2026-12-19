@@ -141,7 +141,8 @@ public class DruidOakSage extends Mob {
 				} );
 			}
 		} );
-		return true;
+		// 等选格结束；继续处理行动会再次调用 Hero.ready()，清掉刚显示的提示。
+		return false;
 	}
 
 	public static class OakAura extends FlavourBuff {}
