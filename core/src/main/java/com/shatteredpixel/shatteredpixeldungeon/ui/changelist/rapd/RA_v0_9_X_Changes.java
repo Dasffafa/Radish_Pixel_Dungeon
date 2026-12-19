@@ -28,6 +28,8 @@ public class RA_v0_9_X_Changes {
         changes = group(changeInfos, "rpd092_interface");
         entry(changes, Icons.get(Icons.CHANGES), "rpd092_shattered", 1);
         entry(changes, Icons.get(Icons.SEED), "rpd092_menu", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.RING_RUBY), "rpd092_rings", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.GUIDE_PAGE), "rpd092_guide", 1);
     }
 
     public static void add_v09_1_Changes(ArrayList<ChangeInfo> changeInfos) {
