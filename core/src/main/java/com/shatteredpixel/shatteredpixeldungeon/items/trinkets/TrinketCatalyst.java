@@ -103,6 +103,13 @@ public class TrinketCatalyst extends Item {
 		return !rolledTrinkets.isEmpty();
 	}
 
+	public static TrinketCatalyst pending(Hero hero) {
+		for (TrinketCatalyst catalyst : hero.belongings.getAllItems(TrinketCatalyst.class)) {
+			if (catalyst.hasRolledTrinkets()) return catalyst;
+		}
+		return null;
+	}
+
 	private static final String ROLLED_TRINKETS = "rolled_trinkets";
 
 	@Override
@@ -175,7 +182,10 @@ public class TrinketCatalyst extends Item {
 
 		private static final int NUM_TRINKETS = 4; //last one is a random choice
 
+		private final TrinketCatalyst cata;
+
 		public WndTrinket( TrinketCatalyst cata ){
+			this.cata = cata;
 
 			IconTitle titlebar = new IconTitle();
 			titlebar.icon(new ItemSprite(cata));
@@ -230,8 +240,7 @@ public class TrinketCatalyst extends Item {
 						RewardWindow.this.hide();
 						WndTrinket.this.hide();
 
-						TrinketCatalyst cata = Dungeon.hero.belongings.getItem(TrinketCatalyst.class);
-						if (cata != null) {
+						if (Dungeon.hero.belongings.contains(cata)) {
 							Item result = item instanceof RandomTrinket ? cata.rollChoice() : item;
 							cata.detach(Dungeon.hero.belongings.backpack);
 

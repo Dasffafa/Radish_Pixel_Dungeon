@@ -535,8 +535,8 @@ public class AlchemyScene extends PixelScene {
 		align(btnGuide);
 		add(btnGuide);
 
-		TrinketCatalyst cata = Dungeon.hero.belongings.getItem(TrinketCatalyst.class);
-		if (cata != null && cata.hasRolledTrinkets()){
+		TrinketCatalyst cata = TrinketCatalyst.pending(Dungeon.hero);
+		if (cata != null){
 			addToFront(new TrinketCatalyst.WndTrinket(cata));
 		}
 
