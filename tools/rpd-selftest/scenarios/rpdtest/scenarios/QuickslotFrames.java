@@ -10,6 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Toolbar;
+import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.ui.Component;
@@ -59,7 +60,30 @@ public class QuickslotFrames implements Scenario {
 		}
 		Component log = Reflect.get(Game.scene(), "log");
 		if (SPDSettings.interfaceSize() == 0) {
-			h.check(log.top() + 2 == toolbar.visibleTop() && row.stream().allMatch(b -> log.top() < b.top()),
+			Component bag = Reflect.get(toolbar, "btnInventory");
+			Component indicator = Reflect.get(bag, "ind");
+			BitmapText gold = Reflect.get(indicator, "gold");
+			BitmapText energy = Reflect.get(indicator, "energy");
+			h.check(gold.width() > 0 && energy.width() > 0 && gold.x >= bag.left() && energy.x >= bag.left()
+					&& gold.x + gold.width() <= bag.right() + 0.01f
+					&& energy.x + energy.width() <= bag.right() + 0.01f, label + " 金币和能量不超出背包");
+			float edge = bag.top();
+			boolean aligned = bag.height() >= 19 && row.stream().allMatch(button ->
+					button.height() == bag.height() && button.width() >= 19
+							&& (button.bottom() == edge || button.top() == edge));
+			if (SPDSettings.quickSwapper()) {
+				Component swap = Reflect.get(toolbar, "btnSwap");
+				if (swap.visible) {
+					Image[] icons = Reflect.get(swap, "icons");
+					for (Image icon : icons) {
+						if (icon != null) aligned &= icon.x >= swap.left() && icon.y >= swap.top()
+								&& icon.x + icon.width() <= swap.right() && icon.y + icon.height() <= swap.bottom();
+					}
+				}
+			}
+			h.check(aligned, label + " 主排与功能键同高，换页图标不越界");
+			h.check(toolbar.visibleTop() == row.stream().map(Component::top).min(Float::compare).get()
+					&& log.top() + 2 == toolbar.visibleTop() && row.stream().allMatch(b -> log.top() < b.top()),
 					label + " 日志在最高一排上方");
 		}
 		int columns = toolbar.width() > 170 ? 6 : toolbar.width() > 152 ? 5 : 4;
@@ -81,6 +105,9 @@ public class QuickslotFrames implements Scenario {
 				Dungeon.quickslot.setSlot(i, bow);
 			}
 			QuickSlotButton.refresh();
+			Dungeon.gold = 20000;
+			Dungeon.energy = 123456;
+			Reflect.<Component>get(Reflect.get(toolbar, "btnInventory"), "ind").update();
 			h.note("界面宽度 " + toolbar.width());
 		});
 		for (Toolbar.Mode mode : Toolbar.Mode.values()) {
@@ -105,6 +132,11 @@ public class QuickslotFrames implements Scenario {
 			SPDSettings.flipToolbar(false);
 			Toolbar.swappedQuickslots = false;
 			Toolbar.updateLayout();
+			Dungeon.gold = Dungeon.energy = 7;
+			Component indicator = Reflect.get(Reflect.get(toolbar, "btnInventory"), "ind");
+			indicator.update();
+			h.check(Reflect.<BitmapText>get(indicator, "gold").scale.x == 1
+					&& Reflect.<BitmapText>get(indicator, "energy").scale.x == 1, "短数字恢复正常字号");
 			Dungeon.quickslot.clearSlot(0);
 			Dungeon.quickslot.setSlot(1, new SpiritBow());
 			QuickSlotButton.refresh();

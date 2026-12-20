@@ -53,15 +53,15 @@ public class CurrencyIndicator extends Component {
 	
 	@Override
 	protected void layout() {
-		energy.x = x + (width - energy.width()) / 2;
+		centerAmount(energy);
 		energy.y = bottom() - energy.height();
+		centerAmount(gold);
+		gold.y = (energy.visible ? energy.y + 1 : bottom()) - gold.height();
+	}
 
-		gold.x = x + (width - gold.width()) / 2;
-		if (energy.visible) {
-			gold.y = bottom() - gold.height()- gold.height() + 2;
-		} else {
-			gold.y = bottom() - gold.height();
-		}
+	private void centerAmount(BitmapText amount) {
+		amount.scale.set(amount.width > width ? width / amount.width : 1f);
+		amount.x = x + (width - amount.width()) / 2;
 	}
 	
 	@Override

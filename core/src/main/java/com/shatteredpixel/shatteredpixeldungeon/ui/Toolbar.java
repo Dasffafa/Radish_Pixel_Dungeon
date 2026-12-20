@@ -514,11 +514,24 @@ public class Toolbar extends Component {
 			}
 		}
 
-		// 大界面左下角有生命条和行动计时，收起常驻背包也要保留这块区域。
-		float available = SPDSettings.interfaceSize() > 0 ? Math.min(width, InventoryPane.WIDTH) : width;
-		available -= btnInventory.width() + btnWait.width() + btnSearch.width();
-		if (btnSwap.visible) available -= btnSwap.width();
-		int side = Math.min(24, (int)(available / quickslotsToShow));
+		int side;
+		if (SPDSettings.interfaceSize() > 0) {
+			// 大界面左下角有生命条和行动计时，收起常驻背包也要保留这块区域。
+			float available = Math.min(width, InventoryPane.WIDTH) - btnInventory.width() - btnWait.width() - btnSearch.width();
+			side = Math.min(24, (int)(available / quickslotsToShow));
+		} else {
+			// 窄屏先给每格和功能键平分宽度，再把功能键用不完的空间让给快捷格。
+			int tools = btnSwap.visible ? 4 : 3;
+			int toolWidth = Math.min(20, (int)width / (quickslotsToShow + tools));
+			side = Math.min(24, ((int)width - toolWidth * tools) / quickslotsToShow);
+			int bagWidth = Math.min(24, (int)width - side * quickslotsToShow - toolWidth * (tools - 1));
+			btnWait.setSize(toolWidth, side);
+			btnSearch.setSize(toolWidth, side);
+			btnInventory.setSize(bagWidth, side);
+			if (btnSwap.visible) btnSwap.setSize(toolWidth, side);
+			y = bottom() - side;
+			height = side;
+		}
 		float slotY = y + height - side;
 		for (int i = startingSlot; i <= endingSlot; i++) {
 			btnQuick[i].setSize(side, side);
@@ -550,7 +563,7 @@ public class Toolbar extends Component {
 				}
 
 				if (btnSwap.visible){
-					btnSwap.setPos(btnQuick[endingSlot].left() - btnSwap.width(), y+3);
+					btnSwap.setPos(btnQuick[endingSlot].left() - btnSwap.width(), y);
 				}
 
 				break;
@@ -575,7 +588,7 @@ public class Toolbar extends Component {
 				}
 
 				if (btnSwap.visible){
-					btnSwap.setPos(btnQuick[endingSlot].left() - btnSwap.width(), y+3);
+					btnSwap.setPos(btnQuick[endingSlot].left() - btnSwap.width(), y);
 				}
 				
 				break;
@@ -594,7 +607,7 @@ public class Toolbar extends Component {
 			}
 
 			if (btnSwap.visible){
-				btnSwap.setPos( right - btnSwap.right(), y+3);
+				btnSwap.setPos( right - btnSwap.right(), y);
 			}
 
 		}
@@ -851,26 +864,11 @@ public class Toolbar extends Component {
 				slot += slotDir;
 			}
 
-			icons[0].x = x + 2 + (8 - icons[0].width())/2;
-			icons[0].y = y + 2 + (9 - icons[0].height())/2;
-			PixelScene.align(icons[0]);
-
-			if (icons[1] != null){
-				icons[1].x = x + 11 + (8 - icons[1].width())/2;
-				icons[1].y = y + 2 + (9 - icons[1].height())/2;
-				PixelScene.align(icons[1]);
-			}
-
-			if (icons[2] != null){
-				icons[2].x = x + 2 + (8 - icons[2].width())/2;
-				icons[2].y = y + 12 + (9 - icons[2].height())/2;
-				PixelScene.align(icons[2]);
-			}
-
-			if (icons[3] != null){
-				icons[3].x = x + 11 + (8 - icons[3].width())/2;
-				icons[3].y = y + 12 + (9 - icons[3].height())/2;
-				PixelScene.align(icons[3]);
+			for (int i = 0; i < icons.length; i++) {
+				if (icons[i] == null) continue;
+				icons[i].x = x + (i % 2 + 0.5f) * width / 2 - icons[i].width() / 2;
+				icons[i].y = y + (i / 2 + 0.5f) * height / 2 - icons[i].height() / 2;
+				PixelScene.align(icons[i]);
 			}
 		}
 
