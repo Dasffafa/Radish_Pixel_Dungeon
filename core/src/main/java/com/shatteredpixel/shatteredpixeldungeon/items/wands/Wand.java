@@ -105,7 +105,8 @@ public abstract class Wand extends Item {
 	public float partialCharge = 0f;
 
 	protected Charger charger;
-	private int morelloBonus;
+	private int chargeBonus;
+	private boolean embeddedInStaff;
 
 	public boolean curChargeKnown = false;
 
@@ -254,7 +255,7 @@ public abstract class Wand extends Item {
 	public void charge( Char owner ) {
 		if (charger == null) charger = new Charger();
 		charger.attachTo( owner );
-		if (owner == hero && hero != null) refreshMorello();
+		refreshChargeBonus();
 	}
 
 	public void charge( Char owner, float chargeScaleFactor ){
@@ -369,7 +370,7 @@ public abstract class Wand extends Item {
 
 	@Override
 	public String status() {
-		refreshMorello();
+		refreshChargeBonus();
 		if (levelKnown) {
 			return (curChargeKnown ? curCharges : "?") + "/" + maxCharges;
 		} else {
@@ -429,7 +430,7 @@ public abstract class Wand extends Item {
 		boolean usedByHero = Dungeon.hero != null && (hero.belongings.contains(this)
 				|| charger != null && charger.target == hero);
 		if (usedByHero) {
-			refreshMorello();
+			refreshChargeBonus();
 			Berserk berserk = Dungeon.hero.buff(Berserk.class);
 			int bonus = berserk != null ? berserk.WandBuffedLvl() : 0;
 			lvl += bonus;
@@ -483,22 +484,38 @@ public abstract class Wand extends Item {
 		return book == null ? 0 : book.buffCharge();
 	}
 
-	public void refreshMorello() {
+	private int currentChargeBonus() {
 		int bonus = currentMorelloBonus();
-		if (morelloBonus == bonus) return;
-		// 只调整秘典带来的部分，保留老魔杖自带的一格和读档时已有的过量充能。
-		maxCharges += bonus - morelloBonus;
-		if (bonus < morelloBonus) curCharges = Math.min(curCharges, maxCharges);
-		morelloBonus = bonus;
+		// 读档时背包可能早于 Dungeon.hero 就绪，按充能者的实际天赋计算。
+		if (embeddedInStaff && charger != null && charger.target instanceof Hero
+				&& ((Hero) charger.target).pointsInTalent(Talent.MAGIC_WORKMAN) >= 4) {
+			bonus += 2;
+		}
+		return bonus;
 	}
 
-	public void addStaffCharge() {
-		maxCharges = Math.min(maxCharges + 1, 10 + morelloBonus);
+	public void refreshChargeBonus() {
+		int bonus = currentChargeBonus();
+		if (chargeBonus == bonus) return;
+		maxCharges += bonus - chargeBonus;
+		if (bonus < chargeBonus) curCharges = Math.min(curCharges, maxCharges);
+		chargeBonus = bonus;
+	}
+
+	public void setEmbeddedInStaff(boolean embedded) {
+		if (embeddedInStaff == embedded) return;
+		embeddedInStaff = embedded;
+		// 恢复镶嵌关系时保留存档中的过量充能。
+		updateCapacity();
+	}
+
+	private void updateCapacity() {
+		chargeBonus = currentChargeBonus();
+		maxCharges = Math.min(initialCharges() + level() + (embeddedInStaff ? 1 : 0), 10) + chargeBonus;
 	}
 
 	public void updateLevel() {
-		morelloBonus = currentMorelloBonus();
-		maxCharges = Math.min(initialCharges() + level(), 10) + morelloBonus;
+		updateCapacity();
 		curCharges = Math.min(curCharges, maxCharges);
 	}
 
@@ -995,6 +1012,7 @@ public abstract class Wand extends Item {
 
 		@Override
 		public boolean act() {
+			if (embeddedInStaff) refreshChargeBonus();
 			if (curCharges < maxCharges)
 				recharge();
 

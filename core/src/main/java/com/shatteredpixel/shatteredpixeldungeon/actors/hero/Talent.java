@@ -1347,6 +1347,12 @@ public class Talent {
 
 		//工程师「杖构工学」+3：脉冲法杖的充能上限要跟着变
 		PulseWand.onTalentUpgraded( hero, talent );
+		if (talent == MAGIC_WORKMAN) {
+			for (Wand.Charger charger : hero.buffs(Wand.Charger.class)) {
+				charger.wand().refreshChargeBonus();
+			}
+			Item.updateQuickslot();
+		}
 	}
 
 	private static void handleCardTricksterTalent(Hero hero, Talent talent) {

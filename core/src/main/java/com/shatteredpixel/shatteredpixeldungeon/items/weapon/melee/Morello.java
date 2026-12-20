@@ -46,7 +46,7 @@ public class Morello extends MeleeWeapon {
             return;
         }
         for (Wand.Charger charger : hero.buffs(Wand.Charger.class)) {
-            charger.wand().refreshMorello();
+            charger.wand().refreshChargeBonus();
         }
         updateQuickslot();
     }

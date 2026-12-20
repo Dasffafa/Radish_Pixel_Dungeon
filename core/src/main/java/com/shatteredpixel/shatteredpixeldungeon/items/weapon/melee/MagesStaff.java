@@ -50,7 +50,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfEnchantment;
-import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfEnchantment;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.PulseWand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorrosion;
@@ -138,7 +137,7 @@ public class MagesStaff extends MeleeWeapon {
 		}
 
 		//魔杖匠人
-		if (Dungeon.hero.pointsInTalent(Talent.MAGIC_WORKMAN) > 0 ){
+		if (hero.hasTalent(Talent.MAGIC_WORKMAN)) {
 			actions.add( AC_UPDATE );
 		}
 
@@ -200,13 +199,15 @@ public class MagesStaff extends MeleeWeapon {
 			curUser = hero;
 			GameScene.selectItem(itemSelector);
 
+		} else if (action.equals(AC_UPDATE)) {
+			useResin(hero);
 		} else if (action.equals(AC_ZAP)){
 
 			if (wand == null) {
 				GameScene.show(new WndUseItem(null, this));
 				return;
 			}
-			wand.cursed = (cursed || hasCurseEnchant()) && Dungeon.hero.pointsInTalent(Talent.MAGIC_WORKMAN) < 3;
+			wand.cursed = castsCursedSpells(hero);
 			wand.execute(hero, AC_ZAP);
 		} else if (action.equals(AC_CRAFT_CHAIN)) {
 			com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Artificer.craftChain(hero);
@@ -287,78 +288,62 @@ public class MagesStaff extends MeleeWeapon {
 		}
 	};
 
-	@SuppressWarnings("unchecked")
-	private void ArcaneResinUse() {
+	private boolean castsCursedSpells(Hero user) {
+		return (cursed || hasCurseEnchant()) && user.pointsInTalent(Talent.MAGIC_WORKMAN) < 3;
+	}
 
-		ArcaneResin arcaneResin = hero.belongings.getItem(ArcaneResin.class);
-
-		int chance = hero.pointsInTalent(Talent.MAGIC_WORKMAN);
-
-		// Need AR must not null
-		if(arcaneResin != null){
-			switch (chance){
-				case 1:
-					Weapon item = this;
-					item.enchant();
-					curUser.spend( Actor.TICK );
-					curUser.busy();
-					curUser.sprite.emitter().start(Speck.factory(Speck.LIGHT), 0.1f, 5);
-					Enchanting.show(curUser, this);
-					arcaneResin.detach(curUser.belongings.backpack);
-					GLog.p(Messages.get(MagesStaff.class,"en_ars"));
-					curUser.sprite.operate( curUser.pos );
-					break;
-				case 2: case 3: case 4:
-					Weapon.Enchantment[] enchants = Weapon.Enchantment.choices(this);
-					if (enchants != null) {
-						GameScene.show(new WndEnchantSelect(this, enchants[0], enchants[1], enchants[2]));
-					}
-					break;
-			}
+	private void useResin(Hero user) {
+		int rank = user.pointsInTalent(Talent.MAGIC_WORKMAN);
+		if (rank == 0 || !user.belongings.contains(this)) return;
+		ArcaneResin resin = user.belongings.getItem(ArcaneResin.class);
+		if (resin == null) {
+			GLog.w(Messages.get(this, "need_ars"));
+		} else if (rank == 1) {
+			Enchantment previous = enchantment;
+			enchant();
+			if (enchantment != previous) finishEnchant(user, resin);
 		} else {
-			GLog.w(Messages.get(MagesStaff.class,"need_ars"));
+			Enchantment[] choices = Enchantment.choices(this);
+			if (choices != null) GameScene.show(new WndEnchantSelect(user, choices));
 		}
 	}
 
-	@SuppressWarnings("unchecked")
-	public static class WndEnchantSelect extends WndOptions {
+	private void finishEnchant(Hero user, ArcaneResin resin) {
+		resin.detach(user.belongings.backpack);
+		GLog.p(Messages.get(this, "en_ars"));
+		Sample.INSTANCE.play(Assets.Sounds.READ);
+		user.sprite.emitter().start(Speck.factory(Speck.LIGHT), 0.1f, 5);
+		Enchanting.show(user, this);
+		user.spend(Actor.TICK);
+		user.busy();
+		user.sprite.operate(user.pos);
+	}
 
-		private static Weapon wep;
-		private static Weapon.Enchantment[] enchantments;
+	public class WndEnchantSelect extends WndOptions {
 
-		public WndEnchantSelect(Weapon wep, Weapon.Enchantment ench1,
-								Weapon.Enchantment ench2, Weapon.Enchantment ench3){
-			super(new ItemSprite(wep.image()),
-					Messages.titleCase(new MagesStaff().name()),
+		private final Hero user;
+		private final Enchantment[] enchantments;
+
+		private WndEnchantSelect(Hero user, Enchantment[] choices) {
+			super(new ItemSprite(MagesStaff.this.image()), Messages.titleCase(MagesStaff.this.name()),
 					Messages.get(MagesStaff.class, "wand_ench"),
-					ench1.name(),
-					ench2.name(),
-					ench3.name(),
+					choices[0].name(), choices[1].name(), choices[2].name(),
 					Messages.get(ScrollOfEnchantment.class, "cancel"));
-			WndEnchantSelect.wep = wep;
-			enchantments = new Weapon.Enchantment[3];
-			enchantments[0] = ench1;
-			enchantments[1] = ench2;
-			enchantments[2] = ench3;
+			this.user = user;
+			this.enchantments = choices;
 		}
 
 		@Override
 		protected void onSelect(int index) {
-			ArcaneResin arcaneResin = hero.belongings.getItem(ArcaneResin.class);
-			if (index < 3) {
-				wep.enchant(enchantments[index]);
-				GLog.p(Messages.get(StoneOfEnchantment.class, "weapon"));
-				Sample.INSTANCE.play( Assets.Sounds.READ );
-				Enchanting.show(curUser, wep);
-				Talent.onUpgradeScrollUsed( hero );
-				arcaneResin.detach(curUser.belongings.backpack);
-				curUser.spend( Actor.TICK );
-				curUser.busy();
-				curUser.sprite.operate( curUser.pos );
+			if (index < 0 || index >= enchantments.length || !user.belongings.contains(MagesStaff.this)
+					|| user.pointsInTalent(Talent.MAGIC_WORKMAN) < 2) return;
+			ArcaneResin resin = user.belongings.getItem(ArcaneResin.class);
+			if (resin == null) {
+				GLog.w(Messages.get(MagesStaff.class, "need_ars"));
+				return;
 			}
-
-			wep = null;
-			enchantments = null;
+			enchant(enchantments[index]);
+			finishEnchant(user, resin);
 		}
 
 		@Override
@@ -367,18 +352,10 @@ public class MagesStaff extends MeleeWeapon {
 		}
 
 		@Override
-		protected void onInfo( int index ) {
-			GameScene.show(new WndTitledMessage(
-					Icons.get(Icons.INFO),
-					Messages.titleCase(enchantments[index].name()),
-					enchantments[index].desc()));
+		protected void onInfo(int index) {
+			GameScene.show(new WndTitledMessage(Icons.get(Icons.INFO),
+					Messages.titleCase(enchantments[index].name()), enchantments[index].desc()));
 		}
-
-		@Override
-		public void onBackPressed() {
-			//do nothing, reader has to cancel
-		}
-
 	}
 
 	@Override
@@ -505,7 +482,10 @@ public class MagesStaff extends MeleeWeapon {
 
 		int oldStaffcharges = this.wand != null ? this.wand.curCharges : 0;
 		// 回收时由实际收纳的背包重新决定充能速度。
-		if (this.wand != null) this.wand.stopCharging();
+		if (this.wand != null) {
+			this.wand.stopCharging();
+			this.wand.setEmbeddedInStaff(false);
+		}
 
 		if (this.wand != null && owner != null && owner == Dungeon.hero && Dungeon.hero.hasTalent(Talent.WAND_PRESERVATION)){
 			Talent.WandPreservationCounter counter = Buff.affect(Dungeon.hero, Talent.WandPreservationCounter.class);
@@ -541,12 +521,12 @@ public class MagesStaff extends MeleeWeapon {
 		level(targetLevel);
 		this.wand = wand;
 		updateWand(false);
-		wand.curCharges = Math.min(wand.maxCharges, wand.curCharges+oldStaffcharges);
 		if (owner != null){
 			applyWandChargeBuff(owner);
- 		} else if (Dungeon.hero.belongings.contains(this)){
+		} else if (Dungeon.hero != null && Dungeon.hero.belongings.contains(this)){
 			applyWandChargeBuff(Dungeon.hero);
 		}
+		wand.curCharges = Math.min(wand.maxCharges, wand.curCharges + oldStaffcharges);
 
 		//This is necessary to reset any particles.
 		//FIXME this is gross, should implement a better way to fully reset quickslot visuals
@@ -604,9 +584,8 @@ public class MagesStaff extends MeleeWeapon {
 	public void updateWand(boolean levelled){
 		if (wand != null) {
 			int curCharges = wand.curCharges;
+			wand.setEmbeddedInStaff(true);
 			wand.level(level());
-			//gives the wand one additional max charge
-			wand.addStaffCharge();
 			wand.curCharges = Math.min(curCharges + (levelled ? 1 : 0), wand.maxCharges);
 			updateQuickslot();
 		}
@@ -624,7 +603,7 @@ public class MagesStaff extends MeleeWeapon {
 
 		if (wand != null){
 			info += "\n\n" + Messages.get(this, "has_wand", Messages.get(wand, "name"));
-			if ((!cursed && !hasCurseEnchant()) || !cursedKnown)    info += " " + wand.statsDesc();
+			if (!cursedKnown || !castsCursedSpells(Dungeon.hero)) info += " " + wand.statsDesc();
 			else                                                    info += " " + Messages.get(this, "cursed_wand");
 
             if (Dungeon.hero.hasSubClass(HeroSubClasses.BATTLEMAGE)){
@@ -663,7 +642,7 @@ public class MagesStaff extends MeleeWeapon {
 		super.restoreFromBundle(bundle);
 		wand = (Wand) bundle.get(WAND);
 		if (wand != null) {
-			wand.addStaffCharge();
+			wand.setEmbeddedInStaff(true);
 		}
 	}
 
