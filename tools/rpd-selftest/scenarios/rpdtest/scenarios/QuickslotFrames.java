@@ -7,12 +7,14 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blazing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Chilling;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Shocking;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
+import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Toolbar;
 import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Game;
@@ -112,7 +114,10 @@ public class QuickslotFrames implements Scenario {
 				Toolbar.updateLayout();
 				Component prompt = Reflect.get(Game.scene(), "prompt");
 				Component close = Reflect.get(prompt, "close");
-				Component message = Reflect.get(prompt, "text");
+				RenderedTextBlock message = Reflect.get(prompt, "text");
+				if (Messages.lang() == Languages.CHINESE) {
+					h.check(message.nLines <= 2, text + " 竖屏中文提示至多两行");
+				}
 				h.check(prompt.bottom() <= toolbar.visibleTop() - 2 && log.top() <= prompt.top() - 2,
 						text + " 提示避开日志与整排快捷栏 " + i);
 				h.check(prompt.left() >= log.left() && prompt.right() <= log.right() + 0.01f
