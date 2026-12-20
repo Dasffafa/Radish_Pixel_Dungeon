@@ -18,11 +18,22 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_5_Changes(changeInfos);
         add_v09_4_Changes(changeInfos);
         add_v09_3_Changes(changeInfos);
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_5_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.5", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        changes = group(changeInfos, "rpd095_fixes");
+        entry(changes, Icons.get(Icons.PREFS), "rpd095_toolbar", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CROSSBOW_S), "rpd095_bolts", 1);
     }
 
     public static void add_v09_4_Changes(ArrayList<ChangeInfo> changeInfos) {
