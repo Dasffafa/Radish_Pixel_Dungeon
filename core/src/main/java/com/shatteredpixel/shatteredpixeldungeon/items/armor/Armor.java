@@ -1113,7 +1113,10 @@ public class Armor extends EquipableItem {
 
 	public int displayBlock(int lvl, boolean maximum) {
 		if (levelKnown && hero != null && hero.belongings.weapon() instanceof CircleSword && isEquipped(hero)) return 0;
-		if (maximum) return DRMax(lvl);
+		return maximum ? DRMax(lvl) : displayMinBlock(lvl);
+	}
+
+	public int displayMinBlock(int lvl) {
 		if (hero != null && hero.belongings.equippedWeapon() instanceof MeleeWeapon
 				&& !hero.belongings.equippedWeapon().levelKnown) return DRMin(lvl, 0);
 		return DRMin(lvl);

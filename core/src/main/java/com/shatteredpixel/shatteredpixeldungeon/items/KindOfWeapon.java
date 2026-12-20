@@ -476,7 +476,7 @@ abstract public class KindOfWeapon extends EquipableItem {
 				|| Dungeon.hero.belongings.armor() == null || !Dungeon.hero.belongings.armor().levelKnown) return "";
 		int points = Dungeon.hero.pointsInTalent(Talent.SWORD_SHIELD_KNIGHT);
 		if (points <= 0) return "";
-		int floor = ((MeleeWeapon) this).knightArmorFloor(points, buffedVisiblyUpgraded());
+		int floor = ((MeleeWeapon) this).knightArmorFloor(points, buffedLvl());
 		return Messages.get(KindOfWeapon.class, "sword_shield_knight", Math.min(floor, Dungeon.hero.belongings.armor().DRMax()));
 	}
 

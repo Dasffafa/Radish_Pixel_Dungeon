@@ -2,13 +2,17 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ScrollEmpower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.*;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFrost;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CircleSword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
@@ -63,6 +67,20 @@ public class KnightArmor implements Scenario {
 			h.check(other.DRMin() == 0, "敌人不能享受英雄的护甲天赋");
 			rat.mobEquipment.armor = null;
 			blade.identify();
+			hero.belongings.secondWep = blade;
+			h.check(blade.min() == 17 && blade.info().contains("17~35"), "副手轮刃按主手巨剑实际下限转化");
+			sword.levelKnown = false;
+			h.check(blade.min() == 17 && blade.info().contains("13~35") && blade.info().contains("5~15"),
+					"副手轮刃不会泄露主手等级");
+			hero.belongings.secondWep = null;
+			MagesStaff staff = new MagesStaff(new WandOfFrost());
+			staff.identify();
+			hero.belongings.weapon = staff;
+			staff.activate(hero);
+			Buff.affect(hero, ScrollEmpower.class);
+			h.check(staff.buffedVisiblyUpgraded() == 3 && staff.buffedLvl() == 0
+					&& staff.info().contains("防御下限为_1_") && plate.DRMin() == 1, "杖芯赋能不计入近战下限");
+			Buff.detach(hero, ScrollEmpower.class);
 			hero.belongings.weapon = blade;
 			hero.STR = blade.STRReq();
 			h.check(plate.DRMin() == 8 && plate.DRMax() == 15, "轮刃下限不包含护甲自身");

@@ -73,32 +73,10 @@ public class ExampleSword extends MeleeWeapon {
 攻击力的计算跨越三个位置，按需选择最合适的钩子：
 
 1. **`min(int lvl)` 与 `max(int lvl)`（面板 + 基础掷点范围）**
-   - `MeleeWeapon.info()` 通过 `displayMin()` 和 `displayMax()` 显示面板伤害。等级未知时默认用 `min(0)` 和 `max(0)`，已知时用 `min()` 和 `max()`。依赖其他装备的特效也应检查那件装备的等级是否可见，参见 `CircleSword`。
+   - `MeleeWeapon.info()` 和收藏家收录装备都用 `displayDamage(boolean maximum)`。未鉴定时走 `displayMin()` 或 `displayMax()`，默认取 `min(0)` 或 `max(0)`。已鉴定时先算 `augmentedDamage(buffedLvl(), maximum)`，再应用附魔的 `panelDamageMultiplier` 和 `panelFlatBonus`，下限为 0。升级预览对比两个等级的 `augmentedDamage`，不叠加附魔。
    - 说明中的等级用 `visiblyUpgraded()` 或 `buffedVisiblyUpgraded()`。武器未鉴定时标明是基础值或使用概述，武器自身的充能上限也不能暴露等级。装备莫雷洛秘典后，秘法状态和已鉴定法杖显示实际生效的加成与充能上限，法杖自身的鉴定规则不变。实际攻击使用原有的等级计算。已施加给敌人的状态保留实际数值和剩余回合，参见 `Belladonna` 和 `SpellVulnerable`。
-   - **若武器伤害随外部状态变化（如护甲值、充能）且希望面板同步显示**，需同时覆写 `min(int lvl)`、`max(int lvl)` 和 `damageRoll(Char owner)`，并在面板中注意 `Dungeon.hero` 判空。
-   - **参考：`CircleSword`**（将装备护甲的 `DRMin`/`DRMax` 与树肤计入攻击）：
-     ```java
-     @Override
-     public int min(int lvl) {
-         if (Dungeon.hero != null && Dungeon.hero.belongings.armor() != null && isEquipped(Dungeon.hero)) {
-             return 8 + Dungeon.hero.belongings.armor().DRMin() + lvl;
-         }
-         return 8 + lvl;
-     }
-
-     @Override
-     public int damageRoll(Char owner) {
-         int dmg = augment.damageFactor(Char.combatRoll(8 + buffedLvl(), 20 + buffedLvl() * 5));
-         if (owner instanceof Hero) {
-             int exStr = ((Hero) owner).STR() - STRReq();
-             if (exStr > 0) dmg += Char.combatRoll(0, exStr);
-         }
-         Armor arm = (Armor) Char.defendingArmor(owner);
-         if (arm != null) dmg += Char.combatRoll(arm.DRMin(), arm.DRMax());
-         dmg += Char.combatRoll(0, Barkskin.currentLevel(owner));
-         return dmg;
-     }
-     ```
+   - **轮刃示例**：`CircleSword.damageRoll` 用 `rollWeaponRange` 掷出武器本体的伤害，保留极值提示。先对本体应用增幅，再加护甲转化值、树肤等。`augmentedDamage` 也只增幅本体，面板只计入可见的护甲转化值。
+   - **避免循环计算**：剑盾骑士通过 `knightArmorFloor` 从主手的 `minBeforeArmor` 计算护甲下限。护甲又会转为轮刃伤害，不能调用包含护甲的 `min` 来计算下限。`Armor.DRMin(int lvl, Integer weaponLevel)` 的第二个参数为空时用主手的实际等级，未鉴定时由 `displayMinBlock` 传 0，预览主手轮刃升级时传目标等级。主手轮刃会把防御转为伤害，`displayBlock` 对身上已鉴定的护甲显示 0。副手轮刃不改变这项显示。
 
 2. **`damageRoll(Char owner)`（掷点阶段动态修正）**
    - 只影响实际掷点，不影响面板区间（适合“随目标状态/连击/层数浮动的额外伤害”或“固定随机规则”）。

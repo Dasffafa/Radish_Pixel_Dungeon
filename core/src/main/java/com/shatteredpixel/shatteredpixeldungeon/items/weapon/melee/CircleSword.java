@@ -57,7 +57,7 @@ public class CircleSword extends MeleeWeapon {
         if (Dungeon.hero != null && isEquipped(Dungeon.hero)
                 && Dungeon.hero.belongings.armor() != null && !hidesArmorBonus()) {
             Armor armor = Dungeon.hero.belongings.armor();
-            return Messages.get(this, "stats_desc2", armor.DRMin(), armor.DRMax());
+            return Messages.get(this, "stats_desc2", armor.displayMinBlock(armor.buffedLvl()), armor.DRMax());
         }
         return Messages.get(this, "stats_desc");
     }
@@ -88,28 +88,30 @@ public class CircleSword extends MeleeWeapon {
         return 20 + 5 * lvl;
     }
 
-    private int armorBonus(int lvl, boolean maximum) {
+    private int armorBonus(int lvl, boolean maximum, boolean preview) {
         if (Dungeon.hero == null || !isEquipped(Dungeon.hero)) return 0;
         Armor armor = Dungeon.hero.belongings.armor();
         if (armor == null) return 0;
-        return maximum ? armor.DRMax() : armor.DRMin(armor.buffedLvl(), lvl);
+        if (maximum) return armor.DRMax();
+        if (Dungeon.hero.belongings.equippedWeapon() == this) return armor.DRMin(armor.buffedLvl(), lvl);
+        return preview ? armor.displayMinBlock(armor.buffedLvl()) : armor.DRMin();
     }
 
     @Override
     public int min(int lvl) {
-        return minBeforeArmor(lvl) + armorBonus(lvl, false);
+        return minBeforeArmor(lvl) + armorBonus(lvl, false, false);
     }
 
     @Override
     public int max(int lvl) {
-        return maxBeforeArmor(lvl) + armorBonus(lvl, true);
+        return maxBeforeArmor(lvl) + armorBonus(lvl, true, false);
     }
 
     @Override
     public int augmentedDamage(int lvl, boolean maximum) {
         // 防御转化发生在武器本体增幅之后，不能再乘一次增幅。
         int base = maximum ? maxBeforeArmor(lvl) : minBeforeArmor(lvl);
-        return augment.damageFactor(base) + (hidesArmorBonus() ? 0 : armorBonus(lvl, maximum));
+        return augment.damageFactor(base) + (hidesArmorBonus() ? 0 : armorBonus(lvl, maximum, true));
     }
 
 }
