@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barkskin;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -34,7 +35,7 @@ public class CircleSword extends MeleeWeapon {
     @Override
     public int damageRoll(Char owner) {
         // 基础伤害 + 持有者护甲/树肤转化为攻击（玩家与怪物行为一致，且这些防御不再生效）
-        int dmg = augment.damageFactor(rollWeaponRange(8 + buffedLvl(), 20 + buffedLvl() * 5));
+        int dmg = augment.damageFactor(rollWeaponRange(minBeforeArmor(buffedLvl()), 20 + buffedLvl() * 5));
 
         if (owner instanceof Hero) {
             int exStr = ((Hero) owner).STR() - STRReq();
@@ -52,25 +53,24 @@ public class CircleSword extends MeleeWeapon {
     }
 
     @Override
-    public String statsInfo(){
-        if(Dungeon.hero != null){
-            if (isEquipped(Dungeon.hero) && Dungeon.hero.belongings.armor() != null
-                    && Dungeon.hero.belongings.armor().levelKnown){
-                return Messages.get(this, "stats_desc2",Dungeon.hero.belongings.armor().DRMin(),Dungeon.hero.belongings.armor().DRMax());
-            }
+    public String statsInfo() {
+        if (Dungeon.hero != null && isEquipped(Dungeon.hero)
+                && Dungeon.hero.belongings.armor() != null && !hidesArmorBonus()) {
+            Armor armor = Dungeon.hero.belongings.armor();
+            return Messages.get(this, "stats_desc2", armor.DRMin(), armor.DRMax());
         }
         return Messages.get(this, "stats_desc");
     }
 
-
     private boolean hidesArmorBonus() {
         return Dungeon.hero != null && isEquipped(Dungeon.hero)
-                && Dungeon.hero.belongings.armor() != null && !Dungeon.hero.belongings.armor().levelKnown;
+                && Dungeon.hero.belongings.armor() != null && (!Dungeon.hero.belongings.armor().levelKnown
+                || (!levelKnown && Dungeon.hero.hasTalent(Talent.SWORD_SHIELD_KNIGHT)));
     }
 
     @Override
     protected int displayMin() {
-        return hidesArmorBonus() ? 8 + buffedVisiblyUpgraded() : super.displayMin();
+        return hidesArmorBonus() ? minBeforeArmor(buffedVisiblyUpgraded()) : super.displayMin();
     }
 
     @Override
@@ -78,13 +78,19 @@ public class CircleSword extends MeleeWeapon {
         return hidesArmorBonus() ? 20 + 5 * buffedVisiblyUpgraded() : super.displayMax();
     }
 
+    // 剑盾骑士先由武器决定护甲下限，不能再把该护甲转化的伤害计入基数。
+    @Override
+    protected int minBeforeArmor(int lvl) {
+        return 8 + lvl;
+    }
+
     @Override
     public int min(int lvl) {
-        if(Dungeon.hero != null && Dungeon.hero.belongings.armor() != null && isEquipped(Dungeon.hero)){
-            return 8 + Dungeon.hero.belongings.armor().DRMin() + lvl;
-        } else {
-            return 8  + lvl;
+        int damage = minBeforeArmor(lvl);
+        if (Dungeon.hero != null && Dungeon.hero.belongings.armor() != null && isEquipped(Dungeon.hero)) {
+            damage += Dungeon.hero.belongings.armor().DRMin();
         }
+        return damage;
     }
 
     @Override

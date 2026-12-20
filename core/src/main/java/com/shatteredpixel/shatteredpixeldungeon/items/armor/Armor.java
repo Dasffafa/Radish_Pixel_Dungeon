@@ -845,18 +845,11 @@ public class Armor extends EquipableItem {
 			min = lvl;
 		}
 
-		// 剑盾骑士天赋：护甲最小值至少为武器伤害最小值的倍数
-		if (Dungeon.hero != null) {
-			int points = Dungeon.hero.pointsInTalent(Talent.SWORD_SHIELD_KNIGHT);
-			if (points > 0 && Dungeon.hero.belongings.weapon instanceof MeleeWeapon) {
-				// 获取武器伤害最小值
-				int weaponMinDamage = Dungeon.hero.belongings.weapon.min();
-				// 计算加成：+1=100%, +2=125%, +3=150%
-				float multiplier = 1.0f + (points - 1) * 0.25f;
-				int talentMin = Math.round(weaponMinDamage * multiplier);
-				// 不能超过护甲最大值
-				min = Math.min(Math.max(min, talentMin), max);
-			}
+		if (hero != null && hero.hasTalent(Talent.SWORD_SHIELD_KNIGHT)
+				&& hero.belongings.equippedWeapon() instanceof MeleeWeapon && hero.belongings.contains(this)) {
+			MeleeWeapon weapon = (MeleeWeapon) hero.belongings.equippedWeapon();
+			int floor = weapon.knightArmorFloor(hero.pointsInTalent(Talent.SWORD_SHIELD_KNIGHT));
+			min = Math.min(Math.max(min, floor), max);
 		}
 
 		return ModState.has(this, ModType.REINFORCE) ? Math.round((min + max) * 0.5f) : min;

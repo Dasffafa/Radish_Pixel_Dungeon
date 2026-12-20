@@ -472,22 +472,12 @@ abstract public class KindOfWeapon extends EquipableItem {
 	}
 
 	private String swordShieldKnightInfo() {
-		// 剑盾骑士天赋：显示护甲最小值提升（仅对近战武器生效）
-		if (this instanceof MeleeWeapon) {
-			if (Dungeon.hero != null) {
-				int points = Dungeon.hero.pointsInTalent(Talent.SWORD_SHIELD_KNIGHT);
-				if (points > 0 && Dungeon.hero.belongings.armor != null) {
-					// 计算天赋加成后的护甲最小值
-					float multiplier = 1.0f + (points - 1) * 0.25f;
-					int talentArmorMin = Math.round(min() * multiplier);
-					int armorMax = Dungeon.hero.belongings.armor.DRMax();
-					int actualMin = Math.min(talentArmorMin, armorMax);
-					return Messages.get(KindOfWeapon.class, "sword_shield_knight", actualMin);
-				}
-			}
-		}
-
-		return "";
+		if (!(this instanceof MeleeWeapon) || !levelKnown || Dungeon.hero == null
+				|| Dungeon.hero.belongings.armor() == null || !Dungeon.hero.belongings.armor().levelKnown) return "";
+		int points = Dungeon.hero.pointsInTalent(Talent.SWORD_SHIELD_KNIGHT);
+		if (points <= 0) return "";
+		int floor = ((MeleeWeapon) this).knightArmorFloor(points);
+		return Messages.get(KindOfWeapon.class, "sword_shield_knight", Math.min(floor, Dungeon.hero.belongings.armor().DRMax()));
 	}
 
 	/**

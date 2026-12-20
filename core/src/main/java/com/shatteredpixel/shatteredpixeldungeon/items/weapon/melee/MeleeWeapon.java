@@ -221,6 +221,14 @@ public class MeleeWeapon extends Weapon {
 
 	public int tier;
 
+	protected int minBeforeArmor(int lvl) {
+		return min(lvl);
+	}
+
+	public int knightArmorFloor(int points) {
+		return Math.round(minBeforeArmor(buffedLvl()) * (1f + (points - 1) * 0.25f));
+	}
+
 	@Override
 	public int min(int lvl) {
 		return  tier +  //base
