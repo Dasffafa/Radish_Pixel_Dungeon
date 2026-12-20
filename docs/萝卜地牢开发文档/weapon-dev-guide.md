@@ -76,7 +76,7 @@ public class ExampleSword extends MeleeWeapon {
    - `MeleeWeapon.info()` 和收藏家收录装备都用 `displayDamage(boolean maximum)`。未鉴定时走 `displayMin()` 或 `displayMax()`，默认取 `min(0)` 或 `max(0)`。已鉴定时先算 `augmentedDamage(buffedLvl(), maximum)`，再应用附魔的 `panelDamageMultiplier` 和 `panelFlatBonus`，下限为 0。升级预览对比两个等级的 `augmentedDamage`，不叠加附魔。
    - 说明中的等级用 `visiblyUpgraded()` 或 `buffedVisiblyUpgraded()`。武器未鉴定时标明是基础值或使用概述，武器自身的充能上限也不能暴露等级。装备莫雷洛秘典后，秘法状态和已鉴定法杖显示实际生效的加成与充能上限，法杖自身的鉴定规则不变。实际攻击使用原有的等级计算。已施加给敌人的状态保留实际数值和剩余回合，参见 `Belladonna` 和 `SpellVulnerable`。
    - **轮刃示例**：`CircleSword.damageRoll` 用 `rollWeaponRange` 掷出武器本体的伤害，保留极值提示。先对本体应用增幅，再加护甲转化值、树肤等。`augmentedDamage` 也只增幅本体，面板只计入可见的护甲转化值。
-   - **避免循环计算**：剑盾骑士通过 `knightArmorFloor` 从主手的 `minBeforeArmor` 计算护甲下限。护甲又会转为轮刃伤害，不能调用包含护甲的 `min` 来计算下限。`Armor.DRMin(int lvl, MeleeWeapon weapon, int weaponLevel)` 的武器为空时按当前主手结算。预览武器时传入待选主手和对应等级，未鉴定时由 `displayMinBlock` 传 0。伯爵礼服等有独立下限公式的护甲仍由各自的覆写方法计算，武器提示和轮刃转化都应使用该结果。主手轮刃会把防御转为伤害，`displayBlock` 对身上已鉴定的护甲显示 0。副手轮刃不改变这项显示。
+   - **避免循环计算**：剑盾骑士通过 `knightArmorFloor` 从主手的 `minBeforeArmor` 计算护甲下限。护甲又会转为轮刃伤害，不能调用包含护甲的 `min` 来计算下限。`Armor.DRMin(int lvl, MeleeWeapon weapon, int weaponLevel)` 的武器为空时按当前主手结算。背包中预览武器时传入待选主手和 `mainHandPreviewLevel()`，黄金萝卜、塑形玻璃和国王之戒等只对主手生效的等级修正也要计入。主手未鉴定时由 `displayMinBlock` 传 0。伯爵礼服等有独立下限公式的护甲仍由各自的覆写方法计算，武器提示和轮刃转化都应使用该结果。主手轮刃会把防御转为伤害，`displayBlock` 对身上已鉴定的护甲显示 0。副手轮刃不改变这项显示。
 
 2. **`damageRoll(Char owner)`（掷点阶段动态修正）**
    - 只影响实际掷点，不影响面板区间（适合“随目标状态/连击/层数浮动的额外伤害”或“固定随机规则”）。

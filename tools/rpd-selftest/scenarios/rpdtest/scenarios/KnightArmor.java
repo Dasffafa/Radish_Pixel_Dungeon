@@ -2,7 +2,10 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlessAWP;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ScrollEmpower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
@@ -10,6 +13,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.*;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfKing;
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.GoldRadish;
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.RiverCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFrost;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
@@ -142,6 +148,61 @@ public class KnightArmor implements Scenario {
 			blade.levelKnown = true;
 			int hp = rat.HP;
 			h.check(hero.attack(rat, 1, 0, Char.INFINITE_ACCURACY) && rat.HP < hp, "实际攻击可以结算");
+		});
+		Greatsword candidate = h.give(new Greatsword());
+		h.world("预览只对主手生效的等级修正", () -> {
+			Hero hero = Dungeon.hero;
+			hero.talents.get(2).put(Talent.SWORD_SHIELD_KNIGHT, 1);
+			candidate.identify();
+			candidate.level(4);
+			plate.level(1);
+			GoldRadish gold = new GoldRadish();
+			gold.collect(hero.belongings.backpack);
+			h.require(hero.belongings.getItem(GoldRadish.class) == gold, "黄金萝卜生效");
+			h.check(candidate.info().contains("防御下限为_6_") && candidate.buffedLvl() == 4
+					&& hero.belongings.weapon == blade, "黄金萝卜按主手等级预览，不改背包等级");
+			hero.belongings.weapon = candidate;
+			h.check(plate.DRMin() == 6 && candidate.buffedLvl() == 1, "黄金萝卜换装后下限为六");
+			hero.belongings.weapon = blade;
+			gold.detach(hero.belongings.backpack);
+			RiverCrystal crystal = new RiverCrystal();
+			crystal.collect(hero.belongings.backpack);
+			RingOfKing ring = new RingOfKing();
+			ring.level(2);
+			hero.belongings.ring = ring;
+			ring.activate(hero);
+			h.require(crystal.virtualLevel() == 1 && RingOfKing.updateMultiplier(hero) == 4,
+					"塑形玻璃同时提高武器和戒指等级");
+			h.check(candidate.info().contains("防御下限为_14_") && candidate.buffedLvl() == 4,
+					"塑形玻璃与国王之戒的主手等级叠加预览");
+			hero.belongings.weapon = candidate;
+			h.check(plate.DRMin() == 14 && candidate.buffedLvl() == 9, "玻璃与戒指叠加后下限为十四");
+			hero.belongings.weapon = blade;
+			crystal.detach(hero.belongings.backpack);
+			h.check(candidate.info().contains("防御下限为_12_") && candidate.buffedLvl() == 4,
+					"只保留国王之戒的主手预览");
+			hero.belongings.weapon = candidate;
+			h.check(plate.DRMin() == 12 && candidate.buffedLvl() == 7, "单独佩戴戒指时下限为十二");
+			Buff.affect(hero, BlessAWP.WeaponGetReady.class);
+			h.check(candidate.buffedLvl() == 8, "武器祝福与国王之戒相加");
+			hero.belongings.thrownWeapon = blade;
+			h.check(candidate.buffedLvl() == 7, "投射时不把主手视为本次使用的武器");
+			hero.belongings.thrownWeapon = null;
+			Buff.detach(hero, BlessAWP.WeaponGetReady.class);
+			hero.talents.get(2).put(Talent.GIFT, 4);
+			Buff.prolong(hero, Bless.class, 5f);
+			h.check(candidate.buffedLvl() == 10, "神赐之礼先保底再叠加戒指与祝福");
+			hero.talents.get(2).remove(Talent.GIFT);
+			Buff.detach(hero, Bless.class);
+			Buff.prolong(hero, Degrade.class, 5f);
+			h.check(candidate.buffedLvl() == Degrade.reduceLevel(4) && plate.DRMin() == 8, "降级时不叠加国王之戒");
+			hero.belongings.weapon = blade;
+			h.check(candidate.info().contains("防御下限为_8_"), "预览也按降级后的等级计算");
+			Greatsword offered = new Greatsword();
+			offered.identify();
+			offered.level(4);
+			h.check(offered.buffedLvl() == 4 && offered.info().contains("防御下限为_8_"),
+					"拾取前的换装预览计入降级，原物品面板等级不受影响");
 		});
 	}
 }

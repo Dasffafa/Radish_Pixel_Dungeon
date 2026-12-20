@@ -443,9 +443,13 @@ abstract public class Weapon extends KindOfWeapon {
 	}
 
 	public int buffedLvl(){
+		return buffedWeaponLevel(false);
+	}
+
+	protected int buffedWeaponLevel(boolean previewEquipped) {
 		int lvl;
 		if (Dungeon.hero != null && Dungeon.hero.buff( Degrade.class ) != null
-				&& (isEquipped( Dungeon.hero ) || Dungeon.hero.belongings.contains( this ))) {
+				&& (previewEquipped || isEquipped( Dungeon.hero ) || Dungeon.hero.belongings.contains( this ))) {
 			lvl = Degrade.reduceLevel(level());
 		} else {
 			lvl = level();

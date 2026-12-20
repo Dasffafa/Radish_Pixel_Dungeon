@@ -247,55 +247,37 @@ public class MeleeWeapon extends Weapon {
 
 	@Override
 	public int buffedLvl() {
-
 		if (hero != null && hero.belongings.weapon == this) {
-			GoldRadish goldRadish = hero.belongings.getItem(GoldRadish.class);
-			if(goldRadish != null){
-				return goldRadish.fixedLevel(goldRadish.buffedLvl()) + curseTempLevel();
-			}
-
-			RiverCrystal riverGlass = hero.belongings.getItem(RiverCrystal.class);
-			// 塑形玻璃的虚拟等级需要与国王之戒的虚拟等级叠加
-			if(riverGlass != null && hero.buff(BlessAWP.WeaponGetReady.class)!=null && hero.belongings.weapon() == this) {
-				return super.buffedLvl() + 1 + riverGlass.virtualLevel() + RingOfKing.updateMultiplier(Dungeon.hero);
-			} else if(hero.buff(BlessAWP.WeaponGetReady.class)!=null && hero.belongings.weapon() == this){
-				return super.buffedLvl() + 1 + RingOfKing.updateMultiplier(Dungeon.hero);
-			} else if(riverGlass != null){
-				return super.buffedLvl() + riverGlass.virtualLevel() + RingOfKing.updateMultiplier(Dungeon.hero);
-			}
-
-			if (hero.pointsInTalent(Talent.GIFT) > 0) {
-				// 获取天赋等级（1-4）
-				int giftLevel = hero.pointsInTalent(Talent.GIFT);
-
-				// 根据天赋等级计算基础要求的最小等级（+1对应2，+2对应3，以此类推）
-				int baseRequiredLevel = giftLevel + 1;
-
-				// 计算基础值：取当前基础等级和要求的最小等级中的较大值
-				int baseValue = Math.max(super.buffedLvl(), baseRequiredLevel);
-
-				// 计算最终值：基础值加上戒指加成，如果有祝福则额外+2
-				int finalValue = baseValue + RingOfKing.updateMultiplier(Dungeon.hero);
-				if (hero.buff(Bless.class) != null) {
-					finalValue += 2;
-				}
-
-				return finalValue;
-			}
-
-			if(Dungeon.hero.buff( Degrade.class ) != null){
-						return super.buffedLvl();
-					} else {
-						return super.buffedLvl() + RingOfKing.updateMultiplier(Dungeon.hero);
-					}
+			return mainHandLevel(hero.belongings.weapon() == this);
 		}
-
-
-		if (hero != null && (isEquipped(hero) || hero.belongings.contains(this))){
+		if (hero != null && (isEquipped(hero) || hero.belongings.contains(this))) {
 			return super.buffedLvl();
-		} else {
-			return level() + curseTempLevel();
 		}
+		return level() + curseTempLevel();
+	}
+
+	public int mainHandPreviewLevel() {
+		return hero == null || hero.belongings.weapon == this ? buffedLvl() : mainHandLevel(true);
+	}
+
+	// 背包预览不能临时换装。实战中投掷物可能占用本次攻击，只有当前使用的主手能获得武器祝福。
+	private int mainHandLevel(boolean active) {
+		GoldRadish gold = hero.belongings.getItem(GoldRadish.class);
+		if (gold != null) return gold.fixedLevel(gold.buffedLvl()) + curseTempLevel();
+
+		int base = buffedWeaponLevel(hero.belongings.weapon != this);
+		RiverCrystal crystal = hero.belongings.getItem(RiverCrystal.class);
+		boolean ready = active && hero.buff(BlessAWP.WeaponGetReady.class) != null;
+		if (ready || crystal != null) {
+			return base + (ready ? 1 : 0) + (crystal == null ? 0 : crystal.virtualLevel())
+					+ RingOfKing.updateMultiplier(hero);
+		}
+		int gift = hero.pointsInTalent(Talent.GIFT);
+		if (gift > 0) {
+			return Math.max(base, gift + 1) + RingOfKing.updateMultiplier(hero)
+					+ (hero.buff(Bless.class) == null ? 0 : 2);
+		}
+		return hero.buff(Degrade.class) == null ? base + RingOfKing.updateMultiplier(hero) : base;
 	}
 
 	@Override
