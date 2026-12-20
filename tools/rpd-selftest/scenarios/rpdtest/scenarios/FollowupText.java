@@ -7,6 +7,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent.FollowupStrikeTracker;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfConcentration;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
@@ -18,7 +19,7 @@ import rpdtest.Reflect;
 import rpdtest.Scenario;
 
 public class FollowupText implements Scenario {
-	public String describe() { return "女猎手真实射击后查看追加打击状态，切换语言与读取本地化文本"; }
+	public String describe() { return "女猎手追加打击、悲伤幽灵闪避与中英文战斗提示"; }
 
 	public void run(H h) {
 		Arena.start(h, HeroClasses.HUNTRESS);
@@ -39,9 +40,11 @@ public class FollowupText implements Scenario {
 		h.frames(40);
 		h.screenshot("followup");
 		h.closeWindows();
+		DriedRose.GhostHero ghost = h.spawn(new DriedRose.GhostHero(new DriedRose()), Arena.c(11,9));
 		h.world("中英文切换", () -> {
 			FollowupStrikeTracker buff = Dungeon.hero.buff(FollowupStrikeTracker.class);
 			Messages.setup(Languages.ENGLISH);
+			h.check("evaded".equals(ghost.defenseVerb()), "保留悲伤幽灵专用的英文闪避提示");
 			h.check(buff.desc().contains(buff.iconTextDisplay()) && !buff.name().contains("追加"), "英文说明保持可用");
 			Messages.setup(Languages.CHINESE);
 			h.check("追加打击".equals(buff.name()), "切回中文后不使用英文缓存");
@@ -50,6 +53,19 @@ public class FollowupText implements Scenario {
 			h.check(Messages.get("actors.hero.definition.subclasses.artificer$readymod.desc").contains("生命上限")
 					&& !Messages.get("actors.hero.definition.subclasses.artificer$readymod.desc").contains("闪避"),
 					"即用改装与实际增益一致");
+			h.check("闪避".equals(ghost.defenseVerb()) && ghost.defenseVerb().equals(rat.defenseVerb()),
+					"悲伤幽灵的闪避提示与普通角色一致");
+			for (String key : new String[]{"actors.buffs.championenemy$blessed.desc", "actors.buffs.championenemy$growing.desc",
+					"actors.buffs.championhero$blessed.desc", "actors.buffs.championhero$blessed.descforshow",
+					"actors.buffs.championhero$growing.desc", "actors.buffs.championhero$growing.descforshow",
+					"challenges.champion_enemies_desc"}) {
+				String desc = Messages.get(key);
+				h.check(desc.contains("闪避") && !desc.contains("躲避"), "精英属性统一使用闪避 " + key);
+			}
+			ghost.defenseSkill = Char.INFINITE_EVASION;
+			h.check(!rat.attack(ghost), "悲伤幽灵闪避近战攻击");
 		});
+		h.frames(5);
+		h.screenshot("ghost-evasion");
 	}
 }
