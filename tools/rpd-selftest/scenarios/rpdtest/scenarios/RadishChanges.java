@@ -1,6 +1,7 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageCauseFormatter;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -31,6 +32,8 @@ public class RadishChanges implements Scenario {
 	private void checkLanguage(H h, Languages language) {
 		Messages.setup(language);
 		String welcome = Messages.get(WelcomeScene.class, "update_msg");
+		h.check(valid(Messages.get(WelcomeScene.class, "patch_changes"))
+				&& " -> ".equals(Messages.get(DamageCauseFormatter.class, "join")), "手机字体可显示公告和伤害来源分隔符");
 		h.check(welcome.contains("0.9.4") && Messages.get(WelcomeScene.class, "patch_changes").contains("0.9.4") && !welcome.contains("v1.4.0") && !welcome.contains("v2.4.0"), "升级提示对应萝卜公告");
 		h.check((int)Reflect.getStatic(WelcomeScene.class, "RADISH_0_9_0") == 2608061
 				&& (int)Reflect.getStatic(WelcomeScene.class, "RANKINGS_UPDATE") == 780, "升级提示和历史排行迁移分别判断");
@@ -95,7 +98,7 @@ public class RadishChanges implements Scenario {
 
 	private boolean valid(String text) {
 		return text != null && !text.trim().isEmpty() && !text.contains(Messages.NO_TEXT_FOUND)
-				&& !text.contains("rpd09") && !text.contains("%%") && !text.startsWith("m:");
+				&& !text.contains("\u2192") && !text.contains("\uFFFD") && !text.contains("rpd09") && !text.contains("%%") && !text.startsWith("m:");
 	}
 
 	public void run(H h) {

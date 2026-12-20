@@ -72,7 +72,7 @@ public class EffectTester extends TestItem {
 
 			RedButton b;
 
-			b = new RedButton( "预览：斩击→最近敌人" ) {
+			b = new RedButton( "预览：斩击最近的敌人" ) {
 				@Override protected void onClick() { previewSlash(); }
 			};
 			b.setRect( m, y, W - 2 * m, 16 );
