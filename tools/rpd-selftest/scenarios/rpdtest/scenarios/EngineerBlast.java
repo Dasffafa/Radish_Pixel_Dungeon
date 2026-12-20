@@ -1,7 +1,6 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
@@ -41,9 +40,7 @@ public class EngineerBlast implements Scenario {
 		});
 		Bomb stack = h.give(new Bomb());
 		h.world("三枚普通炸弹", () -> stack.quantity(3));
-		Rat rat = h.spawn(new Rat(), pos + 3);
-		h.affect(rat, Paralysis.class, 100);
-		h.world("固定目标", () -> rat.HP = rat.HT = 500);
+		Rat rat = Arena.dummy(h, pos + 3);
 		h.check(h.get(() -> GrenadierBombs.explosionDamage(hero, rat, 40, false, false, 0) == 40
 				&& GrenadierBombs.explosionDamage(hero, rat, 40, true, true, 0) == 60
 				&& GrenadierBombs.explosionDamage(hero, rat, 40, true, true, 2) == 90),
@@ -64,10 +61,9 @@ public class EngineerBlast implements Scenario {
 		h.check(h.get(() -> stack.quantity() == 2 && Dungeon.level.heaps.get(pos - 2) != null
 				&& ((Bomb) Dungeon.level.heaps.get(pos - 2).peek()).fuse == null), "取消点燃后普通投掷仍为未点燃");
 		use(h, stack, Bomb.AC_LIGHTTHROW, rat.pos);
-		h.check(h.get(() -> stack.quantity() == 1 && rat.HP < 500 && stack.fuse == null
+		h.check(h.get(() -> stack.quantity() == 1 && rat.HP < 500 && rat.pos == pos + 3 && stack.fuse == null
 				&& Dungeon.level.heaps.get(pos + 3) == null), "只消耗拆分的一枚，落地即触发");
-		Rat edge = h.spawn(new Rat(), pos + 3 + width * 2);
-		h.affect(edge, Paralysis.class, 100);
+		Rat edge = Arena.dummy(h, pos + 3 + width * 2);
 		h.world("一级强化和冲击波", () -> {
 			stack.level(1);
 			edge.HP = edge.HT = 100;
@@ -76,12 +72,10 @@ public class EngineerBlast implements Scenario {
 		use(h, stack, Bomb.AC_LIGHTTHROW, rat.pos);
 		h.check(h.get(() -> edge.HP < 100 && edge.pos == pos + 3 + width * 2), "强化扩大伤害区，不扩大冲击波");
 		h.check(h.get(() -> rat.pos == pos + 7), "直击目标被推开四格");
-		Rat near = h.spawn(new Rat(), pos - width);
-		h.affect(near, Paralysis.class, 100);
+		Rat near = Arena.dummy(h, pos - width);
 		h.world("近身保护", () -> {
 			hero.talents.get(2).put(Talent.SHOCKWAVE, 0);
 			hero.talents.get(3).put(Talent.CRITICAL_OPERATION, 3);
-			near.HT = near.HP = 500;
 		});
 		ShockBomb special = h.give(new ShockBomb());
 		use(h, special, Bomb.AC_LIGHTTHROW, near.pos);
