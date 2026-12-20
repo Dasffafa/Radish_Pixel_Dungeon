@@ -196,52 +196,41 @@ public class JumbleChangeBuff extends Buff {
 			STATE_LOCK.unlock();
 		}
 
-		if (hero.sprite instanceof JumbleSprite) {
-			JumbleSprite sprite = (JumbleSprite) hero.sprite;
-
-			// 阻塞仍保留为演出效果；超时只负责解锁，不改变已提交的结果。
-			try {
-				hero.playAnimationNoTime(new Callback() {
-					@Override
-					public void call() {
-						try {
-							sprite.playChange(new Callback() {
-								@Override
-								public void call() {
-									try {
-										sprite.playAppear(currentGroup, new Callback() {
-											@Override
-											public void call() {
-												finishVisualChange(token);
-											}
-										});
-									} catch (Throwable t) {
-										logMetamorphError(t);
-										finishVisualChange(token);
-									}
-								}
-							});
-						} catch (Throwable t) {
-							logMetamorphError(t);
-							finishVisualChange(token);
-						}
-					}
-				});
-				Game.runOnRenderThread(() -> {
-					try {
-						VirtualTimer.countTime(VISUAL_TIMEOUT, () -> finishVisualChange(token));
-					} catch (Throwable t) {
-						logMetamorphError(t);
-						finishVisualChange(token);
-					}
-				});
-			} catch (Throwable t) {
-				logMetamorphError(t);
-				finishVisualChange(token);
-			}
-		} else {
-			finishVisualChange(token);
+		JumbleSprite sprite = hero.sprite instanceof JumbleSprite ? (JumbleSprite) hero.sprite : null;
+		Callback complete = () -> finishVisualChange(token, sprite);
+		if (!ownsSprite(sprite)) {
+			complete.call();
+			return;
 		}
+		try {
+			hero.playAnimationNoTime(() -> sprite.playChange(() -> {
+				if (!changing || token != visualChangeToken || !ownsSprite(sprite)) return;
+				try {
+					sprite.playAppear(currentGroup, complete);
+				} catch (Throwable t) {
+					logMetamorphError(t);
+					complete.call();
+				}
+			}));
+			Game.runOnRenderThread(() -> {
+				// 读档可能先销毁原精灵。新场景自行恢复行动，旧回调不能再给它挂计时器。
+				if (!changing || token != visualChangeToken || !ownsSprite(sprite)) return;
+				try {
+					VirtualTimer.countTime(VISUAL_TIMEOUT, complete);
+				} catch (Throwable t) {
+					logMetamorphError(t);
+					complete.call();
+				}
+			});
+		} catch (Throwable t) {
+			logMetamorphError(t);
+			complete.call();
+		}
+	}
+
+	private boolean ownsSprite(JumbleSprite sprite) {
+		return sprite != null && target != null && target == Dungeon.hero
+				&& target.sprite == sprite && sprite.parent != null;
 	}
 
 	private void logMetamorphError(Throwable t) {
@@ -264,29 +253,20 @@ public class JumbleChangeBuff extends Buff {
 		}
 	}
 
-	private void finishVisualChange(int token) {
+	private void finishVisualChange(int token, JumbleSprite sprite) {
 		Hero hero;
 		STATE_LOCK.lock();
 		try {
 			if (!changing || token != visualChangeToken) return;
 			changing = false;
+			if (!ownsSprite(sprite)) return;
 			hero = (Hero) target;
 		} finally {
 			STATE_LOCK.unlock();
 		}
-		if (hero != null) {
-			if (hero.sprite instanceof JumbleSprite) {
-				JumbleSprite sprite = (JumbleSprite) hero.sprite;
-				sprite.cancelAnimationCallback();
-				sprite.setGroup(currentGroup);
-				if (hero.isAlive()) {
-					sprite.idle();
-				}
-			}
-			if (hero.animationBusy) {
-				hero.finishAnimationNoTime();
-			}
-		}
+		sprite.cancelAnimationCallback();
+		sprite.setGroup(currentGroup);
+		if (hero.animationBusy) hero.finishAnimationNoTime();
 	}
 
 	private void doTalentMetamorph(Hero hero) {
