@@ -33,13 +33,16 @@ public class RA_v0_9_X_Changes {
         changes = group(changeInfos, "rpd094_combat");
         entry(changes, new ItemSprite(ItemSpriteSheet.GLOVES), "rpd094_rolls", 2);
         entry(changes, Icons.get(Icons.PREFS), "rpd094_hints", 1);
-        entry(changes, new ItemSprite(ItemSpriteSheet.MAGES_STAFF), "rpd094_artisan", 1);
         entry(changes, new Image(new BatSprite()), "rpd094_bat", 1);
+
+        changes = group(changeInfos, "rpd094_gear");
+        entry(changes, new ItemSprite(ItemSpriteSheet.MAGES_STAFF), "rpd094_artisan", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CARD_ATTACK), "rpd094_collect", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CIRCLE_SWORD), "rpd094_knight", 1);
 
         changes = group(changeInfos, "rpd094_visuals");
         entry(changes, HeroSprite.avatar(HeroClasses.JUMBLE, 0, 0), "rpd094_jumble", 1);
         entry(changes, new ItemSprite(ItemSpriteSheet.ARTIFACT_ROSE1), "rpd094_evasion", 1);
-        entry(changes, new ItemSprite(ItemSpriteSheet.CARD_ATTACK), "rpd094_collect", 1);
         entry(changes, Icons.get(Icons.INFO), "rpd094_stats", 1);
     }
 
