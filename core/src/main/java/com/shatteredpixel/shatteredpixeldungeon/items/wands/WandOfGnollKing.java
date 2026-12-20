@@ -66,9 +66,9 @@ public class WandOfGnollKing extends DamageWand{
     @Override
     public String statsDesc() {
         if (levelKnown)
-            return Messages.get(this, "stats_desc", min(level()), max(level()), Messages.decimalFormat("#.##", gnollNumLimit(level())));
+            return Messages.get(this, "stats_desc", rollMin(buffedLvl()), rollMax(buffedLvl()), Messages.decimalFormat("#.##", gnollNumLimit()));
         else
-            return Messages.get(this, "stats_desc", min(0), max(0), Messages.decimalFormat("#.##", 1));
+            return Messages.get(this, "stats_desc", rollMin(0), rollMax(0), Messages.decimalFormat("#.##", 1));
     }
 
     @Override

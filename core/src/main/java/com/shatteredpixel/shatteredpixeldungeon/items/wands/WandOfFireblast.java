@@ -213,7 +213,7 @@ public class WandOfFireblast extends DamageWand {
 		if (levelKnown)
 			return Messages.get(this, "stats_desc", chargesPerCast(), rollMin(buffedLvl()), rollMax(buffedLvl()));
 		else
-			return Messages.get(this, "stats_desc", chargesPerCast(), min(0), max(0));
+			return Messages.get(this, "stats_desc", chargesPerCast(), rollMin(0), rollMax(0));
 	}
 
 	@Override

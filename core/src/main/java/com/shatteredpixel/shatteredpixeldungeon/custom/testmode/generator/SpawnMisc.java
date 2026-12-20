@@ -87,6 +87,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.EyeOfNewt;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.FerretTuft;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.GoldRadish;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.LightKing;
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MagicFeather;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MimicTooth;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MossyClump;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ParchmentScrap;
@@ -292,6 +293,7 @@ public class SpawnMisc extends TestItem {
             trList.add(RiverCrystal.class);
             trList.add(FerretTuft.class);
             trList.add(CrackedSpyglass.class);
+            trList.add(MagicFeather.class);
         }
 
         //Misc

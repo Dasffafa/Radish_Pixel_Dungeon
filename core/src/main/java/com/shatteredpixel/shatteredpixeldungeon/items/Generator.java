@@ -133,6 +133,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.EyeOfNewt;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.FerretTuft;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.GoldRadish;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.LightKing;
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MagicFeather;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MimicTooth;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MossyClump;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ParchmentScrap;
@@ -766,9 +767,10 @@ public class Generator {
 					LightKing.class,
 					RiverCrystal.class,
 					FerretTuft.class,
-					CrackedSpyglass.class
+					CrackedSpyglass.class,
+					MagicFeather.class
 			};
-			TRINKET.defaultProbs = new float[]{ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,1, 0.1f, 1, 1, 1, 1 };
+			TRINKET.defaultProbs = new float[]{ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.1f, 1, 1, 1, 1, 1 };
 			TRINKET.probs = TRINKET.defaultProbs.clone();
 
 			for (Category cat : Category.values()){
@@ -1341,6 +1343,9 @@ public class Generator {
 			float[] probs = bundle.getFloatArray(branchDeckKey(branchId, catName, CATEGORY_PROBS));
 			if (probs.length == cat.defaultProbs.length){
 				cd.probs = probs;
+			} else if (cat == Category.TRINKET && probs.length == 21) {
+				// 旧档最后一件是幻象裂镜。只给新增的魔法羽毛保留初始权重，不能重抽此前的饰物。
+				System.arraycopy(probs, 0, cd.probs, 0, probs.length);
 			}
 			if (bundle.contains(branchDeckKey(branchId, catName, CATEGORY_USING_PROBS2))){
 				cd.using2ndProbs = bundle.getBoolean(branchDeckKey(branchId, catName, CATEGORY_USING_PROBS2));

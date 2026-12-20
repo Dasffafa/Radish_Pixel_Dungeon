@@ -208,7 +208,7 @@ public class WandOfTransfusion extends DamageWand {
 		if (levelKnown)
 			return Messages.get(this, "stats_desc", selfDMG, selfDMG + 3*buffedLvl(), 5+buffedLvl(), rollMin(buffedLvl()), rollMax(buffedLvl()));
 		else
-			return Messages.get(this, "stats_desc", selfDMG, selfDMG, 5, min(0), max(0));
+			return Messages.get(this, "stats_desc", selfDMG, selfDMG, 5, rollMin(0), rollMax(0));
 	}
 
 	private static final String FREECHARGE = "freecharge";

@@ -65,6 +65,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.TelekineticGrab;
 import com.shatteredpixel.shatteredpixeldungeon.items.talentitem.SpellQueue;
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MagicFeather;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.RiverCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.WondrousResin;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.YetWand.WandOfCorret;
@@ -1048,9 +1049,11 @@ public abstract class Wand extends Item {
 			float chargeMultiplier = MagicWandBuff.getChargeEfficiency();
 
 			LockedFloor lock = target.buff(LockedFloor.class);
-			if (lock == null || lock.regenOn())
-				partialCharge += ModEffects.naturalCharge(Wand.this,
-						(1f/turnsToCharge) * RingOfEnergy.wandChargeMultiplier(target) * chargeMultiplier);
+			if (lock == null || lock.regenOn()) {
+				float natural = (1f/turnsToCharge) * RingOfEnergy.wandChargeMultiplier(target) * chargeMultiplier;
+				if (target == hero) natural *= MagicFeather.multiplier();
+				partialCharge += ModEffects.naturalCharge(Wand.this, natural);
+			}
 
 			for (Recharging bonus : target.buffs(Recharging.class)){
 				if (bonus != null && bonus.remainder() > 0f) {

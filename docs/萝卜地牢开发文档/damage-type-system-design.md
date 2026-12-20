@@ -137,7 +137,9 @@ public final class DamageResult {
 
 **路径**：`damage/MixedDamage.java`。两个平行列表 `types`（成分类型，禁含 MIXED/UNKNOWN/TRUE）+ `percentages`（占比）。`add(type, pct)`、`validate()`（**占比和必须为 1，否则抛异常**）。`DamageInfo.setMixedDamage(md)` 自动 validate 并置 `type = MIXED`。
 
-混合伤害在 `Char.applyDamage` 中按各成分分别判定免疫/抗性后加权（`Σ pct × resistanceTo(comp) × resist(src)`），免疫成分被挡、全免则 `immuneHit`。
+混合伤害在 `Char.applyDamage` 中按各成分分别判定免疫和抗性后加权（`Σ pct × damageResistance(comp, src) × 武器克制系数`），免疫成分被挡、全免则 `immuneHit`。
+
+`damageResistance` 以 `resistanceTo(comp) × resist(src)` 为基础。英雄携带魔法羽毛时，元素之戒来源表内的伤害与状态已在 `resist` 中放大一次。表外来源只放大魔法和元素成分，混合伤害中的普通物理成分保持原值。饥饿、流血等不按魔法处理，真实伤害仍跳过抗性。
 
 ### 3.7 DamageResistance
 

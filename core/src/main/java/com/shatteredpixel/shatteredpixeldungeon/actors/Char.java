@@ -64,6 +64,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportat
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPsionicBlast;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.FerretTuft;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.LightKing;
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MagicFeather;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ThirteenLeafClover;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.YetWand.HolyLand;
@@ -1039,7 +1040,7 @@ public abstract class Char extends Actor {
                 }
                 allImmune = false;
                 float factor = WeaponMatchup.factor(this, info, compType);
-                float portion = pct * resistanceTo(compType) * resist(src.getClass());
+                float portion = pct * damageResistance(compType, src.getClass());
                 if (portion > 0 && (compType == DamageType.PHYSICAL || compType == DamageType.PHYSICAL_NO_ARMOR)) {
                     weaponPhysical = true;
                     weaponFactor = factor;
@@ -1062,7 +1063,7 @@ public abstract class Char extends Actor {
             } else {
                 weaponPhysical = info.getType() == DamageType.PHYSICAL || info.getType() == DamageType.PHYSICAL_NO_ARMOR;
                 weaponFactor = WeaponMatchup.factor(this, info, damageType);
-                resistanceMultiplier = resistanceTo(damageType) * resist(src.getClass()) * weaponFactor;
+                resistanceMultiplier = damageResistance(damageType, src.getClass()) * weaponFactor;
                 resistanceBlocked = Math.max(0, dmg - Math.round(dmg * resistanceMultiplier));
             }
         }
@@ -1577,6 +1578,11 @@ public abstract class Char extends Actor {
     }
 
     protected final HashSet<Class> resistances = new HashSet<>();
+
+    private float damageResistance(DamageType type, Class<?> source) {
+        float factor = resistanceTo(type) * resist(source);
+        return this == Dungeon.hero ? factor * MagicFeather.damageMultiplier(type, source) : factor;
+    }
 
     //returns percent effectiveness after resistances
     //TODO currently resistances reduce effectiveness by a static 50%, and do not stack.

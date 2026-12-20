@@ -31,6 +31,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.WandEmpower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.LightKing;
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MagicFeather;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.RiverCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.noosa.audio.Sample;
@@ -58,15 +59,23 @@ public abstract class DamageWand extends Wand{
 		return points > 0 ? 1f + 0.25f * points : 0f;
 	}
 
-	public int rollMin(int lvl){
+	private int baseRollMin(int lvl){
 		int min = min(lvl);
 		return eggBasketFactor() > 0 && min > 1 ? 1 : min;
 	}
 
-	public int rollMax(int lvl){
+	private int baseRollMax(int lvl){
 		int min = min(lvl), max = max(lvl);
 		float factor = eggBasketFactor();
 		return factor > 0 && min > 1 ? max + Math.round((min - 1) * factor) : max;
+	}
+
+	public int rollMin(int lvl) {
+		return (int)(baseRollMin(lvl) * MagicFeather.multiplier());
+	}
+
+	public int rollMax(int lvl) {
+		return (int)(baseRollMax(lvl) * MagicFeather.multiplier());
 	}
 
 	public int damageRoll(){
@@ -75,7 +84,9 @@ public abstract class DamageWand extends Wand{
 
 	@SuppressWarnings("DefaultLocale")
     public int damageRoll(int lvl){
-		int dmg = Char.combatRoll(rollMin(lvl), rollMax(lvl));
+		// 先按原范围掷点，塑形玻璃重掷和法杖强化结算后再统一放大。
+		int low = baseRollMin(lvl), high = baseRollMax(lvl);
+		int dmg = Char.combatRoll(low, high);
 
 		if(hero.hasTalent(Talent.FANATICISM_MAGIC)){
 			if (dmg > 0){
@@ -88,7 +99,7 @@ public abstract class DamageWand extends Wand{
 		if(riverGlass != null){
 			dmg = Integer.MAX_VALUE;
 			for (int i = 0; i < riverGlass.judgeTimes(); i++){
-				dmg = Math.min(dmg, Char.combatRoll(rollMin(lvl), rollMax(lvl)));
+				dmg = Math.min(dmg, Char.combatRoll(low, high));
 			}
 		}
 
@@ -123,7 +134,7 @@ public abstract class DamageWand extends Wand{
 			}
 			Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG, 0.75f, 1.2f);
 		}
-		return dmg;
+		return (int)(dmg * MagicFeather.multiplier());
 	}
 
 	@Override

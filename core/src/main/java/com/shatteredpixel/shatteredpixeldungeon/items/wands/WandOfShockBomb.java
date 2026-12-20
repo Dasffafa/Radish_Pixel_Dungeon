@@ -52,7 +52,7 @@ public class WandOfShockBomb extends DamageWand {
         if (levelKnown)
             return Messages.get(this, "stats_desc", rollMin(buffedLvl()),rollMax(buffedLvl()));
         else
-            return Messages.get(this, "stats_desc", min(0),max(0));
+            return Messages.get(this, "stats_desc", rollMin(0), rollMax(0));
     }
 
     @Override

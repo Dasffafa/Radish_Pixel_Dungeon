@@ -33,6 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Ooze;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.AntiMagic;
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MagicFeather;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
@@ -84,18 +85,20 @@ public class RingOfElements extends Ring {
 		RESISTS.addAll( AntiMagic.RESISTS );
 	}
 	
-	public static float resist( Char target, Class effect ){
-		if (getBuffedBonus(target, Resistance.class) == 0) return 1f;
-		
-		for (Class c : RESISTS){
-			if (c.isAssignableFrom(effect)){
-				return (float)Math.pow(0.825, getBuffedBonus(target, Resistance.class));
-			}
+	public static boolean resists(Class<?> effect) {
+		for (Class<?> c : RESISTS) {
+			if (c.isAssignableFrom(effect)) return true;
 		}
-		
-		return 1f;
+		return false;
 	}
-	
+
+	public static float resist(Char target, Class effect) {
+		int bonus = getBuffedBonus(target, Resistance.class);
+		if ((bonus == 0 && target != Dungeon.hero) || !resists(effect)) return 1f;
+		float multiplier = bonus == 0 ? 1f : (float)Math.pow(0.825, bonus);
+		return target == Dungeon.hero ? multiplier * MagicFeather.multiplier() : multiplier;
+	}
+
 	public class Resistance extends RingBuff {
 	
 	}
