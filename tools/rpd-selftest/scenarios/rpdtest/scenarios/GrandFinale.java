@@ -43,6 +43,12 @@ public class GrandFinale implements Scenario {
 	private void show(H h, Languages lang) {
 		h.world("核对三级卡面", () -> {
 			Messages.setup(lang);
+			for (Talent talent : new Talent[]{Talent.SPIN_CARD, Talent.GRAND_FINALE, Talent.PREPARED}) {
+				String desc = talent.desc();
+				String grant = lang == Languages.ENGLISH ? "Gain " : "获得";
+				int count = desc.split(grant, -1).length - 1;
+				h.check(count == (talent == Talent.SPIN_CARD ? 2 : 1), "区分获得新卡和强化已有牌 " + talent.name() + " " + lang);
+			}
 			String text = Dungeon.hero.cardDeck.held.desc();
 			h.check(HeroSubClasses.SPIN_MASTER.desc().contains(lang == Languages.ENGLISH ? "half" : "一半"),
 					"转职说明按牌数计算轮换伤害 " + lang);
@@ -159,6 +165,21 @@ public class GrandFinale implements Scenario {
 			before = target.HP;
 			hero.cardDeck.noteCycle(1);
 			h.check(before - target.HP == 1, "单张牌组轮换时仍造成1点伤害");
+		});
+		h.world("空转卡与有备无患的强化和发牌", () -> {
+			for (Talent talent : new Talent[]{Talent.SPIN_CARD, Talent.PREPARED}) {
+				hero.cardDeck = new CardDeck();
+				hero.talents.get(2).put(talent, 0);
+				CardType type = talent == Talent.SPIN_CARD ? CardType.SPIN : CardType.PREPARED;
+				for (int i = 1; i <= 3; i++) {
+					hero.upgradeTalent(talent);
+					int count = type == CardType.SPIN && i == 3 ? 2 : 1;
+					h.check(hero.cardDeck.count(type) == count, "发牌张数 " + type + " +" + i);
+					for (Card card : hero.cardDeck.allCards()) {
+						h.check(card.power == i, "新旧卡均已强化 " + type + " +" + i);
+					}
+				}
+			}
 		});
 	}
 }
