@@ -18,6 +18,7 @@ public class CardAutoDraw extends Buff {
 
 	{
 		type = buffType.NEUTRAL;
+		revivePersists = true;
 		actPriority = HERO_PRIO + 6;
 	}
 

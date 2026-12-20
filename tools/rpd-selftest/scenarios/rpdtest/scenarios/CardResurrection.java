@@ -1,0 +1,83 @@
+package rpdtest.scenarios;
+
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CardAutoDraw;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeldCardTracker;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.Card;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
+import com.watabou.noosa.Game;
+import rpdtest.H;
+import rpdtest.Reflect;
+import rpdtest.Scenario;
+
+public class CardResurrection implements Scenario {
+	@Override
+	public String describe() {
+		return "戏卡者复活后保留手牌按钮和自动抽牌，旧档能继续出牌";
+	}
+
+	private static boolean hasButton(Hero hero) {
+		HeldCardTracker tracker = hero.buff(HeldCardTracker.class);
+		return tracker != null && ActionIndicator.action == tracker && ActionIndicator.count() == 1;
+	}
+
+	@Override
+	public void run(H h) {
+		Arena.start(h, HeroClasses.CARDTRICKSTER);
+		Hero hero = Dungeon.hero;
+		h.world("抽到防御卡", () -> {
+			h.require(CardDrawer.drawCard(hero), "可主动抽牌");
+			hero.cardDeck.held.type = CardType.DEFENSE;
+		});
+		Card card = hero.cardDeck.held;
+		int total = hero.cardDeck.totalSize();
+		h.require(h.get(() -> hasButton(hero)), "复活前有一个出牌按钮");
+		h.world("普通十字架的复活场景", () -> {
+			InterlevelScene.mode = InterlevelScene.Mode.RESURRECT;
+			Game.switchScene(InterlevelScene.class);
+		});
+		h.waitReady();
+		h.frames(5);
+		h.check(h.get(() -> hero.buff(LostInventory.class) != null && hero.cardDeck.held == card
+				&& hero.cardDeck.totalSize() == total), "丢失背包期间手牌和牌数不变");
+		h.check(h.get(() -> hasButton(hero)), "复活后右侧出牌按钮可用");
+		h.check(h.get(() -> hero.buff(CardAutoDraw.class) != null), "复活后保留自动抽牌");
+		if (h.get(() -> hasButton(hero))) {
+			h.input("点击复活后的出牌按钮", () ->
+					Reflect.call(Reflect.get(Game.scene(), "action"), "onClick", new Class<?>[0]));
+			h.waitReady();
+			h.check(h.get(() -> hero.buff(Barrier.class) != null && hero.cardDeck.held != card),
+					"复活后不进背包即可打出原防御卡");
+		}
+		h.world("旧档已遗失出牌按钮及自动抽牌", () -> {
+			Buff.detach(hero, Barrier.class);
+			if (hero.cardDeck.held == null) hero.cardDeck.draw();
+			hero.cardDeck.held.type = CardType.DEFENSE;
+			Buff.detach(hero, HeldCardTracker.class);
+			Buff.detach(hero, CardAutoDraw.class);
+		});
+		h.saveAndReload();
+		Hero loaded = Dungeon.hero;
+		h.check(h.get(() -> hasButton(loaded) && loaded.cardDeck.held.type == CardType.DEFENSE
+				&& loaded.buff(CardAutoDraw.class) != null), "读旧档恢复原手牌按钮与自动抽牌");
+		h.world("重复抽卡", () -> h.check(!CardDrawer.drawCard(loaded) && hasButton(loaded)
+				&& loaded.cardDeck.totalSize() == total, "不多抽、按钮不重复"));
+		Card restored = loaded.cardDeck.held;
+		h.input("点击读档后恢复的出牌按钮", () ->
+				Reflect.call(Reflect.get(Game.scene(), "action"), "onClick", new Class<?>[0]));
+		h.waitReady();
+		h.check(h.get(() -> loaded.buff(Barrier.class) != null && loaded.cardDeck.held != restored
+				&& (loaded.cardDeck.held == null || loaded.cardDeck.held.type == CardType.BLANK)), "防御卡正常出牌");
+		h.rest(12);
+		h.check(h.get(() -> loaded.cardDeck.held != null && hasButton(loaded)
+				&& loaded.cardDeck.totalSize() == total), "后续自动抽牌仍只有一个出牌按钮");
+	}
+}

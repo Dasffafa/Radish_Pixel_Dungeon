@@ -15,6 +15,7 @@ public class HeldCardTracker extends Buff implements ActionIndicator.Action {
 
 	{
 		type = buffType.POSITIVE;
+		revivePersists = true;
 		actPriority = HERO_PRIO + 5;
 	}
 
