@@ -32,7 +32,7 @@ public class AfterImage extends Armor{
         return 8 + 5 * lvl + augment.defenseFactor(lvl);
     }
     @Override
-    public int DRMin(int lvl){
+    public int DRMin(int lvl, Integer weaponLevel){
         return 4;
     }
     private static final String DODGES       = "dodges";

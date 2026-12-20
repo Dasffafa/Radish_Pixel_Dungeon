@@ -24,7 +24,7 @@ public class ColdIronCoat extends Armor {
 	public ColdIronCoat() { super( 3 ); }
 
 	@Override public int DRMax(int lvl){ return 6 + 3 * lvl + augment.defenseFactor(lvl); }
-	@Override public int DRMin(int lvl){ return 1 + lvl; }
+	@Override public int DRMin(int lvl, Integer weaponLevel){ return 1 + lvl; }
 	@Override protected ArmorBuff buff(){ return new ColdIronBuff(); }
 
 	/** 免疫走 Char.isImmune 收集 buff.immunities() 的既有链路。 */

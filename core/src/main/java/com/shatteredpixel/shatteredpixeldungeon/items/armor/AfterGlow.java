@@ -23,7 +23,7 @@ public class AfterGlow extends Armor{
         return 15 + 3 * lvl + augment.defenseFactor(lvl);
     }
     @Override
-    public int DRMin(int lvl){
+    public int DRMin(int lvl, Integer weaponLevel){
         return 2 * lvl;
     }
     public class Warmth extends ArmorBuff {

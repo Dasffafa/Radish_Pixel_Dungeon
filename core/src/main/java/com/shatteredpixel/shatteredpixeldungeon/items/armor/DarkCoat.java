@@ -20,7 +20,7 @@ public class DarkCoat extends Armor {
         return 6 + 4 * lvl + augment.defenseFactor(lvl);
     }
     @Override
-    public int DRMin(int lvl){
+    public int DRMin(int lvl, Integer weaponLevel){
         return 2 + lvl;
     }
     public class myPace extends ArmorBuff {

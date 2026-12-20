@@ -20,7 +20,7 @@ public class CrabArmor extends Armor{
     }
 
     @Override
-    public int DRMin(int lvl){
+    public int DRMin(int lvl, Integer weaponLevel){
         return 2 + lvl;
     }
     public class likeCrab extends ArmorBuff {

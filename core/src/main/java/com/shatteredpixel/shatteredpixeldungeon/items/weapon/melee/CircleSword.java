@@ -35,7 +35,7 @@ public class CircleSword extends MeleeWeapon {
     @Override
     public int damageRoll(Char owner) {
         // 基础伤害 + 持有者护甲/树肤转化为攻击（玩家与怪物行为一致，且这些防御不再生效）
-        int dmg = augment.damageFactor(rollWeaponRange(minBeforeArmor(buffedLvl()), 20 + buffedLvl() * 5));
+        int dmg = augment.damageFactor(rollWeaponRange(minBeforeArmor(buffedLvl()), maxBeforeArmor(buffedLvl())));
 
         if (owner instanceof Hero) {
             int exStr = ((Hero) owner).STR() - STRReq();
@@ -75,7 +75,7 @@ public class CircleSword extends MeleeWeapon {
 
     @Override
     protected int displayMax() {
-        return hidesArmorBonus() ? 20 + 5 * buffedVisiblyUpgraded() : super.displayMax();
+        return hidesArmorBonus() ? maxBeforeArmor(buffedVisiblyUpgraded()) : super.displayMax();
     }
 
     // 剑盾骑士先由武器决定护甲下限，不能再把该护甲转化的伤害计入基数。
@@ -84,23 +84,32 @@ public class CircleSword extends MeleeWeapon {
         return 8 + lvl;
     }
 
+    private int maxBeforeArmor(int lvl) {
+        return 20 + 5 * lvl;
+    }
+
+    private int armorBonus(int lvl, boolean maximum) {
+        if (Dungeon.hero == null || !isEquipped(Dungeon.hero)) return 0;
+        Armor armor = Dungeon.hero.belongings.armor();
+        if (armor == null) return 0;
+        return maximum ? armor.DRMax() : armor.DRMin(armor.buffedLvl(), lvl);
+    }
+
     @Override
     public int min(int lvl) {
-        int damage = minBeforeArmor(lvl);
-        if (Dungeon.hero != null && Dungeon.hero.belongings.armor() != null && isEquipped(Dungeon.hero)) {
-            damage += Dungeon.hero.belongings.armor().DRMin();
-        }
-        return damage;
+        return minBeforeArmor(lvl) + armorBonus(lvl, false);
     }
 
     @Override
     public int max(int lvl) {
-        if(Dungeon.hero != null && Dungeon.hero.belongings.armor() != null && isEquipped(Dungeon.hero)){
-            // 每级 +5，与 damageRoll 里实际掷的 20 + 等级*5 一致（这里曾写成 *4，穿着护甲时面板比实际低）
-            return 20 + Dungeon.hero.belongings.armor().DRMax() + lvl * 5;
-        } else {
-            return 20 + lvl * 5;
-        }
+        return maxBeforeArmor(lvl) + armorBonus(lvl, true);
+    }
+
+    @Override
+    public int augmentedDamage(int lvl, boolean maximum) {
+        // 防御转化发生在武器本体增幅之后，不能再乘一次增幅。
+        int base = maximum ? maxBeforeArmor(lvl) : minBeforeArmor(lvl);
+        return augment.damageFactor(base) + (hidesArmorBonus() ? 0 : armorBonus(lvl, maximum));
     }
 
 }

@@ -33,7 +33,7 @@ public class Turtleir extends LegacyItemArmor {
     }
 
     @Override
-    public int DRMin(int lvl){
+    public int DRMin(int lvl, Integer weaponLevel){
         return 6 + 2 * lvl;
     }
 

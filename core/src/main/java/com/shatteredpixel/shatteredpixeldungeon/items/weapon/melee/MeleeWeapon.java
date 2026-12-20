@@ -225,8 +225,8 @@ public class MeleeWeapon extends Weapon {
 		return min(lvl);
 	}
 
-	public int knightArmorFloor(int points) {
-		return Math.round(minBeforeArmor(buffedLvl()) * (1f + (points - 1) * 0.25f));
+	public int knightArmorFloor(int points, int lvl) {
+		return Math.round(minBeforeArmor(lvl) * (1f + (points - 1) * 0.25f));
 	}
 
 	@Override
@@ -340,11 +340,11 @@ public class MeleeWeapon extends Weapon {
 	}
 
 	public int displayDamage(boolean maximum) {
-		int base = maximum ? displayMax() : displayMin();
-		if (!levelKnown) return base;
+		if (!levelKnown) return maximum ? displayMax() : displayMin();
+		int base = augmentedDamage(buffedLvl(), maximum);
 		float multiplier = enchantment == null ? 1f : enchantment.panelDamageMultiplier(this, Dungeon.hero, maximum);
 		int flat = enchantment == null ? 0 : enchantment.panelFlatBonus(this, Dungeon.hero);
-		return Math.max(0, Math.round(augment.damageFactor(base) * multiplier) + flat);
+		return Math.max(0, Math.round(base * multiplier) + flat);
 	}
 
 	@Override

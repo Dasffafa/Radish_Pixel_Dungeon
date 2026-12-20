@@ -28,7 +28,7 @@ public class RatArmor extends Armor{
         return 2 * (3 + lvl) + augment.defenseFactor(lvl);
     }
     @Override
-    public int DRMin(int lvl){
+    public int DRMin(int lvl, Integer weaponLevel){
         return lvl + 1;
     }
     private static final String DEBUFF_COUNT       = "debuff_count";

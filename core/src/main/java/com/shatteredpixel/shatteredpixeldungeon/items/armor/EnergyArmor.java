@@ -51,7 +51,7 @@ public class EnergyArmor extends Armor{
         return 3 + 2 * lvl + ad;
     }
     @Override
-    public int DRMin(int lvl){
+    public int DRMin(int lvl, Integer weaponLevel){
         int ad=(augment.defenseFactor(lvl)-1)/2;
         return 3 + 2 * lvl +ad;
     }

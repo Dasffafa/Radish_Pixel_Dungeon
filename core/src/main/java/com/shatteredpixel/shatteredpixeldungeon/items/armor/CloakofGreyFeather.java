@@ -25,7 +25,7 @@ public class CloakofGreyFeather extends Armor{
         return 10 + 4 * lvl + augment.defenseFactor(lvl);
     }
     @Override
-    public int DRMin(int lvl){
+    public int DRMin(int lvl, Integer weaponLevel){
         return 0;
     }
     public class hexDodge extends ArmorBuff {

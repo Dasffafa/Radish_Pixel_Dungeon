@@ -168,6 +168,10 @@ abstract public class Weapon extends KindOfWeapon {
 
 	
 	public Augment augment = Augment.NONE;
+
+	public int augmentedDamage(int lvl, boolean maximum) {
+		return augment.damageFactor(maximum ? max(lvl) : min(lvl));
+	}
 	
 	private static final int USES_TO_ID = 20;
 

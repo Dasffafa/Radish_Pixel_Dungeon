@@ -194,10 +194,10 @@ public class WndUpgrade extends Window {
 
         //physical damage
         if (toUpgrade instanceof Weapon){
-            Weapon.Augment aug = ((Weapon) toUpgrade).augment;
+            Weapon weapon = (Weapon) toUpgrade;
             bottom = fillFields(Messages.get(this, "damage"),
-                    aug.damageFactor(((Weapon) toUpgrade).min(levelFrom)) + "-" + aug.damageFactor(((Weapon) toUpgrade).max(levelFrom)),
-                    aug.damageFactor(((Weapon) toUpgrade).min(levelTo)) + "-" + aug.damageFactor(((Weapon) toUpgrade).max(levelTo)),
+                    weapon.augmentedDamage(levelFrom, false) + "-" + weapon.augmentedDamage(levelFrom, true),
+                    weapon.augmentedDamage(levelTo, false) + "-" + weapon.augmentedDamage(levelTo, true),
                     bottom);
         }
 
@@ -211,10 +211,10 @@ public class WndUpgrade extends Window {
 
         //blocking (armor and shields)
         if (toUpgrade instanceof Armor){
-            Armor.Augment aug = ((Armor) toUpgrade).augment;
+            Armor armor = (Armor) toUpgrade;
             bottom = fillFields(Messages.get(this, "blocking"),
-                    ((Armor) toUpgrade).DRMin(levelFrom) + "-" + (((Armor) toUpgrade).DRMax(levelFrom)),
-                    ((Armor) toUpgrade).DRMin(levelTo) + "-" +  (((Armor) toUpgrade).DRMax(levelTo)),
+                    armor.displayBlock(levelFrom, false) + "-" + armor.displayBlock(levelFrom, true),
+                    armor.displayBlock(levelTo, false) + "-" + armor.displayBlock(levelTo, true),
                     bottom);
         } else if (toUpgrade instanceof RoundShield){
             bottom = fillFields(Messages.get(this, "blocking"),

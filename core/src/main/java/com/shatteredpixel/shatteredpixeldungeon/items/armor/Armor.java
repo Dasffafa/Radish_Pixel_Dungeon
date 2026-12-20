@@ -837,6 +837,11 @@ public class Armor extends EquipableItem {
 	}
 
 	public int DRMin(int lvl){
+		return DRMin(lvl, null);
+	}
+
+	// 强化预览可能指定下一等级，未鉴定的武器按零级显示。实战留空，使用当前有效等级。
+	public int DRMin(int lvl, Integer weaponLevel) {
 		int max = DRMax(lvl);
 		int min;
 		if (lvl >= max){
@@ -848,7 +853,8 @@ public class Armor extends EquipableItem {
 		if (hero != null && hero.hasTalent(Talent.SWORD_SHIELD_KNIGHT)
 				&& hero.belongings.equippedWeapon() instanceof MeleeWeapon && hero.belongings.contains(this)) {
 			MeleeWeapon weapon = (MeleeWeapon) hero.belongings.equippedWeapon();
-			int floor = weapon.knightArmorFloor(hero.pointsInTalent(Talent.SWORD_SHIELD_KNIGHT));
+			int floor = weapon.knightArmorFloor(hero.pointsInTalent(Talent.SWORD_SHIELD_KNIGHT),
+					weaponLevel == null ? weapon.buffedLvl() : weaponLevel);
 			min = Math.min(Math.max(min, floor), max);
 		}
 
@@ -1102,9 +1108,15 @@ public class Armor extends EquipableItem {
 	}
 
 	public int displayBlock(boolean maximum) {
-		if (!levelKnown) return maximum ? DRMax(0) : DRMin(0);
-		if (hero != null && hero.belongings.weapon() instanceof CircleSword && hero.belongings.armor() == this) return 0;
-		return maximum ? DRMax() : DRMin();
+		return displayBlock(buffedVisiblyUpgraded(), maximum);
+	}
+
+	public int displayBlock(int lvl, boolean maximum) {
+		if (levelKnown && hero != null && hero.belongings.weapon() instanceof CircleSword && isEquipped(hero)) return 0;
+		if (maximum) return DRMax(lvl);
+		if (hero != null && hero.belongings.equippedWeapon() instanceof MeleeWeapon
+				&& !hero.belongings.equippedWeapon().levelKnown) return DRMin(lvl, 0);
+		return DRMin(lvl);
 	}
 
 	@Override

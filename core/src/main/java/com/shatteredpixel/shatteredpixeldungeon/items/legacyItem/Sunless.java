@@ -27,7 +27,7 @@ public class Sunless extends LegacyItemArmor {
     }
 
     @Override
-    public int DRMin(int lvl){
+    public int DRMin(int lvl, Integer weaponLevel){
         return 2 + lvl;
     }
 

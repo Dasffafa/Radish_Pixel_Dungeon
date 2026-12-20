@@ -17,7 +17,7 @@ public class Starlight extends LegacyItemArmor {
     }
 
     @Override
-    public int DRMin(int lvl){
+    public int DRMin(int lvl, Integer weaponLevel){
         return 4 + 2 * lvl;
     }
 

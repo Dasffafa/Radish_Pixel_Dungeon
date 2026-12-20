@@ -6,7 +6,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.*;
+import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.*;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CircleSword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
@@ -36,6 +38,26 @@ public class KnightArmor implements Scenario {
 			hero.belongings.weapon = sword;
 			hero.belongings.armor = plate;
 			h.check(plate.DRMin() == 5, "普通巨剑按五点下限计算");
+			sword.levelKnown = false;
+			String original = plate.info();
+			sword.level(4);
+			h.check(plate.DRMin() == 9 && original.equals(plate.info()) && plate.displayBlock(false) == 5,
+					"未鉴定巨剑按可见等级预览，真实防御仍用实际等级");
+			sword.levelKnown = true;
+			h.check(plate.displayBlock(false) == 9, "鉴定后显示实际下限");
+			Armor[] custom = {new AfterGlow(), new AfterImage(), new CloakofGreyFeather(), new ColdIronCoat(),
+					new CountessDress(), new CrabArmor(), new DarkCoat(), new EnergyArmor(), new PrismArmor(),
+					new PrisonArmor(), new RatArmor(), new SoulMix(), new Showdarker(), new Starlight(), new Sunless(),
+					new Turtleir(), new Wastelandew()};
+			int[] expected = {4, 4, 0, 3, 3, 4, 4, 7, 4, 5, 3, 3, 7, 8, 4, 10, 4};
+			for (int i = 0; i < custom.length; i++) {
+				Armor armor = custom[i];
+				hero.belongings.armor = armor;
+				armor.levelKnown = true;
+				h.check(armor.DRMin(2) == expected[i] && armor.DRMin(2, 0) == expected[i]
+						&& armor.displayBlock(2, false) == expected[i], "特殊护甲保留原下限 " + armor.getClass().getSimpleName());
+			}
+			hero.belongings.armor = plate;
 			PlateArmor other = new PlateArmor();
 			rat.mobEquipment.armor = other;
 			h.check(other.DRMin() == 0, "敌人不能享受英雄的护甲天赋");
@@ -44,6 +66,13 @@ public class KnightArmor implements Scenario {
 			hero.belongings.weapon = blade;
 			hero.STR = blade.STRReq();
 			h.check(plate.DRMin() == 8 && plate.DRMax() == 15, "轮刃下限不包含护甲自身");
+			blade.augment = Weapon.Augment.DAMAGE;
+			h.check(blade.info().contains("20~45"), "伤害增幅只乘武器本体");
+			h.check(blade.augmentedDamage(1, false) == 23 && blade.augmentedDamage(1, true) == 53,
+					"轮刃升级预览使用升级后九点防御下限");
+			blade.augment = Weapon.Augment.SPEED;
+			h.check(blade.info().contains("14~29"), "速度增幅不折损护甲转化");
+			blade.augment = Weapon.Augment.NONE;
 			for (int i = 1; i <= 3; i++) {
 				hero.talents.get(2).put(Talent.SWORD_SHIELD_KNIGHT, i);
 				int floor = 6 + 2 * i;

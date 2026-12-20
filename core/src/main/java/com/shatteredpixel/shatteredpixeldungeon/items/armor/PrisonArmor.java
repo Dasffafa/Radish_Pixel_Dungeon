@@ -18,7 +18,7 @@ public class PrisonArmor extends Armor{
         return 5 + 2 * lvl + augment.defenseFactor(lvl);
     }
     @Override
-    public int DRMin(int lvl){
+    public int DRMin(int lvl, Integer weaponLevel){
         return 2 + 3 * lvl / 2;
     }
     public class myMask extends ArmorBuff {

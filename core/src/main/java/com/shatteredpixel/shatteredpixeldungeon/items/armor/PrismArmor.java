@@ -35,7 +35,7 @@ public class PrismArmor extends Armor {
 	public PrismArmor() { super( 4 ); }
 
 	@Override public int DRMax(int lvl){ return 6 + 4 * lvl + augment.defenseFactor(lvl); }
-	@Override public int DRMin(int lvl){ return 2 + lvl; }
+	@Override public int DRMin(int lvl, Integer weaponLevel){ return 2 + lvl; }
 
 	/** 反射概率，单位为百分点。 */
 	private static int reflectChance( int lvl ){ return 10 + 7 * lvl; }

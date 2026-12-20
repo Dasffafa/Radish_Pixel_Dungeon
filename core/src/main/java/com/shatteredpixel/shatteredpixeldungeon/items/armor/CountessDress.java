@@ -26,7 +26,7 @@ public class CountessDress extends Armor {
 	public CountessDress() { super( 2 ); }
 
 	@Override public int DRMax(int lvl){ return 4 + 2 * lvl + augment.defenseFactor(lvl); }
-	@Override public int DRMin(int lvl){ return 1 + lvl; }
+	@Override public int DRMin(int lvl, Integer weaponLevel){ return 1 + lvl; }
 
 	private static int healAmount( int lvl ){
 		int amount = Math.round( 1 + 0.5f * lvl );

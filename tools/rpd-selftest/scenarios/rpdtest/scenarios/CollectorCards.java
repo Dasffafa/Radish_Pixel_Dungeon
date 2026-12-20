@@ -14,6 +14,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardEffects;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFrost;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Fluctuation;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Refined;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CircleSword;
@@ -165,15 +166,16 @@ public class CollectorCards implements Scenario {
 		PlateArmor equipped = new PlateArmor();
 		h.world("轮刃将已穿戴的护甲防御转成攻击", () -> {
 			circle.identify();
+			circle.augment = Weapon.Augment.DAMAGE;
 			equipped.identify();
 			equipped.level(1);
 			Dungeon.hero.talents.get(2).put(Talent.SWORD_SHIELD_KNIGHT, 1);
 			Dungeon.hero.belongings.weapon = circle;
 			Dungeon.hero.belongings.armor = equipped;
-			h.require(circle.info().contains("16~35") && equipped.info().contains("0~0"), "装备联动的面板");
+			h.require(circle.info().contains("20~45") && equipped.info().contains("0~0"), "装备联动的面板");
 		});
 		Card converted = collect(h, circle);
-		h.check(h.get(() -> converted.desc().contains("16-35") && Dungeon.hero.belongings.weapon == null
+		h.check(h.get(() -> converted.desc().contains("20-45") && Dungeon.hero.belongings.weapon == null
 				&& equipped.info().contains("1~15")), "收录轮刃使用卸装前的面板");
 		h.world("重新装备轮刃", () -> Dungeon.hero.belongings.weapon = new CircleSword());
 		Card suppressed = collect(h, equipped);

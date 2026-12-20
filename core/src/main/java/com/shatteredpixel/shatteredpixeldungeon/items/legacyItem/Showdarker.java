@@ -24,7 +24,7 @@ public class Showdarker extends LegacyItemArmor {
     }
 
     @Override
-    public int DRMin(int lvl){
+    public int DRMin(int lvl, Integer weaponLevel){
         return 3 + 2 * lvl;
     }
 

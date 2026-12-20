@@ -44,7 +44,7 @@ public class SoulMix extends Armor {
 	public SoulMix() { super( 5 ); }
 
 	@Override public int DRMax(int lvl){ return 10 + 5 * lvl + augment.defenseFactor(lvl); }
-	@Override public int DRMin(int lvl){ return 1 + lvl; }
+	@Override public int DRMin(int lvl, Integer weaponLevel){ return 1 + lvl; }
 
 	/** 护甲自身的额外等级；武器侧在 Weapon.buffedLvl() 里加同一份。 */
 	@Override public int buffedLvl(){ return super.buffedLvl() + stacks; }
