@@ -3,9 +3,13 @@ package rpdtest.scenarios;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.InventoryPane;
+import com.shatteredpixel.shatteredpixeldungeon.ui.Tag;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Toolbar;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.watabou.noosa.Game;
@@ -34,6 +38,31 @@ public class H1_BagWindowAboveToolbar implements Scenario {
 		h.newGame( HeroClasses.WARRIOR, "1" );
 
 		verifyLayouts( h, 0, 1, 2 );
+	}
+
+	private static void checkPrompt(H h, GameScene scene, Component status, InventoryPane pane) {
+		Component log = Reflect.get(scene, "log");
+		boolean original = SPDSettings.flipTags();
+		for (String text : new String[]{Messages.get(Item.class, "prompt"), Messages.get(Toolbar.class, "examine_prompt")}) {
+			GameScene.selectCell(new CellSelector.Listener() {
+				public void onSelect(Integer cell) {}
+				public String prompt() { return text; }
+			});
+			for (boolean left : new boolean[]{true, false}) {
+				SPDSettings.flipTags(left);
+				GameScene.layoutTags();
+				Component prompt = Reflect.get(scene, "prompt");
+				float right = pane != null && pane.visible ? pane.left() : PixelScene.uiCamera.width;
+				h.check(prompt.bottom() <= status.top() - 2 && (prompt.left() >= log.right() || log.top() <= prompt.top() - 2),
+						text + " 避开大界面状态栏和日志");
+				h.check(prompt.left() >= (left ? Tag.SIZE : 0) && prompt.right() <= right,
+						text + " 避开侧边按钮和常驻背包");
+			}
+			GameScene.cancelCellSelector();
+			h.check(log.top() == status.top() - 2, "大界面取消选格复位日志");
+		}
+		SPDSettings.flipTags(original);
+		GameScene.layoutTags();
 	}
 
 	static void verifyLayouts( H h, int... layouts ) {
@@ -94,7 +123,12 @@ public class H1_BagWindowAboveToolbar implements Scenario {
 					Component[] buttons = Reflect.get(toolbar, "btnQuick");
 					InventoryPane pane = Reflect.get(scene, "inventory");
 					boolean collapse = pane != null && pane.visible;
-					if (collapse) GameScene.toggleInvPane();
+					if (WndBag.INSTANCE != null) WndBag.INSTANCE.hide();
+					if (collapse) {
+						checkPrompt(h, scene, status, pane);
+						GameScene.toggleInvPane();
+					}
+					checkPrompt(h, scene, status, pane);
 					float width = toolbar.width();
 					try {
 						for (float w : new float[]{width, PixelScene.MIN_WIDTH_FULL}) {

@@ -1174,23 +1174,23 @@ public class GameScene extends PixelScene {
 
 	private void layoutPrompt() {
 		if (log == null || toolbar == null) return;
-		if (SPDSettings.interfaceSize() == 0) {
-			float bottom = toolbar.visibleTop() - 2;
-			if (prompt != null) {
-				// 日志的左右边界已避开攻击等侧边按钮，双排时提示也要让出整排快捷格。
-				prompt.maxWidth(log.width());
-				float x = GameMath.gate(log.left(), (uiCamera.width - prompt.width()) / 2, log.right() - prompt.width());
-				prompt.setPos(x, bottom - prompt.height());
-				bottom = prompt.top() - 2;
+		boolean mobile = SPDSettings.interfaceSize() == 0;
+		float bottom = (mobile ? toolbar.visibleTop() : status.top()) - 2;
+		if (prompt != null) {
+			// 手机日志已让出侧边按钮。大界面还要避开常驻背包，收起时可用右侧空间。
+			float right = log.right();
+			if (!mobile) {
+				right = inventory != null && inventory.visible ? inventory.left() - 10
+						: uiCamera.width - (SPDSettings.flipTags() ? 0 : Tag.SIZE);
 			}
-			if (log.top() != bottom) log.setPos(log.left(), bottom);
-		} else if (prompt != null) {
-			float right = inventory != null && inventory.visible ? inventory.left() - 10 : uiCamera.width;
-			prompt.maxWidth(right);
-			prompt.setPos(Math.min((uiCamera.width - prompt.width()) / 2, right - prompt.width()), uiCamera.height - 60);
+			prompt.maxWidth(right - log.left());
+			float x = GameMath.gate(log.left(), (uiCamera.width - prompt.width()) / 2, right - prompt.width());
+			prompt.setPos(x, bottom - prompt.height());
+			if (prompt.left() < log.right()) bottom = prompt.top() - 2;
 		}
+		if (log.top() != bottom) log.setPos(log.left(), bottom);
 	}
-	
+
 	private void showBanner( Banner banner ) {
 		banner.camera = uiCamera;
 
