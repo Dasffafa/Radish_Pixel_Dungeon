@@ -1,7 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Jailer;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.*;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.damage.WeaponMatchup;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -60,6 +60,31 @@ class MobStats extends Button {
 		base(RotLasher.class, "10-20", "0-8", 25);
 		base(DM300.class, "15-25", "0-10", 20);
 		base(DwarfKing.class, "15-25", "0-10", 26);
+		base(Albino.class, "1-4", "0-1", 8);
+		base(GiantWorm.class, "1-3", "0-2", 8);
+		base(Mayfly.class, "0", "0-2", 8);
+		base(Dog.class, "2-5", "1-2", 12);
+		base(Goblin.class, "2-3", "1-3", 14);
+		base(CausticSlime.class, "2-5", "0", 12);
+		base(Bandit.class, "1-10", "0-3", 12);
+		base(Prisoner.class, "2-12", "1-4", 15);
+		base(Torturer.class, "5", "2", 12);
+		base(Grudge.class, "4-12", "0", 14);
+		base(DM175.class, "4-15", "1-6", 16);
+		base(Drake.class, "8-15", "2-4", 20);
+		base(GnollZealot.class, "5-10", "0-6", 18);
+		base(StoneSpirit.class, "?", "?", 25);
+		base(Gorgon.class, "15-25", "1-8", 30);
+		base(ShieldMage.class, "10-16", "1-6", 30);
+		base(Artillerist.class, "12-18", "1-6", 26);
+		base(RoyalGuard.class, "?", "?", 30);
+		base(DemonLord.class, "?", "1-10", 30);
+		base(ClusteredSkeleton.class, "20-35", "2-6", 35);
+		base(Deminion.class, "1", "0-5", 30);
+		base(Deviloon.class, "20-30", "0-10", 20);
+		base(Acidic.class, "30-40", "0-16", 36);
+		BASE.put(Necromancer.class, new String[]{"?", "0-5", "?"});
+		BASE.put(SpectralNecromancer.class, new String[]{"?", "0-5", "?"});
 	}
 
 	private static void base(Class<? extends Mob> type, String damage, String armor, int accuracy) {
@@ -81,6 +106,10 @@ class MobStats extends Button {
 			multiplier(statIcon(), mob.isImmuneTo(type) ? 0 : mob.resistanceTo(type));
 		}
 		String[] base = BASE.get(mob.getClass());
+		if (mob instanceof WardenPrototype) {
+			base = ((WardenPrototype) mob).model == 175
+					? new String[]{"4-10", "2-6", "16"} : new String[]{"2-7", "1-4", "12"};
+		}
 		entry(mob.HP + "/" + mob.HT);
 		entry(base == null ? "?" : base[0]);
 		entry(base == null ? "?" : base[1]);
