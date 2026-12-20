@@ -44,7 +44,7 @@ public class RadishChanges implements Scenario {
 		float halfWidth = 133 / 2f;
 		String[] versions = {"v0.9.4", "v0.9.3", "v0.9.2", "v0.9.1", "v0.9.0"};
 		int version = 0;
-		int[] counts = {0, 3, 2, 0, 4, 0, 4, 0, 4, 1, 0, 4, 4, 4, 4, 4, 4, 4, 4};
+		int[] counts = {0, 4, 4, 0, 4, 0, 4, 0, 4, 1, 0, 4, 4, 4, 4, 4, 4, 4, 4};
 		h.require(groups.size() == counts.length, "五个版本、十四组改动");
 		for (int index = 0; index < groups.size(); index++) {
 			ChangeInfo group = groups.get(index);
@@ -90,7 +90,7 @@ public class RadishChanges implements Scenario {
 			}
 			group.destroy();
 		}
-		h.check(version == versions.length && entries.size() == 50 && pages == 93, "50个条目共93页");
+		h.check(version == versions.length && entries.size() == 53 && pages == 96, "53个条目共96页");
 		h.note(language.name() + " 最大窗口高度 " + peak + " / " + PixelScene.uiCamera.height);
 		h.require(sample != null, "追寻四个页签");
 		GameScene.show(sample);
