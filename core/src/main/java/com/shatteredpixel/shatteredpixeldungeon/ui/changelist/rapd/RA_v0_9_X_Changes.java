@@ -37,6 +37,7 @@ public class RA_v0_9_X_Changes {
         entry(changes, new ItemSprite(ItemSpriteSheet.MAGIC_FEATHER), "rpd097_feather", 1);
         entry(changes, new ItemSprite(ItemSpriteSheet.ARTIFACT_CHAINS), "rpd097_reach", 1);
         entry(changes, new ItemSprite(ItemSpriteSheet.STONE_ENCHANT), "rpd097_border", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CRYSTAL_KEY), "rpd097_rewards", 1);
     }
 
     public static void add_v09_6_Changes(ArrayList<ChangeInfo> changeInfos) {

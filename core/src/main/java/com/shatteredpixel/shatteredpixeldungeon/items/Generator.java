@@ -954,15 +954,14 @@ public class Generator {
 		undoDrop(item.getClass());
 	}
 
-	public static void undoDrop(Class cls){
+	public static void undoDrop(Class<?> cls){
 		for (Category cat : Category.values()){
-			if (cls.isAssignableFrom(cat.superClass)){
-				if (cat.defaultProbs == null) continue;
-				for (int i = 0; i < cat.classes.length; i++){
-					if (cls == cat.classes[i]){
-						cat.probs[i]++;
-					}
-				}
+			if (cat.defaultProbs == null || !cat.superClass.isAssignableFrom(cls)) continue;
+			for (int i = 0; i < cat.classes.length; i++){
+				if (cls != cat.classes[i]) continue;
+				if (cat == Category.TRINKET) cat.probs[i] = cat.defaultProbs[i];
+				else cat.probs[i]++;
+				return;
 			}
 		}
 	}
