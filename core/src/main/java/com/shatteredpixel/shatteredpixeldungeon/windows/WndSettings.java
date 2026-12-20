@@ -423,6 +423,7 @@ public class WndSettings extends WndTabbed {
 		CheckBox chkDetourPrompt;
 		CheckBox chkPickupPrompt;
 		CheckBox chkGraphicStats;
+		CheckBox chkWeaponIndicators;
 
 		@Override
 		protected void createChildren() {
@@ -733,6 +734,16 @@ public class WndSettings extends WndTabbed {
 			};
 			chkGraphicStats.checked(SPDSettings.graphicStats());
 			add(chkGraphicStats);
+
+			chkWeaponIndicators = new CheckBox(Messages.get(this, "weapon_indicators")){
+				@Override
+				protected void onClick() {
+					super.onClick();
+					SPDSettings.weaponIndicators(checked());
+				}
+			};
+			chkWeaponIndicators.checked(SPDSettings.weaponIndicators());
+			add(chkWeaponIndicators);
 		}
 
 		private String statusStyleLabel(){
@@ -802,7 +813,8 @@ public class WndSettings extends WndTabbed {
 				chkDetourPrompt.setRect(0, btnStatusStyle.bottom() + GAP, width/2-1, BTN_HEIGHT);
 				chkPickupPrompt.setRect(chkDetourPrompt.right()+2, chkDetourPrompt.top(), width/2-1, BTN_HEIGHT);
 				chkGraphicStats.setRect(0, chkDetourPrompt.bottom() + GAP, width/2-1, BTN_HEIGHT);
-            } else {
+				chkWeaponIndicators.setRect(chkGraphicStats.right()+2, chkGraphicStats.top(), width/2-1, BTN_HEIGHT);
+			} else {
 				chkFont.setRect(0, sep2.y + 1 + GAP, width, BTN_HEIGHT);
 				chkVibrate.setRect(0, chkFont.bottom() + GAP, width, BTN_HEIGHT);
 				origri_map.setRect(0, chkVibrate.bottom() + GAP, width, BTN_HEIGHT);
@@ -810,8 +822,9 @@ public class WndSettings extends WndTabbed {
 				chkDetourPrompt.setRect(0, btnStatusStyle.bottom() + GAP, width, BTN_HEIGHT);
 				chkPickupPrompt.setRect(0, chkDetourPrompt.bottom() + GAP, width, BTN_HEIGHT);
 				chkGraphicStats.setRect(0, chkPickupPrompt.bottom() + GAP, width, BTN_HEIGHT);
-            }
-            height = chkGraphicStats.bottom();
+				chkWeaponIndicators.setRect(0, chkGraphicStats.bottom() + GAP, width, BTN_HEIGHT);
+			}
+			height = chkWeaponIndicators.bottom();
         }
 
 	}

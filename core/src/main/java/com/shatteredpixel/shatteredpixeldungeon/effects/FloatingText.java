@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.effects;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
@@ -91,13 +92,15 @@ public class FloatingText extends RenderedTextBlock {
 	private static final int PIERCE = -7, STRIKE = -8, SLASH = -9;
 
 	public static int[] weaponIcons(int[] icons, WeaponFamily.Form attackForm, float factor, int edge) {
+		boolean showIndicators = SPDSettings.weaponIndicators();
 		if (attackForm != null) {
 			int form = formIndex(attackForm);
 			if (icons.length == 1 && icons[0] == PHYS_DMG) icons[0] = form;
 			else icons = prepend(icons, form);
-			icons = prepend(icons, factor < 1f ? RESIST : factor > 1f ? WEAK : NORMAL);
+			if (showIndicators) icons = prepend(icons, factor < 1f ? RESIST : factor > 1f ? WEAK : NORMAL);
 		}
-		return prepend(icons, edge > 0 ? MAX_ROLL : edge < 0 ? MIN_ROLL : NO_ICON);
+		if (!showIndicators || edge == 0) return icons;
+		return prepend(icons, edge > 0 ? MAX_ROLL : MIN_ROLL);
 	}
 
 	private static int[] prepend(int[] icons, int arrow) {

@@ -532,6 +532,16 @@ public class SPDSettings extends GameSettings {
 		return getBoolean( KEY_STATS_UI, true );
 	}
 
+	public static final String KEY_WEAPON_INDICATORS = "weapon_indicators";
+
+	public static void weaponIndicators(boolean value) {
+		put(KEY_WEAPON_INDICATORS, value);
+	}
+
+	public static boolean weaponIndicators() {
+		return getBoolean(KEY_WEAPON_INDICATORS, true);
+	}
+
 
 	public static final String KEY_UNLOCKITEM = "forever_unlock_item";
 
