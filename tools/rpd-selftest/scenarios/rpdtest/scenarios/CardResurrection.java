@@ -32,7 +32,15 @@ public class CardResurrection implements Scenario {
 	@Override
 	public void run(H h) {
 		Arena.start(h, HeroClasses.CARDTRICKSTER);
+		h.world("创建未抽过牌的旧档", () -> {
+			Buff.detach(Dungeon.hero, CardAutoDraw.class);
+			h.require(Dungeon.hero.cardDeck.held == null && Dungeon.hero.cardDeck.drawCountThisCycle == 0,
+					"未使用的起始牌组");
+		});
+		h.saveAndReload();
 		Hero hero = Dungeon.hero;
+		h.check(h.get(() -> hero.cardDeck.held == null && hero.buff(CardAutoDraw.class) == null),
+				"未使用的牌组不额外启动自动抽牌");
 		h.world("抽到防御卡", () -> {
 			h.require(CardDrawer.drawCard(hero), "可主动抽牌");
 			hero.cardDeck.held.type = CardType.DEFENSE;
@@ -79,5 +87,24 @@ public class CardResurrection implements Scenario {
 		h.rest(12);
 		h.check(h.get(() -> loaded.cardDeck.held != null && hasButton(loaded)
 				&& loaded.cardDeck.totalSize() == total), "后续自动抽牌仍只有一个出牌按钮");
+		for (int cycle : new int[]{0, 1}) {
+			h.world("模拟已出牌但丢失自动抽牌的旧档", () -> {
+				Hero current = Dungeon.hero;
+				current.cardDeck.playDone(current.cardDeck.held);
+				current.cardDeck.drawCountThisCycle = cycle == 0 ? 1 : 0;
+				current.cardDeck.cycles = cycle;
+				HeldCardTracker.clear(current);
+				Buff.detach(current, CardAutoDraw.class);
+				CardDrawer.cancelCooldown(current);
+				Buff.affect(current, CardDrawer.DrawCooldown.class, 4f);
+			});
+			h.saveAndReload();
+			h.check(h.get(() -> Dungeon.hero.buff(CardAutoDraw.class) != null
+					&& Dungeon.hero.cardDeck.held == null && ActionIndicator.count() == 0),
+					"空手旧档恢复自动抽牌且遵守剩余冷却，轮次 " + cycle);
+			h.rest(6);
+			h.check(h.get(() -> Dungeon.hero.cardDeck.held != null && hasButton(Dungeon.hero)
+					&& Dungeon.hero.cardDeck.totalSize() == total), "冷却结束自动补牌，轮次 " + cycle);
+		}
 	}
 }

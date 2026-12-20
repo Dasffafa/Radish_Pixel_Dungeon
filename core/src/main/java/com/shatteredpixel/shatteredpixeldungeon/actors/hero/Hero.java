@@ -697,8 +697,8 @@ public class Hero extends Char {
 		if (heroClass == HeroClasses.CARDTRICKSTER) {
 			if (cardDeck == null) {
 				cardDeck = CardDeck.starterDeck();
-			} else if (cardDeck.held != null) {
-				// 旧存档复活时会留下手牌，却丢失自动抽牌。
+			} else if (cardDeck.held != null || cardDeck.drawCountThisCycle > 0 || cardDeck.cycles > 0) {
+				// 旧版复活会丢失自动抽牌，只给已经用过的牌组补回。
 				Buff.affect(this, CardAutoDraw.class);
 			}
 			if (belongings.getItem(CardDrawer.class) == null) {
