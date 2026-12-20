@@ -133,10 +133,12 @@ public class MonsterPanel implements Scenario {
 		String upgraded = h.get(() -> Reflect.call(higher, "info", new Class<?>[]{Mob.class}, bone));
 		h.check(upgraded.contains("护盾：_12_") && !upgraded.contains("诛杀门槛"), "遗忘诛杀后只提示护盾");
 		h.closeWindows();
+		int lines = h.get(() -> Math.max(80, PixelScene.uiCamera.height / 5 + 1));
 		Rat longInfo = new Rat() {
 			@Override public String info() {
 				StringBuilder text = new StringBuilder();
-				for (int i = 0; i < 80; i++) text.append("很长的说明文字。\n");
+				for (int i = 0; i < lines; i++) text.append("很长的说明文字。\n");
+				text.append("最后一行。");
 				return text.toString();
 			}
 		};
@@ -154,13 +156,22 @@ public class MonsterPanel implements Scenario {
 			}
 			return false;
 		}), "高血量生命格为状态栏留出空间");
-		h.check(h.get(() -> {
+		ScrollPane scroll = h.get(() -> {
 			for (Gizmo child : Reflect.<List<Gizmo>>get(longWindow, "members")) {
-				if (child instanceof ScrollPane) return ((ScrollPane)child).content().height() > ((ScrollPane)child).height();
+				if (child instanceof ScrollPane) return (ScrollPane) child;
 			}
-			return false;
-		}), "长说明可滚动");
+			return null;
+		});
+		h.require(scroll != null && h.get(() -> scroll.content().height() > scroll.height()), "长说明可滚动");
 		h.screenshot("long-stats");
+		h.input("滚至说明末尾", () -> scroll.setScrollY(scroll.content().height()));
+		h.frames(3);
+		h.check(h.get(() -> scroll.content().camera.scroll.y > 0
+				&& Math.abs(scroll.content().camera.scroll.y + scroll.height() - scroll.content().height()) < 0.01f),
+				"滚动可达说明最后一行");
+		h.screenshot("long-bottom");
+		h.input("回到说明开头", () -> scroll.setScrollY(0));
+		h.check(h.get(() -> scroll.content().camera.scroll.y == 0), "长说明能滚回顶部");
 		h.closeWindows();
 		h.world("友方", () -> bone.alignment = Char.Alignment.ALLY);
 		show(h, bone);
