@@ -15,10 +15,12 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
+import com.shatteredpixel.shatteredpixeldungeon.ui.Tag;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Toolbar;
 import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
+import com.watabou.noosa.NinePatch;
 import com.watabou.noosa.ui.Component;
 import java.util.ArrayList;
 import rpdtest.H;
@@ -99,6 +101,35 @@ public class QuickslotFrames implements Scenario {
 		h.check(shine, label + " 附魔边框和物品发光同时保留");
 	}
 
+	private void checkAttackFlip(H h) {
+		Tag attack = Reflect.get(Game.scene(), "attack");
+		NinePatch original = Reflect.get(attack, "bg");
+		boolean flipped = Reflect.get(attack, "flipped");
+		// 直接检查写入时是否和切换目标共用按钮锁，不依赖两个线程恰好撞在同一帧。
+		NinePatch probe = new NinePatch(original.texture, 1) {
+			@Override
+			public void flipHorizontal(boolean value) {
+				h.check(Thread.holdsLock(attack), "翻转攻击按钮时保护背景顶点");
+				super.flipHorizontal(value);
+			}
+
+			@Override
+			public void size(float width, float height) {
+				h.check(Thread.holdsLock(attack), "重排攻击按钮时保护背景顶点");
+				super.size(width, height);
+			}
+		};
+		try {
+			Reflect.set(attack, "bg", probe);
+			attack.flip(!flipped);
+			h.check(Reflect.<Boolean>get(probe, "flipHorizontal") != flipped, "攻击按钮背景跟随左右翻转");
+		} finally {
+			Reflect.set(attack, "bg", original);
+			attack.flip(flipped);
+			probe.destroy();
+		}
+	}
+
 	private void checkPrompts(H h, Toolbar toolbar) {
 		if (SPDSettings.interfaceSize() != 0) return;
 		Component log = Reflect.get(Game.scene(), "log");
@@ -165,6 +196,7 @@ public class QuickslotFrames implements Scenario {
 			h.screenshot("quick-" + mode);
 		}
 		h.world("清除前一个物品的边框", () -> {
+			checkAttackFlip(h);
 			checkPrompts(h, toolbar);
 			SPDSettings.toolbarMode(Toolbar.Mode.SPLIT.name());
 			SPDSettings.quickSwapper(false);

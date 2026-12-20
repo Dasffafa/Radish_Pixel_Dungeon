@@ -68,7 +68,7 @@ public class Tag extends Button {
 	}
 
 	@Override
-	protected void layout() {
+	protected synchronized void layout() {
 		
 		super.layout();
 		
@@ -91,7 +91,8 @@ public class Tag extends Button {
 		lightness = 1f;
 	}
 
-	public void flip(boolean value){
+	// 切换攻击目标时也会重排背景，翻转和重排必须共用按钮锁，避免同时写入顶点。
+	public synchronized void flip(boolean value){
 		flipped = value;
 		bg.flipHorizontal(value);
 		layout();
