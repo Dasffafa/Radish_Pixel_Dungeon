@@ -294,7 +294,7 @@ public class CrystalSpire extends Mob {
 		if (!(src instanceof Pickaxe) ){
 			dmg = 0;
 		}
-		super.damage(DamageInfo.of(dmg, info.getType(), info.getAttacker(), src));
+		super.damage(info.withResolvedDamage(dmg));
 	}
 
 	@Override

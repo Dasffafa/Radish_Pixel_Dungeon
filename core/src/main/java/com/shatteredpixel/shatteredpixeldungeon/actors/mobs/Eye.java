@@ -163,7 +163,7 @@ public class Eye extends Mob {
 	public void damage(DamageInfo info) {
 		int dmg = info.getDamage();
 		if (beamCharged) dmg /= 4;
-		super.damage(DamageInfo.of(dmg, info.getType(), info.getAttacker(), info.getSource()));
+		super.damage(info.withResolvedDamage(dmg));
 	}
 	
 	//used so resistances can differentiate between melee and magical attacks

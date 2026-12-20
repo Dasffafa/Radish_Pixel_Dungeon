@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue.DeathMark;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
@@ -127,11 +128,7 @@ public class Preparation extends Buff implements ActionIndicator.Action {
 		}
 		
 		public int damageRoll( Char attacker ){
-			int dmg = attacker.damageRoll();
-			for( int i = 1; i < damageRolls; i++){
-				int newDmg = attacker.damageRoll();
-				if (newDmg > dmg) dmg = newDmg;
-			}
+			int dmg = KindOfWeapon.bestDamageRoll(attacker, damageRolls);
 			// Talent : brace_yourself
 			// by DoggingDog on 2024-09-21
 			if(Dungeon.hero.buff(BraceYourself.class) != null)

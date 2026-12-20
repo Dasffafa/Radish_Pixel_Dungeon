@@ -586,7 +586,7 @@ public class GnollKing extends Mob {
     @Override
     public void damage(DamageInfo info) {
         int finalDmg = calculateToughnessDamage(info.getDamage(), info.getSource());
-        super.damage(DamageInfo.of(finalDmg, info.getType(), info.getAttacker(), info.getSource()));
+        super.damage(info.withResolvedDamage(finalDmg));
         checkFirstHalfHealthTrigger();
 
         LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);

@@ -57,7 +57,7 @@ public class PhantomPiranha extends Piranha {
 		if (dmgSource == null || !Dungeon.level.adjacent(pos, dmgSource.pos)){
 			dmg = Math.round(dmg/2f); //halve damage taken if we are going to teleport
 		}
-		super.damage(DamageInfo.of(dmg, info.getType(), info.getAttacker(), src));
+		super.damage(info.withResolvedDamage(dmg));
 
 		if (isAlive() && !(src instanceof Corruption)) {
 			if (dmgSource != null) {

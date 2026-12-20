@@ -79,7 +79,7 @@ public class GnollGuard extends Mob {
 	public void damage(DamageInfo info) {
 		int dmg = info.getDamage();
 		if (hasSapper()) dmg /= 4;
-		super.damage(DamageInfo.of(dmg, info.getType(), info.getAttacker(), info.getSource()));
+		super.damage(info.withResolvedDamage(dmg));
 	}
 
 	@Override

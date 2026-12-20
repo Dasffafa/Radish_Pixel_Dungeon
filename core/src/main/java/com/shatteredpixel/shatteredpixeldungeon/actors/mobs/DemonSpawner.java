@@ -144,7 +144,7 @@ public class DemonSpawner extends Mob {
 			dmg = 19 + (int)(Math.sqrt(8*(dmg - 19) + 1) - 1)/2;
 		}
 		spawnCooldown -= dmg;
-		super.damage(DamageInfo.of(dmg, info.getType(), info.getAttacker(), info.getSource()));
+		super.damage(info.withResolvedDamage(dmg));
 	}
 
 	@Override

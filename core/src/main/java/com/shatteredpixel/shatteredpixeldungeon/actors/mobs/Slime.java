@@ -64,7 +64,7 @@ public class Slime extends Mob {
 			scaledDmg = 4 + (int)(Math.sqrt(8*(scaledDmg - 4) + 1) - 1)/2;
 		}
 		dmg = (int)(scaledDmg*AscensionChallenge.statModifier(this));
-		super.damage(DamageInfo.of(dmg, info.getType(), info.getAttacker(), info.getSource()));
+		super.damage(info.withResolvedDamage(dmg));
 	}
 
 	@Override

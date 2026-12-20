@@ -211,7 +211,7 @@ public class Pylon extends Mob {
 			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(dmg/2f);
 			else                                                    lock.addTime(dmg);
 		}
-		super.damage(DamageInfo.of(dmg, info.getType(), info.getAttacker(), src));
+		super.damage(info.withResolvedDamage(dmg));
 	}
 
 	@Override

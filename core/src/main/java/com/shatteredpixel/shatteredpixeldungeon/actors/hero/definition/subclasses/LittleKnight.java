@@ -53,7 +53,10 @@ public class LittleKnight extends HeroSubClass {
 
 	/** 戳刺伤害 15~20/25/30/35。 */
 	public static int pokeDamage( Hero hero ) {
-		return Random.NormalIntRange( 15, 15 + 5 * hero.pointsInTalent( Talent.SHIELD_POKE ) );
+		int max = 15 + 5 * hero.pointsInTalent( Talent.SHIELD_POKE );
+		int damage = Random.NormalIntRange(15, max);
+		KindOfWeapon shield = hero.belongings.attackingWeapon();
+		return shield == null ? damage : shield.recordWeaponRoll(15, max, damage);
 	}
 
 	/** 伏击伤害 +5/6/7/8。 */

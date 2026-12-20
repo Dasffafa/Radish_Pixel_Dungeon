@@ -61,7 +61,7 @@ public class FungalSpinner extends Spinner {
 		//first adjacent grass cell reduces damage taken by 30%, each one after reduces by another 10%
 		if (grassCells > 0) dmg = Math.round(dmg * (8-grassCells)/10f);
 
-		super.damage(DamageInfo.of(dmg, info.getType(), info.getAttacker(), info.getSource()));
+		super.damage(info.withResolvedDamage(dmg));
 	}
 
 	@Override

@@ -449,7 +449,7 @@ public abstract class Char extends Actor {
 			Preparation prep = damageRoll.preparation;
 			DamageInfo attackDamage = AttackBundle.build(this, enemy, Math.round(criticalRoll.damage), criticalRoll.critical,
 					criticalRoll.multiplier, dmgMulti, dmgBonus);
-			if (prep == null && attackDamage.getSourceItem() == roller) attackDamage.weaponRollEdge = edge;
+			if (attackDamage.getSourceItem() == roller) attackDamage.weaponRollEdge = edge;
 
 			// 发布近战攻击事件：反弹类效果（如 Rlyeh）可在命中后、结算前取消本次攻击
 			Item atkWep = attackingWeapon();

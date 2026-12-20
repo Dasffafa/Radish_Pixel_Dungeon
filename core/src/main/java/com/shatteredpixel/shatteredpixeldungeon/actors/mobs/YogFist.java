@@ -332,7 +332,7 @@ public abstract class YogFist extends Mob {
 				return;
 			}
 
-			super.damage(DamageInfo.of(dmg, info.getType(), info.getAttacker(), src));
+			super.damage(info.withResolvedDamage(dmg));
 		}
 
 		@Override
@@ -416,7 +416,7 @@ public abstract class YogFist extends Mob {
 				b.attachTo(this);
 				sprite.showStatus(CharSprite.WARNING, Messages.titleCase(b.name()) + " " + (int)b.level());
 			} else{
-				super.damage(DamageInfo.of(dmg, info.getType(), info.getAttacker(), src));
+				super.damage(info.withResolvedDamage(dmg));
 			}
 		}
 
@@ -469,7 +469,7 @@ public abstract class YogFist extends Mob {
 					sprite.showStatus(CharSprite.WARNING, Messages.get(Viscosity.class, "deferred", dmg));
 				}
 			} else{
-				super.damage(DamageInfo.of(dmg, info.getType(), info.getAttacker(), src));
+				super.damage(info.withResolvedDamage(dmg));
 			}
 		}
 

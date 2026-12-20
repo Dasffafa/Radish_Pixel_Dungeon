@@ -96,7 +96,7 @@ public class DM100H extends Mob implements Callback {
         if(buff(LightningPrediction.class)!=null){
             damage = 1;
         }
-        super.damage(DamageInfo.of(damage, info.getType(), info.getAttacker(), info.getSource()));
+        super.damage(info.withResolvedDamage(damage));
     }
 
     @Override

@@ -109,6 +109,8 @@ setCritical(boolean) / setCritical(boolean, float mult)  // 暴击
 
 **调试工具**：`getCalculationTrace()`、`copy()`、`withBaseDamage(...)`、`withCritical(...)`。
 
+若受击方按 `info.getDamage()` 计算特殊减免（如史莱姆），用 `super.damage(info.withResolvedDamage(amount))` 继续结算。这样会保留伤害来源、武器、混合成分、暴击标记和跳字，丢弃已结算的修正，并将暴击倍率置为 1。只想改变未计算的基础值时仍用 `withBaseDamage`。新产生的独立伤害要单独构造 `DamageInfo`，避免继承上一次攻击的提示。
+
 ### 3.4 DamagePipeline
 
 **路径**：`damage/DamagePipeline.java`

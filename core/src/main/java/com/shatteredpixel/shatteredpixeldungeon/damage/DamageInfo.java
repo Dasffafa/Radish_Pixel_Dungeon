@@ -799,15 +799,13 @@ public class DamageInfo {
 	
 	// ========== 复制方法 ==========
 	
-	/**
-	 * 创建副本
-	 */
-	public DamageInfo copy() {
-		DamageInfo copy = new DamageInfo(baseDamage, type, attacker, sourceItem, source);
+	// 受击方已按 getDamage() 算过减免。保留这次攻击的来源、成分和跳字，但不能再乘暴击或叠加攻击修正。
+	public DamageInfo withResolvedDamage(int amount) {
+		DamageInfo copy = new DamageInfo(amount, type, attacker, sourceItem, source);
 		copy.weaponRollEdge = weaponRollEdge;
 		copy.mobAttackForm = mobAttackForm;
 		copy.critical = this.critical;
-		copy.criticalMultiplier = this.criticalMultiplier;
+		copy.criticalMultiplier = 1f;
 		copy.floatingTextIcon = this.floatingTextIcon;
 		copy.floatingTextAmount = this.floatingTextAmount;
 		copy.setCauseChain(this.causeChain);
@@ -818,6 +816,13 @@ public class DamageInfo {
 			}
 			copy.mixed = mc;
 		}
+
+		return copy;
+	}
+
+	public DamageInfo copy() {
+		DamageInfo copy = withResolvedDamage(baseDamage);
+		copy.criticalMultiplier = criticalMultiplier;
 
 		// 复制modifier列表
 		for (OutgoingDamageModifier m : flatAdditives) {

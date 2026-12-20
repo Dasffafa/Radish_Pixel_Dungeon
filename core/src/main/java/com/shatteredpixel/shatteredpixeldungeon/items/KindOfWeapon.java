@@ -363,9 +363,23 @@ abstract public class KindOfWeapon extends EquipableItem {
 		return roll;
 	}
 
-	private int recordWeaponRoll(int low, int high, int roll) {
+	public final int recordWeaponRoll(int low, int high, int roll) {
 		rollEdge = low >= high ? 0 : roll == high ? 1 : roll == low ? -1 : 0;
 		return roll;
+	}
+
+	// 潜行准备会选多次攻击中最高的一次，伤害相同仍取第一次。箭头要跟随被选中的那次掷点。
+	public static int bestDamageRoll(Char owner, int attempts) {
+		Item item = owner.attackingWeapon();
+		KindOfWeapon weapon = item instanceof KindOfWeapon ? (KindOfWeapon) item : null;
+		int best = owner.damageRoll();
+		for (int i = 1; i < attempts; i++) {
+			int edge = weapon == null ? 0 : weapon.takeRollEdge();
+			int next = owner.damageRoll();
+			if (next > best) best = next;
+			else if (weapon != null) weapon.rollEdge = edge;
+		}
+		return best;
 	}
 
 	public float accuracyFactor( Char owner, Char target ) {
