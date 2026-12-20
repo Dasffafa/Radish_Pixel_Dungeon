@@ -1060,7 +1060,7 @@ public class Hero extends Char {
 		} else if (wep!=null){
 			if (isGamblerSkin()) {
 				int roll = Random.Int(10);
-				int max = wep.max();
+				int max = wep instanceof MissileWeapon ? ((MissileWeapon)wep).maxForRoll(this) : wep.max();
 				dmg = wep.recordWeaponRoll(1, max, roll < 2 ? 1 : roll < 6 ? max / 2 : max);
 			} else {
 				dmg = wep.damageRoll( this );

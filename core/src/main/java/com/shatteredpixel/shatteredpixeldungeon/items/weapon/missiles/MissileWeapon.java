@@ -587,16 +587,24 @@ abstract public class MissileWeapon extends Weapon {
 		}
 	}
 	
-	@Override
-	public int damageRoll(Char owner) {
+	private int baseDamage(Char owner, boolean maximum) {
 		Char previous = damageOwner;
-		int damage;
 		try {
 			damageOwner = owner;
-			damage = augment.damageFactor(super.damageRoll(owner));
+			return maximum ? max() : super.damageRoll(owner);
 		} finally {
 			damageOwner = previous;
 		}
+	}
+
+	// 赌徒直接按上限抽档，不另掷伤害，也不计增幅和超力。
+	public final int maxForRoll(Char owner) {
+		return baseDamage(owner, true);
+	}
+
+	@Override
+	public int damageRoll(Char owner) {
+		int damage = augment.damageFactor(baseDamage(owner, false));
 		
 		if (owner instanceof Hero) {
 			int exStr = ((Hero)owner).STR() - STRReq();

@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlessAWP;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow;
@@ -18,14 +19,31 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.PoisonDart;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.watabou.utils.Random;
+import java.util.Arrays;
 import rpdtest.H;
 import rpdtest.Scenario;
 
 public class CrossbowShots implements Scenario {
 	public String describe() { return "换弩、投掷、遗失背包与未鉴定弹药面板"; }
 
+	private int[] gamblerRolls(Hero hero, MissileWeapon ammo) {
+		int[] rolls = new int[32];
+		hero.skin = HeroClasses.ROGUE_SKIN_GAMBLER;
+		hero.belongings.thrownWeapon = ammo;
+		Random.pushGenerator(1047);
+		try {
+			for (int i = 0; i < rolls.length; i++) rolls[i] = hero.damageRoll();
+		} finally {
+			Random.popGenerator();
+			hero.belongings.thrownWeapon = null;
+			hero.skin = 0;
+		}
+		return rolls;
+	}
+
 	public void run(H h) {
-		Arena.start(h);
+		Arena.start(h, HeroClasses.ROGUE);
 		Rat rat = h.spawn(new Rat(), Arena.c(13, 10));
 		h.world("弩的加成只取当前持弩者的主手", () -> {
 			Hero hero = Dungeon.hero;
@@ -90,6 +108,11 @@ public class CrossbowShots implements Scenario {
 				bow.level(30);
 				h.check(ammo.info().equals(typical) && ammo.displayDamage(true) == shown, name + " 面板不泄露弩等级");
 				h.check(ammo.damageRoll(hero) > high && ammo.info().equals(typical), name + " 实战按真实强化，之后面板仍隐藏等级");
+				int[] unknownRolls = gamblerRolls(hero, ammo);
+				bow.levelKnown = true;
+				int cap = dart ? 102 : high + 165;
+				h.check(Arrays.equals(unknownRolls, gamblerRolls(hero, ammo)) && Arrays.stream(unknownRolls).max().getAsInt() == cap,
+						name + " 赌徒按真实上限掷点，鉴定前后一致且不计增幅");
 				Languages original = Messages.lang();
 				for (Languages lang : new Languages[]{Languages.ENGLISH, Languages.CHINESE}) {
 					Messages.setup(lang);
