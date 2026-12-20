@@ -45,8 +45,8 @@ public class JumbleChangeBuff extends Buff {
 
 	private static final float MIN_INTERVAL = 50;
 	private static final float MAX_INTERVAL = 300;
-	// 两段各 10 帧、12 FPS，再留半秒余量；仅用于解锁，不参与游戏计时。
-	private static final float VISUAL_TIMEOUT = 20f / 12f + 0.5f;
+	// 消失 10 帧、出现 11 帧，12 FPS，再留半秒余量；仅用于解锁，不参与游戏计时。
+	private static final float VISUAL_TIMEOUT = 21f / 12f + 0.5f;
 
 	private static final String TURNS = "turns";
 	private static final String GROUP = "group";

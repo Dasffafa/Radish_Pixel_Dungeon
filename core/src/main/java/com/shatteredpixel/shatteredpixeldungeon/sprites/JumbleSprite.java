@@ -6,21 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.JumbleChangeBuff;
 import com.watabou.noosa.TextureFilm;
 import com.watabou.utils.Callback;
 
-/**
- * 杂散职业精灵，所有动画均使用 jumble.png 的独立帧组。
- * <p>
- * 采用怪物的贴图模板：这是一个自足完整的精灵类，所有动画都在本类内定义，
- * 不依赖英雄的盔甲分层逻辑，可直接替换角色的原版动作。
- * 继承 {@link HeroSprite} 是为了让 17+ 处强转（移动 sprint、卷轴 read、伪装 disguise、
- * 换装 updateArmor 等）依然可用，从而让 Hero 无缝使用本精灵。
- * <p>
- * 贴图为 jumble.png（336x192），按 12x16 帧格划分，共 28 列 x 12 行。
- * 共 6 组贴图，每组占据两行，与职业无关（每 50 回合自动变身到其中一组）。
- * <p>
- * 组内第一行：站立 2 帧、行走 6 帧、死亡 4 帧、攻击 5 帧、使用 2 帧、阅读 3 帧；
- * 组内第二行：前 10 帧消失、后 10 帧出现。
- * 第 5 组攻击为 9 帧（12-20），第 6 组攻击为 10 帧（12-21），使用/阅读帧随之延后。
- */
+// 每种外观独占两行，不能套用普通英雄按护甲换行的规则。
 public class JumbleSprite extends HeroSprite {
 
 	private static final int FRAME_W = 12;
@@ -28,25 +14,10 @@ public class JumbleSprite extends HeroSprite {
 
 	private static final int COLS = 28;   //每行帧数
 
-	// 当前使用第几组贴图（0-5）
-	private int group = 0;
+	private int group;
 
 	private Animation enterInvisible;
 	private Animation exitInvisible;
-
-	public JumbleSprite() {
-		super();
-	}
-
-	/** 切换到指定组（0-5）的贴图，重建动画并回到待机。 */
-	public void setGroup( int g ) {
-		this.group = ((g % 6) + 6) % 6;
-		updateArmor();
-		if (ch != null && ch.isAlive())
-			idle();
-		else
-			die();
-	}
 
 	public int group() {
 		return group;
@@ -59,12 +30,16 @@ public class JumbleSprite extends HeroSprite {
 
 	@Override
 	public void updateArmor() {
-		if (ch == Dungeon.hero) {
-			JumbleChangeBuff buff = Dungeon.hero.buff(JumbleChangeBuff.class);
-			if (buff != null) {
-				group = buff.currentGroup();
-			}
+		if (ch != null && ch == Dungeon.hero) {
+			JumbleChangeBuff.resetCountdownIfMissing();
+			JumbleChangeBuff buff = ch.buff(JumbleChangeBuff.class);
+			if (buff != null) group = buff.currentGroup();
 		}
+		setGroup(group);
+	}
+
+	public void setGroup( int g ) {
+		group = ((g % 6) + 6) % 6;
 		texture( Assets.Sprites.JUMBLE );
 
 		TextureFilm film = new TextureFilm( texture, FRAME_W, FRAME_H );
@@ -84,51 +59,33 @@ public class JumbleSprite extends HeroSprite {
 		die = new Animation( 20, false ).named( "jumble.die g" + group );
 		die.frames( film, base + 8, base + 9, base + 10, base + 11 );
 
-		// 攻击、使用、阅读：列位随组别不同
+		// 每行最后五个有效格固定为操作、飞行、阅读，前面攻击动作的长度随外观变化。
+		int use = base + (group == 4 ? 22 : group == 5 ? 23 : 16);
 		int attackStart = base + 12;
-		int attackEnd;
-		if (group == 4) {         //第 5 组：攻击 12-20
-			attackEnd = base + 20;
-		} else if (group == 5) {  //第 6 组：攻击 12-21
-			attackEnd = base + 21;
-		} else {                  //前 4 组：攻击 12-16
-			attackEnd = base + 16;
-		}
-
-		int[] attackFrames = new int[attackEnd - attackStart + 1];
+		Object[] attackFrames = new Object[use - attackStart];
 		for (int i = 0; i < attackFrames.length; i++) attackFrames[i] = attackStart + i;
 
 		attack = new Animation( 15, false ).named( "jumble.attack g" + group );
-		// 不能用 int[] 直接传给 Object... 可变参数（会被当作单元素，film 查不到）
-		Object[] attackFilm = new Object[attackFrames.length];
-		for (int i = 0; i < attackFrames.length; i++) attackFilm[i] = attackFrames[i];
-		attack.frames( film, attackFilm );
-
+		attack.frames( film, attackFrames );
 		zap = attack.clone();
 
-		// 使用：紧随攻击之后 2 帧
 		operate = new Animation( 8, false ).named( "jumble.operate g" + group );
-		operate.frames( film, attackEnd + 1, attackEnd + 2, attackEnd + 1, attackEnd + 2 );
+		operate.frames( film, use, use+1, use, use+1 );
 
-		// 阅读：紧随使用之后 3 帧
+		fly = new Animation( 1, true ).named( "jumble.fly g" + group );
+		fly.frames( film, use+2 );
+
+		int r = use + 3;
 		read = new Animation( 20, false ).named( "jumble.read g" + group );
-		read.frames( film, attackEnd + 3, attackEnd + 4, attackEnd + 5, attackEnd + 5, attackEnd + 5, attackEnd + 5, attackEnd + 5, attackEnd + 5, attackEnd + 5, attackEnd + 3 );
+		read.frames( film, r, r+1, r+1, r+1, r+1, r+1, r+1, r+1, r+1, r );
 
-		// 第二行：前 10 帧消失、后 10 帧出现
 		enterInvisible = new Animation( 12, false ).named( "jumble.enterInvisible g" + group );
 		enterInvisible.frames( film, base2 + 0, base2 + 1, base2 + 2, base2 + 3, base2 + 4, base2 + 5, base2 + 6, base2 + 7, base2 + 8, base2 + 9 );
 
 		exitInvisible = new Animation( 12, false ).named( "jumble.exitInvisible g" + group );
-		exitInvisible.frames( film, base2 + 10, base2 + 11, base2 + 12, base2 + 13, base2 + 14, base2 + 15, base2 + 16, base2 + 17, base2 + 18, base2 + 19 );
+		exitInvisible.frames( film, base2 + 10, base2 + 11, base2 + 12, base2 + 13, base2 + 14, base2 + 15, base2 + 16, base2 + 17, base2 + 18, base2 + 19, base2 + 20 );
 
-		fly = idle.clone();
-
-		// 确保变身倒计时 buff 存在（幂等，不重复）
-		if (ch == Dungeon.hero) {
-			com.shatteredpixel.shatteredpixeldungeon.actors.buffs.JumbleChangeBuff.resetCountdownIfMissing();
-		}
-
-		if (ch != null && ch.isAlive())
+		if (ch == null || ch.isAlive())
 			idle();
 		else
 			die();
@@ -154,9 +111,7 @@ public class JumbleSprite extends HeroSprite {
 	 * 切换到指定组并播放其出现动画（表示变身完成后的新形态），结束后回调并回到待机。
 	 */
 	public void playAppear( int newGroup, Callback onComplete ) {
-		//先切贴图并建立新组的出现动画，再播放
-		this.group = ((newGroup % 6) + 6) % 6;
-		updateArmor();
+		setGroup(newGroup);
 		animCallback = onComplete;
 		play( exitInvisible );
 	}
