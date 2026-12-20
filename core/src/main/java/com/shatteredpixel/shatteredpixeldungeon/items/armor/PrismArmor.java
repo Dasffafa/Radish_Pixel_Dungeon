@@ -20,6 +20,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -35,7 +36,7 @@ public class PrismArmor extends Armor {
 	public PrismArmor() { super( 4 ); }
 
 	@Override public int DRMax(int lvl){ return 6 + 4 * lvl + augment.defenseFactor(lvl); }
-	@Override public int DRMin(int lvl, Integer weaponLevel){ return 2 + lvl; }
+	@Override public int DRMin(int lvl, MeleeWeapon weapon, int weaponLevel){ return 2 + lvl; }
 
 	/** 反射概率，单位为百分点。 */
 	private static int reflectChance( int lvl ){ return 10 + 7 * lvl; }

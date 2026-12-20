@@ -21,6 +21,7 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamagePipeline;
 import com.shatteredpixel.shatteredpixeldungeon.events.CharFinalDamageEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.Bundle;
@@ -44,7 +45,7 @@ public class SoulMix extends Armor {
 	public SoulMix() { super( 5 ); }
 
 	@Override public int DRMax(int lvl){ return 10 + 5 * lvl + augment.defenseFactor(lvl); }
-	@Override public int DRMin(int lvl, Integer weaponLevel){ return 1 + lvl; }
+	@Override public int DRMin(int lvl, MeleeWeapon weapon, int weaponLevel){ return 1 + lvl; }
 
 	/** 护甲自身的额外等级；武器侧在 Weapon.buffedLvl() 里加同一份。 */
 	@Override public int buffedLvl(){ return super.buffedLvl() + stacks; }

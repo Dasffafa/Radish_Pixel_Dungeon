@@ -15,6 +15,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
@@ -26,7 +27,7 @@ public class CountessDress extends Armor {
 	public CountessDress() { super( 2 ); }
 
 	@Override public int DRMax(int lvl){ return 4 + 2 * lvl + augment.defenseFactor(lvl); }
-	@Override public int DRMin(int lvl, Integer weaponLevel){ return 1 + lvl; }
+	@Override public int DRMin(int lvl, MeleeWeapon weapon, int weaponLevel){ return 1 + lvl; }
 
 	private static int healAmount( int lvl ){
 		int amount = Math.round( 1 + 0.5f * lvl );

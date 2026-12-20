@@ -6,6 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hex;
 import com.shatteredpixel.shatteredpixeldungeon.events.AttackMissEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
 public class CloakofGreyFeather extends Armor{
@@ -25,7 +26,7 @@ public class CloakofGreyFeather extends Armor{
         return 10 + 4 * lvl + augment.defenseFactor(lvl);
     }
     @Override
-    public int DRMin(int lvl, Integer weaponLevel){
+    public int DRMin(int lvl, MeleeWeapon weapon, int weaponLevel){
         return 0;
     }
     public class hexDodge extends ArmorBuff {

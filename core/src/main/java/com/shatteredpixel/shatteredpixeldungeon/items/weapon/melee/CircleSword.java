@@ -93,7 +93,7 @@ public class CircleSword extends MeleeWeapon {
         Armor armor = Dungeon.hero.belongings.armor();
         if (armor == null) return 0;
         if (maximum) return armor.DRMax();
-        if (Dungeon.hero.belongings.equippedWeapon() == this) return armor.DRMin(armor.buffedLvl(), lvl);
+        if (Dungeon.hero.belongings.equippedWeapon() == this) return armor.DRMin(armor.buffedLvl(), this, lvl);
         return preview ? armor.displayMinBlock(armor.buffedLvl()) : armor.DRMin();
     }
 

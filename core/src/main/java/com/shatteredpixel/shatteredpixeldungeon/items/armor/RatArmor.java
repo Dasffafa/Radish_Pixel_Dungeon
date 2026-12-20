@@ -6,6 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vulnerable;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
@@ -28,7 +29,7 @@ public class RatArmor extends Armor{
         return 2 * (3 + lvl) + augment.defenseFactor(lvl);
     }
     @Override
-    public int DRMin(int lvl, Integer weaponLevel){
+    public int DRMin(int lvl, MeleeWeapon weapon, int weaponLevel){
         return lvl + 1;
     }
     private static final String DEBUFF_COUNT       = "debuff_count";

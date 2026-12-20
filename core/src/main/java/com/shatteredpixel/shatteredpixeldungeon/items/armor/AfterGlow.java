@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.Bundle;
@@ -23,7 +24,7 @@ public class AfterGlow extends Armor{
         return 15 + 3 * lvl + augment.defenseFactor(lvl);
     }
     @Override
-    public int DRMin(int lvl, Integer weaponLevel){
+    public int DRMin(int lvl, MeleeWeapon weapon, int weaponLevel){
         return 2 * lvl;
     }
     public class Warmth extends ArmorBuff {

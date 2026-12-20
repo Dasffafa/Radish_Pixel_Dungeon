@@ -7,6 +7,7 @@ import com.shatteredpixel.shatteredpixeldungeon.events.AttackEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.HitCheckEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CircleSword;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
@@ -32,7 +33,7 @@ public class AfterImage extends Armor{
         return 8 + 5 * lvl + augment.defenseFactor(lvl);
     }
     @Override
-    public int DRMin(int lvl, Integer weaponLevel){
+    public int DRMin(int lvl, MeleeWeapon weapon, int weaponLevel){
         return 4;
     }
     private static final String DODGES       = "dodges";

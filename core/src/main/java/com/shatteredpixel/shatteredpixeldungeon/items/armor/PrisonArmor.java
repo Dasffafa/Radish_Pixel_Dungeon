@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
 public class PrisonArmor extends Armor{
@@ -18,7 +19,7 @@ public class PrisonArmor extends Armor{
         return 5 + 2 * lvl + augment.defenseFactor(lvl);
     }
     @Override
-    public int DRMin(int lvl, Integer weaponLevel){
+    public int DRMin(int lvl, MeleeWeapon weapon, int weaponLevel){
         return 2 + 3 * lvl / 2;
     }
     public class myMask extends ArmorBuff {

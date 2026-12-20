@@ -837,11 +837,11 @@ public class Armor extends EquipableItem {
 	}
 
 	public int DRMin(int lvl){
-		return DRMin(lvl, null);
+		return DRMin(lvl, null, 0);
 	}
 
-	// 强化预览可能指定下一等级，未鉴定的武器按零级显示。实战留空，使用当前有效等级。
-	public int DRMin(int lvl, Integer weaponLevel) {
+	// 预览主手或强化等级时也要走各件护甲的下限公式。武器留空时取实战主手及其有效等级。
+	public int DRMin(int lvl, MeleeWeapon weapon, int weaponLevel) {
 		int max = DRMax(lvl);
 		int min;
 		if (lvl >= max){
@@ -850,12 +850,15 @@ public class Armor extends EquipableItem {
 			min = lvl;
 		}
 
-		if (hero != null && hero.hasTalent(Talent.SWORD_SHIELD_KNIGHT)
-				&& hero.belongings.equippedWeapon() instanceof MeleeWeapon && hero.belongings.contains(this)) {
-			MeleeWeapon weapon = (MeleeWeapon) hero.belongings.equippedWeapon();
-			int floor = weapon.knightArmorFloor(hero.pointsInTalent(Talent.SWORD_SHIELD_KNIGHT),
-					weaponLevel == null ? weapon.buffedLvl() : weaponLevel);
-			min = Math.min(Math.max(min, floor), max);
+		if (hero != null && hero.hasTalent(Talent.SWORD_SHIELD_KNIGHT) && hero.belongings.contains(this)) {
+			if (weapon == null && hero.belongings.equippedWeapon() instanceof MeleeWeapon) {
+				weapon = (MeleeWeapon) hero.belongings.equippedWeapon();
+				weaponLevel = weapon.buffedLvl();
+			}
+			if (weapon != null) {
+				int floor = weapon.knightArmorFloor(hero.pointsInTalent(Talent.SWORD_SHIELD_KNIGHT), weaponLevel);
+				min = Math.min(Math.max(min, floor), max);
+			}
 		}
 
 		return ModState.has(this, ModType.REINFORCE) ? Math.round((min + max) * 0.5f) : min;
@@ -1118,7 +1121,9 @@ public class Armor extends EquipableItem {
 
 	public int displayMinBlock(int lvl) {
 		if (hero != null && hero.belongings.equippedWeapon() instanceof MeleeWeapon
-				&& !hero.belongings.equippedWeapon().levelKnown) return DRMin(lvl, 0);
+				&& !hero.belongings.equippedWeapon().levelKnown) {
+			return DRMin(lvl, (MeleeWeapon) hero.belongings.equippedWeapon(), 0);
+		}
 		return DRMin(lvl);
 	}
 

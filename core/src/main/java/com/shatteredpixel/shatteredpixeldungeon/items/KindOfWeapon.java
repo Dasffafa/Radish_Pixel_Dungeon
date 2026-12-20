@@ -39,6 +39,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CancelAttackCooldow
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.KickTracker;
 import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SnDSFX;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.JutteChampionWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
@@ -473,11 +474,11 @@ abstract public class KindOfWeapon extends EquipableItem {
 
 	private String swordShieldKnightInfo() {
 		if (!(this instanceof MeleeWeapon) || !levelKnown || Dungeon.hero == null
-				|| Dungeon.hero.belongings.armor() == null || !Dungeon.hero.belongings.armor().levelKnown) return "";
-		int points = Dungeon.hero.pointsInTalent(Talent.SWORD_SHIELD_KNIGHT);
-		if (points <= 0) return "";
-		int floor = ((MeleeWeapon) this).knightArmorFloor(points, buffedLvl());
-		return Messages.get(KindOfWeapon.class, "sword_shield_knight", Math.min(floor, Dungeon.hero.belongings.armor().DRMax()));
+				|| !Dungeon.hero.hasTalent(Talent.SWORD_SHIELD_KNIGHT)) return "";
+		Armor armor = Dungeon.hero.belongings.armor();
+		if (armor == null || !armor.levelKnown) return "";
+		int floor = armor.DRMin(armor.buffedLvl(), (MeleeWeapon) this, buffedLvl());
+		return Messages.get(KindOfWeapon.class, "sword_shield_knight", floor);
 	}
 
 	/**

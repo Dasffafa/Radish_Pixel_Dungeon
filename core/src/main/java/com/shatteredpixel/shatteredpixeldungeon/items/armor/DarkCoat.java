@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
 public class DarkCoat extends Armor {
@@ -20,7 +21,7 @@ public class DarkCoat extends Armor {
         return 6 + 4 * lvl + augment.defenseFactor(lvl);
     }
     @Override
-    public int DRMin(int lvl, Integer weaponLevel){
+    public int DRMin(int lvl, MeleeWeapon weapon, int weaponLevel){
         return 2 + lvl;
     }
     public class myPace extends ArmorBuff {

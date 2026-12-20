@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
 public class CrabArmor extends Armor{
@@ -20,7 +21,7 @@ public class CrabArmor extends Armor{
     }
 
     @Override
-    public int DRMin(int lvl, Integer weaponLevel){
+    public int DRMin(int lvl, MeleeWeapon weapon, int weaponLevel){
         return 2 + lvl;
     }
     public class likeCrab extends ArmorBuff {

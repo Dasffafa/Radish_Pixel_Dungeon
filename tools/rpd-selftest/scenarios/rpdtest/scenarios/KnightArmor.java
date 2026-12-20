@@ -53,20 +53,36 @@ public class KnightArmor implements Scenario {
 					new CountessDress(), new CrabArmor(), new DarkCoat(), new EnergyArmor(), new PrismArmor(),
 					new PrisonArmor(), new RatArmor(), new SoulMix(), new Showdarker(), new Starlight(), new Sunless(),
 					new Turtleir(), new Wastelandew()};
+			blade.identify();
 			int[] expected = {4, 4, 0, 3, 3, 4, 4, 7, 4, 5, 3, 3, 7, 8, 4, 10, 4};
 			for (int i = 0; i < custom.length; i++) {
 				Armor armor = custom[i];
 				hero.belongings.armor = armor;
 				armor.levelKnown = true;
-				h.check(armor.DRMin(2) == expected[i] && armor.DRMin(2, 0) == expected[i]
+				armor.level(2);
+				h.check(armor.DRMin(2) == expected[i] && armor.DRMin(2, sword, 0) == expected[i]
 						&& armor.displayBlock(2, false) == expected[i], "特殊护甲保留原下限 " + armor.getClass().getSimpleName());
+				h.check(sword.info().contains("防御下限为_" + expected[i] + "_")
+						&& blade.info().contains("防御下限为_" + expected[i] + "_"),
+						"主手与背包武器按护甲实际公式预览 " + armor.getClass().getSimpleName());
 			}
+			CountessDress dress = new CountessDress();
+			dress.identify();
+			hero.belongings.armor = dress;
+			hero.belongings.weapon = blade;
+			hero.talents.get(2).put(Talent.SWORD_SHIELD_KNIGHT, 3);
+			h.check(blade.info().contains("防御下限为_1_") && blade.info().contains("9~24")
+					&& blade.info().contains("1~4") && dress.DRMin() == 1 && dress.displayBlock(false) == 0,
+					"伯爵礼服按自身下限转化，与轮刃提示一致");
+			hero.talents.get(2).put(Talent.SWORD_SHIELD_KNIGHT, 1);
+			hero.belongings.weapon = sword;
 			hero.belongings.armor = plate;
+			h.check(sword.info().contains("防御下限为_9_") && blade.info().contains("防御下限为_8_")
+					&& plate.DRMin() == 9, "背包预览按待选主手计算且不改动实际装备");
 			PlateArmor other = new PlateArmor();
 			rat.mobEquipment.armor = other;
 			h.check(other.DRMin() == 0, "敌人不能享受英雄的护甲天赋");
 			rat.mobEquipment.armor = null;
-			blade.identify();
 			hero.belongings.secondWep = blade;
 			h.check(blade.min() == 17 && blade.info().contains("17~35"), "副手轮刃按主手巨剑实际下限转化");
 			sword.levelKnown = false;
