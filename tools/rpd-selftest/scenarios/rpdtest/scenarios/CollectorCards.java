@@ -14,7 +14,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardEffects;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFrost;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blazing;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Fluctuation;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Refined;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CircleSword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
@@ -90,12 +92,13 @@ public class CollectorCards implements Scenario {
 			Dungeon.hero.subClass = HeroSubClasses.ILLUSIONIST;
 			Dungeon.hero.lvl = 18;
 			sword.level(2);
-			sword.enchant(new Blazing());
+			sword.enchant(new Refined());
+			h.require(sword.info().contains("11~63"), "精制巨剑 +2 的装备面板");
 		});
 		Card attack = collect(h, sword);
 		h.world("核对收录数值", () -> {
 			String text = attack.desc();
-			h.check(text.contains("烈焰巨剑 +2") && text.contains("7-42") && text.contains("尚未学习"), "巨剑原面板，未加点时无额外伤害");
+			h.check(text.contains("精制巨剑 +2") && text.contains("11-63") && text.contains("尚未学习"), "巨剑原面板，未加点时无额外伤害");
 			h.check(new Card(CardType.ATTACK).desc().equals(CardType.ATTACK.desc()), "随机生成的攻击卡没有虚构的装备");
 			for (int i = 1; i <= 3; i++) {
 				Dungeon.hero.talents.get(2).put(Talent.CARD_ENCHANT, i);
@@ -114,7 +117,7 @@ public class CollectorCards implements Scenario {
 		Card defense = collect(h, armor);
 		h.world("确认护甲数值", () -> {
 			String text = defense.desc();
-			h.check(text.contains("迅捷板甲 +1") && text.contains("上限：_15_") && text.contains("护盾_+8_"), "板甲防御与额外护盾");
+			h.check(text.contains("迅捷板甲 +1") && text.contains("收录时防御：_1-15_") && text.contains("护盾_+8_"), "板甲防御与额外护盾");
 			Messages.setup(Languages.ENGLISH);
 			h.check(attack.desc().contains("greatsword +2") && attack.desc().contains("+12 damage")
 					&& defense.desc().contains("+8 shielding"), "英文装备名称与加成");
@@ -148,10 +151,32 @@ public class CollectorCards implements Scenario {
 		h.world("自定义名称", () -> {
 			hero.cardDeck.playDone(magic);
 			named.customName = "星芒";
+			named.level(2);
+			named.enchant(new Fluctuation());
+			h.require(named.info().contains("4~67"), "波动巨剑 +2 的装备面板");
 		});
 		Card renamed = collect(h, named);
+		h.check(h.get(() -> renamed.desc().contains("4-67") && renamed.desc().contains("伤害_+12_")), "波动影响记录的伤害范围，不改变加成");
 		h.saveAndReload();
 		h.check(h.get(() -> Dungeon.hero.cardDeck.held.desc().contains("星芒")
 				&& renamed.copy().desc().equals(Dungeon.hero.cardDeck.held.desc())), "保留自定义名称");
+
+		CircleSword circle = new CircleSword();
+		PlateArmor equipped = new PlateArmor();
+		h.world("轮刃将已穿戴的护甲防御转成攻击", () -> {
+			circle.identify();
+			equipped.identify();
+			equipped.level(1);
+			Dungeon.hero.belongings.weapon = circle;
+			Dungeon.hero.belongings.armor = equipped;
+			h.require(circle.info().contains("9~35") && equipped.info().contains("0~0"), "装备联动的面板");
+		});
+		Card converted = collect(h, circle);
+		h.check(h.get(() -> converted.desc().contains("9-35") && Dungeon.hero.belongings.weapon == null
+				&& equipped.info().contains("1~15")), "收录轮刃使用卸装前的面板");
+		h.world("重新装备轮刃", () -> Dungeon.hero.belongings.weapon = new CircleSword());
+		Card suppressed = collect(h, equipped);
+		h.check(h.get(() -> suppressed.desc().contains("收录时防御：_0-0_") && suppressed.desc().contains("护盾_+8_")
+				&& Dungeon.hero.belongings.armor == null), "转为攻击的防御按收录时面板显示，加成仍按永久等级");
 	}
 }

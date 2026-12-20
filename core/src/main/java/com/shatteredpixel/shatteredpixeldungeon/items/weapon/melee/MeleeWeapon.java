@@ -331,6 +331,14 @@ public class MeleeWeapon extends Weapon {
 		return levelKnown ? max() : max(0);
 	}
 
+	public int displayDamage(boolean maximum) {
+		int base = maximum ? displayMax() : displayMin();
+		if (!levelKnown) return base;
+		float multiplier = enchantment == null ? 1f : enchantment.panelDamageMultiplier(this, Dungeon.hero, maximum);
+		int flat = enchantment == null ? 0 : enchantment.panelFlatBonus(this, Dungeon.hero);
+		return Math.max(0, Math.round(augment.damageFactor(base) * multiplier) + flat);
+	}
+
 	@Override
 	public String info() {
 
@@ -338,16 +346,7 @@ public class MeleeWeapon extends Weapon {
 
 		// 数值
 		if (levelKnown) {
-			float panelMin = 1f, panelMax = 1f;
-			int panelFlat = 0;
-			if (enchantment != null) {
-				panelMin = enchantment.panelDamageMultiplier( this, Dungeon.hero, false );
-				panelMax = enchantment.panelDamageMultiplier( this, Dungeon.hero, true );
-				panelFlat = enchantment.panelFlatBonus( this, Dungeon.hero );
-			}
-			int shownMin = Math.max(0, Math.round( augment.damageFactor(displayMin()) * panelMin ) + panelFlat);
-			int shownMax = Math.max(0, Math.round( augment.damageFactor(displayMax()) * panelMax ) + panelFlat);
-			info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_known", tier, shownMin, shownMax, STRReq());
+			info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_known", tier, displayDamage(false), displayDamage(true), STRReq());
 			if (Dungeon.hero != null) {
 				if (STRReq() > Dungeon.hero.STR()) {
 					info += " " + Messages.get(Weapon.class, "too_heavy");
@@ -356,7 +355,7 @@ public class MeleeWeapon extends Weapon {
 				}
 			}
 		} else {
-			info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_unknown", tier, displayMin(), displayMax(), STRReq(0));
+			info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_unknown", tier, displayDamage(false), displayDamage(true), STRReq(0));
 			if (Dungeon.hero != null && STRReq(0) > Dungeon.hero.STR()) {
 				info += " " + Messages.get(MeleeWeapon.class, "probably_too_heavy");
 			}

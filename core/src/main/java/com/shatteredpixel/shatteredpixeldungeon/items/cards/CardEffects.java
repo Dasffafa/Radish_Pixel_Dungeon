@@ -493,13 +493,19 @@ public final class CardEffects {
 				if (item == null || hero.cardDeck == null || hero.cardDeck.held != card
 						|| card.type != CardType.BLANK || !hero.belongings.contains(item) || !itemSelectable(item)) return;
 
-				if (item.isEquipped(hero) && item instanceof EquipableItem) {
-					// [audit x-turns IM-5 trial fix] single = true：卸装备当场花掉这 1 回合（spendAndNext），而不是只记账、英雄还能接着行动
-					if (!((EquipableItem) item).doUnequip(hero, false, true)) return;
+				// 卸下装备会改变附魔和联动的面板值，先记录玩家选中时看到的数值。
+				EquipableItem gear = (EquipableItem) item;
+				int min, max;
+				if (gear instanceof MeleeWeapon) {
+					min = ((MeleeWeapon) gear).displayDamage(false);
+					max = ((MeleeWeapon) gear).displayDamage(true);
+				} else {
+					min = ((Armor) gear).displayBlock(false);
+					max = ((Armor) gear).displayBlock(true);
 				}
-				item.detachAll(hero.belongings.backpack);
-
-				card.collect((EquipableItem) item);
+				if (gear.isEquipped(hero) && !gear.doUnequip(hero, false, true)) return;
+				gear.detachAll(hero.belongings.backpack);
+				card.collect(gear, min, max);
 				GLog.i(Messages.get(CardEffects.class, "collected", item.name(), card.name()));
 				ActionIndicator.refresh();
 				Item.updateQuickslot();

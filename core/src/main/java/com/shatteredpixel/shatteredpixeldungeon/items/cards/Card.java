@@ -52,7 +52,9 @@ public class Card implements Bundlable {
 		return type == null ? Messages.get(CardType.class, "blank.name") : type.title();
 	}
 
-	void collect(EquipableItem item) {
+	void collect(EquipableItem item, int min, int max) {
+		gearMin = min;
+		gearMax = max;
 		gearLevel = item.trueLevel();
 		gearNameSource = item.getClass();
 		gearCustomName = item.customName.isEmpty() ? null : item.customName;
@@ -63,8 +65,6 @@ public class Card implements Bundlable {
 			type = CardType.ATTACK;
 			gearTier = weapon.tier;
 			enchantment = weapon.enchantment;
-			gearMin = weapon.augment.damageFactor(weapon.min(gearLevel));
-			gearMax = weapon.augment.damageFactor(weapon.max(gearLevel));
 			if (weapon instanceof MagesStaff && ((MagesStaff) weapon).wandClass() != null) {
 				gearNameSource = ((MagesStaff) weapon).wandClass();
 			}
@@ -72,8 +72,6 @@ public class Card implements Bundlable {
 			Armor armor = (Armor) item;
 			type = CardType.DEFENSE;
 			gearTier = armor.tier;
-			gearMin = 0;
-			gearMax = armor.DRMax(gearLevel);
 			if (armor.glyph != null) glyphNameSource = armor.glyph.getClass();
 		}
 	}
@@ -98,7 +96,7 @@ public class Card implements Bundlable {
 		} else if (attack) {
 			source = Messages.get(this, "weapon", gearName(), gearLevel, gearTier, gearMin, gearMax);
 		} else {
-			source = Messages.get(this, "armor", gearName(), gearLevel, gearTier, gearMax);
+			source = Messages.get(this, "armor", gearName(), gearLevel, gearTier, gearMin, gearMax);
 		}
 		int rank = Dungeon.hero == null ? 0 : Dungeon.hero.pointsInTalent(Talent.CARD_ENCHANT);
 		String bonus = rank == 0 ? Messages.get(this, "no_bonus")
