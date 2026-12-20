@@ -83,6 +83,22 @@ public class TrinketCatalyst extends Item {
 
 	private ArrayList<Trinket> rolledTrinkets = new ArrayList<>();
 
+	private boolean alreadyOffered(Trinket candidate) {
+		for (Trinket offered : rolledTrinkets) {
+			if (offered.getClass() == candidate.getClass()) return true;
+		}
+		return false;
+	}
+
+	private Trinket rollChoice() {
+		// 饰物池可能在本次选择途中补满。只重抽新生成的重复项，读档时保留已展示的候选。
+		Trinket candidate;
+		do {
+			candidate = (Trinket)Generator.random(Generator.Category.TRINKET);
+		} while (alreadyOffered(candidate));
+		return candidate;
+	}
+
 	public boolean hasRolledTrinkets(){
 		return !rolledTrinkets.isEmpty();
 	}
@@ -174,7 +190,7 @@ public class TrinketCatalyst extends Item {
 
 			//roll new trinkets if trinkets were not already rolled
 			while (cata.rolledTrinkets.size() < NUM_TRINKETS-1){
-				cata.rolledTrinkets.add((Trinket) Generator.random(Generator.Category.TRINKET));
+				cata.rolledTrinkets.add(cata.rollChoice());
 			}
 
 			for (int i = 0; i < NUM_TRINKETS; i++){
@@ -214,14 +230,9 @@ public class TrinketCatalyst extends Item {
 						RewardWindow.this.hide();
 						WndTrinket.this.hide();
 
-						Item result = item;
-						if (result instanceof RandomTrinket){
-							result = Generator.random(Generator.Category.TRINKET);
-						}
-
 						TrinketCatalyst cata = Dungeon.hero.belongings.getItem(TrinketCatalyst.class);
-
 						if (cata != null) {
+							Item result = item instanceof RandomTrinket ? cata.rollChoice() : item;
 							cata.detach(Dungeon.hero.belongings.backpack);
 
 							result.identify();

@@ -990,6 +990,13 @@ public class Generator {
 		return randomUsingDefaults(Random.chances( defaultCatProbs ));
 	}
 	
+	private static void consumeWeight(Category cat, int index) {
+		if (cat.defaultProbs == null) return;
+		// 金萝卜的 0.1 是权重，抽中后应归零。负权重会改变其他饰物的抽取区间。
+		if (cat == Category.TRINKET) cat.probs[index] = 0;
+		else cat.probs[index]--;
+	}
+
 	public static Item random( Category cat ) {
 		switch (cat) {
 			case ARMOR:
@@ -1015,7 +1022,7 @@ public class Generator {
 					reset(cat);
 					i = Random.chances(cat.probs);
 				}
-				if (cat.defaultProbs != null) cat.probs[i]--;
+				consumeWeight(cat, i);
 				Class<?> itemCls = cat.classes[i];
 
 				if (cat.defaultProbs != null && cat.seed != null){
@@ -1065,7 +1072,7 @@ public class Generator {
 					reset(cat);
 					i = Random.chances(cat.probs);
 				}
-				if (cat.defaultProbs != null) cat.probs[i]--;
+				consumeWeight(cat, i);
 
 				if (cat.defaultProbs != null && cat.seed != null){
 					Random.popGenerator();
@@ -1346,6 +1353,11 @@ public class Generator {
 			} else if (cat == Category.TRINKET && probs.length == 21) {
 				// 旧档最后一件是幻象裂镜。只给新增的魔法羽毛保留初始权重，不能重抽此前的饰物。
 				System.arraycopy(probs, 0, cd.probs, 0, probs.length);
+			}
+			if (cat == Category.TRINKET) {
+				for (int i = 0; i < cd.probs.length; i++) {
+					cd.probs[i] = Math.max(0, cd.probs[i]);
+				}
 			}
 			if (bundle.contains(branchDeckKey(branchId, catName, CATEGORY_USING_PROBS2))){
 				cd.using2ndProbs = bundle.getBoolean(branchDeckKey(branchId, catName, CATEGORY_USING_PROBS2));

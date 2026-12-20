@@ -13,6 +13,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfElements;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.FerretTuft;
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.GoldRadish;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MagicFeather;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.RiverCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket;
@@ -32,6 +33,7 @@ import rpdtest.Reflect;
 import rpdtest.Scenario;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 
 public class MagicFeatherEffects implements Scenario {
 	public String describe() { return "魔法羽毛合成、法杖充能和伤害、元素抗性与旧档"; }
@@ -66,6 +68,34 @@ public class MagicFeatherEffects implements Scenario {
 			Generator.restoreFromBundle(old);
 			h.check(cat.probs[0] == 0 && cat.probs[end-1] == 0 && cat.probs[end] == 1, "旧档只增加羽毛权重");
 			h.check(Generator.random(cat) instanceof MagicFeather, "剩余唯一饰物能够抽到");
+			Generator.restoreFromBundle(old);
+			cat.seed = -4739516486361945279L;
+			cat.dropped = 0;
+			TrinketCatalyst catalyst = new TrinketCatalyst();
+			TrinketCatalyst.WndTrinket window = new TrinketCatalyst.WndTrinket(catalyst);
+			window.destroy();
+			ArrayList<Trinket> choices = Reflect.get(catalyst, "rolledTrinkets");
+			h.check(choices.size() == 3 && choices.get(0) instanceof MagicFeather
+					&& choices.get(1).getClass() != choices.get(0).getClass()
+					&& choices.get(2).getClass() != choices.get(1).getClass()
+					&& choices.get(2).getClass() != choices.get(0).getClass(), "补满旧池后同一窗口不重复");
+			Arrays.fill(cat.probs, 0);
+			cat.probs[end] = 1;
+			Trinket mystery = Reflect.call(catalyst, "rollChoice", new Class[0]);
+			for (Trinket shown : choices) {
+				h.check(mystery.getClass() != shown.getClass(), "随机包裹避开已展示饰物 " + shown.name());
+			}
+			for (boolean alternate : new boolean[]{false, true}) {
+				Arrays.fill(cat.probs, 0);
+				cat.probs[16] = cat.defaultProbs[16];
+				Item result = alternate ? Generator.random(cat, false) : Generator.random(cat);
+				h.check(result instanceof GoldRadish && cat.probs[16] == 0, "抽出金萝卜不产生负权重 " + alternate);
+			}
+			float[] legacy = new float[end];
+			legacy[16] = -0.9f;
+			old.put("trinket_branch_" + Branches.MAIN + "_probs", legacy);
+			Generator.restoreFromBundle(old);
+			h.check(cat.probs[16] == 0 && cat.probs[end] == 1, "旧存档修复负权重且不补回金萝卜");
 		} finally {
 			Generator.restoreFromBundle(original);
 		}
