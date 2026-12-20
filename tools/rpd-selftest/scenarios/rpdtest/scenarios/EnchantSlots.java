@@ -35,6 +35,10 @@ public class EnchantSlots implements Scenario {
 			pick.bloodStained = true;
 			slot.item(pick);
 			h.check(!halo.visible, "染血矿镐无附魔光晕");
+			pick.enchant(new Annoying());
+			pick.cursedKnown = false;
+			slot.item(pick);
+			h.check(pick.glowing() != null && !halo.visible, "染血本色不暴露未知诅咒");
 			slot.item(sword);
 			sword.enchant(new Blazing());
 			slot.item(sword);
@@ -43,28 +47,40 @@ public class EnchantSlots implements Scenario {
 			h.check(halo.x >= 0 && halo.y >= 0 && halo.x + halo.width() <= 22
 					&& halo.y + halo.height() <= 22, "光晕不越过格子");
 			RectF[] frames = Reflect.getStatic(InventorySlot.class, "FRAMES");
-			boolean onEdge = true;
-			int lastPoint = -1;
+			int size = Math.round(halo.width);
+			boolean round = size == Math.round(halo.height);
+			int changes = 0;
+			long previous = -1;
 			for (RectF frame : frames) {
 				int left = Math.round(frame.left * halo.texture.width);
 				int top = Math.round(frame.top * halo.texture.height);
-				int points = 0, firstPoint = -1;
-				for (int x = 0; x < halo.width; x++) {
-					for (int y = 0; y < halo.height; y++) {
-						int alpha = halo.texture.getPixel(left + x, top + y) >>> 24;
-						boolean edge = x == 0 || y == 0 || x == halo.width - 1 || y == halo.height - 1;
-						onEdge &= edge ? alpha >= 64 : alpha <= 110;
-						if (x == 11 && y == 11) onEdge &= alpha > 90;
-						if (alpha == 255 && points++ == 0) firstPoint = x + y * (int)halo.width;
+				int bright = 0;
+				long positions = 0;
+				for (int x = 0; x < size; x++) {
+					for (int y = 0; y < size; y++) {
+						int pixel = halo.texture.getPixel(left + x, top + y);
+						int alpha = pixel >>> 24;
+						float center = (size - 1) / 2f;
+						double radius = Math.hypot(x - center, y - center);
+						if (radius < 1) round &= alpha >= 90 && alpha < 190;
+						if (radius > size / 2f + 1) round &= alpha == 0;
+						if (alpha > 180) {
+							bright++;
+							positions = positions * 397 + x * size + y;
+						}
 					}
 				}
-				onEdge &= points == 3 && firstPoint != lastPoint;
-				lastPoint = firstPoint;
+				round &= bright >= 1 && bright <= 3;
+				if (positions != previous) changes++;
+				previous = positions;
 			}
-			h.check(onEdge, "全部帧的三个亮点沿一像素内边移动，中央保留半透明柔光");
+			h.check(round && changes >= frames.length / 2, "柔光外缘透明，亮点在物品周围缓慢移动");
 			slot.setRect(4, 7, 19, 27);
-			h.check(halo.x == 4 && halo.y == 7 && Math.abs(halo.width() - 19) < 0.01f
-					&& Math.abs(halo.height() - 27) < 0.01f, "窄长格按实际宽高对齐");
+			Image sprite = Reflect.get(slot, "sprite");
+			h.check(Math.abs(halo.width() - halo.height()) < 0.01f && halo.width() <= 19.01f
+					&& Math.abs(halo.x + halo.width() / 2 - sprite.x - sprite.width() / 2) <= 0.51f
+					&& Math.abs(halo.y + halo.height() / 2 - sprite.y - sprite.height() / 2) <= 0.51f,
+					"窄长格光晕跟随物品居中，不拉伸");
 			int challenges = Dungeon.challenges;
 			boolean replace = SnakeBiteChallengeManager.isItemSpriteEnabled();
 			try {
