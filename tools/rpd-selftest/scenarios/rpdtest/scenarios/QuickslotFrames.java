@@ -2,7 +2,11 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CompositeCrossbow;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Tonfa;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blazing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Chilling;
@@ -12,6 +16,7 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
+import com.shatteredpixel.shatteredpixeldungeon.ui.InventorySlot;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
@@ -29,7 +34,7 @@ import rpdtest.Scenario;
 
 public class QuickslotFrames implements Scenario {
 
-	public String describe() { return "快捷栏方格、触摸边界、换页和双排附魔光效"; }
+	public String describe() { return "连排快捷格原图、触摸边界、换页和双排附魔光效"; }
 
 	private void checkLayout(H h, Toolbar toolbar, String label) {
 		ArrayList<Component> row = new ArrayList<>();
@@ -39,7 +44,11 @@ public class QuickslotFrames implements Scenario {
 		}
 		Component[] quick = Reflect.get(toolbar, "btnQuick");
 		int count = 0;
-		boolean fit = true, shine = true;
+		boolean fit = true, shine = true, charges = true;
+		boolean ascending = SPDSettings.interfaceSize() > 0 || SPDSettings.flipToolbar();
+		int first = 0, last = 5;
+		while (first < 5 && !quick[first].visible) first++;
+		while (last > 0 && !quick[last].visible) last--;
 		for (int i = 0; i < quick.length; i++) {
 			Component button = quick[i];
 			if (!button.visible) continue;
@@ -50,12 +59,22 @@ public class QuickslotFrames implements Scenario {
 			ItemSprite sprite = Reflect.get(slot, "sprite");
 			Image frame = Reflect.get(button, "base");
 			Image halo = Reflect.get(slot, "halo");
-			fit &= button.width() == button.height() && button.width() >= 16
+			boolean left = i % 6 == (ascending ? first : last);
+			boolean right = i % 6 == (ascending ? last : first);
+			int u = Math.round(frame.frame().left * frame.texture.width);
+			fit &= u == (left ? 86 : right ? 106 : 88) && frame.scale.x == 1 && frame.scale.y == 1
+					&& button.width() == (left ? 20 : right ? 19 : 18) && button.height() == 24
+					&& button.bottom() == toolbar.bottom() - (i < 6 ? 0 : 24)
 					&& button.left() == slot.left() && button.top() == slot.top()
 					&& slot.width() == button.width() && slot.height() == button.height()
 					&& Math.abs(frame.width() - button.width()) < 0.01f && Math.abs(frame.height() - button.height()) < 0.01f;
-			if (i >= 6) fit &= quick[i-6].left() == button.left() && quick[i-6].top() == button.bottom();
+			if (i >= 6) fit &= quick[i-6].left() == button.left() && quick[i-6].right() == button.right();
+			if (i % 6 > first) fit &= ascending ? quick[i-1].right() == button.left() : quick[i-1].left() == button.right();
+			BitmapText amount = Reflect.get(slot, "status");
+			charges &= amount.width() > 0 && amount.x >= button.left()
+					&& amount.x + amount.width() <= button.right() + 0.01f;
 			shine &= halo.visible && Reflect.get(sprite, "glowing") != null
+					&& Math.abs(halo.width() - halo.height()) < 0.01f
 					&& halo.x >= slot.left() - 0.01f && halo.y >= slot.top() - 0.01f
 					&& halo.x + halo.width() <= slot.right() + 0.01f && halo.y + halo.height() <= slot.bottom() + 0.01f;
 		}
@@ -75,13 +94,15 @@ public class QuickslotFrames implements Scenario {
 			h.check(gold.width() > 0 && energy.width() > 0 && gold.x >= bag.left() && energy.x >= bag.left()
 					&& gold.x + gold.width() <= bag.right() + 0.01f
 					&& energy.x + energy.width() <= bag.right() + 0.01f, label + " 金币和能量不超出背包");
-			float edge = bag.top();
-			boolean aligned = bag.height() >= 19 && row.stream().allMatch(button ->
-					button.height() == bag.height() && button.width() >= 19
-							&& (button.bottom() == edge || button.top() == edge));
+			Component wait = Reflect.get(toolbar, "btnWait");
+			Component search = Reflect.get(toolbar, "btnSearch");
+			boolean aligned = bag.height() == 26 && bag.width() >= 19 && bag.width() <= 24
+					&& wait.width() == 20 && search.width() == 20 && wait.height() == 26 && search.height() == 26
+					&& bag.bottom() == toolbar.bottom() && wait.bottom() == bag.bottom() && search.bottom() == bag.bottom();
 			if (SPDSettings.quickSwapper()) {
 				Component swap = Reflect.get(toolbar, "btnSwap");
 				if (swap.visible) {
+					aligned &= swap.height() == 23 && swap.width() >= 19 && swap.bottom() == bag.bottom();
 					Image[] icons = Reflect.get(swap, "icons");
 					for (Image icon : icons) {
 						if (icon != null) aligned &= icon.x >= swap.left() && icon.y >= swap.top()
@@ -89,16 +110,83 @@ public class QuickslotFrames implements Scenario {
 					}
 				}
 			}
-			h.check(aligned, label + " 主排与功能键同高，换页图标不越界");
+			h.check(aligned, label + " 等待、查看和背包恢复原高，换页图标不越界");
 			h.check(toolbar.visibleTop() == row.stream().map(Component::top).min(Float::compare).get()
 					&& log.top() + 2 == toolbar.visibleTop() && row.stream().allMatch(b -> log.top() < b.top()),
 					label + " 日志在最高一排上方");
 		}
 		int columns = toolbar.width() > 170 ? 6 : toolbar.width() > 152 ? 5 : 4;
 		if (columns < 6 && SPDSettings.quickSwapper()) columns = 3;
+		h.check(first == (columns == 3 && Toolbar.swappedQuickslots ? 3 : 0)
+				&& last == first + columns - 1, label + " 当前页起止格正确");
+		if (SPDSettings.interfaceSize() == 0 && SPDSettings.toolbarMode().equals("CENTER")) {
+			float left = row.stream().map(Component::left).min(Float::compare).get();
+			float right = row.stream().map(Component::right).max(Float::compare).get();
+			h.check(Math.abs(left - (toolbar.width() - right)) <= 1, label + " 左右留白相差不超过一像素");
+		}
 		int rows = SPDSettings.moreQuickslots() ? 2 : 1;
 		h.check(fit && count == columns * rows, label + " " + count + " 格不重叠不越界");
-		h.check(shine, label + " 附魔边框和物品发光同时保留");
+		h.check(charges, label + " 双位数充能不伸到相邻按钮");
+		h.check(shine, label + " 圆形光晕与物品发光同时保留");
+	}
+
+	private static boolean separate(BitmapText a, BitmapText b) {
+		return a.x + a.width() <= b.x || b.x + b.width() <= a.x
+				|| a.y + a.height() <= b.y || b.y + b.height() <= a.y;
+	}
+
+	private void checkEquipment(H h) {
+		QuickSlotButton[] buttons = Reflect.getStatic(QuickSlotButton.class, "instance");
+		ItemSlot slot = Reflect.get(buttons[1], "slot");
+		BitmapText level = Reflect.get(slot, "level");
+		BitmapText amount = Reflect.get(slot, "special");
+		BitmapText charges = Reflect.get(slot, "status");
+		Buff.affect(Dungeon.hero, MeleeWeapon.Charger.class);
+		Tonfa tonfa = new Tonfa();
+		Reflect.set(tonfa, "energy_charge", 100);
+		for (MeleeWeapon weapon : new MeleeWeapon[]{new CompositeCrossbow(), tonfa}) {
+			Dungeon.hero.belongings.weapon = weapon;
+			Dungeon.quickslot.setSlot(1, weapon);
+			for (int plus : new int[]{1, 12}) {
+				weapon.level(plus);
+				weapon.identify();
+				QuickSlotButton.refresh();
+				h.check(amount.width() > 0 && level.width() > 0 && charges.width() > 0
+						&& separate(amount, level) && separate(amount, charges) && amount.y >= slot.top()
+						&& amount.x + amount.width() <= slot.right() && amount.y + amount.height() <= slot.bottom(),
+						weapon.name() + " +" + plus + " 的弹药、等级与武技充能各自可读");
+			}
+			weapon.levelKnown = false;
+			QuickSlotButton.refresh();
+			h.check(level.width() == 0 && amount.y == level.y, "未鉴定武器无强化数字，弹药回到下方");
+			slot.enable(false);
+			h.check(amount.alpha() == charges.alpha() && amount.alpha() < 1, "禁用时弹药同步变暗");
+			slot.enable(true);
+			slot.alpha(0.5f);
+			h.check(amount.alpha() == 0.5f, "弹药跟随工具栏淡入淡出");
+			slot.alpha(1);
+		}
+		tonfa.identify();
+		QuickSlotButton.refresh();
+		InventorySlot bag = new InventorySlot(tonfa);
+		BitmapText ammo = Reflect.get(bag, "special");
+		BitmapText upgrade = Reflect.get(bag, "level");
+		BitmapText uses = Reflect.get(bag, "status");
+		BitmapText strength = Reflect.get(bag, "extra");
+		for (int side : new int[]{16, 18, 20, 24}) {
+			for (boolean equipped : new boolean[]{true, false}) {
+				Dungeon.hero.belongings.weapon = equipped ? tonfa : null;
+				bag.item(tonfa);
+				bag.setRect(0, 0, side, side);
+				BitmapText top = equipped ? uses : strength;
+				h.check(top.visible && top.height() >= 5 && ammo.height() >= 5 && upgrade.height() >= 5
+						&& separate(top, ammo) && separate(ammo, upgrade)
+						&& ammo.x >= 0 && ammo.x + ammo.width() <= side && upgrade.y + upgrade.height() <= side,
+						side + " 像素背包格弹药、等级和" + (equipped ? "武技充能" : "力量") + "清晰分行");
+			}
+		}
+		bag.destroy();
+		Dungeon.hero.belongings.weapon = tonfa;
 	}
 
 	private void checkTagFlip(H h, String field) {
@@ -169,7 +257,10 @@ public class QuickslotFrames implements Scenario {
 		Toolbar toolbar = h.get(() -> Reflect.getStatic(Toolbar.class, "instance"));
 		h.world("填满两排快捷栏", () -> {
 			for (int i = 0; i < 12; i++) {
-				SpiritBow bow = new SpiritBow();
+				SpiritBow bow = new SpiritBow() {
+					@Override
+					public String status() { return "28/38"; }
+				};
 				if (i % 3 == 0) bow.enchant(new Blazing());
 				else if (i % 3 == 1) bow.enchant(new Chilling());
 				else bow.enchant(new Shocking());
@@ -196,7 +287,7 @@ public class QuickslotFrames implements Scenario {
 			h.frames(6);
 			h.screenshot("quick-" + mode);
 		}
-		h.world("清除前一个物品的边框", () -> {
+		h.world("清除前一个物品的光晕", () -> {
 			checkTagFlip(h, "attack");
 			checkTagFlip(h, "loot");
 			checkPrompts(h, toolbar);
@@ -212,15 +303,22 @@ public class QuickslotFrames implements Scenario {
 			h.check(Reflect.<BitmapText>get(indicator, "gold").scale.x == 1
 					&& Reflect.<BitmapText>get(indicator, "energy").scale.x == 1, "短数字恢复正常字号");
 			Dungeon.quickslot.clearSlot(0);
-			Dungeon.quickslot.setSlot(1, new SpiritBow());
+			Dungeon.quickslot.setSlot(1, new SpiritBow() {
+				@Override
+				public String status() { return "9/9"; }
+			});
 			QuickSlotButton.refresh();
 			QuickSlotButton[] buttons = Reflect.getStatic(QuickSlotButton.class, "instance");
 			for (int i = 0; i < 2; i++) {
 				ItemSlot slot = Reflect.get(buttons[i], "slot");
-				h.check(!Reflect.<Image>get(slot, "halo").visible, "空栏和普通武器没有残留边框 " + i);
+				h.check(!Reflect.<Image>get(slot, "halo").visible, "空栏和普通武器没有残留光晕 " + i);
+				if (i == 1) h.check(Reflect.<BitmapText>get(slot, "status").scale.x == 1, "换成短充能后恢复正常字号");
 			}
 		});
 		h.frames(8);
 		h.screenshot("quick-single");
+		h.world("复合弩和冲击东方棍", () -> checkEquipment(h));
+		h.frames(6);
+		h.screenshot("quick-ammo");
 	}
 }

@@ -514,112 +514,76 @@ public class Toolbar extends Component {
 			}
 		}
 
-		int side;
-		if (SPDSettings.interfaceSize() > 0) {
-			// 大界面左下角有生命条和行动计时，收起常驻背包也要保留这块区域。
-			float available = Math.min(width, InventoryPane.WIDTH) - btnInventory.width() - btnWait.width() - btnSearch.width();
-			side = Math.min(24, (int)(available / quickslotsToShow));
-		} else {
-			// 窄屏先给每格和功能键平分宽度，再把功能键用不完的空间让给快捷格。
-			int tools = btnSwap.visible ? 4 : 3;
-			int toolWidth = Math.min(20, (int)width / (quickslotsToShow + tools));
-			side = Math.min(24, ((int)width - toolWidth * tools) / quickslotsToShow);
-			int bagWidth = Math.min(24, (int)width - side * quickslotsToShow - toolWidth * (tools - 1));
-			btnWait.setSize(toolWidth, side);
-			btnSearch.setSize(toolWidth, side);
-			btnInventory.setSize(bagWidth, side);
-			if (btnSwap.visible) btnSwap.setSize(toolWidth, side);
-			y = bottom() - side;
-			height = side;
-		}
-		float slotY = y + height - side;
+		boolean desktop = SPDSettings.interfaceSize() > 0;
+		boolean flipped = !desktop && SPDSettings.flipToolbar();
+		int leftSlot = desktop || flipped ? startingSlot : endingSlot;
+		int rightSlot = desktop || flipped ? endingSlot : startingSlot;
+		float quickWidth = 0;
 		for (int i = startingSlot; i <= endingSlot; i++) {
-			btnQuick[i].setSize(side, side);
+			btnQuick[i].setEnds(i == leftSlot, i == rightSlot);
+			quickWidth += btnQuick[i].width();
 		}
 
-		if (SPDSettings.interfaceSize() > 0){
+		float slotY = bottom() - btnQuick[startingSlot].height();
+		if (desktop) {
 			btnInventory.setPos(right - btnInventory.width(), y);
 			btnWait.setPos(btnInventory.left() - btnWait.width(), y);
 			btnSearch.setPos(btnWait.left() - btnSearch.width(), y);
-
 			right = btnSearch.left();
-			for(int i = endingSlot; i >= startingSlot; i--) {
-				btnQuick[i].setPos(right - side, slotY);
+			for (int i = endingSlot; i >= startingSlot; i--) {
+				btnQuick[i].setPos(right - btnQuick[i].width(), slotY);
 				right = btnQuick[i].left();
 			}
 			return;
 		}
 
-		switch(Mode.valueOf(SPDSettings.toolbarMode())){
-			case SPLIT:
-				btnWait.setPos(x, y);
-				btnSearch.setPos(btnWait.right(), y);
+		// 刚能放下新一列时差至多四像素，给背包和换页键收边，保留连排格原图和独立点击区。
+		float available = width - quickWidth - btnWait.width() - btnSearch.width();
+		if (btnSwap.visible) {
+			btnSwap.setSize(Math.min(21, (int)available / 2), btnSwap.height());
+			available -= btnSwap.width();
+		}
+		btnInventory.setSize(Math.min(24, available), btnInventory.height());
 
-				btnInventory.setPos(right - btnInventory.width(), y);
-
-				btnQuick[startingSlot].setPos(btnInventory.left() - btnQuick[startingSlot].width(), slotY);
-				for (int i = startingSlot+1; i <= endingSlot; i++) {
-					btnQuick[i].setPos(btnQuick[i-1].left() - btnQuick[i].width(), slotY);
-				}
-
-				if (btnSwap.visible){
-					btnSwap.setPos(btnQuick[endingSlot].left() - btnSwap.width(), y);
-				}
-
-				break;
-
-			//center = group but.. well.. centered, so all we need to do is pre-emptively set the right side further in.
-			case CENTER:
-				float toolbarWidth = btnWait.width() + btnSearch.width() + btnInventory.width();
-				for(Button slot : btnQuick){
-					if (slot.visible) toolbarWidth += slot.width();
-				}
-				if (btnSwap.visible) toolbarWidth += btnSwap.width();
-				right = Math.round((width + toolbarWidth)/2);
-
-			case GROUP:
-				btnWait.setPos(right - btnWait.width(), y);
-				btnSearch.setPos(btnWait.left() - btnSearch.width(), y);
-				btnInventory.setPos(btnSearch.left() - btnInventory.width(), y);
-
-				btnQuick[startingSlot].setPos(btnInventory.left() - btnQuick[startingSlot].width(), slotY);
-				for (int i = startingSlot+1; i <= endingSlot; i++) {
-					btnQuick[i].setPos(btnQuick[i-1].left() - btnQuick[i].width(), slotY);
-				}
-
-				if (btnSwap.visible){
-					btnSwap.setPos(btnQuick[endingSlot].left() - btnSwap.width(), y);
-				}
-				
-				break;
+		Mode mode = Mode.valueOf(SPDSettings.toolbarMode());
+		if (mode == Mode.SPLIT) {
+			btnWait.setPos(x, y);
+			btnSearch.setPos(btnWait.right(), y);
+		} else {
+			if (mode == Mode.CENTER) {
+				right -= Math.round((available - btnInventory.width()) / 2);
+			}
+			btnWait.setPos(right - btnWait.width(), y);
+			btnSearch.setPos(btnWait.left() - btnSearch.width(), y);
+			right = btnSearch.left();
 		}
 
-		right = width;
+		btnInventory.setPos(right - btnInventory.width(), y);
+		right = btnInventory.left();
+		for (int i = startingSlot; i <= endingSlot; i++) {
+			btnQuick[i].setPos(right - btnQuick[i].width(), slotY);
+			right = btnQuick[i].left();
+		}
+		if (btnSwap.visible) btnSwap.setPos(right - btnSwap.width(), bottom() - btnSwap.height());
 
-		if (SPDSettings.flipToolbar()) {
-
-			btnWait.setPos( (right - btnWait.right()), y);
-			btnSearch.setPos( (right - btnSearch.right()), y);
-			btnInventory.setPos( (right - btnInventory.right()), y);
-
-			for(int i = startingSlot; i <= endingSlot; i++) {
-				btnQuick[i].setPos( right - btnQuick[i].right(), slotY);
+		if (flipped) {
+			btnWait.setPos(width - btnWait.right(), y);
+			btnSearch.setPos(width - btnSearch.right(), y);
+			btnInventory.setPos(width - btnInventory.right(), y);
+			for (int i = startingSlot; i <= endingSlot; i++) {
+				btnQuick[i].setPos(width - btnQuick[i].right(), slotY);
 			}
-
-			if (btnSwap.visible){
-				btnSwap.setPos( right - btnSwap.right(), y);
-			}
-
+			if (btnSwap.visible) btnSwap.setPos(width - btnSwap.right(), btnSwap.top());
 		}
 
 		if (SPDSettings.moreQuickslots()) {
-			for (int i = 6; i < btnQuick.length; i++) {
-				QuickslotTool base = btnQuick[i - 6];
-				btnQuick[i].visible = base.visible;
-				btnQuick[i].enable(base.visible && lastEnabled);
-				if (base.visible) {
-					btnQuick[i].setRect(base.left(), base.top() - side, side, side);
-				}
+			for (int i = startingSlot; i <= endingSlot; i++) {
+				QuickslotTool base = btnQuick[i];
+				QuickslotTool upper = btnQuick[i + 6];
+				upper.visible = true;
+				upper.enable(lastEnabled);
+				upper.setEnds(i == leftSlot, i == rightSlot);
+				upper.setPos(base.left(), base.top() - upper.height());
 			}
 		}
 
@@ -770,6 +734,7 @@ public class Toolbar extends Component {
 	private static class QuickslotTool extends Tool {
 		
 		private QuickSlotButton slot;
+		private int borderLeft, borderRight;
 		
 		public QuickslotTool( int x, int y, int width, int height, int slotNum ) {
 			super( x, y, width, height );
@@ -778,12 +743,19 @@ public class Toolbar extends Component {
 			add( slot );
 		}
 
+		private void setEnds(boolean left, boolean right) {
+			borderLeft = left ? 2 : 0;
+			borderRight = right ? 2 : 1;
+			if (left) frame(86, 0, 20, 24);
+			else if (right) frame(106, 0, 19, 24);
+			else frame(88, 0, 18, 24);
+		}
+
 		@Override
 		protected void layout() {
 			super.layout();
 			slot.setRect(x, y, width, height);
-			int margin = Math.min(2, Math.max(0, ((int)width - 16) / 2));
-			slot.slotMargins(margin, margin, margin, margin);
+			slot.slotMargins(borderLeft, 2, borderRight, 2);
 		}
 
 		@Override

@@ -124,37 +124,47 @@ public class ItemSlot extends Button {
 		add(special);
 	}
 
+	private void fitLabel(BitmapText label, float available, float scale) {
+		// 低倍缩放下 0.8 对齐像素后可能回到 1，仍需按格内净宽限制长数字。
+		if (label.width > available) scale = Math.min(scale, Math.min(PixelScene.align(0.8f), available / label.width));
+		label.scale.set(scale);
+	}
+
 	@Override
 	protected void layout() {
 		super.layout();
 
-		sprite.x = x + margin.left + (width - sprite.width - (margin.left + margin.right)) / 2f;
-		sprite.y = y + margin.top + (height - sprite.height - (margin.top + margin.bottom)) / 2f;
+		float innerWidth = Math.max(0, width - margin.left - margin.right);
+		float innerHeight = Math.max(0, height - margin.top - margin.bottom);
+		sprite.x = x + margin.left + (innerWidth - sprite.width) / 2f;
+		sprite.y = y + margin.top + (innerHeight - sprite.height) / 2f;
 		PixelScene.align(sprite);
 
-		if (status != null) {
-			status.measure();
-			if (status.width > width - (margin.left + margin.right)){
-				status.scale.set(PixelScene.align(0.8f));
-			} else {
-				status.scale.set(1f);
-			}
-			status.x = x + margin.left;
-			status.y = y + margin.top;
-			PixelScene.align(status);
+		status.measure();
+		extra.measure();
+		level.measure();
+		special.measure();
+		boolean stacked = special.width > 0 && level.width > 0 && special.width + level.width > innerWidth;
+		float scale = 1;
+		if (stacked) {
+			// 右下强化和左下弹药挤在一起时，三行共享净高，不能只把中间一行压扁。
+			int zoom = Math.max(1, PixelScene.defaultZoom);
+			float rowHeight = (int)(innerHeight * zoom / 3) / (float)zoom;
+			scale = Math.min(1, rowHeight / special.height);
 		}
+		fitLabel(status, innerWidth, scale);
+		fitLabel(special, innerWidth, scale);
+		level.scale.set(scale);
+		extra.scale.set(scale);
 
-		if (extra != null) {
-			extra.x = x + (width - extra.width()) - margin.right;
-			extra.y = y + margin.top;
-			PixelScene.align(extra);
+		status.x = x + margin.left;
+		status.y = y + margin.top;
+		PixelScene.align(status);
 
-			if ((status.width() + extra.width()) > width){
-				extra.visible = false;
-			} else if (item != null) {
-				extra.visible = true;
-			}
-		}
+		extra.x = right() - margin.right - extra.width();
+		extra.y = y + margin.top;
+		extra.visible = item != null && status.width() + extra.width() <= innerWidth;
+		PixelScene.align(extra);
 
 		if (itemIcon != null){
 			itemIcon.x = x + width - (ItemSpriteSheet.Icons.SIZE + itemIcon.width())/2f - margin.right;
@@ -162,22 +172,13 @@ public class ItemSlot extends Button {
 			PixelScene.align(itemIcon);
 		}
 
-		if (level != null) {
-			level.x = x + (width - level.width()) - margin.right;
-			level.y = y + (height - level.baseLine() - 1) - margin.bottom;
-			PixelScene.align(level);
-		}
-		if (special!=null){
-			special.measure();
-			if (special.width > width - (margin.left + margin.right)){
-				special.scale.set(PixelScene.align(0.8f));
-			} else {
-				special.scale.set(1f);
-			}
-			special.x = x + margin.left;
-			special.y = y + (height - level.baseLine() - 1) - margin.bottom;
-			PixelScene.align(special);
-		}
+		level.x = right() - margin.right - level.width();
+		level.y = bottom() - margin.bottom - (stacked ? level.height() : level.baseLine() + 1);
+		PixelScene.align(level);
+
+		special.x = x + margin.left;
+		special.y = stacked ? level.y - special.height() : level.y;
+		PixelScene.align(special);
 	}
 
 	public void alpha( float value ){
@@ -187,6 +188,7 @@ public class ItemSlot extends Button {
 		if (status != null)     status.alpha(value);
 		if (itemIcon != null)   itemIcon.alpha(value);
 		if (level != null)      level.alpha(value);
+		if (special != null)    special.alpha(value);
 	}
 
 	public void clear(){
@@ -276,7 +278,6 @@ public class ItemSlot extends Button {
 				extra.text( Messages.format( TXT_TYPICAL_STR, str ) );
 				extra.hardlight( WARNING );
 			}
-			extra.measure();
 
 		} else {
 
@@ -289,7 +290,6 @@ public class ItemSlot extends Button {
 
 		if (trueLvl != 0 || buffedLvl != 0) {
 			level.text( Messages.format( TXT_LEVEL, buffedLvl ) );
-			level.measure();
 			if (trueLvl == buffedLvl || buffedLvl <= 0) {
 				if (buffedLvl > 0){
 					if ((item instanceof Weapon && ((Weapon) item).curseInfusionBonus)
@@ -328,6 +328,7 @@ public class ItemSlot extends Button {
 		status.alpha( alpha );
 		extra.alpha( alpha );
 		level.alpha( alpha );
+		special.alpha( alpha );
 		if (itemIcon != null) itemIcon.alpha( alpha );
 	}
 
