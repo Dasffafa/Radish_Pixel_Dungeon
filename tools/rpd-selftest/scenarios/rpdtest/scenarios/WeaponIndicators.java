@@ -3,6 +3,7 @@ package rpdtest.scenarios;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Preparation;
@@ -13,6 +14,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Gloves;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.CheckBox;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndSettings;
@@ -34,6 +36,17 @@ public class WeaponIndicators implements Scenario {
 	public void run(H h) {
 		Arena.start(h, HeroClasses.HUNTRESS);
 		h.timeScale(1f);
+		if (h.get(() -> Game.width >= 720 && Game.width < Game.height)) {
+			h.world("竖屏同时启用模式与缩放滑块", () -> {
+				Game.density = 1f;
+				SPDSettings.interfaceSize(0);
+				SPDSettings.scale((int)Math.min(Game.width / PixelScene.MIN_WIDTH_P, Game.height / PixelScene.MIN_HEIGHT_P));
+				ShatteredPixelDungeon.seamlessResetScene();
+			});
+			h.frames(10);
+			h.waitReady();
+			h.check(h.get(() -> PixelScene.defaultZoom == PixelScene.maxDefaultZoom), "最大界面缩放");
+		}
 		Slime slime = h.spawn(new Slime(), Arena.c(10, 9));
 		h.world("拳套攻击史莱姆", () -> {
 			slime.HP = slime.HT = 1000;
@@ -61,7 +74,14 @@ public class WeaponIndicators implements Scenario {
 			GameScene.show(settings);
 			settings.select(1);
 			Component ui = Reflect.get(settings, "ui");
+			if (Game.width >= 720 && Game.width < Game.height) {
+				h.check(Reflect.get(ui, "optUIMode") != null && Reflect.get(ui, "optUIScale") != null,
+						"两个缩放控件都可见");
+			}
 			CheckBox stats = Reflect.get(ui, "chkGraphicStats");
+			CheckBox pickup = Reflect.get(ui, "chkPickupPrompt");
+			RenderedTextBlock pickupLabel = Reflect.get(pickup, "text");
+			h.check(pickupLabel.right() < pickup.icon().x, "拾取确认文字不遮挡复选框");
 			CheckBox hints = Reflect.get(ui, "chkWeaponIndicators");
 			CheckBox detour = Reflect.get(ui, "chkDetourPrompt");
 			RenderedTextBlock routeLabel = Reflect.get(detour, "text");
@@ -72,7 +92,7 @@ public class WeaponIndicators implements Scenario {
 					&& hints.right() <= ui.width() && hints.bottom() <= ui.height()
 					&& !hints.text().contains("!!!") && label.right() < hints.icon().x, "独立位置，标签不盖住复选框");
 			h.check(settings.camera.y >= 0 && settings.camera.y + settings.camera.height * settings.camera.zoom <= Game.height,
-					"界面设置能完整显示");
+					"界面设置能完整显示 " + settings.camera.height + " / " + PixelScene.uiCamera.height);
 			boolean old = SPDSettings.graphicStats();
 			Reflect.call(hints, "onClick", new Class<?>[0]);
 			h.check(hints.checked() != initial && SPDSettings.weaponIndicators() != initial

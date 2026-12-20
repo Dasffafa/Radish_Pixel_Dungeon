@@ -92,7 +92,7 @@ public class WndSettings extends WndTabbed {
 			}
 		});
 
-		ui = new UITab();
+		ui = new UITab(PixelScene.uiCamera.height - chrome.marginTop() - tabHeight());
 		ui.setSize(width, 0);
 		height = Math.max(height, ui.height());
 		add( ui );
@@ -408,6 +408,7 @@ public class WndSettings extends WndTabbed {
 
 	private static class UITab extends Component {
 
+		private final int maxHeight;
 		RenderedTextBlock title;
 
 		ColorBlock sep1;
@@ -424,6 +425,10 @@ public class WndSettings extends WndTabbed {
 		CheckBox chkPickupPrompt;
 		CheckBox chkGraphicStats;
 		CheckBox chkWeaponIndicators;
+
+		UITab(int maxHeight) {
+			this.maxHeight = maxHeight;
+		}
 
 		@Override
 		protected void createChildren() {
@@ -815,17 +820,19 @@ public class WndSettings extends WndTabbed {
 				chkGraphicStats.setRect(0, chkDetourPrompt.bottom() + GAP, width/2-1, BTN_HEIGHT);
 				chkWeaponIndicators.setRect(chkGraphicStats.right()+2, chkGraphicStats.top(), width/2-1, BTN_HEIGHT);
 			} else {
-				chkFont.setRect(0, sep2.y + 1 + GAP, width, BTN_HEIGHT);
-				chkVibrate.setRect(0, chkFont.bottom() + GAP, width, BTN_HEIGHT);
-				origri_map.setRect(0, chkVibrate.bottom() + GAP, width, BTN_HEIGHT);
-				btnStatusStyle.setRect(0, origri_map.bottom() + GAP, width, BTN_HEIGHT);
-				chkDetourPrompt.setRect(0, btnStatusStyle.bottom() + GAP, width, BTN_HEIGHT);
-				chkPickupPrompt.setRect(0, chkDetourPrompt.bottom() + GAP, width, BTN_HEIGHT);
-				chkGraphicStats.setRect(0, chkPickupPrompt.bottom() + GAP, width, BTN_HEIGHT);
-				chkWeaponIndicators.setRect(0, chkGraphicStats.bottom() + GAP, width, BTN_HEIGHT);
+				Component[] rows = {chkFont, chkVibrate, origri_map, btnStatusStyle,
+						chkDetourPrompt, chkPickupPrompt, chkGraphicStats, chkWeaponIndicators};
+				// 竖屏同时出现模式和缩放滑块时，要给底部页签留足高度。
+				float top = sep2.y + 1;
+				int available = (int)((maxHeight - top) / rows.length - GAP);
+				int rowHeight = Math.max(13, Math.min(BTN_HEIGHT, available));
+				for (Component row : rows) {
+					row.setRect(0, top + GAP, width, rowHeight);
+					top = row.bottom();
+				}
 			}
 			height = chkWeaponIndicators.bottom();
-        }
+		}
 
 	}
 

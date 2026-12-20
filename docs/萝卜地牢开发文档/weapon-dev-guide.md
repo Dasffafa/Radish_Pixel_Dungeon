@@ -238,7 +238,7 @@ Hero.attackDelay()
 
 1. **`AttackBundle.rollBaseDamage()` → `rollCritical()` → `build()`**
    - 最高和最低伤害箭头取自武器的实际掷点区间。使用 `rollWeaponRange` 或 `rollNormalRange`，特殊规则已掷出结果时用 `recordWeaponRoll(low, high, roll)` 记录，无须再掷。多次取最高时保留被选中那一次的标记，固定伤害不标箭头。
-   - 界面设置里的“伤害上下限与克制提示”只控制跳字上的极值箭头和强弱提示。攻击类型图标、属性面板和实际倍率独立于这个开关。
+   - 界面设置里的“伤害极值与克制提示”只控制跳字上的极值箭头和强弱提示。攻击类型图标、属性面板和实际倍率独立于这个开关。
    - 掷基础伤害（潜行时走 `Preparation` 公式）→ 暴击判定 → 构建 `DamageInfo`（出伤各类 modifier）→ `Weapon.modifyDamageInfo()`。
 2. **`AttackEvent`**（命中通过、伤害构建完成、`foldPostProcessing` 前）
    - 调用 `event.cancel()` 可取消本次攻击（如 `Rlyeh` 的反弹机制），取消后播放命中音效并返回 `true`。
