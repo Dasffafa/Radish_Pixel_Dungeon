@@ -18,12 +18,24 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_6_Changes(changeInfos);
         add_v09_5_Changes(changeInfos);
         add_v09_4_Changes(changeInfos);
         add_v09_3_Changes(changeInfos);
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_6_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.6", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        changes = group(changeInfos, "rpd096_ui");
+        entry(changes, Icons.get(Icons.PREFS), "rpd096_toolbar", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.STONE_ENCHANT), "rpd096_glow", 1);
+        entry(changes, Icons.get(Icons.MAGNIFY), "rpd096_trap", 1);
     }
 
     public static void add_v09_5_Changes(ArrayList<ChangeInfo> changeInfos) {
