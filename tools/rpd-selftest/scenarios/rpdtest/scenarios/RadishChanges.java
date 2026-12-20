@@ -90,7 +90,7 @@ public class RadishChanges implements Scenario {
 			}
 			group.destroy();
 		}
-		h.check(version == versions.length && entries.size() == 54 && pages == 97, "54个条目共97页");
+		h.check(version == versions.length && entries.size() == 54 && pages == 98, "54个条目共98页");
 		h.note(language.name() + " 最大窗口高度 " + peak + " / " + PixelScene.uiCamera.height);
 		h.require(sample != null, "追寻四个页签");
 		GameScene.show(sample);

@@ -37,7 +37,7 @@ public class RA_v0_9_X_Changes {
 
         changes = group(changeInfos, "rpd094_gear");
         entry(changes, new ItemSprite(ItemSpriteSheet.MAGES_STAFF), "rpd094_artisan", 1);
-        entry(changes, new ItemSprite(ItemSpriteSheet.CARD_ATTACK), "rpd094_collect", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CARD_ATTACK), "rpd094_collect", 2);
         entry(changes, new ItemSprite(ItemSpriteSheet.CIRCLE_SWORD), "rpd094_knight", 1);
 
         changes = group(changeInfos, "rpd094_visuals");
