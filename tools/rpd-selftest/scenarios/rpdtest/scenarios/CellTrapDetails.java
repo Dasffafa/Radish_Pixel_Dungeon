@@ -6,7 +6,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.BlizzardTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.DisintegrationTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.InfernoTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -83,7 +85,13 @@ public class CellTrapDetails implements Scenario {
 		inspect(h, gold, "floor_name", false, "unrevealed");
 		h.world("发现物品下的陷阱", () -> Dungeon.level.discover(gold));
 		inspect(h, gold, "trap_name", true, "gold");
-		h.world("切换英文", () -> Messages.setup(Languages.ENGLISH));
+		h.world("切换英文", () -> {
+			Messages.setup(Languages.ENGLISH);
+			for (Trap trap : new Trap[]{new BlizzardTrap(), new InfernoTrap()}) {
+				h.check(!trap.name().contains(Messages.NO_TEXT_FOUND) && !trap.desc().contains(Messages.NO_TEXT_FOUND)
+						&& !trap.name().isEmpty() && !trap.desc().isEmpty(), trap.getClass().getSimpleName() + " 英文名称和说明");
+			}
+		});
 		inspect(h, gold, "trap_name", true, "english");
 		h.world("拆除陷阱", () -> Dungeon.level.traps.get(gold).disarm());
 		inspect(h, gold, "inactive_trap_name", true, "inactive");

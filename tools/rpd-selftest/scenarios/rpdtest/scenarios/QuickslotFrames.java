@@ -15,6 +15,7 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.InventorySlot;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
@@ -131,8 +132,9 @@ public class QuickslotFrames implements Scenario {
 	}
 
 	private static boolean separate(BitmapText a, BitmapText b) {
-		return a.x + a.width() <= b.x || b.x + b.width() <= a.x
-				|| a.y + a.height() <= b.y || b.y + b.height() <= a.y;
+		// 按渲染后的像素边界判断，三倍缩放时相接的两条边会有浮点舍入差。
+		return PixelScene.align(a.x + a.width()) <= b.x || PixelScene.align(b.x + b.width()) <= a.x
+				|| PixelScene.align(a.y + a.height()) <= b.y || PixelScene.align(b.y + b.height()) <= a.y;
 	}
 
 	private void checkEquipment(H h) {
