@@ -1,6 +1,7 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Preparation;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
@@ -11,6 +12,7 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.damage.MixedDamage;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Jealousy;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Gloves;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield;
 import com.watabou.utils.Random;
@@ -46,6 +48,31 @@ public class WeaponRollSources implements Scenario {
 			checkPreparation(h, hero, gloves);
 			checkSpecialRolls(h, hero, gloves);
 		});
+		checkKillSource(h, slime);
+	}
+
+	private void checkKillSource(H h, Slime slime) {
+		Jealousy jealousy = new Jealousy();
+		h.world("用嫉妒武器亲手击杀史莱姆", () -> {
+			Hero hero = Dungeon.hero;
+			hero.subClass = HeroSubClasses.NONE;
+			Gloves gloves = new Gloves();
+			gloves.enchantment = jealousy;
+			hero.belongings.setWeapon(gloves);
+			slime.HP = 1;
+			hero.attack(slime, 1, 0, Char.INFINITE_ACCURACY);
+			h.require(!slime.isAlive(), "本武器造成击杀");
+		});
+		h.rest(1);
+		h.check(h.get(() -> jealousy.jealousy() == 0f), "亲手击杀不增加嫉妒");
+		Slime other = h.spawn(new Slime(), Arena.c(11, 10));
+		h.world("持有同一武器改用魔法击杀", () -> {
+			other.HP = 1;
+			other.damage(DamageInfo.of(10, DamageType.MAGICAL, Dungeon.hero, Dungeon.hero));
+			h.require(!other.isAlive(), "非武器造成击杀");
+		});
+		h.rest(1);
+		h.check(h.get(() -> Math.abs(jealousy.jealousy() - 0.05f) < 0.0001f), "其他手段击杀仍增加一次嫉妒");
 	}
 
 	private void checkPreparation(H h, Hero hero, Gloves gloves) {
