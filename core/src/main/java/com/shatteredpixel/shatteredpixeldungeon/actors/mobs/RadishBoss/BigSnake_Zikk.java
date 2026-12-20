@@ -17,6 +17,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.SkeletonKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfToxicGas;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfToxicEssence;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -125,18 +126,11 @@ public class BigSnake_Zikk extends Mob {
 
     @Override
     protected boolean canAttack(Char enemy) {
-        if (enemy != null) {
-            // 如果敌人中毒，完全不能进行任何攻击
-            if (enemy.buff(Poison.class) != null) {
-                return false;
-            }
-            // 大蛇与敌人距离为3格但敌人未中毒时，进行毒液攻击
-            if (Dungeon.level.distance(pos, enemy.pos) == 3) {
-                return true;
-            }
+        if (enemy == null || enemy.buff(Poison.class) != null) return false;
+        // 三格时精灵固定播放喷毒，不能让精英或武器的额外距离绕过弹道检查。
+        if (Dungeon.level.distance(pos, enemy.pos) == 3) {
+            return new Ballistica(pos, enemy.pos, Ballistica.PROJECTILE).collisionPos == enemy.pos;
         }
-        // 其他情况下进行近战攻击
-        //交给父类判断：除了相邻，还包括「智能怪物」挑战的武器攻击距离和精英词缀的额外距离
         return super.canAttack(enemy);
     }
 
@@ -168,21 +162,15 @@ public class BigSnake_Zikk extends Mob {
         }
     }
 
-
-
     @Override
     protected boolean doAttack(Char enemy) {
-        if (enemy != null && Dungeon.level.distance(pos, enemy.pos) == 3 && enemy.buff(Poison.class) != null) {
-            return false;
-        } else if (enemy != null && Dungeon.level.distance(pos, enemy.pos) == 3
+        if (Dungeon.level.distance(pos, enemy.pos) == 3
                 && !(sprite != null && (sprite.visible || enemy.sprite.visible))) {
-            //双方都不在玩家视野里时不走精灵回调，要在这里结算毒液；
-            //否则 Mob.doAttack 会隔着 3 格按近战咬一口（造成物理伤害、只上 2 回合毒）
+            // 双方不可见时没有动画回调，仍要结算毒液，不能走父类的近战。
             zap();
             return true;
-        } else {
-            return super.doAttack(enemy);
         }
+        return super.doAttack(enemy);
     }
 
     @Override

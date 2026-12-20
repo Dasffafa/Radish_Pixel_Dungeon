@@ -49,19 +49,9 @@ public class DemonLord extends Mob {
 
 
     @Override
-    protected boolean canAttack( Char enemy ) {
-        // 相邻、挑战装备的武器距离、精英的额外攻击距离都由父类判定
-        if (super.canAttack(enemy)) {
-            return true;
-        }
-
-        // 基础攻击距离 2 格，需要检查弹道联通
-        if (Dungeon.level.distance(pos, enemy.pos) <= 2) {
-            Ballistica shot = new Ballistica(pos, enemy.pos, Ballistica.STOP_TARGET);
-            return shot.collisionPos == enemy.pos;
-        }
-
-        return false;
+    protected boolean canAttack(Char enemy) {
+        return super.canAttack(enemy) || (Dungeon.level.distance(pos, enemy.pos) == 2
+                && new Ballistica(pos, enemy.pos, Ballistica.PROJECTILE).collisionPos == enemy.pos);
     }
 
     private double damageBoost(int lv){

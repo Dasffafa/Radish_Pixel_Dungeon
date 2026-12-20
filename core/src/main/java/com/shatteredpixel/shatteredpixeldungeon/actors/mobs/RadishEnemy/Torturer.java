@@ -6,6 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.LawFragment;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.TorturerSprite;
 import com.watabou.utils.Random;
@@ -59,29 +60,8 @@ public class Torturer extends Mob {
         return super.createLoot().quantity(Random.Int(100,200));
     }
     @Override
-    protected boolean canAttack( Char enemy ) {
-//        Ballistica chain = new Ballistica(pos, enemy.pos, Ballistica.PROJECTILE);
-//        int newPos = -1;
-//        for (int i : chain.subPath(1, chain.dist)){
-//            if (!Dungeon.level.solid[i] && Actor.findChar(i) == null){
-//                newPos = i;
-//                break;
-//            }
-//        }
-//        if(chain.collisionPos == enemy.pos && Dungeon.level.distance(pos,enemy.pos)<=2){
-//            Sample.INSTANCE.play(Assets.Sounds.CHAINS);
-//            sprite.parent.add(new Chains(sprite.center(),
-//                    enemy.sprite.destinationCenter(),
-//                    Effects.Type.CHAIN,
-//                    new Callback() {
-//                        public void call() {
-//                            next();
-//                        }
-//                    }));
-//
-//        }
-//        return chain.collisionPos == enemy.pos && Dungeon.level.distance(pos,enemy.pos)<=2;
-        // 2 格以外，挑战装备的武器距离和精英（索敌）的额外攻击距离仍由父类判定
-        return Dungeon.level.distance(pos,enemy.pos)<=2 || super.canAttack(enemy);
+    protected boolean canAttack(Char enemy) {
+        return super.canAttack(enemy) || (Dungeon.level.distance(pos, enemy.pos) == 2
+                && new Ballistica(pos, enemy.pos, Ballistica.PROJECTILE).collisionPos == enemy.pos);
     }
 }
