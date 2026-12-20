@@ -36,7 +36,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.PaperCutter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.DisintegrationTrap;
@@ -298,11 +297,7 @@ public final class CardEffects {
 							else dmg += count * Random.NormalIntRange(2, 3);
 						}
 
-						int pick = hero.pointsInTalent(Talent.CARD_ENCHANT);
-						if (pick > 0) {
-							float frac = pick == 1 ? 0.25f : pick == 2 ? 1f / 3f : 0.5f;
-							dmg += Math.round(weaponAverage(card) * frac);
-						}
+						dmg += gearBonus(card, hero.pointsInTalent(Talent.CARD_ENCHANT));
 
 						// 以牙还牙：把存储的伤害一并打出
 						Vendetta vend = hero.buff(Vendetta.class);
@@ -346,11 +341,7 @@ public final class CardEffects {
 				if (vault > 0) {
 					shield += hero.cardDeck.count(CardType.DEFENSE) * vault;
 				}
-				int pick = hero.pointsInTalent(Talent.CARD_ENCHANT);
-				if (pick > 0) {
-					float frac = pick == 1 ? 0.25f : pick == 2 ? 1f / 3f : 0.5f;
-					shield += Math.round(armorMax(card) * frac);
-				}
+				shield += gearBonus(card, hero.pointsInTalent(Talent.CARD_ENCHANT));
 
 				// 防御卡护盾取高者覆盖，不叠加
 				Barrier barrier = Buff.affect(hero, Barrier.class);
@@ -499,8 +490,8 @@ public final class CardEffects {
 
 			@Override
 			public void onSelect(Item item) {
-				if (item == null) return;
-				if (hero.cardDeck == null || hero.cardDeck.held != card) return;
+				if (item == null || hero.cardDeck == null || hero.cardDeck.held != card
+						|| card.type != CardType.BLANK || !hero.belongings.contains(item) || !itemSelectable(item)) return;
 
 				if (item.isEquipped(hero) && item instanceof EquipableItem) {
 					// [audit x-turns IM-5 trial fix] single = true：卸装备当场花掉这 1 回合（spendAndNext），而不是只记账、英雄还能接着行动
@@ -508,16 +499,7 @@ public final class CardEffects {
 				}
 				item.detachAll(hero.belongings.backpack);
 
-				if (item instanceof MeleeWeapon) {
-					card.type = CardType.ATTACK;
-					card.gearTier = ((MeleeWeapon) item).tier;
-					card.gearLevel = item.trueLevel();
-					card.enchantment = ((Weapon) item).enchantment;
-				} else {
-					card.type = CardType.DEFENSE;
-					card.gearTier = ((Armor) item).tier;
-					card.gearLevel = item.trueLevel();
-				}
+				card.collect((EquipableItem) item);
 				GLog.i(Messages.get(CardEffects.class, "collected", item.name(), card.name()));
 				ActionIndicator.refresh();
 				Item.updateQuickslot();
@@ -875,6 +857,13 @@ public final class CardEffects {
 			}
 		}
 		return null;
+	}
+
+	// 结算和卡面共用按阶数、永久等级折算的加成，原装备的特殊面板仅供查看。
+	static int gearBonus(Card card, int rank) {
+		if (rank <= 0) return 0;
+		float fraction = rank == 1 ? 0.25f : rank == 2 ? 1f / 3f : 0.5f;
+		return Math.round((card.type == CardType.ATTACK ? weaponAverage(card) : armorMax(card)) * fraction);
 	}
 
 	private static float weaponAverage(Card card) {

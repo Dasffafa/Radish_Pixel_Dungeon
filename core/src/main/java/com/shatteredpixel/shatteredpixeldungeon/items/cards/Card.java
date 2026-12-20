@@ -1,6 +1,13 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
@@ -13,6 +20,13 @@ public class Card implements Bundlable {
 	public int gearTier;
 	public int gearLevel;
 	public Weapon.Enchantment enchantment;
+
+	// 仅记录收录时的面板与本地化名称来源。旧档只保留了阶数和等级，不能据此推断具体装备。
+	private Class<?> gearNameSource;
+	private String gearCustomName;
+	private Class<?> glyphNameSource;
+	private int gearMin;
+	private int gearMax;
 
 	/** 陷阱卡记录的陷阱类（Trap 子类）。 */
 	public Class<?> trapClass;
@@ -38,8 +52,58 @@ public class Card implements Bundlable {
 		return type == null ? Messages.get(CardType.class, "blank.name") : type.title();
 	}
 
+	void collect(EquipableItem item) {
+		gearLevel = item.trueLevel();
+		gearNameSource = item.getClass();
+		gearCustomName = item.customName.isEmpty() ? null : item.customName;
+		glyphNameSource = null;
+		enchantment = null;
+		if (item instanceof MeleeWeapon) {
+			MeleeWeapon weapon = (MeleeWeapon) item;
+			type = CardType.ATTACK;
+			gearTier = weapon.tier;
+			enchantment = weapon.enchantment;
+			gearMin = weapon.augment.damageFactor(weapon.min(gearLevel));
+			gearMax = weapon.augment.damageFactor(weapon.max(gearLevel));
+			if (weapon instanceof MagesStaff && ((MagesStaff) weapon).wandClass() != null) {
+				gearNameSource = ((MagesStaff) weapon).wandClass();
+			}
+		} else {
+			Armor armor = (Armor) item;
+			type = CardType.DEFENSE;
+			gearTier = armor.tier;
+			gearMin = 0;
+			gearMax = armor.DRMax(gearLevel);
+			if (armor.glyph != null) glyphNameSource = armor.glyph.getClass();
+		}
+	}
+
+	private String gearName() {
+		String key = Wand.class.isAssignableFrom(gearNameSource) ? "staff_name" : "name";
+		String name = gearCustomName != null ? gearCustomName : Messages.get(gearNameSource, key);
+		if (enchantment != null) return enchantment.name(name);
+		if (glyphNameSource != null) return Messages.get(glyphNameSource, "name", name);
+		return name;
+	}
+
 	public String desc() {
-		return type == null ? Messages.get(CardType.class, "blank.desc") : type.desc();
+		String text = type == null ? Messages.get(CardType.class, "blank.desc") : type.desc();
+		if (type != CardType.ATTACK && type != CardType.DEFENSE) return text;
+		if (gearNameSource == null && gearTier <= 0) return text;
+
+		boolean attack = type == CardType.ATTACK;
+		String source;
+		if (gearNameSource == null) {
+			source = Messages.get(this, attack ? "old_weapon" : "old_armor", gearTier, gearLevel);
+		} else if (attack) {
+			source = Messages.get(this, "weapon", gearName(), gearLevel, gearTier, gearMin, gearMax);
+		} else {
+			source = Messages.get(this, "armor", gearName(), gearLevel, gearTier, gearMax);
+		}
+		int rank = Dungeon.hero == null ? 0 : Dungeon.hero.pointsInTalent(Talent.CARD_ENCHANT);
+		String bonus = rank == 0 ? Messages.get(this, "no_bonus")
+				: Messages.get(this, attack ? "damage_bonus" : "shield_bonus", CardEffects.gearBonus(this, rank));
+		return text + "\n\n" + source + "\n" + bonus;
 	}
 
 	public Card copyPower(int newPower) {
@@ -52,6 +116,11 @@ public class Card implements Bundlable {
 		c.gearTier = gearTier;
 		c.gearLevel = gearLevel;
 		c.enchantment = enchantment;
+		c.gearNameSource = gearNameSource;
+		c.gearCustomName = gearCustomName;
+		c.glyphNameSource = glyphNameSource;
+		c.gearMin = gearMin;
+		c.gearMax = gearMax;
 		c.trapClass = trapClass;
 		c.teleportRange = teleportRange;
 		return c;
@@ -61,6 +130,11 @@ public class Card implements Bundlable {
 	private static final String POWER = "power";
 	private static final String GEAR_TIER = "gear_tier";
 	private static final String GEAR_LEVEL = "gear_level";
+	private static final String GEAR_NAME = "gear_name";
+	private static final String CUSTOM_NAME = "gear_custom_name";
+	private static final String GLYPH_NAME = "glyph_name";
+	private static final String GEAR_MIN = "gear_min";
+	private static final String GEAR_MAX = "gear_max";
 	private static final String ENCHANTMENT = "enchantment";
 	private static final String TRAP_CLASS = "trap_class";
 	private static final String TELEPORT_RANGE = "teleport_range";
@@ -71,6 +145,13 @@ public class Card implements Bundlable {
 		bundle.put(POWER, power);
 		bundle.put(GEAR_TIER, gearTier);
 		bundle.put(GEAR_LEVEL, gearLevel);
+		if (gearNameSource != null) {
+			bundle.put(GEAR_NAME, gearNameSource);
+			if (gearCustomName != null) bundle.put(CUSTOM_NAME, gearCustomName);
+			if (glyphNameSource != null) bundle.put(GLYPH_NAME, glyphNameSource);
+			bundle.put(GEAR_MIN, gearMin);
+			bundle.put(GEAR_MAX, gearMax);
+		}
 		bundle.put(ENCHANTMENT, enchantment);
 		bundle.put(TRAP_CLASS, trapClass == null ? "" : trapClass.getName());
 		bundle.put(TELEPORT_RANGE, teleportRange);
@@ -86,6 +167,11 @@ public class Card implements Bundlable {
 		power = bundle.getInt(POWER);
 		gearTier = bundle.getInt(GEAR_TIER);
 		gearLevel = bundle.getInt(GEAR_LEVEL);
+		gearNameSource = bundle.contains(GEAR_NAME) ? bundle.getClass(GEAR_NAME) : null;
+		gearCustomName = bundle.contains(CUSTOM_NAME) ? bundle.getString(CUSTOM_NAME) : null;
+		glyphNameSource = bundle.contains(GLYPH_NAME) ? bundle.getClass(GLYPH_NAME) : null;
+		gearMin = bundle.getInt(GEAR_MIN);
+		gearMax = bundle.getInt(GEAR_MAX);
 		enchantment = (Weapon.Enchantment) bundle.get(ENCHANTMENT);
 		String tc = bundle.getString(TRAP_CLASS);
 		if (tc != null && !tc.isEmpty()) {

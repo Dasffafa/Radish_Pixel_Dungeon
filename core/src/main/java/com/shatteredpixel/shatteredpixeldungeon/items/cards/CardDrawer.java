@@ -1,22 +1,17 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeldCardTracker;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndCardDrawer;
 import com.watabou.noosa.Image;
 import com.watabou.utils.Random;
@@ -76,7 +71,7 @@ public class CardDrawer extends Item {
 	@Override
 	public void execute(Hero hero, String action) {
 		super.execute(hero, action);
-		CardDeck deck = CardDeck.getOrCreate(hero);
+		CardDeck.getOrCreate(hero);
 
 		if (AC_OPEN.equals(action)) {
 			GameScene.show(new WndCardDrawer(hero));
@@ -85,10 +80,9 @@ public class CardDrawer extends Item {
 				hero.spendAndNext(1f);
 			}
 		} else if (AC_TRANSFORM.equals(action)) {
-			if (!hero.hasSubClass(HeroSubClasses.ILLUSIONIST)) return;
 			beginTransform(hero);
 		} else if (AC_COMPRESS.equals(action)) {
-            if (!hero.hasSubClass(HeroSubClasses.ILLUSIONIST)) return;
+			if (!hero.hasSubClass(HeroSubClasses.ILLUSIONIST)) return;
 			if (compress(hero)) {
 				hero.spendAndNext(1f);
 			}
@@ -172,11 +166,13 @@ public class CardDrawer extends Item {
 	}
 
 	public static void beginTransform(Hero hero) {
-		// 已移除：变换改为消耗手牌中的空白卡进行，不再直接从背包选装备
-	}
-
-	private static void transform(Hero hero, Item item) {
-		// 保留空实现占位，实际变换由空白卡流程处理
+		if (!hero.hasSubClass(HeroSubClasses.ILLUSIONIST)) return;
+		Card held = hero.cardDeck == null ? null : hero.cardDeck.held;
+		if (held == null || held.type != CardType.BLANK) {
+			GLog.w(Messages.get(CardDrawer.class, "need_blank"));
+			return;
+		}
+		CardEffects.play(hero, held, hero.pos);
 	}
 
 	public static boolean compress(Hero hero) {
