@@ -1,5 +1,6 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
@@ -45,6 +46,7 @@ public class Feedback_Drake implements Scenario {
 		target.state = target.PASSIVE;
 		h.spawn(target, Arena.c(14, 10));
 		TestDrake drake = h.spawn(new TestDrake(), Arena.c(13, 10));
+		float before = h.get(() -> Dungeon.hero.time);
 		h.world("倒计时出土", () -> {
 			Reflect.set(drake, "gotClose", true);
 			Reflect.set(drake, "ultimatum", 0);
@@ -54,6 +56,7 @@ public class Feedback_Drake implements Scenario {
 		h.check(target.hits == 2 && target.physical == 2, "出土与击退均为物理伤害");
 		h.waitReady();
 		h.world("等待期间施加残废", () -> {
+			h.check(Dungeon.hero.time == before, "倒计时出土不扣英雄时间");
 			h.check(drake.alignment == Char.Alignment.ENEMY, "出土立即敌对");
 			Buff.affect(drake, Cripple.class, 3);
 			h.check(drake.reveals == 1, "负面状态不会触发第二次出土");

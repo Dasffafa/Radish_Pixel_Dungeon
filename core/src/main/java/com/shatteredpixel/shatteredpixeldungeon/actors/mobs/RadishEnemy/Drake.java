@@ -93,17 +93,15 @@ public class Drake extends Mob {
         if (alignment != Alignment.NEUTRAL || c != Dungeon.hero) {
             return super.interact(c);
         }
-        stopHiding();
-        if (Dungeon.hero.invisible <= 0
+        boolean counter = Dungeon.hero.invisible <= 0
                 && Dungeon.hero.buff(Swiftthistle.TimeBubble.class) == null
-                && Dungeon.hero.buff(TimekeepersHourglass.timeFreeze.class) == null){
-            return doAttack(Dungeon.hero);
-        } else {
-            sprite.idle();
-            alignment = Alignment.ENEMY;
-            Dungeon.hero.spendAndNext(1f);
-            return true;
-        }
+                && Dungeon.hero.buff(TimekeepersHourglass.timeFreeze.class) == null;
+        // 只有主动触碰消耗英雄时间。出土动画结束后再交回行动权，受击和倒计时出土不碰英雄的回合。
+        Dungeon.hero.busy();
+        Dungeon.hero.spend(TICK);
+        boolean animating = reveal(Dungeon.hero::next);
+        if (counter) doAttack(Dungeon.hero);
+        return !animating;
     }
 
     @Override
@@ -154,27 +152,6 @@ public class Drake extends Mob {
         }
         super.damage(info);
     }
-//    @Override
-//    public boolean interact(Char c) {
-//        if (alignment != Alignment.NEUTRAL || c != Dungeon.hero){
-//            return super.interact(c);
-//        }
-//        stopHiding();
-//
-////        Dungeon.hero.busy();
-//        if (Dungeon.hero.invisible <= 0
-//                && Dungeon.hero.buff(Swiftthistle.TimeBubble.class) == null
-//                && Dungeon.hero.buff(TimekeepersHourglass.timeFreeze.class) == null){
-////            return doAttack(Dungeon.hero);
-//            sprite.idle();
-//            alignment = Alignment.ENEMY;
-//            return true;
-//        } else {
-//            sprite.idle();
-//            alignment = Alignment.ENEMY;
-//            return true;
-//        }
-//    }
 
     @Override
     public boolean add(Buff buff) {
@@ -186,33 +163,28 @@ public class Drake extends Mob {
         }
         return buffAdd;
     }
-    public void stopHiding(){
+
+    public void stopHiding() {
+        reveal(null);
+    }
+
+    private boolean reveal(Callback onComplete) {
         // 出土动画和等待期间也可能收到减益，开始出土时就结束潜伏。
-        if (isStopHiding) return;
+        if (isStopHiding) return false;
         isStopHiding = true;
         if (alignment == Alignment.NEUTRAL) alignment = Alignment.ENEMY;
         state = HUNTING;
         if (sprite != null) sprite.idle();
-        if (Actor.chars().contains(this) && Dungeon.level.heroFOV[pos]) {
-//            enemy = Dungeon.hero;
-//            target = pos;
-//            enemySeen = true;
+        if (sprite != null && Actor.chars().contains(this) && Dungeon.level.heroFOV[pos]) {
             GLog.w("\n"+Messages.get(this, "reveal") );
-//            CellEmitter.get(pos).burst(Speck.factory(Speck.ROCK), 10);
             Mob drake = this;
             sprite.jump(pos, pos, new Callback() {
                 @Override
                 public void call() {
-//                    move(target);
-//                    Dungeon.level.occupyCell(drake);
                     WandOfBlastWave.BlastWave.blast(pos);
                     Sample.INSTANCE.play(Assets.Sounds.BLAST);
-//                    Camera.main.shake(100, 0.5f);
                     Dungeon.observe();
-//                    GameScene.updateFog();
 
-
-                    //throws other chars around the center.
                     for (int i  : PathFinder.NEIGNBOURS24){
                         Char ch = Actor.findChar(pos + i);
 
@@ -220,34 +192,31 @@ public class Drake extends Mob {
                         WandOfBlastWave.BlastWave.blast(pos+i);
                         WandOfBlastWave.BlastWave.blast(pos+2*i);
                         WandOfBlastWave.BlastWave.blast(pos+3*i);
-                        if (ch != null && ch != drake){
-                        if (ch.alignment != Char.Alignment.ALLY) ch.damage(DamageInfo.of(damageRoll(), DamageType.PHYSICAL, drake, this));
+                        if (ch == null || ch == drake) continue;
+                        if (ch.alignment != Char.Alignment.ALLY) {
+                            ch.damage(DamageInfo.of(damageRoll(), DamageType.PHYSICAL, drake, this));
+                        }
+                        if (ch.pos != pos + i) continue;
 
-                        if (ch.pos == pos + i) {
-                            Ballistica trajectory = new Ballistica(ch.pos, ch.pos + i, Ballistica.MAGIC_BOLT);
-                            int strength = 2;
-                            //这里的 getClass() 是匿名回调类，排行榜查不到它的文案，死因要写亚龙本身
-                            throwChar(ch, trajectory, strength, false, true, Drake.class);
-                            //钻地拱出的土石是物理伤害：原来标成 LIGHTNING 会被棱镜护铠当成远程法术反射
-                            ch.damage(DamageInfo.of(Random.Int(10,25), DamageType.PHYSICAL, drake, this));
-                                GLog.w("\n"+Messages.get(Drake.class, "shock",ch.name()) );
-                                if(Dungeon.hero != null){
-                                    //只在这次被掀飞的就是英雄且因此死亡时结算一次：对范围内每个角色都判一遍的话，英雄死后会重复提交排行榜记录
-                                    if(ch == Dungeon.hero && !ch.isAlive()){
-                                        Dungeon.fail(Drake.class);
-                                        GLog.n('\n'+ Messages.get(Drake.class, "rock_punk_kill"));
-                                    }
-                                }
-                            }
-
+                        Ballistica trajectory = new Ballistica(ch.pos, ch.pos + i, Ballistica.MAGIC_BOLT);
+                        // 排行榜需要亚龙的类名，不能传入动画回调的匿名类。
+                        throwChar(ch, trajectory, 2, false, true, Drake.class);
+                        ch.damage(DamageInfo.of(Random.Int(10, 25), DamageType.PHYSICAL, drake, this));
+                        GLog.w("\n" + Messages.get(Drake.class, "shock", ch.name()));
+                        if (ch == Dungeon.hero && !ch.isAlive()) {
+                            Dungeon.fail(Drake.class);
+                            GLog.n('\n' + Messages.get(Drake.class, "rock_punk_kill"));
                         }
                     }
                     spend(2f*TICK);
-                    Dungeon.hero.spendAndNext(1f);
+                    if (onComplete != null) onComplete.call();
                 }
             });
+            return true;
         }
+        return false;
     }
+
     @Override
     public boolean reset() {
         if (state != PASSIVE) state = WANDERING;
