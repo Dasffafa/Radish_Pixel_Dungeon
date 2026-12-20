@@ -13,6 +13,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Haste;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Preparation;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeldCardTracker;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Stamina;
@@ -129,6 +130,7 @@ public final class CardEffects {
 							dmg += dist * (wind == 2 ? Random.NormalIntRange(2, 3) : Random.NormalIntRange(1, 2));
 						}
 						dealCardDamage(hero, hitChar, card, dmg);
+						Invisibility.dispel();
 					}
 
 					// 卡组连携 +3：空白卡使用后自动转化为随机陷阱卡
@@ -210,7 +212,7 @@ public final class CardEffects {
 				// 文本只有一个 %d，说的是「移到牌堆底的张数」：要传实际空转掉的 spun，不是检视的 amount
 				GLog.i(Messages.get(CardEffects.class, "spin_done", spun));
 				if (hero.pointsInTalent(Talent.FANCY_SHUFFLE) >= 4) CardDrawer.cancelCooldown(hero);
-				fancySpin(hero, spun);
+				if (fancySpin(hero, spun)) Invisibility.dispel();
 				finish(hero, card, false, card.type.time);
 				break;
 			}
@@ -218,7 +220,8 @@ public final class CardEffects {
 				int hitPos = new Ballistica(hero.pos, pos, Ballistica.PROJECTILE).collisionPos;
 				throwCard(hero, card, hitPos, () -> {
 					Char hitChar = Actor.findChar(hitPos);
-					if (hitChar != null && hitChar != hero && hitChar.alignment != Char.Alignment.ALLY) {
+					boolean attacked = hitChar != null && hitChar != hero && hitChar.alignment != Char.Alignment.ALLY;
+					if (attacked) {
 						QuickSlotButton.target(hitChar);
 						int dmg = Random.NormalIntRange(5, 10);
 						for (int i = 0; i < hero.cardDeck.blankCount(); i++) {
@@ -229,7 +232,8 @@ public final class CardEffects {
 						}
 						dealCardDamage(hero, hitChar, card, dmg);
 					}
-					fancySpin(hero, hero.cardDeck.spinBlank(card.power >= 2 ? 3 : 2));
+					boolean extraAttack = fancySpin(hero, hero.cardDeck.spinBlank(card.power >= 2 ? 3 : 2));
+					if (attacked || extraAttack) Invisibility.dispel();
 					finish(hero, card, false, card.type.time);
 				});
 				break;
@@ -329,6 +333,8 @@ public final class CardEffects {
 								}
 							}
 						}
+						// 同一次出牌的追加攻击共用伏击状态，全部结算后再破隐。
+						Invisibility.dispel();
 					}
 
 					finish(hero, card, false, free ? 0f : card.type.time);
@@ -636,7 +642,6 @@ public final class CardEffects {
 				bonus = new float[]{0.10f, 0.20f, 0.35f, 0.50f}[lvlIndex - 1];
 			}
 			dmg = Math.round(dmg * (1f + bonus));
-			ch.sprite.showStatus(CharSprite.POSITIVE, Messages.get(CardEffects.class, "ambush"));
 		}
 
 		boolean surprise = ch instanceof Mob && ((Mob) ch).surprisedBy(hero);
@@ -778,13 +783,13 @@ public final class CardEffects {
 	}
 
 	/** 花式切牌 +1：空转出的空白卡中随机一张打到视野内随机敌人。 */
-	public static void fancySpin(Hero hero, int spunBlanks) {
-		if (spunBlanks <= 0 || hero.pointsInTalent(Talent.FANCY_SHUFFLE) < 1) return;
+	public static boolean fancySpin(Hero hero, int spunBlanks) {
+		if (spunBlanks <= 0 || hero.pointsInTalent(Talent.FANCY_SHUFFLE) < 1) return false;
 		ArrayList<Char> targets = new ArrayList<>();
 		for (Char c : Actor.chars()) {
 			if (c.alignment == Char.Alignment.ENEMY && Dungeon.level.heroFOV[c.pos]) targets.add(c);
 		}
-		if (targets.isEmpty()) return;
+		if (targets.isEmpty()) return false;
 		Char ch = targets.get(Random.Int(targets.size()));
 		int dmg = Random.NormalIntRange(1, 5);
 		int emp = hero.pointsInTalent(Talent.BLANK_EMPOWERMENT);
@@ -797,6 +802,7 @@ public final class CardEffects {
 		}
 		dealCardDamage(hero, ch, null, dmg);
 		GLog.i(Messages.get(CardEffects.class, "fancy_spin", ch.name()));
+		return true;
 	}
 
 	/** 陷阱师「灵力协调」：使用法杖后减少陷阱卡与抽卡冷却。 */

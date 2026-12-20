@@ -2,7 +2,11 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeldCardTracker;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Preparation;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
@@ -14,6 +18,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Flail;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Surprise;
+import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
+import com.watabou.utils.SparseArray;
+import java.util.ArrayList;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Gizmo;
 import java.util.List;
@@ -65,28 +72,71 @@ public class Feedback_CardCombat implements Scenario {
 			int before = target.HP;
 			h.world("装备不能伏击的武器并准备攻击卡", () -> {
 				hero.belongings.weapon = weapon;
-				hero.invisible = 1;
+				Buff.prolong(hero, Invisibility.class, 20f);
 				target.dodge = dodge;
 				target.surprise = false;
+				h.require(hero.invisible > 0, "攻击前有隐身");
 				hero.cardDeck.held = new Card(CardType.ATTACK);
 			});
 			h.input("打出攻击卡", () -> CardEffects.play(hero, hero.cardDeck.held, target.pos));
 			h.waitReady();
 			if (dodge) h.check(target.verb && target.HP == target.HT, "必闪时使用目标的防御提示");
 			else h.check(target.surprise && target.HP < before, "持链枷或力量不足时卡片仍能伏击");
+			h.check(h.get(() -> hero.invisible == 0 && hero.buff(Invisibility.class) == null),
+					dodge ? "目标闪避后破隐" : "攻击卡命中后破隐");
+			if (!dodge) {
+				h.check(h.get(() -> {
+					SparseArray<ArrayList<FloatingText>> stacks = Reflect.getStatic(FloatingText.class, "stacks");
+					ArrayList<FloatingText> texts = stacks.get(target.pos);
+					return texts != null && !texts.isEmpty() && texts.stream().noneMatch(text ->
+							text.text().contains("伏击") || text.text().contains("Ambush"));
+				}), "伤害跳字不再叠加伏击文字");
+			}
 			h.check(h.get(() -> hero.belongings.attackingWeapon() == weapon && !hero.canSurpriseAttack()), "出牌后恢复武器伏击限制");
 		}
+		h.world("防御卡与无目标投掷", () -> {
+			Buff.prolong(hero, Invisibility.class, 20f);
+			hero.cardDeck.held = new Card(CardType.DEFENSE);
+		});
+		h.input("打出防御卡", () -> CardEffects.play(hero, hero.cardDeck.held, null));
+		h.waitReady();
+		h.check(h.get(() -> hero.invisible > 0), "防御卡不破隐");
+		h.world("手持空白卡", () -> hero.cardDeck.held = new Card(CardType.BLANK));
+		h.input("扔到空地", () -> CardEffects.play(hero, hero.cardDeck.held, Arena.c(7, 10)));
+		h.waitReady();
+		h.check(h.get(() -> hero.invisible > 0), "扔向空地不破隐");
+		for (CardType type : new CardType[]{CardType.BLANK, CardType.GRAND_FINALE, CardType.SPIN}) {
+			h.world("隐身出牌", () -> {
+				Buff.prolong(hero, Invisibility.class, 20f);
+				Buff.affect(hero, Preparation.class);
+				hero.cardDeck.held = new Card(type);
+				if (type == CardType.SPIN) {
+					hero.talents.get(2).put(Talent.FANCY_SHUFFLE, 1);
+					hero.cardDeck.drawPile.add(new Card(CardType.BLANK));
+				}
+			});
+			int hp = target.HP;
+			h.input("出牌 " + type, () -> CardEffects.play(hero, hero.cardDeck.held, type == CardType.SPIN ? null : target.pos));
+			h.waitReady();
+			h.check(h.get(() -> target.HP < hp && hero.invisible == 0 && hero.buff(Preparation.class) == null),
+					"攻击完成后解除隐身和准备 " + type);
+		}
+		h.world("被动空转", () -> {
+			Buff.prolong(hero, Invisibility.class, 20f);
+			CardEffects.fancySpin(hero, 1);
+			h.check(hero.invisible > 0, "自动空转不会擅自解除隐身");
+		});
 		h.frames(75);
 		h.world("超力武器下用攻击卡伏击击杀", () -> {
 			target.HP = 1;
-			hero.invisible = 1;
+			Buff.prolong(hero, Invisibility.class, 20f);
 			hero.cardDeck.held = new Card(CardType.ATTACK);
 		});
 		h.input("打出致命攻击卡", () -> CardEffects.play(hero, hero.cardDeck.held, target.pos));
 		h.waitReady();
 		h.check(h.get(() -> {
 			List<Gizmo> effects = Reflect.get(hero.sprite.parent, "members");
-			return !target.isAlive() && effects.stream().anyMatch(g -> g instanceof Surprise && g.alive);
+			return !target.isAlive() && hero.invisible == 0 && effects.stream().anyMatch(g -> g instanceof Surprise && g.alive);
 		}), "致命一击仍显示伏击标识");
 	}
 }
