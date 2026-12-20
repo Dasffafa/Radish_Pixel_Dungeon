@@ -101,31 +101,32 @@ public class QuickslotFrames implements Scenario {
 		h.check(shine, label + " 附魔边框和物品发光同时保留");
 	}
 
-	private void checkAttackFlip(H h) {
-		Tag attack = Reflect.get(Game.scene(), "attack");
-		NinePatch original = Reflect.get(attack, "bg");
-		boolean flipped = Reflect.get(attack, "flipped");
+	private void checkTagFlip(H h, String field) {
+		Tag tag = Reflect.get(Game.scene(), field);
+		NinePatch original = Reflect.get(tag, "bg");
+		boolean flipped = Reflect.get(tag, "flipped");
 		// 直接检查写入时是否和切换目标共用按钮锁，不依赖两个线程恰好撞在同一帧。
 		NinePatch probe = new NinePatch(original.texture, 1) {
 			@Override
 			public void flipHorizontal(boolean value) {
-				h.check(Thread.holdsLock(attack), "翻转攻击按钮时保护背景顶点");
+				h.check(Thread.holdsLock(tag), field + " 翻转时保护背景顶点");
 				super.flipHorizontal(value);
 			}
 
 			@Override
 			public void size(float width, float height) {
-				h.check(Thread.holdsLock(attack), "重排攻击按钮时保护背景顶点");
+				h.check(Thread.holdsLock(tag), field + " 重排时保护背景顶点");
 				super.size(width, height);
 			}
 		};
 		try {
-			Reflect.set(attack, "bg", probe);
-			attack.flip(!flipped);
-			h.check(Reflect.<Boolean>get(probe, "flipHorizontal") != flipped, "攻击按钮背景跟随左右翻转");
+			Reflect.set(tag, "bg", probe);
+			tag.setRect(tag.left(), tag.top(), tag.width(), tag.height());
+			tag.flip(!flipped);
+			h.check(Reflect.<Boolean>get(probe, "flipHorizontal") != flipped, field + " 按钮背景跟随左右翻转");
 		} finally {
-			Reflect.set(attack, "bg", original);
-			attack.flip(flipped);
+			Reflect.set(tag, "bg", original);
+			tag.flip(flipped);
 			probe.destroy();
 		}
 	}
@@ -196,7 +197,8 @@ public class QuickslotFrames implements Scenario {
 			h.screenshot("quick-" + mode);
 		}
 		h.world("清除前一个物品的边框", () -> {
-			checkAttackFlip(h);
+			checkTagFlip(h, "attack");
+			checkTagFlip(h, "loot");
 			checkPrompts(h, toolbar);
 			SPDSettings.toolbarMode(Toolbar.Mode.SPLIT.name());
 			SPDSettings.quickSwapper(false);
