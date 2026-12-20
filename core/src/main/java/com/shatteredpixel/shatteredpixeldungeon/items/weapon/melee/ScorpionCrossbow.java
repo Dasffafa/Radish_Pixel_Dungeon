@@ -10,8 +10,6 @@ public class ScorpionCrossbow extends MeleeWeapon{
         hitSound = Assets.Sounds.HIT;
         hitSoundPitch = 1f;
 
-        //check Dart.class for additional properties
-
         tier = 5;
     }
 

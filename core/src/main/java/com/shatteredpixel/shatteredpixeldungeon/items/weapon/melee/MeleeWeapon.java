@@ -256,6 +256,10 @@ public class MeleeWeapon extends Weapon {
 		return level() + curseTempLevel();
 	}
 
+	public int launcherLevel() {
+		return hero != null && hero.belongings.equippedWeapon() == this ? mainHandLevel(false) : buffedLvl();
+	}
+
 	public int mainHandPreviewLevel() {
 		return hero == null || hero.belongings.weapon == this ? buffedLvl() : mainHandLevel(true);
 	}

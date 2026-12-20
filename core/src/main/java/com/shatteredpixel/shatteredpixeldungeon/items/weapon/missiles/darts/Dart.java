@@ -39,7 +39,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.Brew;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.CrossbowAmmo;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
@@ -48,16 +48,15 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
-import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.PathFinder;
-import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 import java.util.Map;
 
-public class Dart extends MissileWeapon {
+public class Dart extends CrossbowAmmo<Crossbow> {
 
-	{
+	public Dart() {
+		super(Crossbow.class);
 		image = ItemSpriteSheet.DART;
 		hitSound = Assets.Sounds.HIT_ARROW;
 		hitSoundPitch = 1.3f;
@@ -71,7 +70,7 @@ public class Dart extends MissileWeapon {
 	protected boolean processingChargedShot = false;
 	private int chargedShotPos;
 	protected void processChargedShot( Char target, int dmg ){
-		//don't update xbow here, as dart may be the active weapon atm
+		Crossbow bow = launcher(Dungeon.hero);
 		processingChargedShot = true;
 		if (chargedShotPos != -1 && bow != null && Dungeon.hero.buff(Crossbow.ChargedShot.class) != null) {
 			PathFinder.buildDistanceMap(chargedShotPos, Dungeon.level.passable, 3);
@@ -137,106 +136,38 @@ public class Dart extends MissileWeapon {
 
 	@Override
 	public int min(int lvl) {
-		if (bow != null){
-			return  4 +                    //4 base
-					bow.buffedLvl() + lvl; //+1 per level or bow level
-		} else {
-			return  1 +     //1 base, down from 2
-					lvl;    //scaling unchanged
-		}
+		Crossbow bow = damageLauncher();
+		return bow == null ? 1 + lvl : 4 + launcherLevel(bow) + lvl;
 	}
 
 	@Override
 	public int max(int lvl) {
-		if (bow != null){
-			return  12 +                       //12 base
-					3*bow.buffedLvl() + 2*lvl; //+3 per bow level, +2 per level (default scaling +2)
-		} else {
-			return  2 +     //2 base, down from 5
-					2*lvl;  //scaling unchanged
-		}
-	}
-
-	protected static Crossbow bow;
-
-	private void updateCrossbow(){
-		if (Dungeon.hero == null) {
-			bow = null;
-		} else if (Dungeon.hero.belongings.weapon() instanceof Crossbow){
-			bow = (Crossbow) Dungeon.hero.belongings.weapon();
-		} else {
-			bow = null;
-		}
-	}
-
-	// bow 是飞镖共用的缓存，换下弩后或其他角色攻击时不能沿用上一发的附魔。
-	private boolean firedFromCrossbow(Char shooter) {
-		return shooter != null && shooter == Dungeon.hero && bow != null && bow == Dungeon.hero.belongings.equippedWeapon();
+		Crossbow bow = damageLauncher();
+		return bow == null ? 2 + 2 * lvl : 12 + 3 * launcherLevel(bow) + 2 * lvl;
 	}
 
 	@Override
 	public Weapon enchantmentSource(Char shooter) {
-		return enchantment == null && firedFromCrossbow(shooter) ? bow : this;
+		Crossbow bow = launcher(shooter);
+		return enchantment == null && bow != null ? bow : this;
 	}
 
-	public boolean crossbowHasEnchant( Char owner ){
-		return firedFromCrossbow(owner) && bow.enchantment != null && owner.buff(MagicImmune.class) == null;
+	public boolean crossbowHasEnchant(Char owner) {
+		Crossbow bow = launcher(owner);
+		return bow != null && bow.enchantment != null && owner.buff(MagicImmune.class) == null;
 	}
 
 	@Override
 	public boolean hasEnchant(Class<? extends Enchantment> type, Char owner) {
-		if (firedFromCrossbow(owner) && bow.hasEnchant(type, owner)){
-			return true;
-		} else {
-			return super.hasEnchant(type, owner);
-		}
+		Crossbow bow = launcher(owner);
+		return (bow != null && bow.hasEnchant(type, owner)) || super.hasEnchant(type, owner);
 	}
 
 	@Override
 	public int proc(Char attacker, Char defender, int damage) {
-		if (firedFromCrossbow(attacker)){
-			damage = bow.proc(attacker, defender, damage);
-		}
-
+		Crossbow bow = launcher(attacker);
+		if (bow != null) damage = bow.proc(attacker, defender, damage);
 		return super.proc(attacker, defender, damage);
-	}
-
-	@Override
-	public int throwPos(Hero user, int dst) {
-		updateCrossbow();
-		return super.throwPos(user, dst);
-	}
-
-	@Override
-	protected void onThrow(int cell) {
-		updateCrossbow();
-		super.onThrow(cell);
-	}
-
-	@Override
-	public void throwSound() {
-		updateCrossbow();
-		if (bow != null) {
-			Sample.INSTANCE.play(Assets.Sounds.ATK_CROSSBOW, 1, Random.Float(0.87f, 1.15f));
-		} else {
-			super.throwSound();
-		}
-	}
-
-	@Override
-	public String info() {
-		updateCrossbow();
-		return super.info();
-	}
-
-	@Override
-	public String statsInfo(){
-		String info = super.statsInfo();
-		if (bow != null) {
-			if (!info.isEmpty()) info += "\n\n";
-			info += Messages.get(this, "crossbow_bonus", bow.name(), min(), max());
-		}
-		return info;
 	}
 
 	@Override

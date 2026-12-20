@@ -89,7 +89,7 @@ abstract public class MissileWeapon extends Weapon {
 
 	//used to reduce durability from the source weapon stack, rather than the one being thrown.
 	protected MissileWeapon parent;
-	private transient Char damageOwner;
+	protected transient Char damageOwner;
 
 	public int tier;
 
@@ -589,8 +589,14 @@ abstract public class MissileWeapon extends Weapon {
 	
 	@Override
 	public int damageRoll(Char owner) {
-		damageOwner = owner;
-		int damage = augment.damageFactor(super.damageRoll( owner ));
+		Char previous = damageOwner;
+		int damage;
+		try {
+			damageOwner = owner;
+			damage = augment.damageFactor(super.damageRoll(owner));
+		} finally {
+			damageOwner = previous;
+		}
 		
 		if (owner instanceof Hero) {
 			int exStr = ((Hero)owner).STR() - STRReq();
