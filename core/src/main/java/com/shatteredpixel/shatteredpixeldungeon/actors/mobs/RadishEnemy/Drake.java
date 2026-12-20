@@ -99,9 +99,9 @@ public class Drake extends Mob {
         // 只有主动触碰消耗英雄时间。出土动画结束后再交回行动权，受击和倒计时出土不碰英雄的回合。
         Dungeon.hero.busy();
         Dungeon.hero.spend(TICK);
-        boolean animating = reveal(Dungeon.hero::next);
+        stopHiding();
         if (counter) doAttack(Dungeon.hero);
-        return !animating;
+        return true;
     }
 
     @Override
@@ -165,56 +165,70 @@ public class Drake extends Mob {
     }
 
     public void stopHiding() {
-        reveal(null);
-    }
-
-    private boolean reveal(Callback onComplete) {
         // 出土动画和等待期间也可能收到减益，开始出土时就结束潜伏。
-        if (isStopHiding) return false;
+        if (isStopHiding) return;
         isStopHiding = true;
         if (alignment == Alignment.NEUTRAL) alignment = Alignment.ENEMY;
         state = HUNTING;
-        if (sprite != null) sprite.idle();
-        if (sprite != null && Actor.chars().contains(this) && Dungeon.level.heroFOV[pos]) {
-            GLog.w("\n"+Messages.get(this, "reveal") );
-            Mob drake = this;
-            sprite.jump(pos, pos, new Callback() {
-                @Override
-                public void call() {
-                    WandOfBlastWave.BlastWave.blast(pos);
-                    Sample.INSTANCE.play(Assets.Sounds.BLAST);
-                    Dungeon.observe();
+        if (sprite == null) return;
+        sprite.idle();
+        if (!Actor.chars().contains(this) || !Dungeon.level.heroFOV[pos]) return;
 
-                    for (int i  : PathFinder.NEIGNBOURS24){
-                        Char ch = Actor.findChar(pos + i);
+        GLog.w("\n" + Messages.get(this, "reveal"));
+        // 等出土回调把击退加入队列后再继续回合，避免玩家先走动导致击退失效。
+        Actor.add(new Actor() {
+            { actPriority = VFX_PRIO; }
 
-                        CellEmitter.get(pos+i).burst(Speck.factory(Speck.ROCK), 10);
-                        WandOfBlastWave.BlastWave.blast(pos+i);
-                        WandOfBlastWave.BlastWave.blast(pos+2*i);
-                        WandOfBlastWave.BlastWave.blast(pos+3*i);
-                        if (ch == null || ch == drake) continue;
-                        if (ch.alignment != Char.Alignment.ALLY) {
-                            ch.damage(DamageInfo.of(damageRoll(), DamageType.PHYSICAL, drake, this));
-                        }
-                        if (ch.pos != pos + i) continue;
-
-                        Ballistica trajectory = new Ballistica(ch.pos, ch.pos + i, Ballistica.MAGIC_BOLT);
-                        // 排行榜需要亚龙的类名，不能传入动画回调的匿名类。
-                        throwChar(ch, trajectory, 2, false, true, Drake.class);
-                        ch.damage(DamageInfo.of(Random.Int(10, 25), DamageType.PHYSICAL, drake, this));
-                        GLog.w("\n" + Messages.get(Drake.class, "shock", ch.name()));
-                        if (ch == Dungeon.hero && !ch.isAlive()) {
-                            Dungeon.fail(Drake.class);
-                            GLog.n('\n' + Messages.get(Drake.class, "rock_punk_kill"));
-                        }
+            @Override
+            protected boolean act() {
+                Actor.remove(this);
+                if (sprite == null || sprite.parent == null) return true;
+                sprite.jump(pos, pos, new Callback() {
+                    @Override
+                    public void call() {
+                        erupt(this);
+                        next();
                     }
-                    spend(2f*TICK);
-                    if (onComplete != null) onComplete.call();
-                }
-            });
-            return true;
+                });
+                return false;
+            }
+        });
+        if (Dungeon.hero.ready && Dungeon.hero.curAction == null
+                && Actor.getCurrentActorClass() == Dungeon.hero.getClass()) {
+            Dungeon.hero.busy();
+            Dungeon.hero.next();
         }
-        return false;
+    }
+
+    private void erupt(Callback source) {
+        WandOfBlastWave.BlastWave.blast(pos);
+        Sample.INSTANCE.play(Assets.Sounds.BLAST);
+        Dungeon.observe();
+
+        for (int i : PathFinder.NEIGNBOURS24) {
+            Char ch = Actor.findChar(pos + i);
+
+            CellEmitter.get(pos+i).burst(Speck.factory(Speck.ROCK), 10);
+            WandOfBlastWave.BlastWave.blast(pos+i);
+            WandOfBlastWave.BlastWave.blast(pos+2*i);
+            WandOfBlastWave.BlastWave.blast(pos+3*i);
+            if (ch == null || ch == this) continue;
+            if (ch.alignment != Char.Alignment.ALLY) {
+                ch.damage(DamageInfo.of(damageRoll(), DamageType.PHYSICAL, this, source));
+            }
+            if (ch.pos != pos + i) continue;
+
+            Ballistica trajectory = new Ballistica(ch.pos, ch.pos + i, Ballistica.MAGIC_BOLT);
+            // 排行榜需要亚龙的类名，不能传入动画回调的匿名类。
+            throwChar(ch, trajectory, 2, false, true, Drake.class);
+            ch.damage(DamageInfo.of(Random.Int(10, 25), DamageType.PHYSICAL, this, source));
+            GLog.w("\n" + Messages.get(Drake.class, "shock", ch.name()));
+            if (ch == Dungeon.hero && !ch.isAlive()) {
+                Dungeon.fail(Drake.class);
+                GLog.n('\n' + Messages.get(Drake.class, "rock_punk_kill"));
+            }
+        }
+        spend(2f * TICK);
     }
 
     @Override

@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Drake;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -54,7 +55,10 @@ public class Feedback_Drake implements Scenario {
 		});
 		h.require(h.waitUntil(() -> target.hits >= 2, 180), "出土命中附近目标");
 		h.check(target.hits == 2 && target.physical == 2, "出土与击退均为物理伤害");
+		h.frames(30);
 		h.waitReady();
+		h.check(h.get(() -> target.pos == Arena.c(16, 10) && !Pushing.pushingExistsForChar(target)),
+				"交回控制前完成击退");
 		h.world("等待期间施加残废", () -> {
 			h.check(Dungeon.hero.time == before, "倒计时出土不扣英雄时间");
 			h.check(drake.alignment == Char.Alignment.ENEMY, "出土立即敌对");

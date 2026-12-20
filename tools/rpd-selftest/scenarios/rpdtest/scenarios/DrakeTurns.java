@@ -9,6 +9,9 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import rpdtest.H;
 import rpdtest.Scenario;
 
@@ -55,7 +58,14 @@ public class DrakeTurns implements Scenario {
 	@Override
 	public void run(H h) {
 		Arena.start(h);
-		Drake target = h.spawn(new Drake(), h.heroPos() - 4 * Arena.W);
+		h.world("双语出土说明", () -> {
+			for (Languages language : new Languages[]{Languages.ENGLISH, Languages.CHINESE}) {
+				Messages.setup(language);
+				h.check(Messages.get(Drake.class, "desc").contains("\n\n"), language + " 亚龙说明按段换行");
+			}
+		});
+		int start = h.heroPos();
+		Drake target = h.spawn(new Drake(), start - 2 * Arena.W);
 		WandOfMagicMissile wand = h.give(new WandOfMagicMissile());
 		float before = h.get(() -> Dungeon.hero.time);
 		h.useOn(wand, Wand.AC_ZAP, target.pos);
@@ -65,6 +75,8 @@ public class DrakeTurns implements Scenario {
 			h.check(target.alignment == Char.Alignment.ENEMY && target.HP < target.HT, "魔弹命中潜伏的亚龙");
 			h.check(Dungeon.hero.time == before + 1 && Dungeon.hero.ready,
 					"魔弹只扣施法的一回合，实际 " + (Dungeon.hero.time - before));
+			h.check(Dungeon.hero.pos == start + 2 * Arena.W && !Pushing.pushingExistsForChar(Dungeon.hero),
+					"下一次行动前已被土石击退两格");
 			target.state = target.PASSIVE;
 		});
 		passive(h, true);
