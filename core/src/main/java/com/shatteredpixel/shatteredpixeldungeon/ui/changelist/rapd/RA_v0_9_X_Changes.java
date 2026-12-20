@@ -30,6 +30,7 @@ public class RA_v0_9_X_Changes {
         changes = group(changeInfos, "rpd094_combat");
         entry(changes, new ItemSprite(ItemSpriteSheet.GLOVES), "rpd094_rolls", 2);
         entry(changes, Icons.get(Icons.PREFS), "rpd094_hints", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.MAGES_STAFF), "rpd094_artisan", 1);
     }
 
     public static void add_v09_3_Changes(ArrayList<ChangeInfo> changeInfos) {
