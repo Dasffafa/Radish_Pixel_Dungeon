@@ -22,7 +22,7 @@ abstract public class LegacyItemWeapon extends Weapon {
         String info = super.info() + com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily.describe(this);
 
         if (levelKnown) {
-            info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_knownx", augment.damageFactor(min()), augment.damageFactor(max()), STRReq());
+            info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_knownx", displayDamage(false), displayDamage(true), STRReq());
             if (Dungeon.hero != null) {
                 if (STRReq() > Dungeon.hero.STR()) {
                     info += " " + Messages.get(Weapon.class, "too_heavy");
@@ -31,7 +31,7 @@ abstract public class LegacyItemWeapon extends Weapon {
                 }
             }
         } else {
-            info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_unknownx", min(0), max(0), STRReq(0));
+            info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_unknownx", displayDamage(false), displayDamage(true), STRReq(0));
             if (Dungeon.hero != null && STRReq(0) > Dungeon.hero.STR()) {
                 info += " " + Messages.get(MeleeWeapon.class, "probably_too_heavy");
             }

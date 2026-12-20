@@ -321,6 +321,7 @@ public class MeleeWeapon extends Weapon {
 		return levelKnown ? max() : max(0);
 	}
 
+	@Override
 	public int displayDamage(boolean maximum) {
 		if (!levelKnown) return maximum ? displayMax() : displayMin();
 		int base = augmentedDamage(buffedLvl(), maximum);

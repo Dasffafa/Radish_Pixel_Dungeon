@@ -169,6 +169,11 @@ abstract public class Weapon extends KindOfWeapon {
 	
 	public Augment augment = Augment.NONE;
 
+	public int displayDamage(boolean maximum) {
+		if (!levelKnown) return maximum ? max(0) : min(0);
+		return augment.damageFactor(maximum ? max() : min());
+	}
+
 	public int augmentedDamage(int lvl, boolean maximum) {
 		return augment.damageFactor(maximum ? max(lvl) : min(lvl));
 	}

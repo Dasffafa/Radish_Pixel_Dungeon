@@ -218,6 +218,7 @@ public final class CardEffects {
 			}
 			case GRAND_FINALE: {
 				int hitPos = new Ballistica(hero.pos, pos, Ballistica.PROJECTILE).collisionPos;
+				int weaponBonus = card.finaleBonus(hero);
 				throwCard(hero, card, hitPos, () -> {
 					Char hitChar = Actor.findChar(hitPos);
 					boolean attacked = hitChar != null && hitChar != hero && hitChar.alignment != Char.Alignment.ALLY;
@@ -227,12 +228,9 @@ public final class CardEffects {
 						for (int i = 0; i < hero.cardDeck.blankCount(); i++) {
 							dmg += Random.NormalIntRange(5, 10);
 						}
-						if (card.power >= 3) {
-							dmg += Math.round(weaponAverage(card) / 3f);
-						}
-						dealCardDamage(hero, hitChar, card, dmg);
+						dealCardDamage(hero, hitChar, card, dmg + weaponBonus);
 					}
-					boolean extraAttack = fancySpin(hero, hero.cardDeck.spinBlank(card.power >= 2 ? 3 : 2));
+					boolean extraAttack = fancySpin(hero, hero.cardDeck.spinBlank(card.finaleSpins()));
 					if (attacked || extraAttack) Invisibility.dispel();
 					finish(hero, card, false, card.type.time);
 				});

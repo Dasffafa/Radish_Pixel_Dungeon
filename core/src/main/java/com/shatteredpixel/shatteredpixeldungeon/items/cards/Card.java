@@ -1,8 +1,10 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
+import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
@@ -84,8 +86,25 @@ public class Card implements Bundlable {
 		return name;
 	}
 
+	int finaleSpins() {
+		return power >= 2 ? 3 : 2;
+	}
+
+	int finaleBonus(Hero hero) {
+		if (power < 3 || hero == null) return 0;
+		// 华丽收场没有收录装备。只取实际主手面板，避开临时投掷物和武器攻击特效。
+		KindOfWeapon hand = hero.belongings.equippedWeapon();
+		if (!(hand instanceof Weapon)) return 0;
+		Weapon weapon = (Weapon) hand;
+		return Math.round((weapon.displayDamage(false) + (float) weapon.displayDamage(true)) / 6f);
+	}
+
 	public String desc() {
 		String text = type == null ? Messages.get(CardType.class, "blank.desc") : type.desc();
+		if (type == CardType.GRAND_FINALE) {
+			if (power >= 3) text += "\n" + Messages.get(this, "finale_bonus", finaleBonus(Dungeon.hero));
+			return text + "\n" + Messages.get(this, "finale_spin", finaleSpins());
+		}
 		if (type != CardType.ATTACK && type != CardType.DEFENSE) return text;
 		if (gearNameSource == null && gearTier <= 0) return text;
 
