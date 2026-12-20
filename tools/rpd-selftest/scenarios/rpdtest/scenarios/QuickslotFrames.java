@@ -75,7 +75,9 @@ public class QuickslotFrames implements Scenario {
 			charges &= amount.width() > 0 && amount.x >= button.left()
 					&& amount.x + amount.width() <= button.right() + 0.01f;
 			shine &= halo.visible && Reflect.get(sprite, "glowing") != null
-					&& Math.abs(halo.width() - halo.height()) < 0.01f
+					&& Math.round(halo.width()) == 17 && Math.round(halo.height()) == 20
+					&& Math.abs(halo.x - slot.left() - (left ? 2 : 0)) < 0.01f
+					&& Math.abs(halo.y - slot.top() - 2) < 0.01f
 					&& halo.x >= slot.left() - 0.01f && halo.y >= slot.top() - 0.01f
 					&& halo.x + halo.width() <= slot.right() + 0.01f && halo.y + halo.height() <= slot.bottom() + 0.01f;
 		}
@@ -128,7 +130,7 @@ public class QuickslotFrames implements Scenario {
 		int rows = SPDSettings.moreQuickslots() ? 2 : 1;
 		h.check(fit && count == columns * rows, label + " " + count + " 格不重叠不越界");
 		h.check(charges, label + " 双位数充能不伸到相邻按钮");
-		h.check(shine, label + " 圆形光晕与物品发光同时保留");
+		h.check(shine, label + " 边框沿长格内缘贴合，物品本身仍发光");
 	}
 
 	private static boolean separate(BitmapText a, BitmapText b) {

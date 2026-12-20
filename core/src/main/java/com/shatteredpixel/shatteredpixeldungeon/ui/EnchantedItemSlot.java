@@ -36,14 +36,45 @@ import com.watabou.utils.RectF;
 
 class EnchantedItemSlot extends ItemSlot {
 
-	private static final int SIZE = 20;
-	private static final int COLUMNS = 12;
-	private static final int FPS = 8;
-	private static final RectF[] FRAMES = new RectF[12 * FPS];
+	private static final int COLUMNS = 10;
+	private static final int PIXELS_PER_SECOND = 4;
+
+	// 每种格内尺寸共用一张帧图。每帧沿周长走一个像素，长边和短边的速度相同。
+	private static class Border extends SmartTexture {
+		final RectF[] frames;
+
+		Border(int w, int h, int length) {
+			super(new Pixmap(COLUMNS * w, ((length + COLUMNS - 1) / COLUMNS) * h, Pixmap.Format.RGBA8888));
+			frames = new RectF[length];
+			bitmap.setBlending(Pixmap.Blending.None);
+			for (int i = 0; i < length; i++) {
+				int left = i % COLUMNS * w, top = i / COLUMNS * h;
+				frames[i] = uvRectBySize(left, top, w, h);
+				bitmap.setColor(0x00000059);
+				bitmap.drawRectangle(left, top, w, h);
+				for (int point = 0; point < 3; point++) {
+					for (int tail = 0; tail < 3; tail++) {
+						int p = (i + point * length / 3 - tail + length) % length;
+						int color = tail == 0 ? 0x909090FF : tail == 1 ? 0x303030BD : 0x10101085;
+						if (p < w) bitmap.drawPixel(left + p, top, color);
+						else if (p < w + h - 1) bitmap.drawPixel(left + w - 1, top + p - w + 1, color);
+						else if (length - p >= h) bitmap.drawPixel(left + length - p - h + 1, top + h - 1, color);
+						else bitmap.drawPixel(left, top + length - p, color);
+					}
+				}
+			}
+		}
+
+		static Border get(int w, int h) {
+			String key = EnchantedItemSlot.class.getName() + w + "x" + h;
+			if (!TextureCache.contains(key)) TextureCache.put(key, new Border(w, h, 2 * (w + h - 2)));
+			return (Border)TextureCache.get(key);
+		}
+	}
 
 	private Image halo;
 	private int phase;
-	private boolean cursed;
+	private boolean enchanted;
 
 	EnchantedItemSlot() {
 		super();
@@ -56,24 +87,18 @@ class EnchantedItemSlot extends ItemSlot {
 	@Override
 	protected void createChildren() {
 		halo = new Image() {
-			private int lastFrame = -1;
-
 			@Override
 			public void draw() {
 				if (!sprite.visible) return;
-				int index = ((int)(Game.timeTotal * FPS) + phase) % FRAMES.length;
-				if (cursed) index = FRAMES.length - 1 - index;
-				if (index != lastFrame) {
-					frame(FRAMES[index]);
-					lastFrame = index;
-				}
+				RectF[] frames = ((Border)texture).frames;
+				int index = ((int)(Game.timeTotal * PIXELS_PER_SECOND) + phase) % frames.length;
+				if (frame != frames[index]) frame(frames[index]);
 				alpha(sprite.alpha());
 				super.draw();
 			}
 		};
 		halo.visible = false;
 		add(halo);
-
 		super.createChildren();
 	}
 
@@ -84,70 +109,39 @@ class EnchantedItemSlot extends ItemSlot {
 	}
 
 	private void layoutHalo() {
-		if (!halo.visible) return;
 		int inset = UITheme.isDiceMage() ? 1 : 0;
-		float size = Math.max(0, Math.min(SIZE, Math.min(width, height) - 2 * inset));
-		halo.scale.set(size / SIZE);
-		halo.x = Math.max(x + inset, Math.min(right() - inset - size, sprite.x + (sprite.width() - size) / 2));
-		halo.y = Math.max(y + inset, Math.min(bottom() - inset - size, sprite.y + (sprite.height() - size) / 2));
+		int w = (int)width - margin.left - margin.right - 2 * inset;
+		int h = (int)height - margin.top - margin.bottom - 2 * inset;
+		halo.visible = enchanted && w > 2 && h > 2;
+		if (!halo.visible) return;
+		if (halo.texture == null || Math.round(halo.width) != w || Math.round(halo.height) != h) {
+			Border border = Border.get(w, h);
+			halo.texture(border);
+			halo.frame(border.frames[0]);
+		}
+		halo.x = x + margin.left + inset;
+		halo.y = y + margin.top + inset;
 		PixelScene.align(halo);
-	}
-
-	private static SmartTexture haloTexture() {
-		if (TextureCache.contains(EnchantedItemSlot.class)) return TextureCache.get(EnchantedItemSlot.class);
-		// 背光和三颗光点共用帧图，刷新快捷格时不重置动画，也不消耗游戏随机数。
-		Pixmap pixels = new Pixmap(COLUMNS * SIZE, (FRAMES.length / COLUMNS) * SIZE, Pixmap.Format.RGBA8888);
-		pixels.setBlending(Pixmap.Blending.None);
-		float center = (SIZE - 1) / 2f;
-		for (int i = 0; i < FRAMES.length; i++) {
-			int left = (i % COLUMNS) * SIZE, top = (i / COLUMNS) * SIZE;
-			double t = i / (double)FRAMES.length;
-			double light = 138 + 18 * Math.sin(6 * Math.PI * t);
-			for (int y = 0; y < SIZE; y++) {
-				for (int x = 0; x < SIZE; x++) {
-					double falloff = 1 - Math.hypot(x - center, y - center) / (SIZE / 2f);
-					if (falloff > 0) pixels.drawPixel(left + x, top + y, (int)(falloff * light));
-				}
-			}
-			for (int point = 0; point < 3; point++) {
-				double age = (2 * t + point / 3d) % 1;
-				double angle = 2 * Math.PI * (t + point / 3d);
-				double radius = 5.5 + 3.5 * age;
-				int x = left + (int)Math.round(center + radius * Math.cos(angle));
-				int y = top + (int)Math.round(center + radius * Math.sin(angle));
-				int alpha = (int)(248 * Math.sin(Math.PI * age));
-				if (alpha < 64) continue;
-				pixels.drawPixel(x, y, 0xADADAD00 | alpha);
-				int dx = (int)Math.round(Math.sin(angle)), dy = -(int)Math.round(Math.cos(angle));
-				pixels.drawPixel(x + dx, y + dy, 0x30303000 | alpha / 2);
-			}
-		}
-		SmartTexture texture = new SmartTexture(pixels, SmartTexture.NEAREST, SmartTexture.CLAMP, false);
-		for (int i = 0; i < FRAMES.length; i++) {
-			FRAMES[i] = texture.uvRectBySize((i % COLUMNS) * SIZE, (i / COLUMNS) * SIZE, SIZE, SIZE);
-		}
-		TextureCache.put(EnchantedItemSlot.class, texture);
-		return texture;
 	}
 
 	@Override
 	public void item(Item item) {
-		ItemSprite.Glowing glow = null;
 		// 染血矿镐等物品自带颜色，不能用这层颜色判断未知的诅咒。
-		cursed = item instanceof Weapon && ((Weapon)item).hasCurseEnchant()
+		boolean cursed = item instanceof Weapon && ((Weapon)item).hasCurseEnchant()
 				|| item instanceof Armor && ((Armor)item).hasCurseGlyph();
-		boolean enchanted = item instanceof Weapon && ((Weapon)item).hasGoodEnchant()
+		boolean good = item instanceof Weapon && ((Weapon)item).hasGoodEnchant()
 				|| item instanceof Armor && ((Armor)item).hasGoodGlyph();
-		if ((enchanted || cursed && item.cursedKnown) && !SnakeBiteChallengeManager.shouldReplaceItemSprite(item)) {
+		ItemSprite.Glowing glow = null;
+		if ((good || cursed && item.cursedKnown) && !SnakeBiteChallengeManager.shouldReplaceItemSprite(item)) {
 			glow = item.glowing();
 		}
-		halo.visible = glow != null;
-		if (glow != null) {
-			if (halo.texture == null) {
-				halo.texture(haloTexture());
-				halo.frame(FRAMES[0]);
+		enchanted = glow != null;
+		if (enchanted) {
+			phase = System.identityHashCode(item) & 0xFFFF;
+			if (halo.flipHorizontal != cursed) {
+				halo.flipHorizontal = cursed;
+				if (halo.texture != null) halo.frame(halo.frame());
 			}
-			phase = (System.identityHashCode(item) & Integer.MAX_VALUE) % FRAMES.length;
 			halo.color(glow.color);
 			halo.rm = 1 - halo.ra;
 			halo.gm = 1 - halo.ga;
