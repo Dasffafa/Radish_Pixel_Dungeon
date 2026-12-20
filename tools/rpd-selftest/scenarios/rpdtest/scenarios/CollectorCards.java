@@ -85,6 +85,12 @@ public class CollectorCards implements Scenario {
 		h.closeWindows();
 	}
 
+	private void checkProjectiles(H h, String hint) {
+		for (CardType type : new CardType[]{CardType.BLANK, CardType.ATTACK, CardType.GRAND_FINALE}) {
+			h.check(h.get(() -> new Card(type).desc().contains(hint)), "卡面说明投空也算出牌 " + type);
+		}
+	}
+
 	public void run(H h) {
 		Arena.start(h, HeroClasses.CARDTRICKSTER);
 		Greatsword sword = h.give(new Greatsword());
@@ -110,6 +116,8 @@ public class CollectorCards implements Scenario {
 			Dungeon.hero.cardDeck.playDone(attack);
 		});
 		show(h, attack, "sword");
+		checkProjectiles(h, "投空");
+		show(h, new Card(CardType.BLANK), "blank");
 		PlateArmor armor = h.give(new PlateArmor());
 		h.world("强化护甲", () -> {
 			armor.level(1);
@@ -123,6 +131,9 @@ public class CollectorCards implements Scenario {
 			h.check(attack.desc().contains("greatsword +2") && attack.desc().contains("+12 damage")
 					&& defense.desc().contains("+8 shielding"), "英文装备名称与加成");
 		});
+		checkProjectiles(h, "empty tile");
+		show(h, attack, "sword-en");
+		show(h, new Card(CardType.BLANK), "blank-en");
 		show(h, defense, "armor-en");
 		h.world("恢复中文", () -> Messages.setup(Languages.CHINESE));
 		h.saveAndReload();

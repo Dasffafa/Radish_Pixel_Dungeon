@@ -12,6 +12,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.Card;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardEffects;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardTargeter;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Flail;
@@ -101,10 +102,19 @@ public class Feedback_CardCombat implements Scenario {
 		h.input("打出防御卡", () -> CardEffects.play(hero, hero.cardDeck.held, null));
 		h.waitReady();
 		h.check(h.get(() -> hero.invisible > 0), "防御卡不破隐");
-		h.world("手持空白卡", () -> hero.cardDeck.held = new Card(CardType.BLANK));
-		h.input("扔到空地", () -> CardEffects.play(hero, hero.cardDeck.held, Arena.c(7, 10)));
-		h.waitReady();
-		h.check(h.get(() -> hero.invisible > 0), "扔向空地不破隐");
+		for (CardType type : new CardType[]{CardType.BLANK, CardType.ATTACK, CardType.GRAND_FINALE}) {
+			Card card = new Card(type);
+			int empty = Arena.c(7, 10);
+			h.world("核对弹道卡的投掷范围", () -> {
+				hero.cardDeck.held = card;
+				h.check(CardTargeter.isValidTarget(hero, card, empty)
+						&& !CardTargeter.isValidTarget(hero, card, hero.pos), "无转职时能投向空地，不能投向自己 " + type);
+			});
+			h.input("向空地投掷", () -> CardEffects.play(hero, card, empty));
+			h.waitReady();
+			h.check(h.get(() -> hero.invisible > 0 && hero.cardDeck.held != card
+					&& hero.cardDeck.drawPile.contains(card)), "投空也算出牌，未攻击时保留隐身 " + type);
+		}
 		for (CardType type : new CardType[]{CardType.BLANK, CardType.GRAND_FINALE, CardType.SPIN}) {
 			h.world("隐身出牌", () -> {
 				Buff.prolong(hero, Invisibility.class, 20f);
