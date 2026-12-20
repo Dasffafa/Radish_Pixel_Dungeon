@@ -77,7 +77,11 @@ public class ReachObstacles implements Scenario {
 		BigSnake_Zikk loaded = h.get(() -> (BigSnake_Zikk) Actor.findById(id));
 		h.world("读档与攻击距离", () -> {
 			h.check(!canHit(loaded), "读档后遮挡仍有效");
+			Buff.affect(loaded, ChampionEnemy.Projecting.class);
+			h.check(!canHit(loaded), "三格精英喷毒也不能绕墙");
 			Level.set(hero - 1, Terrain.EMPTY);
+			h.check(canHit(loaded), "精英喷毒在空地恢复");
+			Buff.detach(loaded, ChampionEnemy.Projecting.class);
 			for (int dist = 1; dist <= 4; dist++) {
 				loaded.pos = hero - dist;
 				h.check(canHit(loaded) == (dist == 1 || dist == 3), "咬击一格、喷毒三格 " + dist);
@@ -86,6 +90,23 @@ public class ReachObstacles implements Scenario {
 			loaded.sprite.place(loaded.pos);
 			loaded.state = loaded.HUNTING;
 			Reflect.set(loaded, "enemy", Dungeon.hero);
+			boolean visible = loaded.sprite.visible;
+			boolean heroVisible = Dungeon.hero.sprite.visible;
+			int invisible = loaded.invisible;
+			try {
+				loaded.sprite.visible = Dungeon.hero.sprite.visible = false;
+				loaded.invisible++;
+				float before = loaded.cooldown();
+				boolean done = Reflect.call(loaded, "doAttack", new Class[]{Char.class}, Dungeon.hero);
+				Poison poison = Dungeon.hero.buff(Poison.class);
+				h.check(done && loaded.cooldown() == before + 1, "不可见喷毒只花一回合且不等待动画");
+				h.check(poison != null && "4".equals(poison.iconTextDisplay()), "不可见时喷毒四回合而非近战两回合");
+			} finally {
+				Buff.detach(Dungeon.hero, Poison.class);
+				loaded.invisible = invisible;
+				loaded.sprite.visible = visible;
+				Dungeon.hero.sprite.visible = heroVisible;
+			}
 		});
 		h.rest(2);
 		h.check(h.get(() -> Dungeon.hero.ready), "喷毒动画结束后可继续行动");
