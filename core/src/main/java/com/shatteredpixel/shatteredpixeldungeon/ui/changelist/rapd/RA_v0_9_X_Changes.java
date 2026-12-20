@@ -33,7 +33,10 @@ public class RA_v0_9_X_Changes {
         entry(changes, new ItemSprite(ItemSpriteSheet.GLOVES), "rpd094_rolls", 2);
         entry(changes, Icons.get(Icons.PREFS), "rpd094_hints", 1);
         entry(changes, new ItemSprite(ItemSpriteSheet.MAGES_STAFF), "rpd094_artisan", 1);
+
+        changes = group(changeInfos, "rpd094_visuals");
         entry(changes, HeroSprite.avatar(HeroClasses.JUMBLE, 0, 0), "rpd094_jumble", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARTIFACT_ROSE1), "rpd094_evasion", 1);
     }
 
     public static void add_v09_3_Changes(ArrayList<ChangeInfo> changeInfos) {
