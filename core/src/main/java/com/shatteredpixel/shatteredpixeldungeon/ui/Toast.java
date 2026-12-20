@@ -39,9 +39,16 @@ public class Toast extends Component {
 	public Toast( String text ) {
 		super();
 		text( text );
+	}
 
-		width = this.text.width() + close.width() + bg.marginHor() + MARGIN_HOR * 3;
-		height = Math.max( this.text.height(), close.height() ) + bg.marginVer() + MARGIN_VER * 2;
+	public void maxWidth(float limit) {
+		text.maxWidth(Math.max(1, (int)(limit - close.width() - bg.marginHor() - MARGIN_HOR * 3)));
+		measure();
+	}
+
+	private void measure() {
+		width = text.width() + close.width() + bg.marginHor() + MARGIN_HOR * 3;
+		height = Math.max(text.height(), close.height()) + bg.marginVer() + MARGIN_VER * 2;
 	}
 
 	@Override
@@ -87,6 +94,7 @@ public class Toast extends Component {
 
 	public void text( String txt ) {
 		text.text( txt );
+		measure();
 	}
 	
 	protected void onClose() {}

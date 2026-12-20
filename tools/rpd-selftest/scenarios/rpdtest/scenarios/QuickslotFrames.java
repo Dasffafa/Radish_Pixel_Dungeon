@@ -2,10 +2,14 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blazing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Chilling;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Shocking;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
@@ -93,6 +97,36 @@ public class QuickslotFrames implements Scenario {
 		h.check(shine, label + " 附魔边框和物品发光同时保留");
 	}
 
+	private void checkPrompts(H h, Toolbar toolbar) {
+		if (SPDSettings.interfaceSize() != 0) return;
+		Component log = Reflect.get(Game.scene(), "log");
+		boolean wasFlipped = SPDSettings.flipTags();
+		for (String text : new String[]{Messages.get(Item.class, "prompt"), Messages.get(Toolbar.class, "examine_prompt")}) {
+			GameScene.selectCell(new CellSelector.Listener() {
+				public void onSelect(Integer cell) {}
+				public String prompt() { return text; }
+			});
+			for (int i = 0; i < 4; i++) {
+				SPDSettings.flipTags((i & 1) != 0);
+				SPDSettings.moreQuickslots((i & 2) != 0);
+				Toolbar.updateLayout();
+				Component prompt = Reflect.get(Game.scene(), "prompt");
+				Component close = Reflect.get(prompt, "close");
+				Component message = Reflect.get(prompt, "text");
+				h.check(prompt.bottom() <= toolbar.visibleTop() - 2 && log.top() <= prompt.top() - 2,
+						text + " 提示避开日志与整排快捷栏 " + i);
+				h.check(prompt.left() >= log.left() && prompt.right() <= log.right() + 0.01f
+						&& close.right() <= prompt.right() && close.bottom() <= prompt.bottom()
+						&& message.left() >= prompt.left() && message.right() <= close.left()
+						&& message.top() >= prompt.top() && message.bottom() <= prompt.bottom(),
+						text + " 关闭按钮位于屏内，避开侧边操作 " + i);
+			}
+			GameScene.cancelCellSelector();
+			h.check(log.top() == toolbar.visibleTop() - 2, "取消选格后日志复位");
+		}
+		SPDSettings.flipTags(wasFlipped);
+	}
+
 	public void run(H h) {
 		Arena.start(h);
 		Toolbar toolbar = h.get(() -> Reflect.getStatic(Toolbar.class, "instance"));
@@ -126,6 +160,7 @@ public class QuickslotFrames implements Scenario {
 			h.screenshot("quick-" + mode);
 		}
 		h.world("清除前一个物品的边框", () -> {
+			checkPrompts(h, toolbar);
 			SPDSettings.toolbarMode(Toolbar.Mode.SPLIT.name());
 			SPDSettings.quickSwapper(false);
 			SPDSettings.moreQuickslots(false);
