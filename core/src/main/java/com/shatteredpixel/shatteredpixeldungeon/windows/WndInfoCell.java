@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialStair;
@@ -85,9 +86,19 @@ public class WndInfoCell extends Window {
 		return image != null ? image : terrainImage(cell);
 	}
 
+	private static String terrainName(int cell) {
+		int tile = Dungeon.level.map[cell];
+		// 危险感知只揭示陷阱，不改变底层地形。标题和检视列表按同一个可见状态判断。
+		if (tile == Terrain.TRAP || tile == Terrain.SECRET_TRAP) {
+			Trap trap = Dungeon.level.traps.get(cell);
+			tile = trap != null && trap.visible ? Terrain.TRAP : Terrain.EMPTY;
+		}
+		return Dungeon.level.tileName(tile);
+	}
+
 	public static String cellName(int cell) {
 		String name = new CellVisual(cell).name;
-		return name != null ? name : Dungeon.level.tileName(Dungeon.level.map[cell]);
+		return name != null ? name : terrainName(cell);
 	}
 
 	public WndInfoCell(int cell) {
@@ -95,7 +106,7 @@ public class WndInfoCell extends Window {
 		int tile = Dungeon.level.map[cell];
 		IconTitle titlebar = new IconTitle();
 		titlebar.icon(visual.image != null ? visual.image : terrainImage(cell));
-		String cellLabel = visual.name != null ? visual.name : Dungeon.level.tileName(tile);
+		String cellLabel = visual.name != null ? visual.name : terrainName(cell);
 
 		LevelTransition trans = Dungeon.level.getTransition(cell);
 		SpecialStair stair = SpecialStairs.of(Dungeon.level, trans);

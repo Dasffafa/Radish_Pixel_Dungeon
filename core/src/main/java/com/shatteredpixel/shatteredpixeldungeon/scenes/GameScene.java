@@ -1753,7 +1753,7 @@ public class GameScene extends PixelScene {
 	public static void examineCell( Integer cell ) {
 		if (cell == null
 				|| cell < 0
-				|| cell > Dungeon.level.length()
+				|| cell >= Dungeon.level.length()
 				|| (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell])) {
 			return;
 		}
@@ -1842,7 +1842,7 @@ public class GameScene extends PixelScene {
 		public void onRightClick(Integer cell) {
 			if (cell == null
 					|| cell < 0
-					|| cell > Dungeon.level.length()
+					|| cell >= Dungeon.level.length()
 					|| (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell])) {
 				return;
 			}

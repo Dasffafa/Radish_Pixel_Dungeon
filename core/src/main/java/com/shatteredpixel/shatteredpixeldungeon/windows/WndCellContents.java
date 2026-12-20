@@ -18,6 +18,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.TerrainFeaturesTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.watabou.noosa.Image;
@@ -112,12 +113,8 @@ public class WndCellContents extends Window {
 
 		Trap trap = Dungeon.level.traps.get(cell);
 		if (trap != null && trap.visible) {
-			addRow(rows, Messages.titleCase(trap.name()), null, new Runnable() {
-				@Override
-				public void run() {
-					GameScene.show(new WndInfoTrap(trap));
-				}
-			});
+			Image icon = TerrainFeaturesTilemap.tile(cell, Dungeon.level.map[cell]);
+			addRow(rows, Messages.titleCase(trap.name()), icon, () -> GameScene.examineObject(trap));
 		}
 
 		//标题固定在上面；一格上东西多到一屏放不下时，标题以下的部分可以滚动

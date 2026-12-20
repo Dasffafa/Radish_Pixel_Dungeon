@@ -1846,6 +1846,8 @@ public abstract class Level implements Bundlable {
 			case Terrain.STATUE:
 			case Terrain.STATUE_SP:
 				return Messages.get(Level.class, "statue_name");
+			case Terrain.TRAP:
+				return Messages.get(Level.class, "trap_name");
 			case Terrain.INACTIVE_TRAP:
 				return Messages.get(Level.class, "inactive_trap_name");
 			case Terrain.BOOKSHELF:
