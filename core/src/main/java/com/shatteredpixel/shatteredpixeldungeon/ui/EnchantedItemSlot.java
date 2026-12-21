@@ -47,11 +47,29 @@ class EnchantedItemSlot extends ItemSlot {
 			super(new Pixmap(COLUMNS * w, ((length + COLUMNS - 1) / COLUMNS) * h, Pixmap.Format.RGBA8888));
 			frames = new RectF[length];
 			bitmap.setBlending(Pixmap.Blending.None);
+			// 同一帧里，柔光以格心为圆心，只有三颗光点沿边缘移动。
+			float radius = Math.min(10, Math.min(w, h) / 2f);
+			float[] glow = new float[w * h];
+			for (int y = 1; y < h - 1; y++) {
+				for (int x = 1; x < w - 1; x++) {
+					double distance = Math.hypot(x - (w - 1) / 2f, y - (h - 1) / 2f);
+					if (distance < radius) glow[y * w + x] = (float)(1 - distance / radius);
+				}
+			}
+			// 一圈内取整次明暗变化，避免长方形帧图首尾衔接时亮度跳变。
+			int pulses = Math.max(1, Math.round(length / (4f * PIXELS_PER_SECOND)));
 			for (int i = 0; i < length; i++) {
 				int left = i % COLUMNS * w, top = i / COLUMNS * h;
 				frames[i] = uvRectBySize(left, top, w, h);
 				bitmap.setColor(0x00000059);
 				bitmap.drawRectangle(left, top, w, h);
+				double light = 138 + 18 * Math.sin(2 * Math.PI * pulses * i / length);
+				for (int y = 1; y < h - 1; y++) {
+					for (int x = 1; x < w - 1; x++) {
+						int alpha = (int)(light * glow[y * w + x]);
+						if (alpha > 0) bitmap.drawPixel(left + x, top + y, alpha);
+					}
+				}
 				for (int point = 0; point < 3; point++) {
 					for (int tail = 0; tail < 3; tail++) {
 						int p = (i + point * length / 3 - tail + length) % length;

@@ -34,13 +34,21 @@ public class EnchantSlots implements Scenario {
 		for (int y = 1; y < height; y++) rim[i++] = (y + 1) * w - 1;
 		for (int x = w - 2; x >= 0; x--) rim[i++] = (height - 1) * w + x;
 		for (int y = height - 2; y > 0; y--) rim[i++] = y * w;
-		boolean inside = true, follows = true;
+		boolean soft = true, follows = true;
+		int minLight = 255, maxLight = 0;
 		for (int step = 0; step < frames.length; step++) {
 			int left = Math.round(frames[step].left * halo.texture.width);
 			int top = Math.round(frames[step].top * halo.texture.height);
+			int center = halo.texture.getPixel(left + w / 2, top + height / 2) >>> 24;
+			int mid = halo.texture.getPixel(left + w / 4, top + height / 2) >>> 24;
+			minLight = Math.min(minLight, center);
+			maxLight = Math.max(maxLight, center);
+			soft &= center > mid && mid > 0 && halo.texture.getPixel(left + 1, top + 1) == 0;
 			for (int y = 1; y < height - 1; y++) {
 				for (int x = 1; x < w - 1; x++) {
-					inside &= halo.texture.getPixel(left + x, top + y) == 0;
+					int pixel = halo.texture.getPixel(left + x, top + y);
+					soft &= (pixel & 0xFFFFFF) == 0 && (pixel >>> 24) <= center
+							&& pixel == halo.texture.getPixel(left + w - 1 - x, top + height - 1 - y);
 				}
 			}
 			int heads = 0;
@@ -60,7 +68,9 @@ public class EnchantSlots implements Scenario {
 			}
 			follows &= heads == 3;
 		}
-		h.check(inside && follows, "三个亮点贴边匀速过角、拖尾递减、中心透明 " + w + "×" + height);
+		h.check(soft && minLight >= 90 && maxLight <= 170 && minLight < maxLight,
+				"各帧均有居中、向外渐淡的呼吸光晕 " + w + "×" + height);
+		h.check(follows, "三个亮点贴边匀速过角、拖尾递减 " + w + "×" + height);
 	}
 
 	public void run(H h) {
