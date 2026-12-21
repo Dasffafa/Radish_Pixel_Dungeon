@@ -117,6 +117,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.spells.WildEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.TrinketCatalyst;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.PaperCutter;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.utils.Bundle;
@@ -193,6 +194,8 @@ public enum Catalog {
 	static {
 
 		MELEE_WEAPONS.addItems(Generator.Category.WEP_T1.classes);
+		// 戏卡者和月华的初始武器，不加入随机掉落池。
+		MELEE_WEAPONS.addItems(PaperCutter.class);
 		MELEE_WEAPONS.addItems(Generator.Category.WEP_T2.classes);
 		MELEE_WEAPONS.addItems(Generator.Category.WEP_T3.classes);
 		MELEE_WEAPONS.addItems(Generator.Category.WEP_T4.classes);
@@ -321,6 +324,16 @@ public enum Catalog {
 
 	private static boolean previewAll(){
 		return Dungeon.hero != null && Dungeon.isChallenged(Challenges.TEST_MODE);
+	}
+
+	public static void recoverPaperCutter() {
+		if (Dungeon.hero == null || !Dungeon.hero.isAlive() || isSeen(PaperCutter.class)) return;
+		for (PaperCutter cutter : Dungeon.hero.belongings.getAllItems(PaperCutter.class)) {
+			if (cutter.isIdentified()) {
+				setSeen(PaperCutter.class);
+				return;
+			}
+		}
 	}
 
 	public static boolean isSeen(Class<?> cls){

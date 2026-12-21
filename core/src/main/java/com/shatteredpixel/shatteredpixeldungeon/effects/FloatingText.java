@@ -95,8 +95,14 @@ public class FloatingText extends RenderedTextBlock {
 		boolean showIndicators = SPDSettings.weaponIndicators();
 		if (attackForm != null) {
 			int form = formIndex(attackForm);
-			if (icons.length == 1 && icons[0] == PHYS_DMG) icons[0] = form;
-			else icons = prepend(icons, form);
+			// 混合伤害也用攻击类型替代普通物理剑，保留穿甲、暴击和元素图标。
+			int other = 0;
+			for (int icon : icons) if (icon != PHYS_DMG) other++;
+			int[] marked = new int[1 + other];
+			marked[0] = form;
+			int index = 1;
+			for (int icon : icons) if (icon != PHYS_DMG) marked[index++] = icon;
+			icons = marked;
 			if (showIndicators) icons = prepend(icons, factor < 1f ? RESIST : factor > 1f ? WEAK : NORMAL);
 		}
 		if (!showIndicators || edge == 0) return icons;

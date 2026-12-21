@@ -17,6 +17,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.DiceMageUI;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoMob;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndMessage;
 import com.watabou.noosa.Gizmo;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.ui.Component;
@@ -38,6 +39,21 @@ public class MonsterPanel implements Scenario {
 		h.check(values[9].text().equals("1-4") && values[10].text().equals("0-1"), "小鼠基础攻防");
 		h.check(values[12].text().equals("8"), "基础命中");
 		h.screenshot("rat-stats");
+		WndInfoMob ratWindow = h.findWindow(WndInfoMob.class);
+		h.input("点击怪物属性", () -> {
+			for (Gizmo child : Reflect.<List<Gizmo>>get(ratWindow, "members")) {
+				if (child.getClass().getSimpleName().equals("MobStats")) {
+					Reflect.call(child, "onClick", new Class<?>[0]);
+					return;
+				}
+			}
+			throw new AssertionError("未找到属性按钮");
+		});
+		h.frames(5);
+		WndMessage help = h.findWindow(WndMessage.class);
+		h.check(h.get(() -> help.camera.width <= PixelScene.uiCamera.width && help.camera.height <= PixelScene.uiCamera.height),
+				"受伤倍率和箭头说明不超出屏幕");
+		h.screenshot("stat-help");
 		h.closeWindows();
 
 		h.world("装备属性不可试算", () -> {
@@ -79,6 +95,28 @@ public class MonsterPanel implements Scenario {
 		h.screenshot("dm175-stats");
 		h.closeWindows();
 
+		checkBase(h, new FetidRat(), "1-4", "0-3", "12");
+		checkBase(h, new GnollTrickster(), "1-6", "0-2", "16");
+		checkBase(h, new GreatCrab(), "1-7", "0-4", "12");
+		Goo goo = new Goo();
+		goo.pos = rat.pos;
+		for (int charge : new int[]{0, 1, 2}) {
+			for (int hp : new int[]{goo.HT / 2 + 1, goo.HT / 2}) {
+				goo.HP = hp;
+				Reflect.set(goo, "pumpedUp", charge);
+				boolean angry = hp * 2 <= goo.HT;
+				show(h, goo);
+				values = values(h);
+				String range = charge == 0 ? (angry ? "1-12" : "1-8") : (angry ? "3-36" : "3-24");
+				String accuracy = charge == 0 ? (angry ? "15" : "10") : (angry ? "30" : "20");
+				h.check(values[9].text().equals(range) && values[10].text().equals("0-2")
+						&& values[11].text().equals(angry ? "12" : "8") && values[12].text().equals(accuracy),
+						"粘咕血量 " + hp + " 蓄力 " + charge);
+				h.check(Reflect.<Integer>get(goo, "pumpedUp") == charge, "查看不会消耗蓄力");
+				if (charge == 2 && angry) h.screenshot("goo-charged");
+				h.closeWindows();
+			}
+		}
 		checkBase(h, new Albino(), "1-4", "0-1", "8");
 		checkBase(h, new GiantWorm(), "1-3", "0-2", "8");
 		checkBase(h, new Mayfly(), "0", "0-2", "8");
@@ -206,11 +244,14 @@ public class MonsterPanel implements Scenario {
 					RenderedTextBlock[] labels = Reflect.get(child, "values");
 					for (int i = 0; i < 16; i++) {
 						Image icon = icons[i];
+						boolean skull = i == 3 || i == 4;
 						String sheet = i < 3 ? Assets.Effects.WEAPON_MATCHUP : Assets.Effects.MOB_STATS;
-						int column = i < 3 ? i * 8 : i % 8 * 7;
+						if (skull) sheet = com.shatteredpixel.shatteredpixeldungeon.SPDSettings.NORMAL_SKIN()
+								? Assets.Interfaces.NORMAL_ICONS : Assets.Interfaces.ICONS;
+						int column = skull ? 0 : i < 3 ? i * 8 : i % 8 * 7;
 						if (icon.texture != TextureCache.get(sheet)
 								|| Math.round(icon.frame().left * icon.texture.width) != column
-								|| Math.round(icon.frame().top * icon.texture.height) != i / 8 * 7) {
+								|| Math.round(icon.frame().top * icon.texture.height) != (skull ? 80 : i / 8 * 7)) {
 							throw new AssertionError("属性图标来源或顺序不符 " + i);
 						}
 						if (Math.abs(icon.width() - 7) > 0.001f || Math.abs(icon.height() - 7) > 0.001f

@@ -14,15 +14,20 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.watabou.noosa.Image;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Button;
 
+import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
+
 import java.util.HashMap;
 import java.util.Locale;
 
 class MobStats extends Button {
 
-	// 查看不能调用伤害、护甲掷骰。只列固定的基础近战数据，特殊攻击和动态数值不从父类推断。
+	// 查看不能调用伤害、护甲掷骰。额外伤害和动态数值不从父类推断。
 	private static final HashMap<Class<?>, String[]> BASE = new HashMap<>();
 	static {
 		base(Rat.class, "1-4", "0-1", 8);
+		base(FetidRat.class, "1-4", "0-3", 12);
+		base(GnollTrickster.class, "1-6", "0-2", 16);
+		base(GreatCrab.class, "1-7", "0-4", 12);
 		base(Snake.class, "1-4", "0", 10);
 		base(Gnoll.class, "1-6", "0-2", 10);
 		base(Crab.class, "1-7", "0-4", 12);
@@ -103,17 +108,30 @@ class MobStats extends Button {
 		}
 		for (DamageType type : new DamageType[]{DamageType.TOXIC, DamageType.CORROSIVE,
 				DamageType.FIRE, DamageType.LIGHTNING, DamageType.FROST}) {
-			multiplier(statIcon(), mob.isImmuneTo(type) ? 0 : mob.resistanceTo(type));
+			Image icon;
+			if (type == DamageType.TOXIC || type == DamageType.CORROSIVE) {
+				icon = Icons.get(Icons.SKULL);
+				icon.scale.set(7f / icon.width());
+				icon.hardlight(type == DamageType.TOXIC ? 0x66FF44 : 0xFF8822);
+			} else {
+				icon = statIcon();
+			}
+			multiplier(icon, mob.isImmuneTo(type) ? 0 : mob.resistanceTo(type));
 		}
 		String[] base = BASE.get(mob.getClass());
-		if (mob instanceof WardenPrototype) {
+		int evasion = mob.defenseSkill;
+		if (mob.getClass() == Goo.class) {
+			Goo goo = (Goo) mob;
+			base = new String[]{goo.attackMin() + "-" + goo.attackMax(), "0-2", String.valueOf(goo.attackSkill(null))};
+			evasion = goo.baseEvasion();
+		} else if (mob instanceof WardenPrototype) {
 			base = ((WardenPrototype) mob).model == 175
 					? new String[]{"4-10", "2-6", "16"} : new String[]{"2-7", "1-4", "12"};
 		}
 		entry(mob.HP + "/" + mob.HT);
 		entry(base == null ? "?" : base[0]);
 		entry(base == null ? "?" : base[1]);
-		entry(String.valueOf(mob.defenseSkill));
+		entry(String.valueOf(evasion));
 		entry(base == null ? "?" : base[2]);
 		// 装备的攻速诅咒会消耗随机数，迅捷刻印会改写寻路缓存，查看窗口不能触发这些结算。
 		entry(mob.mobEquipment.weapon == null ? number(mob.attackDelay()) : "?");

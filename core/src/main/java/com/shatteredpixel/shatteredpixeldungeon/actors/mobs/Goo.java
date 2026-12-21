@@ -68,18 +68,32 @@ public class Goo extends Mob {
 
 	@Override
 	public int damageRoll() {
-		int min = 1;
-		int max = (HP*2 <= HT) ? 12 : 8;
+		int min = attackMin();
+		int max = attackMax();
 		if (pumpedUp > 0) {
 			pumpedUp = 0;
 			if (enemy == Dungeon.hero) {
 				Statistics.qualifiedForBossChallengeBadge = false;
 				Statistics.bossScores[0] -= 100;
 			}
-			return Char.combatRoll( min*3, max*3 );
-		} else {
-			return Char.combatRoll( min, max );
 		}
+		return Char.combatRoll( min, max );
+	}
+
+	public int attackMin() {
+		return pumpedUp > 0 ? 3 : 1;
+	}
+
+	public int attackMax() {
+		return attackMin() * (HP*2 <= HT ? 12 : 8);
+	}
+
+	public int baseEvasion() {
+		return adjustedEvasion(defenseSkill);
+	}
+
+	private int adjustedEvasion(int skill) {
+		return HP*2 <= HT ? (int)(skill * 1.5) : skill;
 	}
 
 	@Override
@@ -92,7 +106,7 @@ public class Goo extends Mob {
 
 	@Override
 	public int defenseSkill(Char enemy) {
-		return (int)(super.defenseSkill(enemy) * ((HP*2 <= HT)? 1.5 : 1));
+		return adjustedEvasion(super.defenseSkill(enemy));
 	}
 
 	@Override

@@ -75,6 +75,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.DimensionalSundia
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MimicTooth;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
+import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Journal;
 import com.shatteredpixel.shatteredpixeldungeon.journal.MobBestiary;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
@@ -245,6 +246,9 @@ public class GameScene extends PixelScene {
 
 		// 引导开关属于设备。旧档或导入的存档可能已离开初始层，无法再拾书解锁界面。
 		if (SPDSettings.intro() && !canFinishIntro()) SPDSettings.intro(false);
+
+		// 旧档鉴定裁纸刀时图鉴还没有对应条目。
+		Catalog.recoverPaperCutter();
 
 		Dungeon.level.playLevelMusic();
 

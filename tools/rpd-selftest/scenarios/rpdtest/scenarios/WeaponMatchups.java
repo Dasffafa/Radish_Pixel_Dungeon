@@ -1,6 +1,7 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -34,6 +35,18 @@ public class WeaponMatchups implements Scenario {
 
 	public void run(H h) {
 		Arena.start(h);
+		int[] mixed = {FloatingText.BURNING, FloatingText.PHYS_DMG};
+		int[] icons = FloatingText.weaponIcons(mixed, Form.SLASH, 1f, 0);
+		int[] simple = FloatingText.weaponIcons(new int[]{FloatingText.PHYS_DMG}, Form.SLASH, 1f, 0);
+		h.check(icons.length == simple.length + 1 && icons[icons.length-1] == FloatingText.BURNING
+				&& icons[icons.length-2] == simple[simple.length-1] && simple[simple.length-1] != FloatingText.PHYS_DMG,
+				"混合伤害中斩击替代白剑并保留火焰");
+		h.check(FloatingText.weaponIcons(mixed, null, 1f, 0)[1] == FloatingText.PHYS_DMG,
+				"没有攻击类型时保留白剑");
+		for (int special : new int[]{FloatingText.PHYS_DMG_NO_BLOCK, FloatingText.CRIT, FloatingText.CRIT_NO_BLOCK}) {
+			icons = FloatingText.weaponIcons(new int[]{special}, Form.SLASH, 1f, 0);
+			h.check(icons[icons.length-1] == special, "保留特殊图标 " + special);
+		}
 		Skeleton bone = h.spawn(new Skeleton(), Arena.c(7, 9));
 		Skeleton weak = h.spawn(new Skeleton(), Arena.c(13, 9));
 		Skeleton normal = h.spawn(new Skeleton(), Arena.c(10, 8));
