@@ -228,7 +228,7 @@ public enum Icons {
 				icon.frame( icon.texture.uvRectBySize( 128, 16, 16, 13 ) );
 				break;
 			case CHALLENGE_OFF:
-				icon.frame( icon.texture.uvRectBySize( 144, 16, 15, 12 ) );
+				icon.frame( icon.texture.uvRectBySize( 145, 16, 14, 12 ) );
 				break;
 			case SCROLL_GREY:
 				icon.frame( icon.texture.uvRectBySize( 160, 16, 15, 14 ) );
@@ -312,7 +312,7 @@ public enum Icons {
 				icon.frame( icon.texture.uvRectBySize( 128, 32, 11, 11 ) );
 				break;
 			case CHALLENGE_ON:
-				icon.frame( icon.texture.uvRectBySize( 144, 32, 15, 12 ) );
+				icon.frame( icon.texture.uvRectBySize( 144, 32, 14, 12 ) );
 				break;
 			case RENAME_ON:
 				icon.frame( icon.texture.uvRectBySize( 160, 32, 15, 14 ) );

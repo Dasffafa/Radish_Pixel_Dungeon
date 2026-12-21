@@ -67,7 +67,6 @@ import com.watabou.noosa.PointerArea;
 import com.watabou.noosa.TextureFilm;
 import com.watabou.noosa.Visual;
 import com.watabou.noosa.audio.Music;
-import com.watabou.utils.DeviceCompat;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
 import com.watabou.utils.RectF;
@@ -342,29 +341,13 @@ public class HeroSelectScene extends PixelScene {
 		challengeButton = new StyledButton(Chrome.Type.GREY_BUTTON_TR, "", 6){
 			@Override
 			protected void onClick() {
-				//TheCatist 2026.8.8 取消胜利过一次才能开挑战的限制
-				if (true){
-//				if (DeviceCompat.isDebug() || Badges.isUnlocked(Badges.Badge.VICTORY)) {
-					ShatteredPixelDungeon.scene().addToFront(new WndChallenges(SPDSettings.challenges(), true) {
-						public void onBackPressed() {
-							super.onBackPressed();
-							icon(Icons.get(SPDSettings.challenges() > 0 ? Icons.CHALLENGE_ON : Icons.CHALLENGE_OFF));
-						}
-					} );
-				} else ShatteredPixelDungeon.scene().addToFront( new WndMessage( Messages.get(HeroSelectScene.class, "challenges_unlock") ));
-			}
-
-			@Override
-			public void update() {
-				if( !visible && GamesInProgress.selectedClass != null){
-					visible = true;
-				}
-				if (SPDSettings.challenges() > 0) {
-					icon(Icons.get( Icons.CHALLENGE_ON));
-				} else {
-					icon(Icons.get( Icons.CHALLENGE_OFF));
-				}
-				super.update();
+				ShatteredPixelDungeon.scene().addToFront(new WndChallenges(SPDSettings.challenges(), true) {
+					@Override
+					public void onBackPressed() {
+						super.onBackPressed();
+						refreshChallengeIcon();
+					}
+				});
 			}
 
 			@Override
@@ -372,7 +355,7 @@ public class HeroSelectScene extends PixelScene {
 				return Messages.titleCase(Messages.get(WndChallenges.class, "title"));
 			}
 		};
-		challengeButton.icon(Icons.get(SPDSettings.challenges() > 0 ? Icons.CHALLENGE_ON : Icons.CHALLENGE_OFF));
+		refreshChallengeIcon();
 		challengeButton.setSize(21, 21);
 		add(challengeButton);
 
@@ -528,6 +511,10 @@ public class HeroSelectScene extends PixelScene {
 	public void destroy() {
 		Camera.remove( viewport );
 		super.destroy();
+	}
+
+	private void refreshChallengeIcon() {
+		challengeButton.icon(Icons.get(SPDSettings.challenges() > 0 ? Icons.CHALLENGE_ON : Icons.CHALLENGE_OFF));
 	}
 
 	private void setSelectedHero() {
