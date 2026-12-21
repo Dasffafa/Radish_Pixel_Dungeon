@@ -18,6 +18,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_9_Changes(changeInfos);
         add_v09_8_Changes(changeInfos);
         add_v09_7_Changes(changeInfos);
         add_v09_6_Changes(changeInfos);
@@ -27,6 +28,14 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_9_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.9", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+        changes = group(changeInfos, "rpd099_group");
+        entry(changes, new ItemSprite(ItemSpriteSheet.STONE_ENCHANT), "rpd099_sparks", 1);
     }
 
     public static void add_v09_8_Changes(ArrayList<ChangeInfo> changeInfos) {
