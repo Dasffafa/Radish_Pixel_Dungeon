@@ -26,7 +26,8 @@ public class EnchantSlots implements Scenario {
 	private void checkBorder(H h, Image halo, int w, int height) {
 		RectF[] frames = Reflect.get(halo.texture, "frames");
 		int length = 2 * (w + height - 2);
-		h.check(frames.length == length && Math.round(halo.width()) == w && Math.round(halo.height()) == height,
+		int steps = Reflect.getStatic(InventorySlot.class, "STEPS");
+		h.check(steps >= 6 && frames.length * 3 == length * steps && Math.round(halo.width()) == w && Math.round(halo.height()) == height,
 				"按格子实际周长生成光点轨迹 " + w + "×" + height);
 		int[] rim = new int[length];
 		int i = 0;
@@ -51,26 +52,23 @@ public class EnchantSlots implements Scenario {
 							&& pixel == halo.texture.getPixel(left + w - 1 - x, top + height - 1 - y);
 				}
 			}
-			int heads = 0;
-			for (int pos : rim) {
-				int alpha = halo.texture.getPixel(left + pos % w, top + pos / w) >>> 24;
-				if (alpha == 255) heads++;
-				follows &= alpha > 0;
-			}
-			for (int start : new int[]{0, length / 3, 2 * length / 3}) {
-				int last = 256;
-				for (int tail = 0; tail < 3; tail++) {
-					int pos = rim[(start + step - tail + length) % length];
-					int alpha = halo.texture.getPixel(left + pos % w, top + pos / w) >>> 24;
-					follows &= alpha < last && (tail != 0 || alpha == 255);
-					last = alpha;
+			for (int point = 0; point < 3; point++) {
+				int phase = step + point * frames.length;
+				int weight = 0, moment = 0;
+				for (int offset = -2; offset <= 1; offset++) {
+					int pos = rim[(phase / steps + offset + length) % length];
+					int alpha = (halo.texture.getPixel(left + pos % w, top + pos / w) >>> 24) - 89;
+					weight += alpha;
+					moment += alpha * offset;
 				}
+				// 按相对边框的亮度重心测量，过角和首尾交接也不能停顿。
+				follows &= Math.abs(weight - 310) <= 2
+						&& Math.abs((moment + 188) / 310f - (phase % steps) / (float)steps) < 0.012f;
 			}
-			follows &= heads == 3;
 		}
 		h.check(soft && minLight >= 90 && maxLight <= 170 && minLight < maxLight,
 				"各帧均有居中、向外渐淡的呼吸光晕 " + w + "×" + height);
-		h.check(follows, "三个亮点贴边匀速过角、拖尾递减 " + w + "×" + height);
+		h.check(follows, "三个亮点逐帧匀速过角、总亮度稳定 " + w + "×" + height);
 	}
 
 	public void run(H h) {
@@ -108,7 +106,7 @@ public class EnchantSlots implements Scenario {
 			slot.setRect(0, 0, 22, 22);
 			h.check(halo.texture == texture, "同尺寸格复用动画帧");
 			int speed = Reflect.getStatic(InventorySlot.class, "PIXELS_PER_SECOND");
-			h.check(speed > 0 && speed <= 4, "光点最多每秒移动四像素");
+			h.check(speed == 10, "光点每秒移动十个游戏像素");
 			int challenges = Dungeon.challenges;
 			boolean replace = SnakeBiteChallengeManager.isItemSpriteEnabled();
 			try {

@@ -36,16 +36,21 @@ import com.watabou.utils.RectF;
 
 class EnchantedItemSlot extends ItemSlot {
 
-	private static final int COLUMNS = 10;
-	private static final int PIXELS_PER_SECOND = 4;
+	private static final int COLUMNS = 20;
+	private static final int PIXELS_PER_SECOND = 10;
+	private static final int STEPS = 12;
 
-	// 每种格内尺寸共用一张帧图。每帧沿周长走一个像素，长边和短边的速度相同。
+	// 三颗光点等距，走过三分之一圈后图案重复。步数取三的倍数，长方形也能无缝循环。
 	private static class Border extends SmartTexture {
 		final RectF[] frames;
 
 		Border(int w, int h, int length) {
-			super(new Pixmap(COLUMNS * w, ((length + COLUMNS - 1) / COLUMNS) * h, Pixmap.Format.RGBA8888));
-			frames = new RectF[length];
+			this(w, h, length, length * STEPS / 3);
+		}
+
+		private Border(int w, int h, int length, int count) {
+			super(new Pixmap(COLUMNS * w, ((count + COLUMNS - 1) / COLUMNS) * h, Pixmap.Format.RGBA8888));
+			frames = new RectF[count];
 			bitmap.setBlending(Pixmap.Blending.None);
 			// 同一帧里，柔光以格心为圆心，只有三颗光点沿边缘移动。
 			float radius = Math.min(10, Math.min(w, h) / 2f);
@@ -56,14 +61,22 @@ class EnchantedItemSlot extends ItemSlot {
 					if (distance < radius) glow[y * w + x] = (float)(1 - distance / radius);
 				}
 			}
-			// 一圈内取整次明暗变化，避免长方形帧图首尾衔接时亮度跳变。
-			int pulses = Math.max(1, Math.round(length / (4f * PIXELS_PER_SECOND)));
-			for (int i = 0; i < length; i++) {
+			// 队头、两级拖尾和边框之间按预乘后的亮度过渡，避免半格时忽明忽暗。
+			int[] stops = {0x00000059, 0x909090FF, 0x303030BD, 0x10101085, 0x00000059};
+			int[] shades = new int[4 * STEPS];
+			for (int i = 0; i < shades.length; i++) {
+				int from = stops[i / STEPS], to = stops[i / STEPS + 1];
+				int a = (from & 255) * (STEPS - i % STEPS);
+				int b = (to & 255) * (i % STEPS);
+				int grey = ((from >>> 24) * a + (to >>> 24) * b + (a + b) / 2) / (a + b);
+				shades[i] = grey * 0x01010100 | (a + b + STEPS / 2) / STEPS;
+			}
+			for (int i = 0; i < count; i++) {
 				int left = i % COLUMNS * w, top = i / COLUMNS * h;
 				frames[i] = uvRectBySize(left, top, w, h);
 				bitmap.setColor(0x00000059);
 				bitmap.drawRectangle(left, top, w, h);
-				double light = 138 + 18 * Math.sin(2 * Math.PI * pulses * i / length);
+				double light = 138 + 18 * Math.sin(2 * Math.PI * i / count);
 				for (int y = 1; y < h - 1; y++) {
 					for (int x = 1; x < w - 1; x++) {
 						int alpha = (int)(light * glow[y * w + x]);
@@ -71,9 +84,10 @@ class EnchantedItemSlot extends ItemSlot {
 					}
 				}
 				for (int point = 0; point < 3; point++) {
-					for (int tail = 0; tail < 3; tail++) {
-						int p = (i + point * length / 3 - tail + length) % length;
-						int color = tail == 0 ? 0x909090FF : tail == 1 ? 0x303030BD : 0x10101085;
+					int position = i + point * count;
+					for (int tail = 0; tail < 4; tail++) {
+						int p = (position / STEPS + 1 - tail + length) % length;
+						int color = shades[tail * STEPS + position % STEPS];
 						if (p < w) bitmap.drawPixel(left + p, top, color);
 						else if (p < w + h - 1) bitmap.drawPixel(left + w - 1, top + p - w + 1, color);
 						else if (length - p >= h) bitmap.drawPixel(left + length - p - h + 1, top + h - 1, color);
@@ -109,7 +123,7 @@ class EnchantedItemSlot extends ItemSlot {
 			public void draw() {
 				if (!sprite.visible) return;
 				RectF[] frames = ((Border)texture).frames;
-				int index = ((int)(Game.timeTotal * PIXELS_PER_SECOND) + phase) % frames.length;
+				int index = ((int)(Game.timeTotal * (PIXELS_PER_SECOND * STEPS)) + phase) % frames.length;
 				if (frame != frames[index]) frame(frames[index]);
 				alpha(sprite.alpha());
 				super.draw();
