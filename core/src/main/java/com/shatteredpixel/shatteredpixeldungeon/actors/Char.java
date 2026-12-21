@@ -1263,7 +1263,8 @@ public abstract class Char extends Actor {
      * @return 本次实际恢复的生命值
      */
     public int heal(int amount, boolean showText) {
-        if (amount <= 0 || !isAlive() || HP >= HT) return 0;
+        // 虹卫在消散倒计时内仍可被治疗，倒计时结束后不再接受治疗。
+        if (amount <= 0 || HP >= HT || !(isAlive() || this instanceof PrismaticImage && isActive())) return 0;
         int before = HP;
         HP = Math.min(HT, HP + amount);
         int healed = HP - before;

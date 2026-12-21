@@ -24,8 +24,8 @@ allprojects {
         appName = 'Radish Pixel Dungeon'
         appPackageName = 'com.shatteredpixel.radishpixeldungeon'
 
-        appVersionCode = 2608071
-        appVersionName = '0.9.10-base2.4.2'
+        appVersionCode = 2608072
+        appVersionName = '0.9.11-base2.4.2'
 
         appJavaCompatibility = JavaVersion.VERSION_1_8
 

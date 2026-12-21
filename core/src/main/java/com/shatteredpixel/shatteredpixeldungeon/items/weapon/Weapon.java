@@ -396,13 +396,12 @@ abstract public class Weapon extends KindOfWeapon {
 			return RCH + Math.round(ModEffects.weaponPower(owner));
 		} else {
 			//天球仪-距离
-			if (this instanceof CelestialSphere) {
-				int wandTotalLevel = 0;
-				ArrayList<Wand> wands = hero.belongings.getAllItems(Wand.class);
-				for (Wand w : wands.toArray(new Wand[0])){
-					wandTotalLevel += w.quantity();
+			if (this instanceof CelestialSphere && owner instanceof Hero) {
+				int count = 0;
+				for (Wand wand : ((Hero) owner).belongings.getAllItems(Wand.class)) {
+					count += wand.quantity();
 				}
-				return RCH + wandTotalLevel/3;
+				return RCH + count/3;
 			} else {
 				return RCH;
 			}

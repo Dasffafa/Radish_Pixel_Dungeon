@@ -72,34 +72,31 @@ public class ChaliceOfBlood extends Artifact {
 	public void execute(Hero hero, String action ) {
 		super.execute(hero, action);
 
-		if (action.equals(AC_PRICK)){
-
-			int damage = 5 + 3*(level()*level());
-
-			if (damage > hero.HP*0.75) {
-
-				GameScene.show(
-					new WndOptions(new ItemSprite(this),
-							Messages.titleCase(name()),
-							Messages.get(this, "prick_warn"),
-							Messages.get(this, "yes"),
-							Messages.get(this, "no")) {
-						@Override
-						protected void onSelect(int index) {
-							if (index == 0)
-								prick(Dungeon.hero);
-						}
-					}
-				);
-
-			} else {
-				prick(hero);
+		if (action.equals(AC_PRICK) && actions(hero).contains(AC_PRICK)) {
+			int damage = prickDamage();
+			String warning = Messages.get(this, "prick_warn", damage);
+			if (damage >= hero.HP + hero.shielding()) {
+				warning += "\n\n" + Messages.get(this, "prick_lethal");
 			}
+			GameScene.show(new WndOptions(new ItemSprite(this), Messages.titleCase(name()), warning,
+					Messages.get(this, "yes"), Messages.get(this, "no")) {
+				@Override
+				protected void onSelect(int index) {
+					if (index == 0 && hero == Dungeon.hero && hero.isAlive()
+							&& damage == prickDamage() && actions(hero).contains(AC_PRICK)) {
+						prick(hero);
+					}
+				}
+			});
 		}
 	}
 
+	private int prickDamage() {
+		return 5 + 3 * level() * level();
+	}
+
 	private void prick(Hero hero){
-		int damage = 5 + 3*(level()*level());
+		int damage = prickDamage();
 
 		Earthroot.Armor armor = hero.buff(Earthroot.Armor.class);
 		if (armor != null) {
@@ -193,6 +190,9 @@ public class ChaliceOfBlood extends Artifact {
 				desc += Messages.get(this, "desc_2");
 			else
 				desc += Messages.get(this, "desc_3");
+			if (!cursed && level() < levelCap) {
+				desc += "\n\n" + Messages.get(this, "prick_damage", prickDamage());
+			}
 		}
 
 		return desc;
