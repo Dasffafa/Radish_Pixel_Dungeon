@@ -23,7 +23,8 @@ import rpdtest.Scenario;
 public class EnchantSlots implements Scenario {
 	public String describe() { return "装备和背包中的附魔刻印光晕，诅咒、挑战与格子复用"; }
 
-	private void checkBorder(H h, Image halo, int w, int height) {
+	private void checkBorder(H h, InventorySlot slot, int w, int height) {
+		Image halo = Reflect.get(slot, "halo");
 		RectF[] frames = Reflect.get(halo.texture, "frames");
 		int length = 2 * (w + height - 2);
 		int steps = Reflect.getStatic(InventorySlot.class, "STEPS");
@@ -35,23 +36,24 @@ public class EnchantSlots implements Scenario {
 		for (int y = 1; y < height; y++) rim[i++] = (y + 1) * w - 1;
 		for (int x = w - 2; x >= 0; x--) rim[i++] = (height - 1) * w + x;
 		for (int y = height - 2; y > 0; y--) rim[i++] = y * w;
-		boolean soft = true, follows = true;
-		int minLight = 255, maxLight = 0;
+		RectF glow = Reflect.get(halo.texture, "glow");
+		int gx = Math.round(glow.left * halo.texture.width);
+		int gy = Math.round(glow.top * halo.texture.height);
+		int center = halo.texture.getPixel(gx + w / 2, gy + height / 2) >>> 24;
+		int mid = halo.texture.getPixel(gx + w / 4, gy + height / 2) >>> 24;
+		boolean soft = center > mid && mid > 0 && halo.texture.getPixel(gx + 1, gy + 1) == 0;
+		for (int y = 1; y < height - 1; y++) {
+			for (int x = 1; x < w - 1; x++) {
+				int pixel = halo.texture.getPixel(gx + x, gy + y);
+				soft &= (pixel & 0xFFFFFF) == 0 && (pixel >>> 24) <= center
+						&& pixel == halo.texture.getPixel(gx + w - 1 - x, gy + height - 1 - y);
+			}
+		}
+		boolean follows = true;
 		for (int step = 0; step < frames.length; step++) {
 			int left = Math.round(frames[step].left * halo.texture.width);
 			int top = Math.round(frames[step].top * halo.texture.height);
-			int center = halo.texture.getPixel(left + w / 2, top + height / 2) >>> 24;
-			int mid = halo.texture.getPixel(left + w / 4, top + height / 2) >>> 24;
-			minLight = Math.min(minLight, center);
-			maxLight = Math.max(maxLight, center);
-			soft &= center > mid && mid > 0 && halo.texture.getPixel(left + 1, top + 1) == 0;
-			for (int y = 1; y < height - 1; y++) {
-				for (int x = 1; x < w - 1; x++) {
-					int pixel = halo.texture.getPixel(left + x, top + y);
-					soft &= (pixel & 0xFFFFFF) == 0 && (pixel >>> 24) <= center
-							&& pixel == halo.texture.getPixel(left + w - 1 - x, top + height - 1 - y);
-				}
-			}
+			soft &= halo.texture.getPixel(left + w / 2, top + height / 2) == 0;
 			for (int point = 0; point < 3; point++) {
 				int phase = step + point * frames.length;
 				int weight = 0, moment = 0;
@@ -66,8 +68,13 @@ public class EnchantSlots implements Scenario {
 						&& Math.abs((moment + 188) / 310f - (phase % steps) / (float)steps) < 0.012f;
 			}
 		}
-		h.check(soft && minLight >= 90 && maxLight <= 170 && minLight < maxLight,
-				"各帧均有居中、向外渐淡的呼吸光晕 " + w + "×" + height);
+		Class<?>[] args = {float.class, int.class, int.class};
+		float period = length / 30f;
+		float peak = Reflect.call(slot, "glowAlpha", args, period / 4, 0, frames.length);
+		float valley = Reflect.call(slot, "glowAlpha", args, 3 * period / 4, 0, frames.length);
+		h.check(soft && center >= 130 && center <= 156 && Math.abs(peak - 1) < 0.001f
+				&& Math.abs(valley - 120f / 156) < 0.001f,
+				"光晕居中向外渐淡，呼吸节奏与边缘动画独立 " + w + "×" + height);
 		h.check(follows, "三个亮点逐帧匀速过角、总亮度稳定 " + w + "×" + height);
 	}
 
@@ -94,19 +101,19 @@ public class EnchantSlots implements Scenario {
 					&& halo.ba == sword.glowing().blue, "原地附魔显示对应颜色");
 			h.check(halo.x >= 0 && halo.y >= 0 && halo.x + halo.width() <= 22
 					&& halo.y + halo.height() <= 22, "光晕不越过格子");
-			checkBorder(h, halo, 22, 22);
+			checkBorder(h, slot, 22, 22);
 			Object texture = halo.texture;
 			slot.setRect(4, 7, 19, 27);
-			checkBorder(h, halo, 19, 27);
+			checkBorder(h, slot, 19, 27);
 			h.check(halo.x == 4 && halo.y == 7, "换成长方形后边缘不偏移");
 			slot.setMargins(0, 2, 2, 5);
-			checkBorder(h, halo, 17, 20);
+			checkBorder(h, slot, 17, 20);
 			h.check(halo.x == 4 && halo.y == 9, "按不对称边距贴合内框");
 			slot.setMargins(0, 0, 0, 0);
 			slot.setRect(0, 0, 22, 22);
 			h.check(halo.texture == texture, "同尺寸格复用动画帧");
 			int speed = Reflect.getStatic(InventorySlot.class, "PIXELS_PER_SECOND");
-			h.check(speed == 10, "光点每秒移动十个游戏像素");
+			h.check(speed == 16, "光点每秒移动十六个游戏像素");
 			int challenges = Dungeon.challenges;
 			boolean replace = SnakeBiteChallengeManager.isItemSpriteEnabled();
 			try {
