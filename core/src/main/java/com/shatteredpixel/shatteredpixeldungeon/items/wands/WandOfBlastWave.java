@@ -27,7 +27,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
@@ -159,23 +158,16 @@ public class WandOfBlastWave extends DamageWand {
 		if (ch.properties().contains(Char.Property.BOSS)) {
 			power = (power+1)/2;
 		}
-		float damageMultiplier;
-		// 挤压之戒：对于非英雄单位增加击退距离，怪物都不会装备戒指所以不可能对英雄生效
-		if (!(ch instanceof Hero)){
-			Char attacker = Dungeon.hero;
-			// 挤压之戒：碰撞伤害倍率
-			damageMultiplier = RingOfCompression.collisionDamageMultiplier(attacker);
-
-			int compressionBonus = RingOfCompression.knockbackDistanceBonus(attacker);
-			if (compressionBonus > 0) {
-				power += compressionBonus;
-			}
+		final float damageMultiplier;
+		// 挤压之戒只增强对敌人的击退，震爆推开英雄或友军时仍用原距离。
+		if (ch.alignment == Char.Alignment.ENEMY) {
+			damageMultiplier = RingOfCompression.collisionDamageMultiplier(Dungeon.hero);
+			power += Math.max(0, RingOfCompression.knockbackDistanceBonus(Dungeon.hero));
 		} else {
-            damageMultiplier = 1;
-        }
+			damageMultiplier = 1f;
+		}
 
-
-        int dist = Math.min(trajectory.dist, power);
+		int dist = Math.min(trajectory.dist, power);
 
 		boolean collided = dist == trajectory.dist;
 

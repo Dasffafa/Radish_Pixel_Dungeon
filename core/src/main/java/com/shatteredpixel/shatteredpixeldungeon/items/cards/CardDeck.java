@@ -2,11 +2,14 @@ package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
 
 import java.util.ArrayList;
+import java.util.Map;
 
 /**
  * 单一牌堆模型：牌堆顶 = drawPile 末尾，牌堆底 = drawPile 开头。
@@ -44,6 +47,23 @@ public class CardDeck implements Bundlable {
 		return deck;
 	}
 
+	public CardDeck mirrorDeck(Hero hero) {
+		CardDeck deck = starterDeck();
+		// 存档没有加点时间。按天赋面板顺序逐级发牌，兼顾强化已有卡和满级额外发牌。
+		for (Map<Talent, Integer> tier : hero.talents) {
+			for (Map.Entry<Talent, Integer> choice : tier.entrySet()) {
+				for (int rank = 1; rank <= choice.getValue(); rank++) {
+					deck.applyTalent(choice.getKey(), rank);
+				}
+			}
+		}
+		// 只继承剩余次数，不能靠换镜像补回已用的删卡或清洗。
+		deck.deletesLeft = deletesLeft;
+		deck.cleansesLeft = cleansesLeft;
+		deck.cycleSize = deck.deckSize();
+		return deck;
+	}
+
 	public int totalSize() {
 		return drawPile.size() + discardPile.size() + stored.size() + (held == null ? 0 : 1);
 	}
@@ -68,6 +88,89 @@ public class CardDeck implements Bundlable {
 		all.addAll(stored);
 		if (held != null) all.add(held);
 		return all;
+	}
+
+	public boolean applyTalent(Talent talent, int points) {
+		if (talent == Talent.FOOD_CARD) {
+			addToTop(CardFactory.smallRation());
+		} else if (talent == Talent.IDENTIFY_CARD) {
+			if (points == 1) {
+				addToDiscard(CardFactory.identify());
+			} else {
+				enhanceCard(CardType.IDENTIFY, CardFactory.identify());
+			}
+		} else if (talent == Talent.RIGID_CARD) {
+			if (points == 1) {
+				addToDiscard(CardFactory.rigid());
+			} else {
+				enhanceCard(CardType.RIGID, CardFactory.rigid());
+			}
+		} else if (talent == Talent.HORMONE_CARD) {
+			if (points == 1) {
+				addToDiscard(CardFactory.hormone());
+			} else {
+				enhanceCard(CardType.HORMONE, CardFactory.hormone());
+			}
+		} else if (talent == Talent.BLANK_FILL) {
+			addToDiscard(CardFactory.blank());
+		} else if (talent == Talent.STREAMLINE) {
+			deletesLeft++;
+		} else if (talent == Talent.SPIN_CARD) {
+			if (points == 1) {
+				addToDiscard(CardFactory.spin());
+			} else {
+				for (Card c : allCards()) {
+					if (c.type == CardType.SPIN) {
+						c.power = points;
+					}
+				}
+				if (points >= 3) {
+					addToDiscard(CardFactory.spin().copyPower(3));
+				}
+			}
+		} else if (talent == Talent.GRAND_FINALE) {
+			if (points == 1) {
+				addToDiscard(CardFactory.grandFinale());
+			} else {
+				for (Card c : allCards()) {
+					if (c.type == CardType.GRAND_FINALE) {
+						c.power = points;
+					}
+				}
+			}
+		} else if (talent == Talent.PREPARED) {
+			if (points == 1) {
+				addToDiscard(CardFactory.prepared());
+			} else {
+				for (Card c : allCards()) {
+					if (c.type == CardType.PREPARED) {
+						c.power = points;
+					}
+				}
+			}
+		} else if (talent == Talent.GAZE_CARD) {
+			if (points == 1) {
+				addToTop(CardFactory.gaze());
+			}
+		} else if (talent == Talent.MINIMALISM) {
+			deletesLeft++;
+		} else if (talent == Talent.DATA_CLEANSE) {
+			cleansesLeft++;
+		} else {
+			return false;
+		}
+		return true;
+	}
+
+	private void enhanceCard(CardType type, Card fallback) {
+		fallback.power = 2;
+		for (Card c : allCards()) {
+			if (c.type == type) {
+				c.power = 2;
+				return;
+			}
+		}
+		addToDiscard(fallback);
 	}
 
 	public boolean canDraw() {
@@ -251,10 +354,18 @@ public class CardDeck implements Bundlable {
 		cycles = bundle.getInt(CYCLES);
 	}
 
+	public static boolean sealedInVault(Hero hero) {
+		return EscapeCrystal.holdsBelongings(hero) && hero.belongings.getItem(CardDrawer.Mirror.class) == null;
+	}
+
+	public static boolean canPlay(Hero hero, Card card) {
+		return hero != null && card != null && hero.cardDeck != null && hero.cardDeck.held == card && !sealedInVault(hero);
+	}
+
 	public static CardDeck getOrCreate(Hero hero) {
 		if (hero.cardDeck == null) {
 			hero.cardDeck = starterDeck();
-			if (hero.belongings.getItem(CardDrawer.class) == null) {
+			if (hero.belongings.getItem(CardDrawer.class) == null && !sealedInVault(hero)) {
 				new CardDrawer().collect(hero.belongings.backpack);
 			}
 		}

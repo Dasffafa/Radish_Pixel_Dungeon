@@ -9,10 +9,14 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM100;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.LeafParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -211,6 +215,13 @@ public class WandOfShockBomb extends DamageWand {
         private static void runExplode(int damage, int cell, int center) {
             if (Dungeon.level.insideMap(cell)) {
                 ConvictLevel.shakeWall(cell);
+                int terrain = Dungeon.level.map[cell];
+                if (terrain == Terrain.HIGH_GRASS || terrain == Terrain.FURROWED_GRASS) {
+                    // 震爆只清除遮挡，不触发踩踏天赋、掉落或脚下的陷阱。
+                    Level.set(cell, Terrain.GRASS);
+                    GameScene.updateMap(cell);
+                    if (Dungeon.level.heroFOV[cell]) CellEmitter.get(cell).burst(LeafParticle.LEVEL_SPECIFIC, 4);
+                }
                 Char ch = Actor.findChar(cell);
                 if (ch != null) {
                     if (takesBlastDamage(ch)) {

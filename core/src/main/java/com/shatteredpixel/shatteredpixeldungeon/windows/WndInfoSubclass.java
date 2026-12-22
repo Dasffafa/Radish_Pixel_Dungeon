@@ -37,7 +37,7 @@ import java.util.LinkedHashMap;
 public class WndInfoSubclass extends WndTitledMessage {
 
 	public WndInfoSubclass(HeroClass cls, HeroSubClass subCls){
-		super( new HeroIcon(subCls), Messages.titleCase(subCls.title()), subCls.desc());
+		super(new IconTitle(new HeroIcon(subCls), Messages.titleCase(subCls.title())), subCls.desc(), WndHeroInfo.TALENT_ROW_HEIGHT);
 		if (cls == com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses.JUMBLE) {
 			if (Dungeon.hero != null && Dungeon.hero.heroClass == cls && Dungeon.hero.subClass == subCls) {
 				RenderedTextBlock identities = PixelScene.renderTextBlock(

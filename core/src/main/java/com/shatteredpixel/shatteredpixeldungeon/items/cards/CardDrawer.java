@@ -1,11 +1,14 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeldCardTracker;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -19,6 +22,26 @@ import com.watabou.utils.Random;
 import java.util.ArrayList;
 
 public class CardDrawer extends Item {
+
+	// 只有真正拾取镜像时才开放牌组。满包落地、重拾、读档均不能覆盖主线快照。
+	public static class Mirror extends CardDrawer {
+		@Override
+		public boolean collect(Bag container) {
+			if (!super.collect(container)) return false;
+			if (container.owner instanceof Hero) {
+				Hero hero = (Hero) container.owner;
+				EscapeCrystal crystal = hero.belongings.getItem(EscapeCrystal.class);
+				if (crystal != null && hero.belongings.getItem(Mirror.class) == this) crystal.openMirrorDeck(hero);
+			}
+			return true;
+		}
+
+		@Override
+		protected void onDetach() {
+			super.onDetach();
+			if (Dungeon.hero != null && EscapeCrystal.holdsBelongings(Dungeon.hero)) HeldCardTracker.clear(Dungeon.hero);
+		}
+	}
 
 	public static final String AC_OPEN = "OPEN";
 	public static final String AC_DRAW = "DRAW";
@@ -49,7 +72,7 @@ public class CardDrawer extends Item {
 		actions.add(AC_OPEN);
 		actions.add(AC_DRAW);
 		if (hero.hasSubClass(HeroSubClasses.ILLUSIONIST)) {
-			actions.add(AC_TRANSFORM);
+			if (!EscapeCrystal.holdsBelongings(hero)) actions.add(AC_TRANSFORM);
 			actions.add(AC_COMPRESS);
 		}
 		return actions;
@@ -70,6 +93,7 @@ public class CardDrawer extends Item {
 
 	@Override
 	public void execute(Hero hero, String action) {
+		if (CardDeck.sealedInVault(hero)) return;
 		super.execute(hero, action);
 		CardDeck.getOrCreate(hero);
 
@@ -95,6 +119,7 @@ public class CardDrawer extends Item {
 	}
 
 	public static boolean drawCard(Hero hero) {
+		if (CardDeck.sealedInVault(hero)) return false;
 		CardDeck deck = CardDeck.getOrCreate(hero);
 		if (deck.held != null) {
 			GLog.w(Messages.get(CardDrawer.class, "hand_full"));
@@ -132,7 +157,7 @@ public class CardDrawer extends Item {
 
 	/** 自动抽卡：冷却结束且没有手牌时触发，不消耗回合。 */
 	public static boolean autoDraw(Hero hero) {
-		if (hero == null || !hero.isAlive()) return false;
+		if (hero == null || !hero.isAlive() || CardDeck.sealedInVault(hero)) return false;
 		CardDeck deck = CardDeck.getOrCreate(hero);
 		if (deck.held != null || deck.totalSize() == 0) return false;
 		DrawCooldown cd = hero.buff(DrawCooldown.class);
@@ -166,7 +191,7 @@ public class CardDrawer extends Item {
 	}
 
 	public static void beginTransform(Hero hero) {
-		if (!hero.hasSubClass(HeroSubClasses.ILLUSIONIST)) return;
+		if (!hero.hasSubClass(HeroSubClasses.ILLUSIONIST) || EscapeCrystal.holdsBelongings(hero)) return;
 		Card held = hero.cardDeck == null ? null : hero.cardDeck.held;
 		if (held == null || held.type != CardType.BLANK) {
 			GLog.w(Messages.get(CardDrawer.class, "need_blank"));
@@ -176,6 +201,7 @@ public class CardDrawer extends Item {
 	}
 
 	public static boolean compress(Hero hero) {
+		if (CardDeck.sealedInVault(hero)) return false;
 		CardDeck deck = CardDeck.getOrCreate(hero);
 		CompressCooldown cd = hero.buff(CompressCooldown.class);
 		if (cd != null && cd.cooldown() > 0) {

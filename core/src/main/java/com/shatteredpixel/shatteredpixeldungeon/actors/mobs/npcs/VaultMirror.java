@@ -27,12 +27,18 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
+import com.shatteredpixel.shatteredpixeldungeon.items.ClassSpecificItems;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Wheelchair;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.SmallWoodenCross;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.PulseWand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
@@ -46,6 +52,9 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndTitledMessage;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
 import com.watabou.utils.Random;
+
+import java.util.ArrayList;
+import java.util.Locale;
 
 public class VaultMirror extends NPC {
 
@@ -69,6 +78,15 @@ public class VaultMirror extends NPC {
 	public void createReward(HeroClass cls){
 
 		Random.pushGenerator(Random.Long());
+		try {
+			// 杂散只在生成镜子时抽一次。已有的奖励随楼层一起保存，不因读档或变身重抽。
+			if (cls == HeroClasses.JUMBLE) {
+				ArrayList<HeroClass> options = new ArrayList<>();
+				for (HeroClass candidate : HeroClasses.ALL) {
+					if (ClassSpecificItems.canMirror(Dungeon.hero, candidate)) options.add(candidate);
+				}
+				cls = Random.element(options);
+			}
 			switch (cls.name()) {
 				case "WARRIOR":
 					reward = new BrokenSeal().upgrade().identify(false);
@@ -86,13 +104,57 @@ public class VaultMirror extends NPC {
 					reward = new SpiritBow().identify(false);
 					((SpiritBow)reward).enchant();
 					break;
+				case "RECTOR":
+					reward = new SmallWoodenCross().identify(false);
+					break;
+				case "MOONLIGHT":
+					reward = new Wheelchair.Mirror().identify(false);
+					break;
+				case "CARDTRICKSTER":
+					reward = new CardDrawer.Mirror();
+					break;
+				case "ENGINEER":
+					reward = new PulseWand().identify(false);
+					break;
 				default:
 					reward = new MirrorSword().upgrade(3).identify(false);
 					((MeleeWeapon)reward).enchant();
 					break;
 
 			}
-		Random.popGenerator();
+		} finally {
+			Random.popGenerator();
+		}
+	}
+
+	private String sceneText(Hero hero) {
+		// 从实际保存的奖励取文案，旧档已经生成的巨剑继续对应巨剑。
+		HeroClass owner = ClassSpecificItems.ownerOf(reward);
+		String key = owner == null ? "other" : owner.name().toLowerCase(Locale.ROOT);
+		if (reward instanceof Wheelchair && Wheelchair.equippedOn(hero) != null) key = "wheels";
+		if (hero.heroClass == HeroClasses.JUMBLE && owner != null) {
+			return Messages.get(VaultMirror.class, "scene_jumble", reward.name());
+		}
+		String text = Messages.get(VaultMirror.class, "scene_" + key);
+		return Messages.get(VaultMirror.class, "approach") + "\n\n" + text
+				+ "\n\n" + Messages.get(VaultMirror.class, "scene_final");
+	}
+
+	private void takeReward(Hero hero) {
+		if (reward == null) return;
+		Item gift = reward;
+		reward = null;
+		Imp.Quest.mirrorUsed = true;
+		Wheelchair chair = Wheelchair.equippedOn(hero);
+		if (gift instanceof Wheelchair && chair != null) {
+			chair.addMirrorCharge();
+			GLog.p(Messages.get(VaultMirror.class, "wheels"));
+			hero.spendAndNext(TICK);
+		} else if (gift.doPickUp(hero)) {
+			GLog.i(Messages.capitalize(Messages.get(hero, "you_now_have", gift.name())));
+		} else {
+			Dungeon.level.drop(gift, hero.pos).sprite.drop();
+		}
 	}
 
 	@Override
@@ -103,43 +165,16 @@ public class VaultMirror extends NPC {
 				public void call() {
 					if (reward != null) {
 
-						String sceneText = Messages.get(VaultMirror.class, "approach") + "\n\n";
-						switch (((Hero) c).heroClass.name()){
-							case "WARRIOR":
-								sceneText += Messages.get(VaultMirror.class, "scene_warrior");
-								break;
-							case "MAGE":
-								sceneText += Messages.get(VaultMirror.class, "scene_mage");
-								break;
-							case "ROGUE":
-								sceneText += Messages.get(VaultMirror.class, "scene_rogue");
-								break;
-							case "HUNTRESS":
-								sceneText += Messages.get(VaultMirror.class, "scene_huntress");
-								break;
-							default:
-								sceneText += Messages.get(VaultMirror.class, "scene_other");
-								break;
-
-						}
-						sceneText += "\n\n" + Messages.get(VaultMirror.class, "scene_final");
-
-						GameScene.show(new WndOptions(sprite(),
+						GameScene.show(new WndOptions.Wide(sprite(),
 								Messages.titleCase(name()),
-								sceneText,
+								sceneText((Hero) c),
 								Messages.get(VaultMirror.class, "take")) {
 							@Override
 							protected void onSelect(int index) {
 								super.onSelect(index);
-								if (index == 0) {
+								if (index == 0 && reward != null) {
 									GameScene.show(new WndTitledMessage(sprite(), Messages.titleCase(name()), Messages.get(VaultMirror.class, "scene_take")));
-									if (reward.doPickUp((Hero) c)) {
-										GLog.i( Messages.capitalize(Messages.get(Dungeon.hero, "you_now_have", reward.name())) );
-									} else {
-										Dungeon.level.drop(reward, c.pos).sprite.drop();
-									}
-									Imp.Quest.mirrorUsed = true;
-									reward = null;
+									takeReward((Hero) c);
 								}
 							}
 						});

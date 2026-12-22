@@ -40,10 +40,26 @@ public class WndOptions extends Window {
 	protected static final int MARGIN 		= 2;
 	protected static final int BUTTON_HEIGHT	= 18;
 
+	protected int optionsWidth() {
+		return PixelScene.landscape() ? WIDTH_L : WIDTH_P;
+	}
+
+	// 长对话在横屏下使用更多行宽，给底部的选项留出空间。
+	public static class Wide extends WndOptions {
+		public Wide(Image icon, String title, String message, String... options) {
+			super(icon, title, message, options);
+		}
+
+		@Override
+		protected int optionsWidth() {
+			return PixelScene.landscape() ? Math.min(224, PixelScene.uiCamera.width - 16) : super.optionsWidth();
+		}
+	}
+
 	public WndOptions(Image icon, String title, String message, String... options) {
 		super();
 
-		int width = PixelScene.landscape() ? WIDTH_L : WIDTH_P;
+		int width = optionsWidth();
 
 		float pos = 0;
 		if (title != null) {
@@ -60,7 +76,7 @@ public class WndOptions extends Window {
 	public WndOptions( String title, String message, String... options ) {
 		super();
 
-		int width = PixelScene.landscape() ? WIDTH_L : WIDTH_P;
+		int width = optionsWidth();
 
 		float pos = MARGIN;
 		if (title != null) {
@@ -82,7 +98,7 @@ public class WndOptions extends Window {
 			return;
 		}
 
-		int width = PixelScene.landscape() ? WIDTH_L : WIDTH_P;
+		int width = optionsWidth();
 
 		RenderedTextBlock tfMesage = PixelScene.renderTextBlock( 6 );
 		tfMesage.text(message, width);
@@ -125,10 +141,10 @@ public class WndOptions extends Window {
 	}
 
 	private void layoutDiceBody(float pos, String message, String... options) {
-		int width = PixelScene.landscape() ? WIDTH_L : WIDTH_P;
+		int width = optionsWidth();
 		boolean twoCards = options.length == 2 && PixelScene.landscape();
 		if (twoCards) {
-			width = 164;
+			width = Math.max(width, 164);
 		}
 		chrome.hardlight(DiceMageUI.DARK);
 

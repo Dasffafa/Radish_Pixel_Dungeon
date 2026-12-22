@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.Card;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardTargeter;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
@@ -21,7 +22,7 @@ public class HeldCardTracker extends Buff implements ActionIndicator.Action {
 
 	public static void sync(Hero hero) {
 		if (hero == null) return;
-		if (hero.cardDeck != null && hero.cardDeck.held != null) {
+		if (hero.cardDeck != null && CardDeck.canPlay(hero, hero.cardDeck.held)) {
 			HeldCardTracker tracker = Buff.affect(hero, HeldCardTracker.class);
 			if (ActionIndicator.action != tracker) {
 				ActionIndicator.setAction(tracker);

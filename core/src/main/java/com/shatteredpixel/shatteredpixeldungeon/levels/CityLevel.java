@@ -161,7 +161,7 @@ public class CityLevel extends RegularLevel {
 				public void call() {
 					String reply = hero.heroClass == HeroClasses.MOONLIGHT && Wheelchair.equippedOn(hero) != null
 							? "\n" + Messages.get(Imp.class, "enter_wheelchair") : "";
-					GameScene.show( new WndOptions( new ImpSprite(),
+					GameScene.show( new WndOptions.Wide( new ImpSprite(),
 							Messages.titleCase(Messages.get(Imp.class, "name")),
 							Messages.get(Imp.class, "enter_text", reply),
 							Messages.get(Imp.class, "enter_yes"),
@@ -170,8 +170,7 @@ public class CityLevel extends RegularLevel {
 						protected void onSelect(int index) {
 							if (index == 0){
 
-								Dungeon.hero.live();
-								hero.HP = hero.HT;
+								EscapeCrystal.refreshHero(hero);
 
 								EscapeCrystal crystal = hero.belongings.getItem(EscapeCrystal.class);
 								if (crystal == null) {

@@ -1660,9 +1660,6 @@ public class GameScene extends PixelScene {
 			if(Dungeon.branchId.equals(Branches.MAIN) && Dungeon.bossLevel()) {
 				Buff.detach(Dungeon.hero, BlessAWP.ArmorGetReady.class);
 				Buff.detach(Dungeon.hero, BlessAWP.WeaponGetReady.class);
-			}
-
-			if(Statistics.RectorGetHP){
 				Statistics.RectorGetHP = false;
 			}
 		}

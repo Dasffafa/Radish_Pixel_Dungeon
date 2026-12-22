@@ -533,7 +533,8 @@ public class Dungeon {
 	}
 
 	public static boolean smwcLevel() {
-		return depth == 1 ||depth == 6 || depth == 11 || depth == 16 || depth == 21;
+		return Branches.MAIN.equals(branchId)
+				&& (depth == 1 || depth == 6 || depth == 11 || depth == 16 || depth == 21);
 	}
 	
 	//「当前所在的这一层是不是首领层」。支线的 depth 从 1 重新计数，不能套主线的 5/10/15…：

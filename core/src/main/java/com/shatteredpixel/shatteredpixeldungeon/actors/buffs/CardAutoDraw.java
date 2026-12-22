@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardEffects;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -26,13 +27,21 @@ public class CardAutoDraw extends Buff {
 	private int spinClock = 0;
 	private static final String SPIN_CLOCK = "spin_clock";
 
+	public int spinClock() {
+		return spinClock;
+	}
+
+	public void restoreSpinClock(int value) {
+		spinClock = value;
+	}
+
 	@Override
 	public boolean act() {
 		if (target instanceof Hero) {
 			Hero hero = (Hero) target;
 			if (hero.isAlive()) {
 				if (hero.heroClass == HeroClasses.CARDTRICKSTER) CardDrawer.autoDraw(hero);
-				if (hero.hasSubClass(HeroSubClasses.SPIN_MASTER) && hero.cardDeck != null) {
+				if (hero.hasSubClass(HeroSubClasses.SPIN_MASTER) && hero.cardDeck != null && !CardDeck.sealedInVault(hero)) {
 					spinClock++;
 					if (spinClock >= 50) {
 						spinClock = 0;

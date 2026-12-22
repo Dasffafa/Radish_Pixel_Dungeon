@@ -351,9 +351,7 @@ public class ElementalBlast extends ArmorAbility {
 										int shielding = (mob.HP + healing) - mob.HT;
 										if (shielding > 0){
 											healing -= shielding;
-											Buff.affect(mob, Barrier.class).setShield(shielding);
-										} else {
-											shielding = 0;
+											Buff.affect(mob, Barrier.class).setShieldAndShow(shielding);
 										}
 										mob.HP += healing;
 
@@ -361,9 +359,6 @@ public class ElementalBlast extends ArmorAbility {
 
 										if (healing > 0) {
 											mob.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(healing), FloatingText.HEALING);
-										}
-										if (shielding > 0){
-											mob.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(shielding), FloatingText.SHIELDING);
 										}
 									} else {
 										if (!mob.properties().contains(Char.Property.UNDEAD)) {
@@ -491,8 +486,7 @@ public class ElementalBlast extends ArmorAbility {
                         charsHit = Math.min(4 + hero.pointsInTalent(Talent.REACTIVE_BARRIER), charsHit);
 						if (charsHit > 0 && hero.hasTalent(Talent.REACTIVE_BARRIER)){
 							int shielding = Math.round(charsHit*2.5f*hero.pointsInTalent(Talent.REACTIVE_BARRIER));
-							hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(shielding), FloatingText.SHIELDING);
-							Buff.affect(hero, Barrier.class).setShield(shielding);
+							Buff.affect(hero, Barrier.class).setShieldAndShow(shielding);
 						}
 
 						hero.spendAndNext(Actor.TICK);

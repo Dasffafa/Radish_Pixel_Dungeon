@@ -10,10 +10,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Healing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM100;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
-import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.WondrousResin;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ConeAOE;
@@ -69,7 +67,7 @@ public class WandOfNewStar extends DamageWand {
             }
         }
 
-        return new ConeAOE(bolt, radius(), 360, Ballistica.STOP_TARGET);
+        return new ConeAOE(bolt, radius(), 360, Ballistica.STOP_SOLID | Ballistica.STOP_TARGET);
     }
 
     // 效果在这里当场结算，特效全部在 fx() 里。原先伤害和护盾挂在一枚飞行特效的回调上，而回合在此之前就已经结束：
@@ -115,26 +113,18 @@ public class WandOfNewStar extends DamageWand {
 
             if (origin != null) {
                 ConeAOE aoe = starArea(centerChar);
-                int radius = radius();
+                // 圆心射线只用于定向，不能拿它穿墙播放特效。由最远的可达方向负责结束施法。
+                Ballistica longest = null;
                 for (Ballistica ray : aoe.outerRays) {
-                    if (ray.path.isEmpty()) continue;
-                    ((MagicMissile) origin.parent.recycle(MagicMissile.class)).reset(
-                            MagicMissile.STAR,
-                            origin,
-                            ray.path.get(Math.min(radius / 2, ray.path.size() - 1)),
-                            null
-                    );
+                    if (ray.dist > 0 && (longest == null || ray.dist > longest.dist)) longest = ray;
                 }
-
-                Ballistica core = aoe.coreRay;
-                if (!core.path.isEmpty()) {
+                int reach = radius() / 2;
+                for (Ballistica ray : aoe.outerRays) {
+                    if (ray.dist == 0) continue;
                     ((MagicMissile) origin.parent.recycle(MagicMissile.class)).reset(
-                            MagicMissile.STAR,
-                            origin,
-                            core.path.get(Math.min(radius / 2, core.path.size() - 1)),
-                            callback
-                    );
-                    launched = true;
+                            MagicMissile.STAR, origin, ray.path.get(Math.min(reach, ray.dist)),
+                            ray == longest ? callback : null);
+                    if (ray == longest) launched = true;
                 }
             }
         } catch (Exception e) {

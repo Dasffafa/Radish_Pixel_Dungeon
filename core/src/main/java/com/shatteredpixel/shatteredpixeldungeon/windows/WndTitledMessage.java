@@ -42,7 +42,11 @@ public class WndTitledMessage extends Window {
 	}
 	
 	public WndTitledMessage( Component titlebar, String message ) {
+		this( titlebar, message, 0 );
+	}
 
+	// 有些说明下方还会添加天赋栏，横屏换行时要给这些控件留出高度。
+	protected WndTitledMessage( Component titlebar, String message, int footerHeight ) {
 		super();
 
 		int width = WIDTH_MIN;
@@ -56,7 +60,7 @@ public class WndTitledMessage extends Window {
 		add( messageBody );
 
 		while (PixelScene.landscape()
-				&& messageBody.bottom() > (PixelScene.MIN_HEIGHT_L - 10)
+				&& messageBody.bottom() + footerHeight > (PixelScene.MIN_HEIGHT_L - 10)
 				&& width < WIDTH_MAX){
 			width += 20;
 			titlebar.setRect(0, 0, width, 0);

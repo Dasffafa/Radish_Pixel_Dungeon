@@ -59,13 +59,23 @@ public class TalentsPane extends ScrollPane {
 	}
 
 	public TalentsPane( TalentButton.Mode mode, ArrayList<LinkedHashMap<Talent, Integer>> talents ) {
+		this(mode, talents, false);
+	}
+
+	public static TalentsPane classPreview(ArrayList<LinkedHashMap<Talent, Integer>> talents) {
+		return new TalentsPane(TalentButton.Mode.INFO, talents, true);
+	}
+
+	private TalentsPane(TalentButton.Mode mode, ArrayList<LinkedHashMap<Talent, Integer>> talents, boolean classPreview) {
 		super(new Component());
 
 		Ratmogrify.useRatroicEnergy = Dungeon.hero != null && Dungeon.hero.armorAbility instanceof Ratmogrify;
 
 		int tiersAvailable = 1;
 
-		if (mode == TalentButton.Mode.INFO){
+		if (classPreview) {
+			tiersAvailable = Talent.MAX_TALENT_TIERS;
+		} else if (mode == TalentButton.Mode.INFO){
 			if (!Badges.isUnlocked(Badges.Badge.LEVEL_REACHED_1)){
 				tiersAvailable = 1;
 			} else if (!Badges.isUnlocked(Badges.Badge.LEVEL_REACHED_2) || !Badges.isUnlocked(Badges.Badge.BOSS_SLAIN_2)){

@@ -18,6 +18,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_13_Changes(changeInfos);
         add_v09_12_Changes(changeInfos);
         add_v09_11_Changes(changeInfos);
         add_v09_10_Changes(changeInfos);
@@ -31,6 +32,23 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_13_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.13", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+        changes = group(changeInfos, "rpd0913_group");
+        entry(changes, new ItemSprite(ItemSpriteSheet.WAND_TRANSFUSION), "rpd0913_shield", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.RING_RUBY), "rpd0913_ring", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.WAND_NEWSTAR), "rpd0913_wands", 1);
+        entry(changes, Icons.get(Icons.SKULL), "rpd0913_mobs", 1);
+
+        changes = group(changeInfos, "rpd0913_heroes");
+        entry(changes, new ItemSprite(ItemSpriteSheet.MASK), "rpd0913_talents", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CARD_ATTACK), "rpd0913_vault", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.RING_SKYLUE), "rpd0913_mirror", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.WAND_LIGHTNING), "rpd0913_elemental", 2);
     }
 
     public static void add_v09_12_Changes(ArrayList<ChangeInfo> changeInfos) {

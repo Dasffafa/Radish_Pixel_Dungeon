@@ -1,0 +1,95 @@
+package rpdtest.scenarios;
+
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfBenediction;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfTransfusion;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
+import com.watabou.utils.SparseArray;
+
+import java.util.ArrayList;
+
+import rpdtest.H;
+import rpdtest.Reflect;
+import rpdtest.Scenario;
+
+public class ShieldFeedback implements Scenario {
+	public String describe() { return "注魂、祝福之戒与奥术护盾实际增量飘字"; }
+
+	@Override
+	public void run(H h) {
+		Arena.start(h);
+		h.timeScale(1f);
+		Rat enemy = Arena.dummy(h, Arena.c(12, 10));
+		WandOfTransfusion wand = new WandOfTransfusion();
+		h.world("佩戴 +12 祝福之戒", () -> {
+			Hero hero = Dungeon.hero;
+			RingOfBenediction ring = new RingOfBenediction();
+			ring.level(12);
+			hero.belongings.ring = ring;
+			ring.activate(hero);
+			wand.level(12);
+			zap(enemy, wand);
+			h.check(hero.buff(Barrier.class).shielding() == 181, "基础 17 点护盾结算成 181 点");
+		});
+		h.frames(3);
+		checkText(h, "181");
+		h.screenshot("benediction");
+		h.world("同强度覆盖不能再次获得护盾", () -> {
+			for (FloatingText text : new ArrayList<>(texts())) text.kill();
+			zap(enemy, wand);
+		});
+		h.frames(3);
+		h.check(h.get(() -> texts().isEmpty()), "护盾没有增长时不重复飘字");
+		h.world("损失 8 点后重新施放", () -> {
+			Dungeon.hero.buff(Barrier.class).absorbDamage(8);
+			zap(enemy, wand);
+			h.check(Dungeon.hero.buff(Barrier.class).shielding() == 181, "再次覆盖恢复至 181，不能叠加");
+		});
+		h.frames(3);
+		checkText(h, "8");
+		h.world("可以叠加的护盾按增量显示", () -> {
+			Barrier barrier = Dungeon.hero.buff(Barrier.class);
+			int gained = barrier.incShieldAndShow(3);
+			h.check(gained == 32 && barrier.shielding() == 213, "增量沿用原有四舍五入规则");
+		});
+		h.frames(3);
+		checkText(h, "32");
+		h.world("未装备戒指", () -> {
+			Hero hero = Dungeon.hero;
+			Buff.detach(hero, RingOfBenediction.Benediction.class);
+			hero.belongings.ring = null;
+			Buff.detach(hero, Barrier.class);
+			zap(enemy, wand);
+			h.check(hero.buff(Barrier.class).shielding() == 17, "无加成时只获得 17 点");
+		});
+		h.frames(3);
+		checkText(h, "17");
+	}
+
+	private static void zap(Rat enemy, WandOfTransfusion wand) {
+		Buff.detach(enemy, Charm.class);
+		Item.curUser = Dungeon.hero;
+		wand.onZap(new Ballistica(Dungeon.hero.pos, enemy.pos, Ballistica.PROJECTILE));
+	}
+
+	private static ArrayList<FloatingText> texts() {
+		SparseArray<ArrayList<FloatingText>> stacks = Reflect.getStatic(FloatingText.class, "stacks");
+		ArrayList<FloatingText> texts = stacks.get(Dungeon.hero.pos);
+		return texts == null ? new ArrayList<>() : texts;
+	}
+
+	private static void checkText(H h, String expected) {
+		String actual = h.get(() -> {
+			ArrayList<FloatingText> texts = texts();
+			return texts.isEmpty() ? "" : texts.get(texts.size() - 1).text();
+		});
+		h.check(expected.equals(actual), "玩家头顶应显示 " + expected + "，实际 " + actual);
+	}
+}

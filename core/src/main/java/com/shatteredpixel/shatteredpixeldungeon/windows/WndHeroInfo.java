@@ -22,7 +22,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
@@ -39,12 +38,10 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TalentButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.TalentsPane;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.ui.Component;
-import com.watabou.utils.DeviceCompat;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -57,7 +54,8 @@ public class WndHeroInfo extends WndTabbed {
 	private ArmorAbilityInfoTab abilityInfo;
 	private ImpSuperTalentInfoTab impSuperTalentInfo;
 
-	private static int WIDTH = 120;
+	private static final int WIDTH = 120;
+	static final int TALENT_ROW_HEIGHT = 50;
 	private static int MIN_HEIGHT = 125;
 	private static int MARGIN = 2;
 
@@ -84,11 +82,12 @@ public class WndHeroInfo extends WndTabbed {
 			tabIcon = new ItemSprite(ItemSpriteSheet.SEAL, null);
 		}
 
+		int tabWidth = PixelScene.landscape() ? 200 : WIDTH;
 		int finalHeight = MIN_HEIGHT;
 
 		heroInfo = new HeroInfoTab(cl);
 		add(heroInfo);
-		heroInfo.setSize(WIDTH, MIN_HEIGHT);
+		heroInfo.setSize(tabWidth, MIN_HEIGHT);
 		finalHeight = (int)Math.max(finalHeight, heroInfo.height());
 
 		add( new IconTab( tabIcon ){
@@ -101,7 +100,7 @@ public class WndHeroInfo extends WndTabbed {
 
 		talentInfo = new TalentInfoTab(cl);
 		add(talentInfo);
-		talentInfo.setSize(WIDTH, MIN_HEIGHT);
+		talentInfo.setSize(tabWidth, MIN_HEIGHT);
 		finalHeight = (int)Math.max(finalHeight, talentInfo.height());
 
 		add( new IconTab( Icons.get(Icons.TALENT) ){
@@ -112,52 +111,47 @@ public class WndHeroInfo extends WndTabbed {
 			}
 		});
 
-		if (Badges.isUnlocked(Badges.Badge.BOSS_SLAIN_2) || DeviceCompat.isDebug()) {
-			subclassInfo = new SubclassInfoTab(cl);
-			add(subclassInfo);
-			subclassInfo.setSize(WIDTH, MIN_HEIGHT);
-			finalHeight = (int)Math.max(finalHeight, subclassInfo.height());
+		// 职业资料只供查阅，转职、护甲和恶魔之力仍由各自的游戏进度解锁。
+		subclassInfo = new SubclassInfoTab(cl);
+		add(subclassInfo);
+		subclassInfo.setSize(tabWidth, MIN_HEIGHT);
+		finalHeight = (int)Math.max(finalHeight, subclassInfo.height());
 
-			add(new IconTab(new ItemSprite(ItemSpriteSheet.MASK, null)) {
-				@Override
-				protected void select(boolean value) {
-					super.select(value);
-					subclassInfo.visible = subclassInfo.active = value;
-				}
-			});
-		}
+		add(new IconTab(new ItemSprite(ItemSpriteSheet.MASK, null)) {
+			@Override
+			protected void select(boolean value) {
+				super.select(value);
+				subclassInfo.visible = subclassInfo.active = value;
+			}
+		});
 
-		if (Badges.isUnlocked(Badges.Badge.BOSS_SLAIN_4) || DeviceCompat.isDebug()) {
-			abilityInfo = new ArmorAbilityInfoTab(cl);
-			add(abilityInfo);
-			abilityInfo.setSize(WIDTH, MIN_HEIGHT);
-			finalHeight = (int)Math.max(finalHeight, abilityInfo.height());
+		abilityInfo = new ArmorAbilityInfoTab(cl);
+		add(abilityInfo);
+		abilityInfo.setSize(tabWidth, MIN_HEIGHT);
+		finalHeight = (int)Math.max(finalHeight, abilityInfo.height());
 
-			add(new IconTab(new ItemSprite(ItemSpriteSheet.CROWN, null)) {
-				@Override
-				protected void select(boolean value) {
-					super.select(value);
-					abilityInfo.visible = abilityInfo.active = value;
-				}
-			});
+		add(new IconTab(new ItemSprite(ItemSpriteSheet.CROWN, null)) {
+			@Override
+			protected void select(boolean value) {
+				super.select(value);
+				abilityInfo.visible = abilityInfo.active = value;
+			}
+		});
 
-			//IMP SUPER TALENT
-			impSuperTalentInfo = new ImpSuperTalentInfoTab(cl);
-			add(impSuperTalentInfo);
-			impSuperTalentInfo.setSize(WIDTH, MIN_HEIGHT);
-			finalHeight = (int)Math.max(finalHeight, impSuperTalentInfo.height());
+		impSuperTalentInfo = new ImpSuperTalentInfoTab(cl);
+		add(impSuperTalentInfo);
+		impSuperTalentInfo.setSize(tabWidth, MIN_HEIGHT);
+		finalHeight = (int)Math.max(finalHeight, impSuperTalentInfo.height());
 
-			add(new IconTab(new ImpSprite()) {
-				@Override
-				protected void select(boolean value) {
-					super.select(value);
-					impSuperTalentInfo.visible = impSuperTalentInfo.active = value;
-				}
-			});
+		add(new IconTab(new ImpSprite()) {
+			@Override
+			protected void select(boolean value) {
+				super.select(value);
+				impSuperTalentInfo.visible = impSuperTalentInfo.active = value;
+			}
+		});
 
-		}
-
-		resize(WIDTH, finalHeight);
+		resize(tabWidth, finalHeight);
 
 		layoutTabs();
 		talentInfo.layout();
@@ -288,7 +282,7 @@ public class WndHeroInfo extends WndTabbed {
 			Talent.initClassTalents(cls, talents);
 			talents.get(2).clear(); //we show T3 talents with subclasses
 
-			talentPane = new TalentsPane(TalentButton.Mode.INFO, talents);
+			talentPane = TalentsPane.classPreview(talents);
 			add(talentPane);
 		}
 
@@ -304,6 +298,20 @@ public class WndHeroInfo extends WndTabbed {
 
 			height = Math.max(height, talentPane.bottom());
 		}
+	}
+
+	// 短说明也要为整枚详情按钮留出点击区，避免相邻两行重叠。
+	private static float layoutInfoRows(float width, float top, RenderedTextBlock[] texts, IconButton[] buttons) {
+		final int size = 20;
+		for (int i = 0; i < texts.length; i++) {
+			texts[i].maxWidth((int) width - size);
+			float rowHeight = Math.max(size, texts[i].height());
+			top += i == 0 ? 4 * MARGIN : MARGIN;
+			texts[i].setPos(0, top + (rowHeight - texts[i].height()) / 2);
+			buttons[i].setRect(width - size, top + (rowHeight - size) / 2, size, size);
+			top += rowHeight;
+		}
+		return top;
 	}
 
 	private static class SubclassInfoTab extends Component {
@@ -350,18 +358,7 @@ public class WndHeroInfo extends WndTabbed {
 			message.maxWidth((int)width);
 			message.setPos(0, title.bottom()+4*MARGIN);
 
-			float pos = message.bottom()+4*MARGIN;
-
-			for (int i = 0; i < subClsDescs.length; i++){
-				subClsDescs[i].maxWidth((int)width - 20);
-				subClsDescs[i].setPos(0, pos);
-
-				subClsInfos[i].setRect(width-20, subClsDescs[i].top() + (subClsDescs[i].height()-20)/2, 20, 20);
-
-				pos = subClsDescs[i].bottom() + 4*MARGIN;
-			}
-
-			height = Math.max(height, pos - 4*MARGIN);
+			height = Math.max(height, layoutInfoRows(width, message.bottom(), subClsDescs, subClsInfos));
 
 		}
 	}
@@ -410,18 +407,7 @@ public class WndHeroInfo extends WndTabbed {
 			message.maxWidth((int)width);
 			message.setPos(0, title.bottom()+4*MARGIN);
 
-			float pos = message.bottom()+4*MARGIN;
-
-			for (int i = 0; i < abilityDescs.length; i++){
-				abilityDescs[i].maxWidth((int)width - 20);
-				abilityDescs[i].setPos(0, pos);
-
-				abilityInfos[i].setRect(width-20, abilityDescs[i].top() + (abilityDescs[i].height()-20)/2, 20, 20);
-
-				pos = abilityDescs[i].bottom() + 4*MARGIN;
-			}
-
-			height = Math.max(height, pos - 4*MARGIN);
+			height = Math.max(height, layoutInfoRows(width, message.bottom(), abilityDescs, abilityInfos));
 
 		}
 	}
@@ -469,18 +455,7 @@ public class WndHeroInfo extends WndTabbed {
 			message.maxWidth((int)width);
 			message.setPos(0, title.bottom()+4*MARGIN);
 
-			float pos = message.bottom()+4*MARGIN;
-
-			for (int i = 0; i < subClsDescs.length; i++){
-				subClsDescs[i].maxWidth((int)width - 20);
-				subClsDescs[i].setPos(0, pos);
-
-				subClsInfos[i].setRect(width-20, subClsDescs[i].top() + (subClsDescs[i].height()-20)/2, 20, 20);
-
-				pos = subClsDescs[i].bottom() + 4*MARGIN;
-			}
-
-			height = Math.max(height, pos - 4*MARGIN);
+			height = Math.max(height, layoutInfoRows(width, message.bottom(), subClsDescs, subClsInfos));
 
 		}
 	}

@@ -6,6 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfCompression;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfConcentration;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfBenediction;
@@ -68,8 +69,8 @@ public class TestRing extends TestGenerator {
     private int selected;
     private static final int RING_CAT = 0;
     private static final int WAND_CAT = 1;
-    // idToRing 里的戒指数。毁灭之戒是后来加进游戏的，这里以前没跟着加，生成器里选不到它
-    private static final int RING_COUNT = 15;
+    // 存档按下标记录选项，新增戒指只能追加到末尾。
+    private static final int RING_COUNT = 16;
     private static final String AC_SETTING = "setting";
 
     @Override
@@ -172,6 +173,8 @@ public class TestRing extends TestGenerator {
                 return RingOfConcentration.class;
             case 14:
                 return RingOfDestruction.class;
+            case 15:
+                return RingOfCompression.class;
             default:
                 return RingOfBenediction.class;
         }
@@ -260,9 +263,11 @@ public class TestRing extends TestGenerator {
                 protected void onChange() {
                     category = getSelectedValue();
                     selected = 0;
-                    for (IconButton ib : iconButtonsList.toArray(new IconButton[0])) {
+                    for (IconButton ib : iconButtonsList) {
+                        remove(ib);
                         ib.destroy();
                     }
+                    iconButtonsList.clear();
                     createImage();
                     layout();
                     updateText();

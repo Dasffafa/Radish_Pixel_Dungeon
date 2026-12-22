@@ -43,11 +43,13 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Lightning;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
+import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SnowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SparkParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.AntiMagic;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.Card;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLightning;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Shocking;
@@ -76,6 +78,7 @@ import com.watabou.utils.Random;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.function.BooleanSupplier;
 
 public class VaultBossElemental extends Mob {
 
@@ -115,11 +118,15 @@ public class VaultBossElemental extends Mob {
 		return super.drRoll() + Random.NormalIntRange(0, 10);
 	}
 
+	// 投掷卡没有武器实体，命中和反击阶段用出牌标记判断，伤害阶段还可直接检查来源。
+	private static boolean projectileAttack(Char attacker) {
+		return attacker instanceof Hero && (((Hero) attacker).belongings.attackingWithCard
+				|| ((Hero) attacker).belongings.attackingWeapon() instanceof MissileWeapon);
+	}
+
 	@Override
 	public int defenseSkill(Char enemy) {
-		if (form == ElementalForm.FIRE
-				&& enemy instanceof Hero
-				&& ((Hero) enemy).belongings.attackingWeapon() instanceof MissileWeapon
+		if (form == ElementalForm.FIRE && projectileAttack(enemy)
 				&& !Dungeon.level.adjacent(pos, enemy.pos)){
 
 			return 0;
@@ -145,6 +152,7 @@ public class VaultBossElemental extends Mob {
 	protected int envAttackCooldown = Random.NormalIntRange( 10, 15 );
 	protected int spAttackCooldown = Random.NormalIntRange( 6, 10 );
 	protected int spTargetCell = -1;
+	private int spOriginCell = -1;
 
 	protected int lastEnemyPos = -1;
 
@@ -212,6 +220,16 @@ public class VaultBossElemental extends Mob {
 		enemySeen = true;
 	}
 
+	// 当回合的视野还没交给 Mob 刷新。只在新瞄准前检查，已锁定的攻击仍打原来的格子。
+	private boolean canAimAt(Char target) {
+		if (!target.isAlive() || target.invisible > 0) return false;
+		if (fieldOfView == null || fieldOfView.length != Dungeon.level.length()) {
+			fieldOfView = new boolean[Dungeon.level.length()];
+		}
+		Dungeon.level.updateFieldOfView(this, fieldOfView);
+		return fieldOfView[target.pos];
+	}
+
 	@Override
 	protected boolean act() {
 
@@ -238,8 +256,10 @@ public class VaultBossElemental extends Mob {
 		spAttackCooldown--;
 		envAttackCooldown--;
 		if (state == HUNTING && paralysed == 0  && enemy != null){
-			if (spAttackCooldown <= 0){
+			if (spAttackCooldown <= 0 && canAimAt(enemy)){
 				spend(GameMath.gate(attackDelay(), (int)Math.ceil(Dungeon.hero.cooldown()), 3*attackDelay()));
+				// 长动作和加速可能让蓄力早于玩家当前动作结束。最早与英雄同时就绪，由英雄先行动。
+				postpone(Dungeon.hero.cooldown());
 				if (form == ElementalForm.FIRE){
 					setupFireBall(enemy);
 				} else if (form == ElementalForm.FROST){
@@ -315,7 +335,7 @@ public class VaultBossElemental extends Mob {
 
 	@Override
 	public int defenseProc(Char enemy, int damage) {
-		if (form == ElementalForm.SHOCK && enemy == Dungeon.hero && !(Dungeon.hero.belongings.attackingWeapon() instanceof MissileWeapon)){
+		if (form == ElementalForm.SHOCK && enemy == Dungeon.hero && !projectileAttack(enemy)){
 			enemy.sprite.parent.addToFront( new Lightning( sprite.center(), enemy.sprite.center(), null ) );
 			enemy.damage(DamageInfo.lightning(Random.IntRange(5, 10), new Shocking()));
 			Sample.INSTANCE.play(Assets.Sounds.LIGHTNING);
@@ -339,8 +359,8 @@ public class VaultBossElemental extends Mob {
 		int dmg = info.getBaseDamage();
 		Object src = info.getSource();
 		boolean heroAttack = info.getAttacker() == Dungeon.hero && !info.isMagical();
-		boolean ranged = heroAttack && (info.getSourceItem() instanceof MissileWeapon
-				|| Dungeon.hero.belongings.attackingWeapon() instanceof MissileWeapon);
+		boolean ranged = heroAttack && (src instanceof Card || info.getSourceItem() instanceof MissileWeapon
+				|| projectileAttack(Dungeon.hero));
 
 		if (form == ElementalForm.FIRE){
 			if (info.isMagical() || AntiMagic.RESISTS.contains(src.getClass())){
@@ -501,6 +521,7 @@ public class VaultBossElemental extends Mob {
 	private static final String ENV_ATK_COOLDOWN = "env_atk_cooldown";
 	private static final String SP_ATK_COOLDOWN = "sp_atk_cooldown";
 	private static final String SP_TARGET_CELL = "sp_target_cell";
+	private static final String SP_ORIGIN_CELL = "sp_origin_cell";
 
 	private static final String LAST_ENEMY_POS = "last_enemy_pos";
 	private static final String LIGHTNING_OFS = "lightning_ofs";
@@ -513,6 +534,7 @@ public class VaultBossElemental extends Mob {
 		bundle.put(ENV_ATK_COOLDOWN, envAttackCooldown);
 		bundle.put(SP_ATK_COOLDOWN, spAttackCooldown);
 		bundle.put(SP_TARGET_CELL, spTargetCell);
+		if (spTargetCell != -1) bundle.put(SP_ORIGIN_CELL, attackOrigin());
 
 		bundle.put(LAST_ENEMY_POS, lastEnemyPos);
 		bundle.put(LIGHTNING_OFS, lightningOfs);
@@ -525,7 +547,8 @@ public class VaultBossElemental extends Mob {
 
 		envAttackCooldown = bundle.getInt(ENV_ATK_COOLDOWN);
 		spAttackCooldown = bundle.getInt(SP_ATK_COOLDOWN);
-		spTargetCell = bundle.getInt(SP_TARGET_CELL);
+		spTargetCell = bundle.contains(SP_TARGET_CELL) ? bundle.getInt(SP_TARGET_CELL) : -1;
+		spOriginCell = bundle.contains(SP_ORIGIN_CELL) ? bundle.getInt(SP_ORIGIN_CELL) : pos;
 
 		lastEnemyPos = bundle.getInt(LAST_ENEMY_POS);
 		lightningOfs = bundle.getInt(LIGHTNING_OFS);
@@ -627,11 +650,7 @@ public class VaultBossElemental extends Mob {
 			spTargetCell += ofs;
 		}
 
-		for (int i : PathFinder.NEIGHBOURS9){
-			if (!Dungeon.level.solid[spTargetCell+i]) {
-				sprite.parent.add(new com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell(spTargetCell + i, 0xFF0000));
-			}
-		}
+		lockAttackOrigin();
 	}
 
 	public void doFireBall( int cell ){
@@ -852,25 +871,20 @@ public class VaultBossElemental extends Mob {
 	public void setupFrostCone( Char enemy ){
 
 		spTargetCell = enemy.pos;
-		Ballistica core = new Ballistica(pos, enemy.pos, Ballistica.WONT_STOP);
-
-		ConeAOE cone = new ConeAOE(core, 10, 50, Ballistica.STOP_SOLID);
-		for (int cell : cone.cells){
-			if (Dungeon.level.trueDistance(cell, pos) <= 2){
-				sprite.parent.add(new com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell(cell, 0xFF0000));
-			}
-		}
-
+		lockAttackOrigin();
 	}
 
 	public void doFrostCone( int cell ){
 
 		FrostCone cone = Buff.append(this, FrostCone.class);
 
-		Ballistica core = new Ballistica(pos, cell, Ballistica.WONT_STOP);
-		cone.cells = new ConeAOE(core, 10, 50, Ballistica.STOP_SOLID).cells;
-		cone.startPos = pos;
+		cone.cells = frostCells(cell);
+		cone.startPos = attackOrigin();
+	}
 
+	private HashSet<Integer> frostCells(int cell) {
+		Ballistica core = new Ballistica(attackOrigin(), cell, Ballistica.WONT_STOP);
+		return new ConeAOE(core, 10, 50, Ballistica.STOP_SOLID).cells;
 	}
 
 	public static class FrostResist extends Buff{
@@ -932,15 +946,21 @@ public class VaultBossElemental extends Mob {
 				detach();
 			} else {
 				spend(TICK);
-				for (int cell : cells){
-					if (Dungeon.level.trueDistance(cell, startPos) <= distance
-						&& Dungeon.level.trueDistance(cell, startPos) > distance-2){
-						Dungeon.hero.sprite.parent.add(new com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell(cell, 0xFF0000));
-					}
-				}
+				markNextWave();
 			}
 
 			return true;
+		}
+
+		private boolean showing;
+
+		private void markNextWave() {
+			int next = distance;
+			BooleanSupplier pending = () -> showing && distance == next;
+			for (int cell : cells) {
+				float range = Dungeon.level.trueDistance(cell, startPos);
+				if (range <= next && range > next - 2) mark(cell, pending);
+			}
 		}
 
 		private void updateFX(){
@@ -960,8 +980,10 @@ public class VaultBossElemental extends Mob {
 
 		@Override
 		public void fx(boolean on) {
+			showing = on;
 			if (on) {
 				updateFX();
+				markNextWave();
 			} else {
 				for (Emitter e : emitters){
 					e.on = false;
@@ -1190,31 +1212,62 @@ public class VaultBossElemental extends Mob {
 		spTargetCell = enemy.pos;
 		lightningOfs = Random.Int(2);
 
-		Ballistica bolt = new Ballistica(pos, spTargetCell, Ballistica.STOP_SOLID);
-		for (int cell : bolt.subPath(0, bolt.dist)){
-			sprite.parent.add(new com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell(cell, 0xFF0000));
-		}
+		lockAttackOrigin();
+	}
 
-		for (int i = lightningOfs % 2; i < PathFinder.CIRCLE8.length; i+=2){
-			sprite.parent.add(new com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell(spTargetCell + PathFinder.CIRCLE8[i], 0xFF0000));
-		}
+	// 蓄力中可被冲击波推走。预警、动画和伤害共用瞄准时的起点。
+	private void lockAttackOrigin() {
+		spOriginCell = pos;
+		showPendingAttack();
+	}
 
+	public int attackOrigin() {
+		return spTargetCell < 0 || spOriginCell < 0 ? pos : spOriginCell;
+	}
+
+	// 等玩家行动期间不按现实时间淡出。读档从已记录的目标和闪电方向重画，不重新选点。
+	public void showPendingAttack() {
+		int cell = spTargetCell;
+		ElementalForm casting = form;
+		if (cell < 0 || !isAlive()) return;
+		BooleanSupplier pending = () -> isAlive() && spTargetCell == cell && form == casting;
+		if (casting == ElementalForm.FIRE) {
+			for (int offset : PathFinder.NEIGHBOURS9) {
+				if (!Dungeon.level.solid[cell + offset]) mark(cell + offset, pending);
+			}
+		} else if (casting == ElementalForm.FROST) {
+			for (int c : frostCells(cell)) {
+				if (Dungeon.level.trueDistance(c, attackOrigin()) <= 2) mark(c, pending);
+			}
+		} else if (casting == ElementalForm.SHOCK) {
+			for (int c : lightningCells(cell)) mark(c, pending);
+		}
+	}
+
+	private static void mark(int cell, BooleanSupplier pending) {
+		TargetedCell warning = new TargetedCell(cell, 0xFF0000) {
+			@Override
+			public void update() {
+				if (!pending.getAsBoolean()) killAndErase();
+			}
+		};
+		warning.alpha(0.8f);
+		GameScene.effect(warning);
+	}
+
+	private HashSet<Integer> lightningCells(int cell) {
+		Ballistica bolt = new Ballistica(attackOrigin(), cell, Ballistica.STOP_SOLID);
+		HashSet<Integer> cells = new HashSet<>();
+		cells.addAll(bolt.subPath(0, bolt.dist));
+		for (int i = lightningOfs % 2; i < PathFinder.CIRCLE8.length; i += 2) {
+			cells.add(cell + PathFinder.CIRCLE8[i]);
+		}
+		return cells;
 	}
 
 	public void doLightningBolt(int cell){
-
-		HashSet<Integer> affectedCells = new HashSet<>();
-
-		Ballistica bolt = new Ballistica(pos, cell, Ballistica.STOP_SOLID);
-		for (int c : bolt.subPath(0, bolt.dist)){
-			CellEmitter.get(c).burst(SparkParticle.FACTORY, 5);
-			affectedCells.add(c);
-		}
-
-		for (int i = lightningOfs % 2; i < PathFinder.CIRCLE8.length; i+=2){
-			CellEmitter.get(cell + PathFinder.CIRCLE8[i]).burst(SparkParticle.FACTORY, 5);
-			affectedCells.add(cell + PathFinder.CIRCLE8[i]);
-		}
+		HashSet<Integer> affectedCells = lightningCells(cell);
+		for (int c : affectedCells) CellEmitter.get(c).burst(SparkParticle.FACTORY, 5);
 
 		for (int c : affectedCells){
 			Char ch = Actor.findChar(c);

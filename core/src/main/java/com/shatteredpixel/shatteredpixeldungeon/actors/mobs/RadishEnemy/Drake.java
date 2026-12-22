@@ -62,6 +62,7 @@ public class Drake extends Mob {
 
     private boolean isNotice = false;
     private boolean isStopHiding = false;
+    private boolean eruptionPending;
 
 
     public int damageRoll() {
@@ -109,22 +110,36 @@ public class Drake extends Mob {
         if (alignment == Alignment.NEUTRAL && state != PASSIVE){
             alignment = Alignment.ENEMY;
         }
-        if(Dungeon.hero != null){
-            if (alignment == Alignment.NEUTRAL
-                    && Dungeon.hero.invisible == 0
-                    && Dungeon.level.adjacent(pos, Dungeon.hero.pos)) {
-                GLog.n('\n'+ Messages.get(this, "revealing"));
+        if (alignment == Alignment.NEUTRAL && Dungeon.hero != null) {
+            boolean heroVisible = Dungeon.hero.invisible == 0;
+            boolean heroNear = heroVisible && Dungeon.level.adjacent(pos, Dungeon.hero.pos);
+            boolean allyNear = !heroNear && groundedAllyNearby();
+            if (heroNear || allyNear) {
+                if (heroNear || (!gotClose && Dungeon.level.heroFOV[pos])) {
+                    GLog.n('\n' + Messages.get(this, "revealing"));
+                }
                 gotClose = true;
             }
-            if(gotClose && Dungeon.hero.invisible == 0){
-                ultimatum --;
-            }
-            if(ultimatum < 0 && !isStopHiding){
+            // 英雄隐身时仍按原规则暂停，除非旁边还有能惊动亚龙的友军。
+            if (gotClose && (heroVisible || allyNear) && --ultimatum < 0) {
+                // 本次行动就是出土，不能在动画结算前再向目标移动或攻击。
                 stopHiding();
+                return true;
             }
         }
         return super.act();
     }
+
+    private boolean groundedAllyNearby() {
+        for (Mob mob : Dungeon.level.mobs) {
+            if (mob.alignment == Alignment.ALLY && !mob.flying && mob.invisible == 0
+                    && mob.isAlive() && Dungeon.level.adjacent(pos, mob.pos)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public CharSprite sprite() {
         if (alignment == Alignment.NEUTRAL && !isStopHiding) {
@@ -170,29 +185,11 @@ public class Drake extends Mob {
         isStopHiding = true;
         if (alignment == Alignment.NEUTRAL) alignment = Alignment.ENEMY;
         state = HUNTING;
-        if (sprite == null) return;
-        sprite.idle();
-        if (!Actor.chars().contains(this) || !Dungeon.level.heroFOV[pos]) return;
-
-        GLog.w("\n" + Messages.get(this, "reveal"));
-        // 等出土回调把击退加入队列后再继续回合，避免玩家先走动导致击退失效。
-        Actor.add(new Actor() {
-            { actPriority = VFX_PRIO; }
-
-            @Override
-            protected boolean act() {
-                Actor.remove(this);
-                if (sprite == null || sprite.parent == null) return true;
-                sprite.jump(pos, pos, new Callback() {
-                    @Override
-                    public void call() {
-                        erupt(this);
-                        next();
-                    }
-                });
-                return false;
-            }
-        });
+        if (sprite != null) sprite.idle();
+        if (!Actor.chars().contains(this)) return;
+        spend(2f * TICK);
+        eruptionPending = true;
+        queueEruption();
         if (Dungeon.hero.ready && Dungeon.hero.curAction == null
                 && Actor.getCurrentActorClass() == Dungeon.hero.getClass()) {
             Dungeon.hero.busy();
@@ -200,18 +197,59 @@ public class Drake extends Mob {
         }
     }
 
-    private void erupt(Callback source) {
-        WandOfBlastWave.BlastWave.blast(pos);
-        Sample.INSTANCE.play(Assets.Sounds.BLAST);
-        Dungeon.observe();
+    @Override
+    protected void onAdd() {
+        super.onAdd();
+        // 读档不会恢复跳跃回调，只补排尚未结算的出土，不再扣行动时间。
+        if (eruptionPending) queueEruption();
+    }
+
+    private void queueEruption() {
+        Actor.add(new Actor() {
+            { actPriority = VFX_PRIO; }
+
+            @Override
+            protected boolean act() {
+                Actor.remove(this);
+                if (!eruptionPending) return true;
+                boolean visible = sprite != null && sprite.parent != null && Dungeon.level.heroFOV[pos];
+                Callback eruption = new Callback() {
+                    @Override
+                    public void call() {
+                        if (eruptionPending) {
+                            eruptionPending = false;
+                            erupt(this, visible);
+                        }
+                        if (visible) next();
+                    }
+                };
+                if (!visible) {
+                    eruption.call();
+                    return true;
+                }
+                GLog.w("\n" + Messages.get(Drake.this, "reveal"));
+                sprite.jump(pos, pos, eruption);
+                return false;
+            }
+        });
+    }
+
+    private void erupt(Callback source, boolean visible) {
+        if (visible) {
+            WandOfBlastWave.BlastWave.blast(pos);
+            Sample.INSTANCE.play(Assets.Sounds.BLAST);
+            Dungeon.observe();
+        }
 
         for (int i : PathFinder.NEIGNBOURS24) {
             Char ch = Actor.findChar(pos + i);
 
-            CellEmitter.get(pos+i).burst(Speck.factory(Speck.ROCK), 10);
-            WandOfBlastWave.BlastWave.blast(pos+i);
-            WandOfBlastWave.BlastWave.blast(pos+2*i);
-            WandOfBlastWave.BlastWave.blast(pos+3*i);
+            if (visible) {
+                CellEmitter.get(pos+i).burst(Speck.factory(Speck.ROCK), 10);
+                WandOfBlastWave.BlastWave.blast(pos+i);
+                WandOfBlastWave.BlastWave.blast(pos+2*i);
+                WandOfBlastWave.BlastWave.blast(pos+3*i);
+            }
             if (ch == null || ch == this) continue;
             if (ch.alignment != Char.Alignment.ALLY) {
                 ch.damage(DamageInfo.of(damageRoll(), DamageType.PHYSICAL, this, source));
@@ -222,13 +260,12 @@ public class Drake extends Mob {
             // 排行榜需要亚龙的类名，不能传入动画回调的匿名类。
             throwChar(ch, trajectory, 2, false, true, Drake.class);
             ch.damage(DamageInfo.of(Random.Int(10, 25), DamageType.PHYSICAL, this, source));
-            GLog.w("\n" + Messages.get(Drake.class, "shock", ch.name()));
+            if (visible || ch == Dungeon.hero) GLog.w("\n" + Messages.get(Drake.class, "shock", ch.name()));
             if (ch == Dungeon.hero && !ch.isAlive()) {
                 Dungeon.fail(Drake.class);
                 GLog.n('\n' + Messages.get(Drake.class, "rock_punk_kill"));
             }
         }
-        spend(2f * TICK);
     }
 
     @Override
@@ -240,7 +277,7 @@ public class Drake extends Mob {
 
     private static final String STOPHIDING	= "weapon";
 
-    //贴身倒计时也要存：否则读档会把已经开始的倒计时清掉，亚龙重新变回不会自己钻出来的石头
+    private static final String ERUPTION_PENDING = "eruption_pending";
     private static final String GOT_CLOSE = "got_close";
     private static final String ULTIMATUM = "ultimatum";
 
@@ -248,6 +285,7 @@ public class Drake extends Mob {
     public void storeInBundle( Bundle bundle ) {
         super.storeInBundle( bundle );
         bundle.put( STOPHIDING, isStopHiding );
+        bundle.put(ERUPTION_PENDING, eruptionPending);
         bundle.put( GOT_CLOSE, gotClose );
         bundle.put( ULTIMATUM, ultimatum );
     }
@@ -256,12 +294,11 @@ public class Drake extends Mob {
     public void restoreFromBundle( Bundle bundle ) {
         super.restoreFromBundle( bundle );
         isStopHiding = bundle.getBoolean(STOPHIDING);
-        //旧存档没有这两个键，保持默认值（倒计时未开始）
+        // 旧档没有倒计时或待结算标记时沿用原状态，已经出土的亚龙不能重复命中。
         if (bundle.contains(GOT_CLOSE)) gotClose = bundle.getBoolean(GOT_CLOSE);
         if (bundle.contains(ULTIMATUM)) ultimatum = bundle.getInt(ULTIMATUM);
-        if(isStopHiding){
-            state = WANDERING;
-        }
+        eruptionPending = isStopHiding && bundle.getBoolean(ERUPTION_PENDING);
+        if (isStopHiding && !eruptionPending) state = WANDERING;
         //阵营不进存档，读回来是初始的中立。没在潜伏的亚龙要和 act() 开头一样改回敌对，
         //否则它在自己行动之前会显示成石头，点它触发的是钻地而不是攻击。
         //buff 在 super 里已经挂回，腐化、魅惑设好的友方阵营不能在这里覆盖掉，所以只改中立的

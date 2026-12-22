@@ -69,7 +69,27 @@ public class Wheelchair extends Artifact {
         usesTargeting = true;
     }
 
+    // 未携带轮椅时可拿到独立的镜像，读档后也能在宝库装备。
+    public static class Mirror extends Wheelchair {
+        {
+            unique = true;
+            bones = false;
+        }
+    }
+
     private int moveDistance = 0;
+    private int mirrorCharge;
+
+    // 月华会带着原轮椅入库。镜像提供一份优先消耗的备用充能，返程不复制到原轮椅。
+    public void addMirrorCharge() {
+        mirrorCharge = maxCharge();
+        updateQuickslot();
+    }
+
+    @Override
+    public String status() {
+        return mirrorCharge > 0 ? Messages.format("%d+%d", charge, mirrorCharge) : super.status();
+    }
 
     @Override
     public ArrayList<String> actions(Hero hero) {
@@ -85,7 +105,7 @@ public class Wheelchair extends Artifact {
         // 兜底：残废/冻伤可能早于天赋获得（此时不会重新 attach），
         // 也可能读档回来时状态与天赋并存，所以每次打开轮椅菜单都补判一次
         tryTriggerCatapultStart(hero);
-        if (isEquipped(hero) && (charge > 0 || canRideWithoutCharge(hero)) && !cursed) {
+        if (isEquipped(hero) && (charge > 0 || mirrorCharge > 0 || canRideWithoutCharge(hero)) && !cursed) {
             actions.add(AC_RIDE);
         }
         // 轮椅翻车：装备轮椅且在加速状态下可使用
@@ -124,7 +144,7 @@ public class Wheelchair extends Artifact {
             } else if (hero.buff(Roots.class) != null) {
                 GLog.w(Messages.get(this, "rooted"));
                 usesTargeting = false;
-            } else if (charge < 1 && !canRideWithoutCharge(hero)) {
+            } else if (charge < 1 && mirrorCharge < 1 && !canRideWithoutCharge(hero)) {
                 GLog.i(Messages.get(this, "no_charge"));
                 usesTargeting = false;
             } else if (cursed) {
@@ -364,6 +384,8 @@ public class Wheelchair extends Artifact {
         CatapultStartBuff catapultBuff = hero.buff(CatapultStartBuff.class);
         if (catapultBuff != null) {
             Buff.detach(hero, CatapultStartBuff.class);
+        } else if (mirrorCharge > 0) {
+            mirrorCharge--;
         } else {
             charge--;
         }
@@ -503,6 +525,7 @@ public class Wheelchair extends Artifact {
                         charge, chargeCap,
                         jumpRange(),
                         (int)speedDuration());
+                if (mirrorCharge > 0) desc += "\n\n" + Messages.get(this, "mirror_charge", mirrorCharge);
             }
         }
 
@@ -510,17 +533,20 @@ public class Wheelchair extends Artifact {
     }
 
     private static final String MOVE_DISTANCE = "move_distance";
+    private static final String MIRROR_CHARGE = "mirror_charge";
 
     @Override
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
         bundle.put(MOVE_DISTANCE, moveDistance);
+        if (mirrorCharge > 0) bundle.put(MIRROR_CHARGE, mirrorCharge);
     }
 
     @Override
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
         moveDistance = bundle.getInt(MOVE_DISTANCE);
+        mirrorCharge = bundle.getInt(MIRROR_CHARGE);
         chargeCap = maxCharge();
     }
 

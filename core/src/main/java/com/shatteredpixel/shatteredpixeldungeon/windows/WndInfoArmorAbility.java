@@ -36,7 +36,7 @@ import java.util.LinkedHashMap;
 public class WndInfoArmorAbility extends WndTitledMessage {
 
 	public WndInfoArmorAbility(HeroClass cls, ArmorAbility ability){
-		super( new HeroIcon(ability), Messages.titleCase(ability.name()), ability.desc());
+		super(new IconTitle(new HeroIcon(ability), Messages.titleCase(ability.name())), ability.desc(), WndHeroInfo.TALENT_ROW_HEIGHT);
 
 		ArrayList<LinkedHashMap<Talent, Integer>> talentList = new ArrayList<>();
 		Talent.initArmorTalents(ability, talentList);

@@ -78,7 +78,7 @@ public class Food extends Item {
 			// Advanced Food conversion takes priority over meal talents and diet challenges.
 			CardConversionBuff conversion = hero.buff(CardConversionBuff.class);
 			if (this.getClass() == Food.class && conversion != null && conversion.charges > 0
-					&& hero.hasTalent(Talent.ADVANCED_FOOD)) {
+					&& hero.hasTalent(Talent.ADVANCED_FOOD) && !CardDeck.sealedInVault(hero)) {
 				Item removed = detach( hero.belongings.backpack );
 				if (removed == null) return;
 				conversion.consume();

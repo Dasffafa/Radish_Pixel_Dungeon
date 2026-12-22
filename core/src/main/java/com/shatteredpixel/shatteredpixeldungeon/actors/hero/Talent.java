@@ -54,6 +54,8 @@ import com.shatteredpixel.shatteredpixeldungeon.events.ReadScrollEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.ShieldBreakEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows;
@@ -1358,79 +1360,11 @@ public class Talent {
 	private static void handleCardTricksterTalent(Hero hero, Talent talent) {
 		if (suppressGain) return;
 		int points = hero.pointsInTalent(talent);
-		boolean cardHero = hero.heroClass == HeroClasses.CARDTRICKSTER;
-		com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck deck =
-				cardHero ? com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck.getOrCreate(hero) : null;
-
-		if (cardHero) {
-			if (talent == FOOD_CARD) {
-				deck.addToTop(com.shatteredpixel.shatteredpixeldungeon.items.cards.CardFactory.smallRation());
-			} else if (talent == IDENTIFY_CARD) {
-				if (points == 1) {
-					deck.addToDiscard(com.shatteredpixel.shatteredpixeldungeon.items.cards.CardFactory.identify());
-				} else {
-					enhanceCard(deck, com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType.IDENTIFY,
-							com.shatteredpixel.shatteredpixeldungeon.items.cards.CardFactory.identify());
-				}
-			} else if (talent == RIGID_CARD) {
-				if (points == 1) {
-					deck.addToDiscard(com.shatteredpixel.shatteredpixeldungeon.items.cards.CardFactory.rigid());
-				} else {
-					enhanceCard(deck, com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType.RIGID,
-							com.shatteredpixel.shatteredpixeldungeon.items.cards.CardFactory.rigid());
-				}
-			} else if (talent == HORMONE_CARD) {
-				if (points == 1) {
-					deck.addToDiscard(com.shatteredpixel.shatteredpixeldungeon.items.cards.CardFactory.hormone());
-				} else {
-					enhanceCard(deck, com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType.HORMONE,
-							com.shatteredpixel.shatteredpixeldungeon.items.cards.CardFactory.hormone());
-				}
-			} else if (talent == BLANK_FILL) {
-				deck.addToDiscard(com.shatteredpixel.shatteredpixeldungeon.items.cards.CardFactory.blank());
-			} else if (talent == STREAMLINE) {
-				deck.deletesLeft++;
-			} else if (talent == SPIN_CARD) {
-				if (points == 1) {
-					deck.addToDiscard(com.shatteredpixel.shatteredpixeldungeon.items.cards.CardFactory.spin());
-				} else {
-					for (com.shatteredpixel.shatteredpixeldungeon.items.cards.Card c : deck.allCards()) {
-						if (c.type == com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType.SPIN) {
-							c.power = points;
-						}
-					}
-					if (points >= 3) {
-						deck.addToDiscard(com.shatteredpixel.shatteredpixeldungeon.items.cards.CardFactory.spin().copyPower(3));
-					}
-				}
-			} else if (talent == GRAND_FINALE) {
-				if (points == 1) {
-					deck.addToDiscard(com.shatteredpixel.shatteredpixeldungeon.items.cards.CardFactory.grandFinale());
-				} else {
-					for (com.shatteredpixel.shatteredpixeldungeon.items.cards.Card c : deck.allCards()) {
-						if (c.type == com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType.GRAND_FINALE) {
-							c.power = points;
-						}
-					}
-				}
-			} else if (talent == PREPARED) {
-				if (points == 1) {
-					deck.addToDiscard(com.shatteredpixel.shatteredpixeldungeon.items.cards.CardFactory.prepared());
-				} else {
-					for (com.shatteredpixel.shatteredpixeldungeon.items.cards.Card c : deck.allCards()) {
-						if (c.type == com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType.PREPARED) {
-							c.power = points;
-						}
-					}
-				}
-			} else if (talent == GAZE_CARD) {
-				if (points == 1) {
-					deck.addToTop(com.shatteredpixel.shatteredpixeldungeon.items.cards.CardFactory.gaze());
-				}
-			} else if (talent == MINIMALISM) {
-				deck.deletesLeft++;
-			} else if (talent == DATA_CLEANSE) {
-				deck.cleansesLeft++;
+		if (hero.heroClass == HeroClasses.CARDTRICKSTER) {
+			CardDeck deck = CardDeck.getOrCreate(hero);
+			if (deck.applyTalent(talent, points)) {
+				EscapeCrystal crystal = hero.belongings.getItem(EscapeCrystal.class);
+				if (crystal != null) crystal.applyStoredCardTalent(talent, points);
 			}
 			return;
 		}
@@ -1456,19 +1390,6 @@ public class Talent {
 			Item item = com.shatteredpixel.shatteredpixeldungeon.items.Generator.random(cat);
 			if (item != null) giveItem(hero, item);
 		}
-	}
-
-	private static void enhanceCard(com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck deck,
-	                                com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType type,
-	                                com.shatteredpixel.shatteredpixeldungeon.items.cards.Card fallback) {
-		fallback.power = 2;
-		for (com.shatteredpixel.shatteredpixeldungeon.items.cards.Card c : deck.allCards()) {
-			if (c.type == type) {
-				c.power = 2;
-				return;
-			}
-		}
-		deck.addToDiscard(fallback);
 	}
 
 	private static void giveItem(Hero hero, Item item) {
@@ -1643,10 +1564,9 @@ public class Talent {
 	public static void onCardScrollRead( ReadScrollEvent event ){
 		Hero hero = event.getUser();
 		if (hero == null || hero.heroClass != HeroClasses.CARDTRICKSTER
-				|| !hero.hasTalent(SCROLL_CONDITIONING)) return;
+				|| !hero.hasTalent(SCROLL_CONDITIONING) || CardDeck.sealedInVault(hero)) return;
 		int points = hero.pointsInTalent(SCROLL_CONDITIONING);
-		com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck deck =
-				com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck.getOrCreate(hero);
+		CardDeck deck = CardDeck.getOrCreate(hero);
 		deck.freeDraws += points;
 		if (event.getScroll() instanceof ScrollOfUpgrade
 				|| event.getScroll() instanceof ScrollOfTransmutation

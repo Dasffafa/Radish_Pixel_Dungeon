@@ -1,22 +1,10 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barkskin;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Berserk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionHero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Fury;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Endure;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
-import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfChallenge;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scythe;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.DM175_Sprite;
 import com.watabou.utils.Bundle;
@@ -31,6 +19,7 @@ public class DM175 extends Mob {
 
         HP = HT = 20;
         defenseSkill = 14;
+        HUNTING = new Hunting();
 
         EXP = 7;
         maxLvl = 17;
@@ -80,13 +69,15 @@ public class DM175 extends Mob {
         onlyShield = bundle.getBoolean(STRING);
     }
 
-    @Override
-    protected boolean act() {
-        if (state != SLEEPING && !onlyShield && Dungeon.level.heroFOV[pos]){
-            Buff.affect(this, Barrier.class).setShield(60);
-            onlyShield = true;
+    private class Hunting extends Mob.Hunting {
+        @Override
+        public boolean act(boolean enemyInFOV, boolean justAlerted) {
+            // 使用本回合的追猎目标和机械自身的视野，玩家单方面看见它不会触发。
+            if (!onlyShield && enemyInFOV && !isCharmedBy(enemy)) {
+                Buff.affect(DM175.this, Barrier.class).setShield(60);
+                onlyShield = true;
+            }
+            return super.act(enemyInFOV, justAlerted);
         }
-        return super.act();
     }
-
 }

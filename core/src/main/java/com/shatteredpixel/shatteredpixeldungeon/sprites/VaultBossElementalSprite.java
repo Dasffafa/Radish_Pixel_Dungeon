@@ -155,12 +155,13 @@ public class VaultBossElementalSprite extends MobSprite {
 			case SHOCK:
 				zap( cell, null );
 
-				Ballistica b = new Ballistica(ch.pos, cell, Ballistica.STOP_SOLID);
+				int origin = ((VaultBossElemental) ch).attackOrigin();
+				Ballistica b = new Ballistica(origin, cell, Ballistica.STOP_SOLID);
 				cell = b.collisionPos;
 
 				((VaultBossElemental)ch).onZapComplete();
 
-				parent.add( new Lightning(center(), cell, null));
+				parent.add(origin == ch.pos ? new Lightning(center(), cell, null) : new Lightning(origin, cell, null));
 				Sample.INSTANCE.play( Assets.Sounds.LIGHTNING );
 				break;
 		}
@@ -216,6 +217,7 @@ public class VaultBossElementalSprite extends MobSprite {
 	@Override
 	public void link( Char ch ) {
 		super.link( ch );
+		if (ch instanceof VaultBossElemental) ((VaultBossElemental) ch).showPendingAttack();
 
 		if (particles == null) {
 			particles = createEmitter();

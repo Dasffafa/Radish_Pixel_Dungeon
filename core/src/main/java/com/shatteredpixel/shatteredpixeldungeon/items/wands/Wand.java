@@ -927,17 +927,13 @@ public abstract class Wand extends Item {
 						if(hero.belongings.weapon() instanceof EndGuard) {
 							EndGuard w2 = (EndGuard) hero.belongings.weapon;
 							if (w2 != null) {
-								Buff.affect(curUser, Barrier.class).setShield((int) (Math.round(shield) + (0.2f * ( w2.buffedLvl() +1 ))));
+								Buff.affect(curUser, Barrier.class).setShieldAndShow((int) (Math.round(shield) + (0.2f * ( w2.buffedLvl() +1 ))));
 							}
 						} else {
-							Buff.affect(curUser, Barrier.class).setShield(Math.round(shield));
+							Buff.affect(curUser, Barrier.class).setShieldAndShow(Math.round(shield));
 						}
 
 						curWand.curCharges = 0;
-						curUser.sprite.showStatusWithIcon(
-								com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite.POSITIVE,
-								Integer.toString(Math.round(shield)),
-								com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText.SHIELDING);
 						curUser.sprite.operate(curUser.pos);
 						Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
 						ScrollOfRecharging.charge(curUser);

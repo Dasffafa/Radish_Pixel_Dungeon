@@ -24,8 +24,12 @@ package com.shatteredpixel.shatteredpixeldungeon.items.quest;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CardAutoDraw;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeldCardTracker;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.VaultTokenDoor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultBossElemental;
@@ -33,6 +37,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardEffects;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Wheelchair;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
@@ -244,7 +251,7 @@ public class EscapeCrystal extends Item {
 	}
 
 	private static boolean canKeep(Item item, int finalScore) {
-		if (item instanceof EscapeCrystal || item instanceof Wheelchair || item == null){
+		if (item == null || item instanceof EscapeCrystal || item instanceof Wheelchair || item instanceof CardDrawer){
 			return false;
 		}
 
@@ -272,13 +279,21 @@ public class EscapeCrystal extends Item {
 		}
 	}
 
+	public static void refreshHero(Hero hero) {
+		// 进出宝库会清理临时状态，但主线存储卡必须保留自己的归底时间。
+		CardEffects.CardStorage storage = hero.buff(CardEffects.CardStorage.class);
+		float remaining = storage == null ? 0 : storage.cooldown();
+		hero.live();
+		hero.HP = hero.HT;
+		if (storage != null) Buff.affect(hero, CardEffects.CardStorage.class, Math.max(0, remaining));
+	}
+
 	private void leaveVault( Item preserve, int score ){
 		if (storedItems == null || Imp.Quest.isCompleted() || !(Dungeon.level instanceof VaultLevel)
 				|| Dungeon.hero.belongings.getItem(EscapeCrystal.class) != this) return;
 		Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
 
-		Dungeon.hero.live();
-		Dungeon.hero.HP = Dungeon.hero.HT;
+		refreshHero(Dungeon.hero);
 
 		if (preserve instanceof Armor && ((Armor) preserve).checkSeal() != null){
 			BrokenSeal seal = ((Armor) preserve).checkSeal();
@@ -323,10 +338,48 @@ public class EscapeCrystal extends Item {
 		}
 	}
 
+	// 反序列化英雄时分支尚未恢复，返程还装备时又未切回主线。以棱晶中的封存记录为准。
+	public static boolean holdsBelongings(Hero hero) {
+		EscapeCrystal crystal = hero.belongings.getItem(EscapeCrystal.class);
+		return crystal != null && crystal.storedItems != null && crystal.storedItems.contains(BELONGINGS);
+	}
+
+	private static final String MIRROR_DECK = "mirror_deck";
+	private static final String MIRROR_SPIN = "mirror_spin";
+
+	public void openMirrorDeck(Hero hero) {
+		if (storedItems == null || !storedItems.contains(BELONGINGS)) return;
+		if (!storedItems.contains(MIRROR_DECK)) {
+			// 只在首次拾取时组牌。主线手牌、收录的装备和空转进度均留在棱晶中。
+			CardDeck original = CardDeck.getOrCreate(hero);
+			storedItems.put(MIRROR_DECK, original);
+			CardAutoDraw auto = hero.buff(CardAutoDraw.class);
+			storedItems.put(MIRROR_SPIN, auto.spinClock());
+			auto.restoreSpinClock(0);
+			hero.cardDeck = original.mirrorDeck(hero);
+		}
+		HeldCardTracker.sync(hero);
+	}
+
+	// 库内天赋点照常消耗。同步永久奖励，临时操作只作用于当前牌组。
+	public void applyStoredCardTalent(Talent talent, int points) {
+		if (storedItems == null || !storedItems.contains(MIRROR_DECK)) return;
+		CardDeck original = (CardDeck) storedItems.get(MIRROR_DECK);
+		original.applyTalent(talent, points);
+		storedItems.put(MIRROR_DECK, original);
+	}
+
 	public void onVaultLoad(Hero hero) {
 		if (storedItems == null || storedItems.isNull()) return;
 		storeCatalystBalance(hero);
 		hero.belongings.recoverVaultWheelchair(storedItems.getBundle(BELONGINGS));
+		// 旧版可能已在宝库补发抽卡器。只清理库内副本，原件与快捷键仍由棱晶保管。
+		for (CardDrawer drawer : hero.belongings.getAllItems(CardDrawer.class)) {
+			if (drawer instanceof CardDrawer.Mirror) continue;
+			drawer.detachAll(hero.belongings.backpack);
+			// 杂散可能是在库内首次点出卡牌天赋，返程要按原背包重新核对是否已发放。
+			hero.talentRequirementItems.remove(CardDrawer.class.getName());
+		}
 	}
 
 	public void storeHeroBelongings( Hero hero ){
@@ -344,6 +397,7 @@ public class EscapeCrystal extends Item {
 		storedItems.put(ENERGY, Dungeon.energy);
 		storeCatalystBalance(hero);
 
+		if (hero.buff(HeldCardTracker.class) != null) HeldCardTracker.clear(hero);
 		hero.belongings.enterVault();
 		updateQuickslot();
 		Dungeon.gold = Dungeon.energy = 0;
@@ -378,7 +432,17 @@ public class EscapeCrystal extends Item {
 			}
 		}
 
+		if (storedItems.contains(MIRROR_DECK)) {
+			hero.cardDeck = (CardDeck) storedItems.get(MIRROR_DECK);
+			Buff.affect(hero, CardAutoDraw.class).restoreSpinClock(storedItems.getInt(MIRROR_SPIN));
+			HeldCardTracker.clear(hero);
+		}
 		storedItems = null;
+		// 镜像使用期间已到期或旧档已丢失计时的主线存储卡，在返程时补做归底。
+		if (hero.buff(CardEffects.CardStorage.class) == null) CardEffects.releaseStored(hero);
+		// 返程落地后核对主线原件。镜像不占首次发放额度，主线满包时也要掉在正确楼层。
+		hero.pendingTalentRequirements = true;
+		if (hero.cardDeck != null && hero.cardDeck.held != null) HeldCardTracker.sync(hero);
 	}
 
 	@Override

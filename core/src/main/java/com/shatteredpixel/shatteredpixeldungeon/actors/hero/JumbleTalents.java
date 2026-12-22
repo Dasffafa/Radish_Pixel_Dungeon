@@ -162,15 +162,8 @@ public final class JumbleTalents {
 		if (talent == Talent.LIGHT_CLOAK) return CloakOfShadows.class;
 		Class<? extends com.watabou.utils.Bundlable> requirement = talent.requirement();
 		if (requirement == null || !Item.class.isAssignableFrom(requirement)) return null;
-		boolean exclusive = false;
-		for (HeroClass owner : HeroClasses.ALL) {
-			for (Class<? extends Item> type : ClassSpecificItems.itemsFor(owner)) {
-				if (type == requirement) exclusive = true;
-			}
-		}
-		if (!exclusive) return null;
-		return requirement != null && Item.class.isAssignableFrom(requirement)
-				? requirement.asSubclass(Item.class) : null;
+		Class<? extends Item> type = requirement.asSubclass(Item.class);
+		return ClassSpecificItems.ownerOfType(type) == null ? null : type;
 	}
 
 	private static boolean missingClassItem(Hero hero, Talent talent, Item removed, Class<? extends Item> replacement) {

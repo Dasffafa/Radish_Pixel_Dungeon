@@ -240,8 +240,7 @@ public class Belief extends Buff implements ActionIndicator.Action {
                 }
 
                 if (hero.hasTalent(Talent.DEVOTIONAL)){
-                    Buff.affect(hero, Barrier.class).setShield(4 * hero.pointsInTalent(Talent.DEVOTIONAL));
-                    hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString(4 * hero.pointsInTalent(Talent.DEVOTIONAL)), FloatingText.SHIELDING );
+                    Buff.affect(hero, Barrier.class).setShieldAndShow(4 * hero.pointsInTalent(Talent.DEVOTIONAL));
                 }
                 break;
             case PRAYERS:
@@ -584,17 +583,13 @@ public class Belief extends Buff implements ActionIndicator.Action {
                         if(hero.belongings.weapon() instanceof EndGuard) {
                             EndGuard w2 = (EndGuard) hero.belongings.weapon;
                             if (w2 != null) {
-                                Buff.affect(curUser, Barrier.class).setShield((int) (Math.round(shield) + (0.2f * ( w2.level() +1 ))));
+                                Buff.affect(curUser, Barrier.class).setShieldAndShow((int) (Math.round(shield) + (0.2f * ( w2.level() +1 ))));
                             }
                         } else {
-                            Buff.affect(curUser, Barrier.class).setShield(Math.round(shield));
+                            Buff.affect(curUser, Barrier.class).setShieldAndShow(Math.round(shield));
                         }
 
                         curWand.curCharges = 0;
-                        curUser.sprite.showStatusWithIcon(
-                                com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite.POSITIVE,
-                                Integer.toString(Math.round(shield)),
-                                com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText.SHIELDING);
                         curUser.sprite.operate(curUser.pos);
                         Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
                         ScrollOfRecharging.charge(curUser);

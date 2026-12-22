@@ -23,7 +23,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
-import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SpellSprite;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Surprise;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Wound;
@@ -51,6 +50,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.WarpingTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.WornDartTrap;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -77,7 +77,7 @@ public final class CardEffects {
 	}
 
 	public static void play(Hero hero, Card card, Integer target) {
-		if (hero == null || card == null || hero.cardDeck == null || hero.cardDeck.held != card) {
+		if (!CardDeck.canPlay(hero, card)) {
 			return;
 		}
 		if (target != null && !CardTargeter.isValidTarget(hero, card, target)) {
@@ -350,9 +350,8 @@ public final class CardEffects {
 				// 防御卡护盾取高者覆盖，不叠加
 				Barrier barrier = Buff.affect(hero, Barrier.class);
 				if (barrier.shielding() < shield) {
-					barrier.setShield(shield);
+					barrier.setShieldAndShow(shield);
 				}
-				hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(shield), FloatingText.SHIELDING);
 
 				// 以守为攻
 				int guard = hero.pointsInTalent(Talent.CARD_ASSIST);
@@ -480,6 +479,7 @@ public final class CardEffects {
 	 * 收藏家：空白卡指定自己，选择一件已鉴定非诅咒的武器/护甲，把这张空白卡就地变成攻击/防御卡。
 	 */
 	public static void collectorTransform(Hero hero, Card card) {
+		if (!hero.hasSubClass(HeroSubClasses.ILLUSIONIST) || EscapeCrystal.holdsBelongings(hero)) return;
 		GameScene.selectItem(new WndBag.ItemSelector() {
 			@Override
 			public String textPrompt() {
@@ -494,7 +494,7 @@ public final class CardEffects {
 
 			@Override
 			public void onSelect(Item item) {
-				if (item == null || hero.cardDeck == null || hero.cardDeck.held != card
+				if (item == null || EscapeCrystal.holdsBelongings(hero) || !CardDeck.canPlay(hero, card)
 						|| card.type != CardType.BLANK || !hero.belongings.contains(item) || !itemSelectable(item)) return;
 
 				// 卸下装备会改变附魔和联动的面板值，先记录玩家选中时看到的数值。
@@ -662,7 +662,7 @@ public final class CardEffects {
 	}
 
 	private static void finish(Hero hero, Card card, boolean exhaust, float time) {
-		if (hero.cardDeck == null || hero.cardDeck.held != card) return;
+		if (!CardDeck.canPlay(hero, card)) return;
 
 		switch (card.type) {
 			case ATTACK:
@@ -682,8 +682,7 @@ public final class CardEffects {
 			int shield = prot == 1 ? 2 : 3;
 			Barrier barrier = Buff.affect(hero, Barrier.class);
 			if (barrier.shielding() < shield) {
-				barrier.setShield(shield);
-				hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(shield), FloatingText.SHIELDING);
+				barrier.setShieldAndShow(shield);
 			}
 		}
 
@@ -757,7 +756,7 @@ public final class CardEffects {
 	/** 临时管理：把存储槽内的卡打出。 */
 	public static void playStored(Hero hero, Card card) {
 		CardDeck deck = hero.cardDeck;
-		if (deck == null || card == null || deck.held != null) return;
+		if (deck == null || card == null || deck.held != null || CardDeck.sealedInVault(hero)) return;
 		if (!deck.stored.contains(card)) return;
 		deck.stored.remove(card);
 		deck.held = card;

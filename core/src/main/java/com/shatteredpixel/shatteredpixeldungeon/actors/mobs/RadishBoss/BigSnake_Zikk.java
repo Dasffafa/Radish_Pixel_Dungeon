@@ -9,6 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ToxicImbue;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
@@ -35,7 +36,7 @@ public class BigSnake_Zikk extends Mob {
         spriteClass = ZikkSprite.class;
         HT = HP = 80;
         defenseSkill = 10;
-        maxLvl = 5;
+        EXP = 10;
 
         properties.add(Property.BOSS);
         properties.add(Property.DEMONIC);
@@ -199,6 +200,8 @@ public class BigSnake_Zikk extends Mob {
     @Override
     public void restoreFromBundle( Bundle bundle ) {
         super.restoreFromBundle( bundle );
+        // 旧存档写入了原来的五级上限，保留特殊场景单独设置的零上限。
+        if (maxLvl == 5) maxLvl = Hero.MAX_LEVEL - 1;
         if (state != SLEEPING) BossHealthBar.assignBoss(this);
         if ((HP*2 <= HT)) BossHealthBar.bleed(true);
         LastHP = bundle.getBoolean( LASTHP );

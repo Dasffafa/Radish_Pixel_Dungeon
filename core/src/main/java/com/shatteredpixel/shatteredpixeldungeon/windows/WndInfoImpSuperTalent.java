@@ -17,7 +17,7 @@ import java.util.LinkedHashMap;
 public class WndInfoImpSuperTalent extends WndTitledMessage {
 
     public WndInfoImpSuperTalent(HeroClass cls, HeroSubClass subCls){
-        super( new HeroIcon(subCls), Messages.titleCase(subCls.title()), subCls.super_desc());
+        super(new IconTitle(new HeroIcon(subCls), Messages.titleCase(subCls.title())), subCls.super_desc(), WndHeroInfo.TALENT_ROW_HEIGHT);
         if (cls == com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses.JUMBLE) {
             if (Dungeon.hero != null && Dungeon.hero.heroClass == cls && Dungeon.hero.subClass == subCls
                     && Dungeon.hero.talents.get(3) != null && !Dungeon.hero.talents.get(3).isEmpty()) {

@@ -1,13 +1,16 @@
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.rector.Belief;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.JumbleTalents;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.TalentRequirement;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Wheelchair;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.SmallWoodenCross;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.PulseWand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile;
@@ -38,9 +41,12 @@ public final class ClassSpecificItems {
 	private ClassSpecificItems() { }
 
 	public static HeroClass ownerOf(Item item) {
-		if (item == null) return null;
+		return item == null ? null : ownerOfType(item.getClass());
+	}
+
+	public static HeroClass ownerOfType(Class<? extends Item> type) {
 		for (Entry entry : ENTRIES) {
-			if (entry.owns(item.getClass())) return entry.owner;
+			if (entry.owns(type)) return entry.owner;
 		}
 		return null;
 	}
@@ -52,6 +58,13 @@ public final class ClassSpecificItems {
 		return Collections.emptyList();
 	}
 
+	// 杂散的镜像和后续变身共用候选条件。没有信仰或牌组时避开无法使用的专属物品。
+	public static boolean canMirror(Hero hero, HeroClass owner) {
+		if (owner == HeroClasses.RECTOR) return hero.buff(Belief.class) != null && TalentRequirement.isActive(hero, Belief.class);
+		if (owner == HeroClasses.CARDTRICKSTER) return hero.cardDeck != null;
+		return !itemsFor(owner).isEmpty();
+	}
+
 	/** 创建其他职业的专属物品，首次出现时使用自身初始状态。 */
 	public static Item replacementFor(Item oldItem) {
 		return replacementFor(oldItem, null);
@@ -61,9 +74,10 @@ public final class ClassSpecificItems {
 		HeroClass oldOwner = ownerOf(oldItem);
 		if (oldOwner == null) return null;
 
+		boolean inVault = hero != null && EscapeCrystal.holdsBelongings(hero);
 		ArrayList<Class<? extends Item>> candidates = new ArrayList<>();
 		for (Entry entry : ENTRIES) {
-			if (entry.owner != oldOwner) {
+			if (entry.owner != oldOwner && (!inVault || canMirror(hero, entry.owner))) {
 				for (Class<? extends Item> candidate : entry.itemClasses) {
 					if (hero != null && oldItem instanceof Artifact && oldItem.isEquipped(hero)
 							&& Artifact.wearingType(hero, candidate)) continue;
@@ -76,7 +90,12 @@ public final class ClassSpecificItems {
 		if (candidates.isEmpty()) return null;
 
 		Class<? extends Item> chosen = Random.element(candidates);
-		Item replacement = chosen == MagesStaff.class
+		if (inVault) {
+			if (chosen == CardDrawer.class) chosen = CardDrawer.Mirror.class;
+			if (chosen == Wheelchair.class) chosen = Wheelchair.Mirror.class;
+		}
+		// 宝库的魔杖与黑镜一样不自带法杖，否则会被棱晶认作已经灌注的战利品。
+		Item replacement = chosen == MagesStaff.class && !inVault
 				? new MagesStaff(new WandOfMagicMissile())
 				: Reflection.newInstance(chosen);
 		if (replacement == null) return null;

@@ -68,7 +68,8 @@ public class WndCardSelect extends Window {
 		}
 		content.setSize(inner, Math.max(y, BUTTON_HEIGHT));
 
-		int listHeight = (int) Math.min(MAX_LIST_HEIGHT, Math.max(BUTTON_HEIGHT, y));
+		int available = PixelScene.uiCamera.height - chrome.marginVer() - BUTTON_HEIGHT - 2 * MARGIN - (int) Math.ceil(pos);
+		int listHeight = (int) Math.max(BUTTON_HEIGHT, Math.min(available, Math.min(MAX_LIST_HEIGHT, y)));
 		pane = new ScrollPane(content);
 		paneX = MARGIN;
 		paneY = (int) pos;

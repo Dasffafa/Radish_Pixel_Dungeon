@@ -40,6 +40,9 @@ public class Feedback_Sleep implements Scenario {
 			h.check(stone.damageRoll() >= 10, "醒后地面增强");
 		});
 		h.rest(2);
-		h.check(h.get(() -> dm.shielding() > 0), "醒后起盾");
+		h.check(h.get(() -> dm.shielding() == 0), "醒后待机仍不起盾");
+		h.world("开始追猎", () -> dm.state = dm.HUNTING);
+		h.rest(2);
+		h.check(h.get(() -> dm.shielding() > 0), "追猎时发现目标才起盾");
 	}
 }

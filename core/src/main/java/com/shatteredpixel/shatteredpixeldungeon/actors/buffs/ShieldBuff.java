@@ -23,8 +23,10 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfBenediction;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.EndGuard;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.watabou.utils.Bundle;
 
 public abstract class ShieldBuff extends Buff {
@@ -51,6 +53,27 @@ public abstract class ShieldBuff extends Buff {
 		return shielding;
 	}
 	
+	// 只在原本就有飘字的来源调用。以本层护盾实际增加的值为准，覆盖时扣除已有量。
+	public void setShieldAndShow(int shield) {
+		int before = shielding();
+		setShield(shield);
+		showGain(before);
+	}
+
+	public int incShieldAndShow(int amount) {
+		int before = shielding();
+		incShield(amount);
+		return showGain(before);
+	}
+
+	private int showGain(int before) {
+		int gain = shielding() - before;
+		if (gain > 0 && target != null && target.sprite != null) {
+			target.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(gain), FloatingText.SHIELDING);
+		}
+		return gain;
+	}
+
 	public void setShield( int shield ) {
 
 		if (target == Dungeon.hero){

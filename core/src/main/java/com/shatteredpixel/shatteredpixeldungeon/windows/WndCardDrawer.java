@@ -32,7 +32,6 @@ public class WndCardDrawer extends Window {
 	private final Hero hero;
 	private final int width;
 	private final int inner;
-	private float pos;
 
 	public WndCardDrawer(Hero hero) {
 		super();
@@ -45,7 +44,7 @@ public class WndCardDrawer extends Window {
 		title.hardlight(TITLE_COLOR);
 		title.setPos((width - title.width()) / 2f, MARGIN);
 		add(title);
-		pos = title.bottom() + MARGIN;
+		float pos = title.bottom() + MARGIN;
 
 		CardDrawer.DrawCooldown cd = hero.buff(CardDrawer.DrawCooldown.class);
 		int cooldown = cd == null ? 0 : (int) cd.cooldown() + 1;
@@ -62,10 +61,9 @@ public class WndCardDrawer extends Window {
 		info.maxWidth(inner);
 		info.setPos(MARGIN, pos);
 		add(info);
-		pos = info.bottom() + MARGIN;
-
-		// 卡面预览：手上卡牌 + 牌堆顶
-		pos = addCardPreview(deck, pos);
+		// 先量出本次实际可用的操作，剩余空间留给卡面。
+		ArrayList<Component> controls = new ArrayList<>();
+		pos = 0;
 
 		if (deck.held != null) {
 			Card card = deck.held;
@@ -83,10 +81,8 @@ public class WndCardDrawer extends Window {
 					CardTargeter.play(hero, card);
 				}
 			};
-			play.icon(new ItemSprite(card.type.image));
-			play.leftJustify = true;
-			play.setRect(MARGIN, pos, inner - BUTTON_HEIGHT - GAP, BUTTON_HEIGHT);
-			add(play);
+			layoutCardButton(play, card, pos, inner - BUTTON_HEIGHT - GAP);
+			controls.add(play);
 
 			IconButton cardInfo = new IconButton(Icons.get(Icons.INFO)) {
 				@Override
@@ -95,14 +91,14 @@ public class WndCardDrawer extends Window {
 							new ItemSprite(card.type.image), card.name(), card.desc()));
 				}
 			};
-			cardInfo.setRect(play.right() + GAP, pos, BUTTON_HEIGHT, BUTTON_HEIGHT);
-			add(cardInfo);
+			cardInfo.setRect(play.right() + GAP, pos + (play.height() - BUTTON_HEIGHT) / 2, BUTTON_HEIGHT, BUTTON_HEIGHT);
+			controls.add(cardInfo);
 			pos = play.bottom() + GAP;
 		} else {
 			RenderedTextBlock empty = PixelScene.renderTextBlock(Messages.get(this, "hand_empty"), 6);
 			empty.maxWidth(inner);
 			empty.setPos(MARGIN, pos);
-			add(empty);
+			controls.add(empty);
 			pos = empty.bottom() + GAP;
 		}
 
@@ -118,7 +114,7 @@ public class WndCardDrawer extends Window {
 		};
 		draw.setRect(MARGIN, pos, inner, BUTTON_HEIGHT);
 		draw.enable(deck.held == null && deck.totalSize() > 0 && (cooldown <= 0 || deck.freeDraws > 0));
-		add(draw);
+		controls.add(draw);
 		pos = draw.bottom() + GAP;
 
 		RedButton viewDraw = new RedButton(Messages.get(this, "view_draw")) {
@@ -128,7 +124,7 @@ public class WndCardDrawer extends Window {
 			}
 		};
 		viewDraw.setRect(MARGIN, pos, inner, BUTTON_HEIGHT);
-		add(viewDraw);
+		controls.add(viewDraw);
 		pos = viewDraw.bottom() + GAP;
 
 		RedButton delete = new RedButton(Messages.get(this, "delete", deck.deletesLeft)) {
@@ -138,7 +134,8 @@ public class WndCardDrawer extends Window {
 				ArrayList<Card> all = deck.allCards();
 				GameScene.show(new WndCardSelect(
 						Messages.get(WndCardDrawer.class, "delete_title"),
-						Messages.get(WndCardDrawer.class, "delete_desc"),
+						Messages.get(WndCardDrawer.class, hero.belongings.getItem(CardDrawer.Mirror.class) != null
+								? "delete_vault_desc" : "delete_desc"),
 						all, 1, false, selected -> {
 							if (selected.isEmpty()) return;
 							Card c = selected.get(0);
@@ -153,7 +150,7 @@ public class WndCardDrawer extends Window {
 		};
 		delete.setRect(MARGIN, pos, inner, BUTTON_HEIGHT);
 		delete.enable(deck.deletesLeft > 0);
-		add(delete);
+		controls.add(delete);
 		pos = delete.bottom() + GAP;
 
 		if (deck.cleansesLeft > 0) {
@@ -182,7 +179,7 @@ public class WndCardDrawer extends Window {
 				}
 			};
 			cleanse.setRect(MARGIN, pos, inner, BUTTON_HEIGHT);
-			add(cleanse);
+			controls.add(cleanse);
 			pos = cleanse.bottom() + GAP;
 		}
 
@@ -198,16 +195,16 @@ public class WndCardDrawer extends Window {
 				}
 			};
 			compress.setRect(MARGIN, pos, inner, BUTTON_HEIGHT);
-			add(compress);
+			controls.add(compress);
 			pos = compress.bottom() + GAP;
 		}
 
 		if (!deck.stored.isEmpty()) {
 			RenderedTextBlock storedInfo = PixelScene.renderTextBlock(
-					Messages.get(this, "stored_info", deck.stored.size()), 6);
+					Messages.get(this, deck.held == null ? "stored_info" : "stored_busy", deck.stored.size()), 6);
 			storedInfo.maxWidth(inner);
 			storedInfo.setPos(MARGIN, pos);
-			add(storedInfo);
+			controls.add(storedInfo);
 			pos = storedInfo.bottom() + GAP;
 
 			for (Card c : new ArrayList<>(deck.stored)) {
@@ -218,12 +215,32 @@ public class WndCardDrawer extends Window {
 						com.shatteredpixel.shatteredpixeldungeon.items.cards.CardEffects.playStored(hero, c);
 					}
 				};
-				playStored.icon(new ItemSprite(c.type.image));
-				playStored.leftJustify = true;
-				playStored.setRect(MARGIN, pos, inner, BUTTON_HEIGHT);
-				add(playStored);
+				layoutCardButton(playStored, c, pos, inner);
+				playStored.enable(deck.held == null);
+				controls.add(playStored);
 				pos = playStored.bottom() + GAP;
 			}
+		}
+
+		int limit = PixelScene.uiCamera.height - chrome.marginVer() - BUTTON_HEIGHT - MARGIN;
+		int top = (int) Math.ceil(info.bottom()) + MARGIN;
+		int scale = Math.max(1, Math.min(3, (limit - top - (int) Math.ceil(pos) - MARGIN) / 16));
+		top = addCardPreview(deck, top, scale);
+		if (top + pos <= limit) {
+			for (Component control : controls) {
+				control.setPos(control.left(), top + control.top());
+				add(control);
+			}
+			pos += top;
+		} else {
+			// 清洗、临时存储等操作可能同时存在。只滚动操作区，关闭按钮固定在下方。
+			Component content = new Component();
+			for (Component control : controls) content.add(control);
+			content.setSize(width, pos);
+			ScrollPane pane = new ScrollPane(content);
+			add(pane);
+			pane.setRect(0, top, width, limit - top);
+			pos = limit;
 		}
 
 		RedButton close = new RedButton(Messages.get(this, "close")) {
@@ -239,8 +256,16 @@ public class WndCardDrawer extends Window {
 		resize(width, (int) pos);
 	}
 
-	/** 卡面预览行：显示手上卡牌与牌堆顶的卡图。 */
-	private float addCardPreview(CardDeck deck, float top) {
+	private void layoutCardButton(RedButton button, Card card, float y, int width) {
+		button.icon(new ItemSprite(card.type.image));
+		button.leftJustify = true;
+		button.multiline = true;
+		button.setRect(MARGIN, y, width, BUTTON_HEIGHT);
+		if (button.reqHeight() > BUTTON_HEIGHT) button.setSize(width, (float) Math.ceil(button.reqHeight()));
+	}
+
+	// 卡面预览行：手牌与牌堆顶。
+	private int addCardPreview(CardDeck deck, int top, int scale) {
 		ArrayList<Card> preview = new ArrayList<>();
 		if (deck.held != null) preview.add(deck.held);
 		if (!deck.drawPile.isEmpty()) {
@@ -249,7 +274,6 @@ public class WndCardDrawer extends Window {
 		}
 		if (preview.isEmpty()) return top;
 
-		int scale = 3;            // 16px 放大 3 倍
 		int iconSize = 16 * scale;
 		int gap = 6;
 		float x = MARGIN;
@@ -355,7 +379,8 @@ public class WndCardDrawer extends Window {
 			float totalH = Math.max(CELL, rows * CELL);
 			content.setSize(inner, totalH);
 
-			int listHeight = (int) Math.min(MAX_LIST_HEIGHT, totalH);
+			int available = PixelScene.uiCamera.height - chrome.marginVer() - BUTTON_HEIGHT - 2 * MARGIN - (int) Math.ceil(pos);
+			int listHeight = (int) Math.min(Math.max(CELL, available), Math.min(MAX_LIST_HEIGHT, totalH));
 			pane = new ScrollPane(content);
 			paneX = MARGIN;
 			paneY = (int) pos;

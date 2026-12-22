@@ -5,10 +5,12 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicPoint;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.rector.Belief;
+import com.shatteredpixel.shatteredpixeldungeon.items.ClassSpecificItems;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.talentitem.SpellQueue;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
@@ -90,6 +92,8 @@ public final class TalentRequirement {
 	}
 
 	private static void provideItem(Hero hero, Class<? extends Item> type) {
+		// 先保留主线的发放记录，不发副本，也不将同类黑镜物品登记为已领取。
+		if (ClassSpecificItems.ownerOfType(type) != null && EscapeCrystal.holdsBelongings(hero)) return;
 		String key = type.getName();
 		if (hero.talentRequirementItems.contains(key)) {
 			if (type == CardDrawer.class && hero.cardDeck == null) CardDeck.getOrCreate(hero);

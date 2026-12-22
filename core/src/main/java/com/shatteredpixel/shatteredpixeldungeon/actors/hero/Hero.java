@@ -701,7 +701,7 @@ public class Hero extends Char {
 				// 旧版复活会丢失自动抽牌，只给已经用过的牌组补回。
 				Buff.affect(this, CardAutoDraw.class);
 			}
-			if (belongings.getItem(CardDrawer.class) == null) {
+			if (belongings.getItem(CardDrawer.class) == null && !CardDeck.sealedInVault(this)) {
 				new CardDrawer().collect(belongings.backpack);
 			}
 		}
@@ -1055,7 +1055,7 @@ public class Hero extends Char {
 	public int damageRoll() {
 		KindOfWeapon wep = isGamblerSkin() ? belongings.attackingWeapon() : belongings.weapon();
 		int dmg;
-		if (hasSubClass(HeroSubClasses.ILLUSIONIST)) {
+		if (hasSubClass(HeroSubClasses.ILLUSIONIST) && !(wep instanceof MissileWeapon)) {
 			dmg = Random.NormalIntRange(1, Math.max(STR() - 8, 1));
 		} else if (wep!=null){
 			if (isGamblerSkin()) {

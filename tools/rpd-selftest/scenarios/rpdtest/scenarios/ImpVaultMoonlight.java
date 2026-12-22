@@ -108,6 +108,17 @@ public class ImpVaultMoonlight implements Scenario {
 		h.selectCell(h.get(() -> Dungeon.hero.pos - Dungeon.level.width()));
 		h.check(h.get(() -> (int)Reflect.get(carried, "charge") == 2
 				&& (int)Reflect.get(carried, "moveDistance") == 1), "宝库内跳跃消耗一点充能并记录行程");
+		ImpVaultMirror.claim(h);
+		h.saveAndReload();
+		Wheelchair charged = h.get(() -> Wheelchair.equippedOn(Dungeon.hero));
+		h.check(h.get(() -> charged != null && Dungeon.hero.belongings.getAllItems(Wheelchair.class).size() == 1
+				&& (int)Reflect.get(charged, "mirrorCharge") == charged.maxCharge()
+				&& (int)Reflect.get(charged, "charge") == 2), "黑镜不重复发轮椅，读档保留整管备用充能");
+		h.use(charged, Wheelchair.AC_RIDE);
+		h.selectCell(h.get(() -> Dungeon.hero.pos + Dungeon.level.width()));
+		h.check(h.get(() -> (int)Reflect.get(charged, "mirrorCharge") == charged.maxCharge() - 1
+				&& (int)Reflect.get(charged, "charge") == 2 && (int)Reflect.get(charged, "moveDistance") == 2),
+				"先扣备用充能，正常累积行程");
 		ImpVault.takeStatue(h);
 		ImpVault.leave(h);
 		h.saveAndReload();
@@ -115,7 +126,8 @@ public class ImpVaultMoonlight implements Scenario {
 			Hero hero = Dungeon.hero;
 			Wheelchair chair = Wheelchair.equippedOn(hero);
 			h.check(chair != null && chair == hero.belongings.misc && chair.level() == 4
-					&& (int)Reflect.get(chair, "moveDistance") == 1 && (int)Reflect.get(chair, "charge") == 2
+					&& (int)Reflect.get(chair, "moveDistance") == 2 && (int)Reflect.get(chair, "charge") == 2
+					&& (int)Reflect.get(chair, "mirrorCharge") == 0
 					&& hero.belongings.getAllItems(Wheelchair.class).size() == 1
 					&& hero.buffs(Wheelchair.wheelchairCharge.class).size() == 1, "返程后保留轮椅升级、行程与充能，且无重复");
 			h.check(chair.actions(hero).contains(Wheelchair.AC_UNEQUIP) && Dungeon.quickslot.getItem(0) == chair

@@ -9,6 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -27,7 +28,7 @@ public final class CardTargeter {
 	}
 
 	public static void play(Hero hero, Card card) {
-		if (hero == null || card == null || hero.cardDeck == null || hero.cardDeck.held != card) {
+		if (!CardDeck.canPlay(hero, card)) {
 			return;
 		}
 		if (!hero.isAlive() || !hero.ready) return;
@@ -154,7 +155,7 @@ public final class CardTargeter {
 		if (card.type == CardType.BLANK) {
 			if (ch == hero) {
 				// 空白卡指定自己：仅收藏家可用（转化为攻击/防御卡）。
-				return hero.hasSubClass(HeroSubClasses.ILLUSIONIST);
+				return hero.hasSubClass(HeroSubClasses.ILLUSIONIST) && !EscapeCrystal.holdsBelongings(hero);
 			}
 			if (hero.subClass == HeroSubClasses.JOKER && absorbableTrap(cell)) {
 				// 陷阱师：吸收可见未触发的陷阱
@@ -239,7 +240,7 @@ public final class CardTargeter {
 			@Override
 			protected void onSelect(int index) {
 				if (index == 0) {
-					if (hero.cardDeck != null && hero.cardDeck.held == card) {
+					if (CardDeck.canPlay(hero, card)) {
 						hero.cardDeck.putHeldBack(card);
 						HeldCardTracker.clear(hero);
 						hero.spendAndNext(1f);
@@ -259,7 +260,7 @@ public final class CardTargeter {
 				Messages.get(CardTargeter.class, "cancel")) {
 			@Override
 			protected void onSelect(int index) {
-				if (index != 0 || hero.cardDeck == null || hero.cardDeck.held != card) return;
+				if (index != 0 || !CardDeck.canPlay(hero, card)) return;
 				int points = hero.pointsInTalent(Talent.CAREFUL_SELECTION);
 				hero.cardDeck.putHeldBack(card);
 				HeldCardTracker.clear(hero);

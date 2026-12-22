@@ -39,8 +39,6 @@ public class WndInfoTalent extends Window {
 
 	private static final float GAP	= 2;
 
-	private static final int WIDTH = 120;
-
 	/** 学派天赋显示"即将解锁"法术的 SND 图标；非学派或找不到时返回 null。 */
 	private static Image schoolIcon(Talent talent, int points) {
 		if (!Talent.isDiceMageSpellTalent(talent)) return null;
@@ -57,6 +55,7 @@ public class WndInfoTalent extends Window {
 	public WndInfoTalent(Talent talent, int points, TalentButtonCallback buttonCallback){
 		super();
 
+		int panelWidth = PixelScene.landscape() ? 160 : 120;
 		IconTitle titlebar = new IconTitle();
 
 		Image icon = schoolIcon(talent, points);
@@ -66,17 +65,17 @@ public class WndInfoTalent extends Window {
 			title += " +" + points;
 		}
 		titlebar.label( title, Window.TITLE_COLOR );
-		titlebar.setRect( 0, 0, WIDTH, 0 );
+		titlebar.setRect( 0, 0, panelWidth, 0 );
 		add( titlebar );
 
 		boolean metaDesc = (buttonCallback != null && buttonCallback.metamorphDesc()) ||
 				(Dungeon.hero != null && Dungeon.hero.metamorphedTalents.containsValue(talent));
 
 		RenderedTextBlock txtInfo = PixelScene.renderTextBlock(talent.desc(metaDesc), 6);
-		txtInfo.maxWidth(WIDTH);
+		txtInfo.maxWidth(panelWidth);
 		txtInfo.setPos(titlebar.left(), titlebar.bottom() + 2*GAP);
 		add( txtInfo );
-		resize( WIDTH, (int)(txtInfo.bottom() + GAP) );
+		resize( panelWidth, (int)(txtInfo.bottom() + GAP) );
 
 		if (buttonCallback != null) {
 			RedButton button = new RedButton( buttonCallback.prompt() ) {
@@ -88,7 +87,7 @@ public class WndInfoTalent extends Window {
 				}
 			};
 			button.icon(Icons.get(Icons.TALENT));
-			button.setRect(0, txtInfo.bottom() + 2*GAP, WIDTH, 18);
+			button.setRect(0, txtInfo.bottom() + 2*GAP, panelWidth, 18);
 			add(button);
 
 			//TODO 暂时禁用
@@ -97,7 +96,7 @@ public class WndInfoTalent extends Window {
 				button.alpha(0.1f);
 			}
 
-			resize( WIDTH, (int)button.bottom()+1 );
+			resize( panelWidth, (int)button.bottom()+1 );
 		}
 
 	}

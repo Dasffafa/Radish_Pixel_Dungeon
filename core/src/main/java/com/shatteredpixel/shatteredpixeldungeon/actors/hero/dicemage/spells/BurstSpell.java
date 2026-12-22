@@ -10,12 +10,10 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.dicemage.DiceMageSpell;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
-import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SparkParticle;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Random;
 
@@ -61,13 +59,9 @@ public class BurstSpell extends DiceMageSpell {
                 if (!spendMagic(hero)) return;
 
                 if (target == hero || isValidAlly(target)) {
-                    Buff.affect(target, Barrier.class).incShield(SHIELD_AMOUNT);
-                    if (target.sprite != null) {
-                        target.sprite.showStatusWithIcon(CharSprite.POSITIVE,
-                                Integer.toString(SHIELD_AMOUNT), FloatingText.SHIELDING);
-                    }
+                    int gained = Buff.affect(target, Barrier.class).incShieldAndShow(SHIELD_AMOUNT);
                     CellEmitter.center(target.pos).burst(SparkParticle.FACTORY, 5);
-                    GLog.p(Messages.get(BurstSpell.this, "shield", SHIELD_AMOUNT));
+                    GLog.p(Messages.get(BurstSpell.this, "shield", gained));
                 } else {
                     int damage = Random.IntRange(14, 21) + strBonusDamage(hero);
                     target.damage(DamageInfo.fire(damage, BurstSpell.this));
