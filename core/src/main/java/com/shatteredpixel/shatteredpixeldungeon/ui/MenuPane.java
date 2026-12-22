@@ -54,7 +54,6 @@ public class MenuPane extends Component {
 
 	private Image depthIcon;
 	private BitmapText depthText;
-	private String branchPrefix;
 
 	private static String branchPrefix(String id) {
 		if (Branches.CONVICT.equals(id)) return "C";
@@ -96,8 +95,7 @@ public class MenuPane extends Component {
 		depthIcon = Icons.get(Dungeon.level.feeling);
 		add(depthIcon);
 
-		branchPrefix = branchPrefix(Dungeon.branchId);
-		depthText = new BitmapText( branchPrefix + Dungeon.depth, PixelScene.pixelFont);
+		depthText = new BitmapText( branchPrefix(Dungeon.branchId) + Dungeon.depth, PixelScene.pixelFont);
 		depthText.hardlight( 0xCACFC2 );
 		depthText.measure();
 		add( depthText );
@@ -177,40 +175,12 @@ public class MenuPane extends Component {
 
 		btnJournal.setPos( btnMenu.left() - btnJournal.width() + 2, y );
 
-		depthIcon.x = btnJournal.left() - 7 + (7 - depthIcon.width())/2f - 0.1f;
-		depthIcon.y = y + 1;
-		if (SPDSettings.interfaceSize() == 0) depthIcon.y++;
-		PixelScene.align(depthIcon);
-
-		depthText.scale.set(PixelScene.align(0.67f));
-		depthText.x = depthIcon.x + (depthIcon.width() - depthText.width())/2f;
-		depthText.x = Math.min(depthText.x, btnJournal.left() - depthText.width());
-		depthText.y = depthIcon.y + depthIcon.height();
-		if (!branchPrefix.isEmpty() && challengeIcon != null) {
-			depthText.y = Math.max(depthText.y, depthIcon.y + challengeIcon.height());
-		}
-		PixelScene.align(depthText);
-
-		depthButton.setRect(depthIcon.x, depthIcon.y, depthIcon.width(), depthIcon.height() + depthText.height());
-
-		if (challengeIcon != null){
-			challengeIcon.x = btnJournal.left() - 14 + (7 - challengeIcon.width())/2f - 0.1f;
-			challengeIcon.y = y + 1;
-			if (SPDSettings.interfaceSize() == 0) challengeIcon.y++;
-			PixelScene.align(challengeIcon);
-
-			challengeText.scale.set(PixelScene.align(0.67f));
-			if (branchPrefix.isEmpty()) {
-				challengeText.x = challengeIcon.x + (challengeIcon.width() - challengeText.width())/2f;
-				challengeText.y = challengeIcon.y + challengeIcon.height();
-				challengeButton.setRect(challengeIcon.x, challengeIcon.y, challengeIcon.width(), challengeIcon.height() + challengeText.height());
-			} else {
-				challengeText.x = challengeIcon.x - challengeText.width() - 1;
-				challengeText.y = challengeIcon.y + (challengeIcon.height() - challengeText.height())/2f;
-				challengeButton.setRect(challengeText.x, challengeIcon.y,
-						challengeIcon.x + challengeIcon.width() - challengeText.x, challengeIcon.height());
-			}
-			PixelScene.align(challengeText);
+		// 支线前缀和两位挑战数可能比图标宽，按文字留足列宽，点击区域跟随整列。
+		float iconY = y + (SPDSettings.interfaceSize() == 0 ? 2 : 1);
+		float labelY = iconY + Math.max(depthIcon.height(), challengeIcon == null ? 0 : challengeIcon.height());
+		float left = layoutCounter(depthIcon, depthText, depthButton, btnJournal.left(), iconY, labelY);
+		if (challengeIcon != null) {
+			layoutCounter(challengeIcon, challengeText, challengeButton, left, iconY, labelY);
 		}
 
 		version.scale.set(PixelScene.align(0.5f));
@@ -220,6 +190,20 @@ public class MenuPane extends Component {
 		PixelScene.align(version);
 
 		danger.setPos( x + WIDTH - danger.width(), y + bg.height + 3 );
+	}
+
+	private float layoutCounter(Image icon, BitmapText text, Button button, float right, float top, float labelY) {
+		text.scale.set(PixelScene.align(0.67f));
+		float width = Math.max(7, Math.max(icon.width(), text.width() + 1));
+		float center = right - width / 2;
+		icon.x = center - icon.width() / 2;
+		icon.y = top;
+		PixelScene.align(icon);
+		text.x = center - text.width() / 2;
+		text.y = labelY;
+		PixelScene.align(text);
+		button.setRect(right - width, top, width, text.y + text.height() - top);
+		return right - width;
 	}
 
 	public void pickup(Item item, int cell) {

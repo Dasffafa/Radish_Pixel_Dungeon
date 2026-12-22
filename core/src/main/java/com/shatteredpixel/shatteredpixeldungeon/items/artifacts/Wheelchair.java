@@ -33,6 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -73,6 +74,11 @@ public class Wheelchair extends Artifact {
     @Override
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
+        if (keptInVault(hero)) {
+            actions.remove(AC_UNEQUIP);
+            actions.remove(AC_DROP);
+            actions.remove(AC_THROW);
+        }
         if (hero.buff(MagicImmune.class) != null) {
             return actions;
         }
@@ -373,7 +379,6 @@ public class Wheelchair extends Artifact {
 
         hero.sprite.jump(hero.pos, dest, 0, 0.1f, () -> {
             hero.move(dest);
-            Dungeon.level.occupyCell(hero);
             Dungeon.observe();
             GameScene.updateFog();
 
@@ -416,10 +421,34 @@ public class Wheelchair extends Artifact {
      * 读原始字段而不是 artifact() / misc()：遗失背包期间这两个访问器返回 null，
      * 月华会因此一步也走不了、捡不回背包。
      */
-    private static Wheelchair equippedOn(Hero hero) {
+    public static Wheelchair equippedOn(Hero hero) {
         if (hero.belongings.artifact instanceof Wheelchair) return (Wheelchair) hero.belongings.artifact;
         if (hero.belongings.misc instanceof Wheelchair) return (Wheelchair) hero.belongings.misc;
         return null;
+    }
+
+    // 宝库内无法重新穿戴普通神器，换装、丢弃和转化也不能拿走代步用的轮椅。
+    public boolean keptInVault(Hero hero) {
+        return hero != null && Branches.VAULT.equals(Dungeon.branchId) && hero.heroClass == HeroClasses.MOONLIGHT
+                && isEquipped(hero);
+    }
+
+    @Override
+    public boolean doUnequip(Hero hero, boolean collect, boolean single) {
+        return !keptInVault(hero) && super.doUnequip(hero, collect, single);
+    }
+
+    // 返程按主线快照恢复原栏位和快捷键，轮椅在宝库内的行程和充能仍然有效。
+    public void keepVaultProgress(Wheelchair carried) {
+        level(carried.level());
+        moveDistance = carried.moveDistance;
+        chargeCap = maxCharge();
+        charge = carried.charge;
+        partialCharge = carried.partialCharge;
+    }
+
+    public static boolean needsWheelchair(Hero hero) {
+        return hero.heroClass == HeroClasses.MOONLIGHT && hero.pointsInTalent(Talent.STRONG_BODY) == 0;
     }
 
     /**
@@ -428,7 +457,7 @@ public class Wheelchair extends Artifact {
     @SubscribeEvent(event = BeforeHeroMoveEvent.class)
     public static void onBeforeHeroMove(BeforeHeroMoveEvent event) {
         Hero hero = event.getHero();
-        if (hero.heroClass == HeroClasses.MOONLIGHT && hero.pointsInTalent(Talent.STRONG_BODY) == 0) {
+        if (needsWheelchair(hero)) {
             if (equippedOn(hero) == null) {
                 GLog.w(Messages.get(hero, "wheelchair_needed"));
                 event.cancel();

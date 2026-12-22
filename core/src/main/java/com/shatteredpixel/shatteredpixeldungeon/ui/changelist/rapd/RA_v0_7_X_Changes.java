@@ -45,7 +45,7 @@ public class RA_v0_7_X_Changes {
                         "_-_ 修改 骰子法师游戏内文本为Slice&Dice像素化字体\n" +
                         "_-_ 修改 骰子法师的攻击、法术、击杀音效和背景音乐为Slice&Dice风格")));
 
-        changes.addButton(new ChangeButton(new ItemSprite(ARMOR_MOONLIGHT), "月华玩具背包实装",
+        changes.addButton(new ChangeButton(new HeroIcon(HeroIcon.TOY_BACKPACK), "月华玩具背包实装",
                 ("_-_ 实装 月华玩具背包护甲技能与13种玩具效果\n" +
                         "_-_ 修改 月华玩具\"诗\"为押韵触发最终伤害加成\n" +
                         "_-_ 新增 月华\"诗\"中文押韵表生成脚本与数据文件\n" +

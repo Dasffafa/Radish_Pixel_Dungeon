@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.VaultTokenDoor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultBossElemental;
@@ -32,6 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Wheelchair;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
@@ -242,7 +244,7 @@ public class EscapeCrystal extends Item {
 	}
 
 	private static boolean canKeep(Item item, int finalScore) {
-		if (item instanceof EscapeCrystal || item == null){
+		if (item instanceof EscapeCrystal || item instanceof Wheelchair || item == null){
 			return false;
 		}
 
@@ -314,11 +316,17 @@ public class EscapeCrystal extends Item {
 	private static final String CATALYST_BALANCE = "catalyst_balance";
 
 	// 旧宝库档把主线手环收益留在英雄身上，首次读档时一并封存，防止在宝库提前兑现。
-	public void storeCatalystBalance(Hero hero) {
+	private void storeCatalystBalance(Hero hero) {
 		if (storedItems != null && !storedItems.isNull() && !storedItems.contains(CATALYST_BALANCE)) {
 			storedItems.put(CATALYST_BALANCE, hero.alchemyEnergy);
 			hero.alchemyEnergy = 0;
 		}
+	}
+
+	public void onVaultLoad(Hero hero) {
+		if (storedItems == null || storedItems.isNull()) return;
+		storeCatalystBalance(hero);
+		hero.belongings.recoverVaultWheelchair(storedItems.getBundle(BELONGINGS));
 	}
 
 	public void storeHeroBelongings( Hero hero ){
@@ -336,10 +344,9 @@ public class EscapeCrystal extends Item {
 		storedItems.put(ENERGY, Dungeon.energy);
 		storeCatalystBalance(hero);
 
-		Dungeon.quickslot.reset();
+		hero.belongings.enterVault();
 		updateQuickslot();
 		Dungeon.gold = Dungeon.energy = 0;
-		hero.belongings.clearForVault();
 	}
 
 	public void restoreHeroBelongings( Hero hero, Item preserve ){
@@ -348,6 +355,7 @@ public class EscapeCrystal extends Item {
 			preserve.detachAll(hero.belongings.backpack);
 		}
 
+		Wheelchair carried = hero.heroClass == HeroClasses.MOONLIGHT ? Wheelchair.equippedOn(hero) : null;
 		hero.belongings.clearForVault();
 
 		Dungeon.quickslot.reset();
@@ -355,6 +363,8 @@ public class EscapeCrystal extends Item {
 		updateQuickslot();
 
 		hero.belongings.restoreVaultItems(storedItems.getBundle(BELONGINGS));
+		Wheelchair restored = Wheelchair.equippedOn(hero);
+		if (carried != null && restored != null) restored.keepVaultProgress(carried);
 
 		Dungeon.gold = storedItems.getInt(GOLD);
 		Dungeon.energy = storedItems.getInt(ENERGY);

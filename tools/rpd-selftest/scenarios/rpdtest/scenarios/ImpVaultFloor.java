@@ -36,9 +36,13 @@ public class ImpVaultFloor implements Scenario {
 		h.check("V1".equals(depth.text()) && depth.x >= 81
 				&& depth.x + depth.width() <= Reflect.<com.shatteredpixel.shatteredpixeldungeon.ui.Button>get(menu, "btnJournal").left()+0.25f,
 				Messages.lang() + " 宽度 " + width + " 宝库层号位于生命条与日志之间");
+		float offset = challenges.x + challenges.width()/2 - icon.x - icon.width()/2;
+		h.check(Math.abs(offset) <= 0.5f && challenges.y >= PixelScene.align(icon.y + icon.height()) && challenges.y == depth.y,
+				"挑战数 " + challenges.text() + " 居中，偏差 " + offset + "，图标下沿 " + (icon.y + icon.height())
+						+ "，文字纵坐标 " + challenges.y + "/" + depth.y);
 		h.check(challenges.x >= 81 && (challenges.y + challenges.baseLine() <= depth.y
 				|| challenges.x + challenges.width() <= depth.x)
-				&& (icon.y + icon.height() <= depth.y || icon.x + icon.width() <= depth.x), "挑战图标和数量不遮挡层号");
+				&& (PixelScene.align(icon.y + icon.height()) <= depth.y || icon.x + icon.width() <= depth.x), "挑战图标和数量不遮挡层号");
 	}
 
 	private void checkScaling(H h) {
@@ -93,9 +97,14 @@ public class ImpVaultFloor implements Scenario {
 			try {
 				for (Languages lang : new Languages[]{Languages.CHINESE, Languages.ENGLISH}) {
 					Messages.setup(lang);
-					MenuPane menu = new MenuPane();
-					for (int width : new int[]{135, 144, 160, 240}) checkLabel(h, menu, width);
-					menu.destroy();
+					int original = Dungeon.challenges;
+					for (int flags : new int[]{original, Challenges.MAX_VALUE & ~Challenges.TEST_MODE}) {
+						Dungeon.challenges = flags;
+						MenuPane menu = new MenuPane();
+						for (int width : new int[]{135, 144, 160, 240}) checkLabel(h, menu, width);
+						menu.destroy();
+					}
+					Dungeon.challenges = original;
 				}
 			} finally {
 				Messages.setup(language);

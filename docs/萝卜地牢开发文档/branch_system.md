@@ -34,10 +34,12 @@
 
 存档缺少整个小恶魔任务节点时，先清除上一局任务状态。若存档位置在宝库内，只有唯一的主线返程楼梯、链接编号和已生成的入口层一致时，才补回接取状态与入口层号。缺失的镜像使用标记和机关豁免次数沿用任务初始值。返程链接重复、方向错误或与已有任务记录冲突时，加载阶段提示存档不兼容，不进入撤离流程。
 
+- 进入宝库时，月华已装备的轮椅留在原神器栏或杂项栏，保留轮椅的快捷操作。需要轮椅却未装备时在封存前拦下。宝库内不能卸下、丢弃、嬗变或把轮椅选作战利品。返程恢复主线装备和快捷栏，保留轮椅在宝库中的行程、等级和充能。旧档从棱晶取回原先装备的轮椅，不覆盖宝库已有的快捷键。移动判定仍遵循强壮体质天赋。
+- 主线和支线都把挑战数、层号放在对应图标下方。支线前缀与两位挑战数需要分列预留文字和点击范围。
 - 宝库按探索、徽记、开门和首领已损失的生命比例计分。拿到雕像得 4000 分。机关扣分只影响排行，商店依据扣分前的分数判断，至少需要 1000 分。
 - 带回雕像时，任务暂存选定物品。与原楼层的小恶魔交谈后，交还雕像可获得物品并开启商店。已专精且没有护甲技能的英雄还可选择杀死小恶魔，直接获得恶魔之力，失去物品和商店。暂缓决定时保留待选状态。满包交还时，物品会落在小恶魔原本的位置。投掷武器带出整组，药剂等消耗品只带出一件。
 - 镜像对战士、法师、盗贼和女猎手使用对应奖励。其余职业暂用宝库专属附魔大剑，不可带出。
-- 定向回归场景为 `ImpVault`、`ImpVaultReward`、`ImpVaultLegacy`、`ImpVaultPartial`、`ImpVaultMirror`、`ImpVaultRetreat`、`ImpVaultFullPack`、`ImpVaultStacks`、`ImpVaultFloor`、`ImpVaultEffects`、`ImpVaultBestiary`。
+- 定向回归场景为 `ImpVault`、`ImpVaultMoonlight`、`ImpVaultReward`、`ImpVaultLegacy`、`ImpVaultPartial`、`ImpVaultMirror`、`ImpVaultRetreat`、`ImpVaultFullPack`、`ImpVaultStacks`、`ImpVaultFloor`、`ImpVaultEffects`、`ImpVaultBestiary`。
 
 ## 1. 注册新分支
 

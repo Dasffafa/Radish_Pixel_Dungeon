@@ -60,6 +60,7 @@ public class GnollShamanKing extends Mob implements Callback {
         HT = HP = 150;
         defenseSkill = 12;
 
+        EXP = 15;
         maxLvl = 30;
 
         properties.add(Property.BOSS);

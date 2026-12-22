@@ -46,6 +46,11 @@ public class ImpVault implements Scenario {
 	}
 
 	static void enterFromMain(H h, int depth) {
+		openEntrance(h, depth);
+		confirmEntrance(h);
+	}
+
+	static void openEntrance(H h, int depth) {
 		h.gotoLevel(depth, CityLevel.class);
 		while (depth < 19 && !h.get(() -> imp() != null)) h.gotoLevel(++depth, CityLevel.class);
 		final int entrance = depth;
@@ -88,6 +93,10 @@ public class ImpVault implements Scenario {
 			Dungeon.level.activateTransition(Dungeon.hero, Dungeon.level.requireTransition("vault:main-" + entrance));
 		});
 		h.frames(5);
+	}
+
+	static void confirmEntrance(H h) {
+		int entrance = h.get(() -> Dungeon.depth);
 		h.chooseOption(0);
 		h.waitReady();
 		h.require(h.get(() -> Dungeon.level instanceof VaultLevel), "抵达宝库");

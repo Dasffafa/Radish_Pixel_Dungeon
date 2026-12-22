@@ -32,7 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
  */
 public class RingOfCompression extends Ring {
 	{
-		icon = ItemSpriteSheet.Icons.RING_COMPRESSION; // 临时占位，待替换
+		icon = ItemSpriteSheet.Icons.RING_COMPRESSION;
 	}
 
 	@Override

@@ -599,7 +599,7 @@ public class RA_v0_8_X_Changes {
                         "_-_ 背包、怪物与物品介绍、选项和消息窗口采用Slice & Dice风格\n" +
                         "_-_ 使用专属像素字体、攻击音效、法术音效、死亡音效和背景音乐\n")));
 
-        changes.addButton(new ChangeButton(new ItemSprite(ARMOR_MOONLIGHT), "玩具背包",
+        changes.addButton(new ChangeButton(new HeroIcon(HeroIcon.TOY_BACKPACK), "玩具背包",
                 ("月华的玩具背包护甲技能已经完成。发动能力可以生成玩具并附着到护甲，为冒险构筑截然不同的效果组合。\n\n" +
                         "_-_ 实装诗、伤疤、铁心、箭矢、树肤、斗篷、水银、酊剂等基础玩具\n" +
                         "_-_ 追加30种具有阶级和独特机制的进阶玩具\n" +

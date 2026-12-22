@@ -39,6 +39,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.EnergyArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.PrisonArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.RatArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Wheelchair;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
@@ -266,7 +267,40 @@ public class Belongings implements Iterable<Item> {
 		}
 	}
 
+	public void enterVault() {
+		Wheelchair chair = owner.heroClass == HeroClasses.MOONLIGHT ? Wheelchair.equippedOn(owner) : null;
+		boolean inMisc = chair != null && chair == misc;
+		Bundle bindings = chair == null ? null : Dungeon.quickslot.bindingsFor(chair);
+		Dungeon.quickslot.reset();
+		clearForVault();
+		if (chair != null) {
+			equipVaultWheelchair(chair, inMisc);
+			Dungeon.quickslot.restoreBindings(chair, bindings);
+		}
+	}
+
+	// 旧宝库档只从棱晶取回原先佩戴的轮椅，不能在读档时提前还原整套主线装备或快捷栏。
+	public void recoverVaultWheelchair(Bundle stored) {
+		if (owner.heroClass != HeroClasses.MOONLIGHT || stored.isNull()
+				|| getItem(Wheelchair.class) != null || (artifact != null && misc != null)) return;
+		for (String slot : new String[]{ARTIFACT, MISC}) {
+			Bundle item = stored.getBundle(slot);
+			if (!item.isNull() && Wheelchair.class.getName().equals(item.getString("__className"))) {
+				equipVaultWheelchair((Wheelchair)stored.get(slot), MISC.equals(slot));
+				return;
+			}
+		}
+	}
+
+	private void equipVaultWheelchair(Wheelchair chair, boolean inMisc) {
+		if (artifact != null || (inMisc && misc == null)) misc = chair;
+		else artifact = chair;
+		chair.activate(owner);
+	}
+
 	public void clearForVault() {
+		Wheelchair chair = Wheelchair.equippedOn(owner);
+		if (chair != null) chair.onLoss(owner);
 		backpack.clear();
 		setWeapon(null);
 		secondWep = thrownWeapon = abilityWeapon = null;

@@ -25,12 +25,15 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Wheelchair;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ImpSprite;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.Game;
 import com.watabou.utils.Callback;
@@ -148,12 +151,19 @@ public class CityLevel extends RegularLevel {
 				return false;
 			}
 
+			if (Wheelchair.needsWheelchair(hero) && Wheelchair.equippedOn(hero) == null) {
+				GLog.w(Messages.get(hero, "wheelchair_needed"));
+				return false;
+			}
+
 			Game.runOnRenderThread(new Callback() {
 				@Override
 				public void call() {
+					String reply = hero.heroClass == HeroClasses.MOONLIGHT && Wheelchair.equippedOn(hero) != null
+							? "\n" + Messages.get(Imp.class, "enter_wheelchair") : "";
 					GameScene.show( new WndOptions( new ImpSprite(),
 							Messages.titleCase(Messages.get(Imp.class, "name")),
-							Messages.get(Imp.class, "enter_text"),
+							Messages.get(Imp.class, "enter_text", reply),
 							Messages.get(Imp.class, "enter_yes"),
 							Messages.get(Imp.class, "enter_no")){
 						@Override

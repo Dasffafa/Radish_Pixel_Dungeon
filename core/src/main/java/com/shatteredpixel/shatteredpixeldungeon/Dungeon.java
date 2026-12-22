@@ -1003,7 +1003,7 @@ public class Dungeon {
 		energy = bundle.getInt( ENERGY );
 		if (Branches.VAULT.equals(branchId)) {
 			EscapeCrystal crystal = hero.belongings.getItem(EscapeCrystal.class);
-			if (crystal != null) crystal.storeCatalystBalance(hero);
+			if (crystal != null) crystal.onVaultLoad(hero);
 		}
 		hero.settleAlchemyEnergy();
 		// 背包先于主手和饰品恢复，秘典要等虚拟等级也可用后再计算上限。

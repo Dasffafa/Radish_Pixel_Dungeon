@@ -47,6 +47,8 @@ public class BossOpening implements Scenario {
 		h.frames(3);
 		h.check(h.get(() -> Assets.Music.CAVES_BOSS.equals(Reflect.get(Music.INSTANCE, "lastPlayed"))), "双王入场切换战斗曲");
 		h.world("击败第一王", () -> {
+			Dungeon.hero.lvl = 15;
+			Dungeon.hero.exp = 0;
 			for (Mob m : Dungeon.level.mobs) {
 				if (m instanceof GnollShamanKing) {
 					m.die(Dungeon.hero);
@@ -54,6 +56,7 @@ public class BossOpening implements Scenario {
 				}
 			}
 		});
+		h.check(h.get(() -> Dungeon.hero.exp == 15), "击败豺狼大祭司实际获得 15 经验");
 		h.frames(3);
 		h.check(h.get(() -> Dungeon.level.locked && Assets.Music.CAVES_BOSS.equals(Reflect.get(Music.INSTANCE, "lastPlayed"))), "只击败一王仍有战斗曲");
 		h.world("击败第二王", () -> {
@@ -66,6 +69,7 @@ public class BossOpening implements Scenario {
 				}
 			}
 		});
+		h.check(h.get(() -> Dungeon.hero.exp == 30), "再击败豺狼大酋长共获 30 经验");
 		h.frames(120);
 		h.check(h.get(() -> !Dungeon.level.locked && Reflect.get(Music.INSTANCE, "lastPlayed") == null), "半血切曲不能在胜利后重启音乐");
 		h.saveAndReload();

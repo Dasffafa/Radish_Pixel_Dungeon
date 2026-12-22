@@ -67,6 +67,7 @@ public class GnollKing extends Mob {
         HT = HP = 150;
         defenseSkill = 15;
 
+        EXP = 15;
         maxLvl = 30;
 
         HUNTING = new Hunting();
