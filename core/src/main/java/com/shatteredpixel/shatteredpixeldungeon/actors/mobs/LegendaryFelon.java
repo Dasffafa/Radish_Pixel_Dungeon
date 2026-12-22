@@ -17,6 +17,7 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.EarthParticle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.LeafParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.DaughterWine;
 import com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel;
@@ -336,24 +337,21 @@ public class LegendaryFelon extends Prisoner {
 		return cells;
 	}
 
-	private boolean canSlam(Char ch) {
-		// 监狱守卫会主动追捕囚犯，双方却都使用 ENEMY 阵营。
-		return ch != null && ch != this && (ch.alignment != alignment
-				|| (alignment == Alignment.ENEMY && ch instanceof Guard));
+	private void slam(int cell, int multiplier) {
+		Char ch = Actor.findChar(cell);
+		if (ch == null || ch == this || !ch.isAlive()) return;
+		ch.damage(new DamageInfo(damageRoll() * multiplier, DamageType.PHYSICAL, this, null, this));
+		if (ch.isAlive()) {
+			Buff.prolong(ch, Cripple.class, 2f);
+		} else if (ch == Dungeon.hero) {
+			// 技能伤害不经过 Char.attack，砸死英雄时要单独记录死因。
+			Dungeon.fail(getClass());
+			GLog.n(Messages.capitalize(Messages.get(Char.class, "kill", name())));
+		}
 	}
 
 	private void impact( int landCell ) {
-		// 200% 攻击力伤害
-		Char ch = Actor.findChar( landCell );
-		if (canSlam(ch)) {
-			int dmg = Math.round( damageRoll() * 2f );
-			ch.damage( new DamageInfo( dmg, DamageType.PHYSICAL, this, null, this ) );
-			// 技能伤害不经过 Char.attack，砸死英雄要自己记录死因，否则这局不会进排行榜
-			if (ch == Dungeon.hero && !ch.isAlive()) {
-				Dungeon.fail( getClass() );
-				GLog.n( Messages.capitalize( Messages.get( Char.class, "kill", name() ) ) );
-			}
-		}
+		slam(landCell, 2);
 
 		// 落地（目标格被占据时落到旁边）
 		if (landCell != pos) {
@@ -380,7 +378,7 @@ public class LegendaryFelon extends Prisoner {
 		if (Dungeon.level.heroFOV[landCell]) {
 			CellEmitter.get( landCell ).burst( EarthParticle.FACTORY, 20 );
 		}
-		Sample.INSTANCE.play( Assets.Sounds.ROCKS );
+		ConvictLevel.playRumble();
 		PixelScene.shake( 4, 0.8f );
 
 		if (!isAlive() || Dungeon.level.distance(pos, landCell) > 1) {
@@ -404,21 +402,14 @@ public class LegendaryFelon extends Prisoner {
 			if (tile == Terrain.HIGH_GRASS || tile == Terrain.FURROWED_GRASS) {
 				Level.set(cell, Terrain.GRASS);
 				GameScene.updateMap(cell);
+				if (Dungeon.level.heroFOV[cell]) CellEmitter.get(cell).burst(LeafParticle.LEVEL_SPECIFIC, 4);
 				terrainChanged = true;
 			}
 			if (Dungeon.level.heroFOV[cell]) CellEmitter.get(cell).burst(EarthParticle.FACTORY, 4);
-			Char ch = Actor.findChar(cell);
-			if (!canSlam(ch)) continue;
-			ch.damage(new DamageInfo(damageRoll(), DamageType.PHYSICAL, this, null, this));
-			if (ch.isAlive()) {
-				Buff.prolong(ch, Cripple.class, 2f);
-			} else if (ch == Dungeon.hero) {
-				Dungeon.fail(getClass());
-				GLog.n(Messages.capitalize(Messages.get(Char.class, "kill", name())));
-			}
+			slam(cell, 1);
 		}
 		if (terrainChanged) Dungeon.observe();
-		Sample.INSTANCE.play(Assets.Sounds.ROCKS);
+		ConvictLevel.playRumble();
 		PixelScene.shake(1f, 0.4f);
 	}
 }

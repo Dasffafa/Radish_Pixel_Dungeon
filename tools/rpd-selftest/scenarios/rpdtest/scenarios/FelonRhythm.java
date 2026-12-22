@@ -69,7 +69,7 @@ public class FelonRhythm implements Scenario {
 		int origin = h.get(() -> landed.pos);
 		h.check(h.get(() -> (int) rpdtest.Reflect.get(landed, "markedCell") == origin
 				&& Dungeon.level.distance(pos, origin) == 1), "被占用时不重叠且用实际落点作震源");
-		h.check(h.get(() -> warnings() == 8 && Dungeon.hero.buff(Cripple.class) == null), "第一圈八格只预警，不提前施加残废");
+		h.check(h.get(() -> warnings() == 8 && Dungeon.hero.buff(Cripple.class) != null), "直接命中已残废，第一圈八格仍在预警");
 		h.screenshot("first-ring");
 		int before = h.get(() -> Dungeon.hero.HP);
 		h.affect(landed, Paralysis.class, 20f);

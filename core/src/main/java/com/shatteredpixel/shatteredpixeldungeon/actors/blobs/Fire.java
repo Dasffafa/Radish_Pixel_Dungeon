@@ -30,11 +30,42 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.effects.BlobEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 
+import java.util.ArrayList;
+
 public class Fire extends Blob {
+
+	private boolean spreading;
+	private ArrayList<Runnable> pendingSeeds;
+
+	@Override
+	public void seed(Level level, int cell, int amount) {
+		// 地火烧到酒坛时仍在遍历旧火场。此时写入 cur 会漏掉扫过的格子，还会把火量算两次。
+		if (spreading) {
+			if (pendingSeeds == null) pendingSeeds = new ArrayList<>();
+			pendingSeeds.add(() -> super.seed(level, cell, amount));
+		} else {
+			super.seed(level, cell, amount);
+		}
+	}
+
+	@Override
+	public boolean act() {
+		spreading = true;
+		try {
+			return super.act();
+		} finally {
+			spreading = false;
+			if (pendingSeeds != null) {
+				for (Runnable seed : pendingSeeds) seed.run();
+				pendingSeeds = null;
+			}
+		}
+	}
 
 	public static boolean extinguish( int cell ) {
 		boolean extinguished = false;

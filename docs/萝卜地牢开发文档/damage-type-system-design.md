@@ -71,13 +71,15 @@ public enum DamageType {
     FIRE, FROST, LIGHTNING, TOXIC, CORROSIVE,     // 元素
     BLEEDING, POISON, OOZE, BURNING_STATUS, CHILL, // 状态伤害（DoT）
     HUNGER, FALL, CHASM, DEFERRED, CORRUPTION, PICK, WATER, AMULET,
-    TRUE,     // 真实伤害，无视一切减免
+    TRUE,     // 真实伤害，跳过护甲、抗性和护盾
     MIXED,    // 混合伤害（哨兵，由 MixedDamage 携带成分）
     UNKNOWN;
 }
 ```
 
 常用属性方法：`isMagical()`、`ignoresArmor()`、`ignoresShields()`（TRUE/HUNGER 无视护盾）、`isTrueDamage()`、`isPhysical()`、`isElemental()`、`isDoT()`。
+
+真实伤害仍经过目标的受击处理。实现史莱姆、电塔、恶魔血巢这类单次伤害递减时，在递减处检查 `info.ignoresDamageLimits()`。目前仅夺灵附魔的附加真伤豁免。TRUE 带有魔法标记，巨型元素也用该判定排除夺灵附伤，避免重复结算形态抗性和弱点。武器主伤害、其他真伤沿用原有曲线，无敌、首领阶段和受击触发也维持原判定。
 
 > 历史兼容方法 `fromSource(Object)` 不应用于新调用；业务代码应显式指定 `DamageType`。
 

@@ -358,12 +358,15 @@ public class VaultBossElemental extends Mob {
 	public void damage(DamageInfo info) {
 		int dmg = info.getBaseDamage();
 		Object src = info.getSource();
+		// 真伤也带有魔法标记，夺灵附伤不能再结算形态抗性或弱点。
+		boolean magicAttack = !info.ignoresDamageLimits()
+				&& (info.isMagical() || AntiMagic.RESISTS.contains(src.getClass()));
 		boolean heroAttack = info.getAttacker() == Dungeon.hero && !info.isMagical();
 		boolean ranged = heroAttack && (src instanceof Card || info.getSourceItem() instanceof MissileWeapon
 				|| projectileAttack(Dungeon.hero));
 
 		if (form == ElementalForm.FIRE){
-			if (info.isMagical() || AntiMagic.RESISTS.contains(src.getClass())){
+			if (magicAttack){
 				dmg /= 4;
 
 				if (src instanceof Wand){
@@ -395,7 +398,7 @@ public class VaultBossElemental extends Mob {
 			}
 
 		} else if ( form == ElementalForm.SHOCK ){
-			if (info.isMagical() || AntiMagic.RESISTS.contains(src.getClass())){
+			if (magicAttack){
 				if (!weakAnnounced){
 					GLog.p(Messages.get(this, "shock_weak"));
 					weakAnnounced = true;

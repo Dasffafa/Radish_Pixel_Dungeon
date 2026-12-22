@@ -12,6 +12,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Healing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
+import com.shatteredpixel.shatteredpixeldungeon.effects.NewStarHalo;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ConeAOE;
@@ -126,6 +127,8 @@ public class WandOfNewStar extends DamageWand {
                             ray == longest ? callback : null);
                     if (ray == longest) launched = true;
                 }
+                // 光环只展示范围，回合仍由原来的星光飞弹结算。
+                NewStarHalo.show(aoe, radius());
             }
         } catch (Exception e) {
             ShatteredPixelDungeon.reportException(e);

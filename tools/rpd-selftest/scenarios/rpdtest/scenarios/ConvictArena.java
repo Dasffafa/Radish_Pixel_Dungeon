@@ -7,6 +7,8 @@ import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Camera;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM100;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Guard;
@@ -20,6 +22,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bombs.ArcaneBomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.RegrowthBomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.ShrapnelBomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.DaughterWine;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfDragonsBreath;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfShockBomb;
@@ -208,6 +211,22 @@ public class ConvictArena implements Scenario {
 			h.check(floor(at(7, 11)) && level.map[at(7, 12)] == Terrain.WALL, "奥术炸弹只炸到范围内的墙");
 			new ShrapnelBomb().explode(at(6, 4));
 			h.check(floor(at(8, 1)) && level.map[at(8, 0)] == Terrain.WALL, "破片炸弹按视野拆墙");
+			// 前面的破片和奥术炸弹可能已拆墙，重新放置并确认起始状态。
+			Level.set(at(3, 10), Terrain.WALL);
+			Level.set(at(4, 11), Terrain.WALL);
+			ConvictLevel.shakeWall(at(3, 10));
+			h.require(level.map[at(3, 10)] == Terrain.WALL_DECO && level.map[at(4, 11)] == Terrain.WALL,
+					"酒坛落点旁分别有裂墙和新墙");
+			Blob.seed(at(4, 10), 2, Fire.class);
+			new DaughterWine().shatter(at(4, 10));
+			h.check(floor(at(3, 10)) && floor(at(4, 11)) && level.map[at(4, 12)] == Terrain.WALL,
+					"酒坛炸开新墙和旧墙，门外墙不受影响");
+			Level.set(at(9, 10), Terrain.WALL);
+			h.require(ConvictLevel.breakableWall(at(9, 10)), "地面酒坛旁仍有可破坏的墙");
+			Dungeon.level.drop(new DaughterWine(), at(9, 9));
+			Fire.burn(at(9, 9));
+			h.check(floor(at(9, 10)) && level.map[at(6, 12)] == Terrain.LOCKED_DOOR,
+					"地面爆燃同样可以拆墙，不影响锁门");
 		});
 		h.saveAndReload();
 		h.check(h.get(() -> floor(at(1, 5)) && floor(at(5, 11)) && Dungeon.level.map[at(6, 12)] == Terrain.LOCKED_DOOR),

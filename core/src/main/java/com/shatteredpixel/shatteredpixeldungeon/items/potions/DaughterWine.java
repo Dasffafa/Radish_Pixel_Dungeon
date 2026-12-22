@@ -12,6 +12,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Inferno;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AdrenalineSurge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
@@ -21,6 +22,7 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
+import com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -29,14 +31,10 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.PathFinder;
 
-/**
- * 女儿红陈酿：东方神秘酒饮。
- * 饮用：恢复少量生命，并在 1000 回合内提升力量。
- * 投掷进火区：触发一次伤害更高的爆炸。
- */
 public class DaughterWine extends Potion {
 
 	private static final int HEAL = 20;
+	private Hero thrower;
 
 	{
 		image = ItemSpriteSheet.DAUGHTER_WINE;
@@ -70,36 +68,52 @@ public class DaughterWine extends Potion {
 	}
 
 	@Override
-	public void shatter( int cell ) {
-		//先看有没有火再 splash：splash 会把落点这一格的火浇灭，正好砸在唯一着火的那一格上时就判成「没有火」了
-		Fire fire = (Fire) Dungeon.level.blobs.get( Fire.class );
-		boolean burning = false;
-		for (int i : PathFinder.NEIGHBOURS9) {
-			int c = cell + i;
-			if (Dungeon.level.insideMap(c) && fire != null && fire.volume > 0 && fire.cur[c] > 0) {
-				burning = true;
-				break;
+	protected void onThrow(int cell) {
+		// 地上被炸碎的酒坛也会进入 shatter，不能把上一次使用物品的角色算作投掷者。
+		thrower = curUser;
+		try {
+			super.onThrow(cell);
+		} finally {
+			thrower = null;
+		}
+	}
+
+	private static boolean nearFlame(int cell) {
+		for (Blob blob : Dungeon.level.blobs.values()) {
+			// 火焰演化期间总量正在重算，邻格的炸弹可能在此时炸碎酒坛。
+			if (!(blob instanceof Fire || blob instanceof Inferno) || blob.cur == null) continue;
+			for (int offset : PathFinder.NEIGHBOURS9) {
+				int pos = cell + offset;
+				if (Dungeon.level.insideMap(pos) && blob.cur[pos] > 0) return true;
 			}
 		}
+		return false;
+	}
 
-		splash( cell );
+	@Override
+	public void shatter( int cell ) {
+		// 飞溅会浇灭落点的火，判定必须在它之前。
+		boolean burning = nearFlame(cell);
+		// 明火引起的连锁爆炸也会砸碎地上的酒。和直接烧到酒坛一样，不再浇灭正在演化的火场。
+		if (!burning || thrower != null) splash(cell);
 		if (Dungeon.level.heroFOV[cell]) {
 			identify();
 			Sample.INSTANCE.play( Assets.Sounds.SHATTER );
 		}
 
-		if (!burning) {
-			return;
-		}
+		if (burning) ignite(cell);
+	}
 
-		// 投掷进火区：更高伤害的爆炸（150%）
+	public void ignite(int cell) {
 		Sample.INSTANCE.play( Assets.Sounds.BLAST );
 		if (Dungeon.level.heroFOV[cell]) {
 			CellEmitter.center(cell).burst( BlastParticle.FACTORY, 30 );
 		}
 
+		boolean opened = false;
 		for (int i : PathFinder.NEIGHBOURS9) {
 			int c = cell + i;
+			opened |= ConvictLevel.blastWall(c);
 			if (!Dungeon.level.insideMap(c) || Dungeon.level.solid[c]) {
 				continue;
 			}
@@ -112,9 +126,11 @@ public class DaughterWine extends Potion {
 				if (ch.pos != cell) {
 					dmg = Math.round( dmg * 0.67f );
 				}
-				ch.damage( new DamageInfo( dmg, DamageType.FIRE, curUser, this, this ) );
+				ch.damage( new DamageInfo( dmg, DamageType.FIRE, thrower, this, this ) );
 				if (ch.isAlive()) {
-					Buff.affect( ch, Burning.class ).reigniteFrom(ch, curUser);
+					Burning burning = Buff.affect(ch, Burning.class);
+					if (thrower == null) burning.reignite(ch);
+					else burning.reigniteFrom(ch, thrower);
 				} else if (ch == Dungeon.hero) {
 					//英雄被自己的爆炸炸死要自己做死亡结算（Hero.die 不会调 Dungeon.fail），否则没有死因、不进排行榜
 					Dungeon.fail( this );
@@ -122,6 +138,7 @@ public class DaughterWine extends Potion {
 				}
 			}
 		}
+		if (opened) Dungeon.observe();
 	}
 
 	@Override

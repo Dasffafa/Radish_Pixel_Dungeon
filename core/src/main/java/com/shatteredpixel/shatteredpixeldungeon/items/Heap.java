@@ -41,6 +41,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.food.FrozenCarpaccio;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat;
 import com.shatteredpixel.shatteredpixeldungeon.items.journal.DocumentPage;
 import com.shatteredpixel.shatteredpixeldungeon.items.journal.Guidebook;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.DaughterWine;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
@@ -255,8 +256,16 @@ public class Heap implements Bundlable {
 		
 		boolean burnt = false;
 		boolean evaporated = false;
-		
-		for (Item item : items.toArray( new Item[0] )) {
+
+		// 同堆的炸弹会炸碎药水。先取走遇火的酒坛，保证堆叠顺序不影响爆燃次数。
+		Item[] contents = items.toArray(new Item[0]);
+		for (Item item : contents) {
+			if (item instanceof DaughterWine && items.remove(item)) {
+				((DaughterWine) item).ignite(pos);
+				burnt = true;
+			}
+		}
+		for (Item item : contents) {
 			if (item instanceof Scroll && !item.unique) {
 				items.remove( item );
 				burnt = true;

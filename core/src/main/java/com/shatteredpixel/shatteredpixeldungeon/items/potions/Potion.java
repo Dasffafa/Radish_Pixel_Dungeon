@@ -129,6 +129,7 @@ public class Potion extends Item {
 	static{
 		canThrowPots.add(PotionOfPurity.class);
 		canThrowPots.add(PotionOfLevitation.class);
+		canThrowPots.add(DaughterWine.class);
 
 		//exotic
 		canThrowPots.add(PotionOfCleansing.class);

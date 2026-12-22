@@ -8,6 +8,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM100;
@@ -29,6 +30,7 @@ import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Music;
+import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
@@ -106,10 +108,24 @@ public class ConvictLevel extends Level {
 				&& (level.map[cell] == Terrain.WALL || level.map[cell] == Terrain.WALL_DECO);
 	}
 
+	private int lastRumble = -1;
+
+	public static void playRumble() {
+		// 同一圈地裂波可能震坏多面墙，按世界回合合并碎石声。
+		if (Dungeon.level instanceof ConvictLevel) {
+			ConvictLevel level = (ConvictLevel) Dungeon.level;
+			int turn = (int) (Statistics.duration + Actor.now());
+			if (level.lastRumble == turn) return;
+			level.lastRumble = turn;
+		}
+		Sample.INSTANCE.play(Assets.Sounds.ROCKS);
+	}
+
 	public static boolean shakeWall(int cell) {
 		if (!breakableWall(cell)) return false;
 		if (Dungeon.level.map[cell] == Terrain.WALL_DECO) return blastWall(cell);
 		set(cell, Terrain.WALL_DECO);
+		playRumble();
 		GameScene.updateMap(cell);
 		return false;
 	}
@@ -117,6 +133,7 @@ public class ConvictLevel extends Level {
 	public static boolean blastWall(int cell) {
 		if (!breakableWall(cell)) return false;
 		set(cell, Terrain.EMPTY_DECO);
+		playRumble();
 		Dungeon.level.cleanWalls();
 		GameScene.updateMap(cell);
 		return true;

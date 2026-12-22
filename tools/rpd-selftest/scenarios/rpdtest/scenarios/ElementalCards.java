@@ -11,6 +11,9 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.Card;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardEffects;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.SoulRend;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sword;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingKnife;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import java.util.ArrayList;
 import rpdtest.H;
@@ -63,6 +66,23 @@ public class ElementalCards implements Scenario {
 			int hp = hero.HP;
 			boss.defenseProc(hero, 4);
 			h.check(hero.HP < hp, "近战仍会被电击");
+		});
+		h.world("夺灵附伤不重复计算形态抗性或弱点", () -> {
+			SoulRend rend = new SoulRend();
+			Sword sword = new Sword();
+			for (ElementalForm form : new ElementalForm[]{ElementalForm.FIRE, ElementalForm.FROST, ElementalForm.SHOCK}) {
+				boss.setElementalForm(form);
+				boss.HP = boss.HT = 500;
+				boss.damage(new DamageInfo(20, DamageType.MAGICAL, hero, null, new Object()));
+				int expected = form == ElementalForm.FIRE ? 5 : form == ElementalForm.SHOCK ? 30 : 20;
+				h.check(500 - boss.HP == expected, form + " 其他魔法伤害仍受形态影响");
+				boss.HP = 500;
+				rend.proc(sword, Dungeon.hero, boss, 100);
+				h.check(boss.HP == 490, form + " 近战夺灵应追加10，实际 " + (500-boss.HP));
+				boss.HP = 500;
+				rend.proc(new ThrowingKnife(), Dungeon.hero, boss, 100);
+				h.check(boss.HP == 490, form + " 投掷夺灵应追加10，实际 " + (500-boss.HP));
+			}
 		});
 	}
 }

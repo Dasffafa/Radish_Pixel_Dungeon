@@ -56,6 +56,10 @@ public class Slime extends Mob {
 	
 	@Override
 	public void damage(DamageInfo info) {
+		if (info.ignoresDamageLimits()) {
+			super.damage(info);
+			return;
+		}
 		int dmg = info.getDamage();
 		float scaleFactor = AscensionChallenge.statModifier(this);
 		int scaledDmg = Math.round(dmg/scaleFactor);

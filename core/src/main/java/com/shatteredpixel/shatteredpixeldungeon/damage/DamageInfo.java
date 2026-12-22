@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.damage;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.SoulRend;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.AntiMagic;
@@ -515,6 +516,11 @@ public class DamageInfo {
 
 	public boolean isTrueDamage() {
 		return type.isTrueDamage();
+	}
+
+	// 夺灵附伤豁免单次限伤和形态抗性，保留无敌、阶段切换和其他受击处理。
+	public boolean ignoresDamageLimits() {
+		return isTrueDamage() && source instanceof SoulRend;
 	}
 	
 	/**

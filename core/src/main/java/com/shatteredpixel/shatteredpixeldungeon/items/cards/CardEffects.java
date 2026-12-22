@@ -321,12 +321,15 @@ public final class CardEffects {
 								int targets = lastStand >= 2 ? 2 : 1;
 								ArrayList<Char> others = new ArrayList<>();
 								for (Char c : Actor.chars()) {
-									if (c != hero && c.alignment == Char.Alignment.ENEMY && c.isAlive()) {
+									if (isLastStandTarget(c, hero, hitChar)) {
 										others.add(c);
 									}
 								}
-								for (int i = 0; i < targets && !others.isEmpty(); i++) {
+								while (targets > 0 && !others.isEmpty()) {
 									Char t = others.remove(Random.Int(others.size()));
+									// 上一次追击可能引发连锁死亡，不能再次结算击杀奖励。
+									if (!isLastStandTarget(t, hero, hitChar)) continue;
+									targets--;
 									dealCardDamage(hero, t, card, Math.max(1, Math.round(dmg * frac)));
 								}
 							}
@@ -609,6 +612,11 @@ public final class CardEffects {
 		hero.sprite.zap(targetPos);
 		((MissileSprite) hero.sprite.parent.recycle(MissileSprite.class))
 				.reset(hero.sprite, targetPos, new CardProjectile(card), onArrive);
+	}
+
+	private static boolean isLastStandTarget(Char target, Hero hero, Char main) {
+		return target != main && target != hero && target.alignment == Char.Alignment.ENEMY
+				&& target.isAlive() && target.invisible <= 0 && Dungeon.level.heroFOV[target.pos];
 	}
 
 	private static void dealCardDamage(Hero hero, Char ch, Card card, int dmg) {
