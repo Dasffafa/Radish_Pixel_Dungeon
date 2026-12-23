@@ -1,5 +1,15 @@
 package com.shatteredpixel.shatteredpixeldungeon.custom.testmode;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.HellFiend;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.FireCrystalFlower;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Phoenix;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.MD100;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Wyvern;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.WoodSpirit;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.OversizedCrab;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.DesperateAdventurer;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.RottingCorpse;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.SewerRabbit;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -189,12 +199,12 @@ public class MobPlacer extends TestItem{
 
     protected int maxMobIndex(int tier){
         switch (tier){
-            case 1: return DataPack.GREAT_CRAB.ordinal();
-            case 2: return DataPack.NEW_FIRE_ELE.ordinal() - DataPack.GREAT_CRAB.ordinal() - 1;
-            case 3: return DataPack.DM201.ordinal() - DataPack.NEW_FIRE_ELE.ordinal() - 1;
-            case 4: return DataPack.ELE_CHAOS.ordinal() - DataPack.DM201.ordinal() - 1;
-            case 5: return DataPack.ACIDIC.ordinal() - DataPack.ELE_CHAOS.ordinal() - 1;
-            case 6: default: return DataPack.PIRANHA.ordinal() - DataPack.ACIDIC.ordinal() - 1;
+            case 1: return DataPack.ROTTING_CORPSE.ordinal();
+            case 2: return DataPack.OVERSIZED_CRAB.ordinal() - DataPack.ROTTING_CORPSE.ordinal() - 1;
+            case 3: return DataPack.WYVERN.ordinal() - DataPack.OVERSIZED_CRAB.ordinal() - 1;
+            case 4: return DataPack.PHOENIX.ordinal() - DataPack.WYVERN.ordinal() - 1;
+            case 5: return DataPack.HELL_FIEND.ordinal() - DataPack.PHOENIX.ordinal() - 1;
+            case 6: default: return DataPack.PIRANHA.ordinal() - DataPack.HELL_FIEND.ordinal() - 1;
         }
     }
     private int dataThreshold(int tier){
@@ -202,15 +212,15 @@ public class MobPlacer extends TestItem{
             case 1: default:
                 return 0;
             case 2:
-                return DataPack.GREAT_CRAB.ordinal()+1;
+                return DataPack.ROTTING_CORPSE.ordinal()+1;
             case 3:
-                return DataPack.NEW_FIRE_ELE.ordinal()+1;
+                return DataPack.OVERSIZED_CRAB.ordinal()+1;
             case 4:
-                return DataPack.DM201.ordinal()+1;
+                return DataPack.WYVERN.ordinal()+1;
             case 5:
-                return DataPack.ELE_CHAOS.ordinal()+1;
+                return DataPack.PHOENIX.ordinal()+1;
             case 6:
-                return DataPack.ACIDIC.ordinal()+1;
+                return DataPack.HELL_FIEND.ordinal()+1;
         }
     }
 
@@ -452,6 +462,8 @@ public class MobPlacer extends TestItem{
         MAYFLY(Mayfly.class,DictSpriteSheet.MAYFLY),
         // zone 1 end
         GREAT_CRAB(GreatCrab.class, DictSpriteSheet.GREAT_CRAB),
+        SEWER_RABBIT(SewerRabbit.class, -1),
+        ROTTING_CORPSE(RottingCorpse.class, -1),
 
         SKELETON(Skeleton.class, DictSpriteSheet.SKELETON),
         THIEF(Thief.class, DictSpriteSheet.THIEF),
@@ -469,6 +481,8 @@ public class MobPlacer extends TestItem{
         GRUDGE(Grudge.class,DictSpriteSheet.GRUDGE),
         // Zone 2 end
         NEW_FIRE_ELE(Elemental.NewbornFireElemental.class, DictSpriteSheet.NEW_FIRE_ELE),
+        DESPERATE_ADVENTURER(DesperateAdventurer.class, -1),
+        OVERSIZED_CRAB(OversizedCrab.class, -1),
 
         BAT(Bat.class, DictSpriteSheet.BAT),
         BRUTE(Brute.class, DictSpriteSheet.BRUTE),
@@ -484,6 +498,8 @@ public class MobPlacer extends TestItem{
         DM175(com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.DM175.class,DictSpriteSheet.DM175),
         // Zone 3 end
         DM201(DM201.class, DictSpriteSheet.DM201),
+        WOOD_SPIRIT(WoodSpirit.class, -1),
+        WYVERN(Wyvern.class, -1),
 
         GHOUL(Ghoul.class, DictSpriteSheet.GHOUL),
         WARLOCK(Warlock.class, DictSpriteSheet.WARLOCK),
@@ -500,6 +516,8 @@ public class MobPlacer extends TestItem{
         CLUSTERED_SKELETON(ClusteredSkeleton.class,DictSpriteSheet.CLUSTERED_SKELETON),
         // Zone 4 end
         ELE_CHAOS(Elemental.ChaosElemental.class, DictSpriteSheet.ELEMENTAL_CHAOS),
+        MD100(MD100.class, -1),
+        PHOENIX(Phoenix.class, -1),
 
         RIPPER(RipperDemon.class, DictSpriteSheet.RIPPER),
         SPAWNER(DemonSpawner.class, DictSpriteSheet.SPAWNER),
@@ -515,6 +533,8 @@ public class MobPlacer extends TestItem{
         //Zone 5 end
 
         ACIDIC(Acidic.class, DictSpriteSheet.AICDIC),
+        FIRE_CRYSTAL_FLOWER(FireCrystalFlower.class, -1),
+        HELL_FIEND(HellFiend.class, -1),
 
         STATUE(Statue.class, DictSpriteSheet.STATUE),
         ARMORED_STATUE(ArmoredStatue.class, DictSpriteSheet.ARMORED_STATUE),

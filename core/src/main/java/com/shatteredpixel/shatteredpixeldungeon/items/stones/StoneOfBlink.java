@@ -51,9 +51,11 @@ public class StoneOfBlink extends Runestone {
 	}
 	
 	@Override
-	protected void activate(int cell) {
+	protected boolean activate(int cell) {
 		if (!ScrollOfTeleportation.teleportToLocation(curUser, cell)){
 			dropThrown(cell);
+			return false;
 		}
+		return true;
 	}
 }

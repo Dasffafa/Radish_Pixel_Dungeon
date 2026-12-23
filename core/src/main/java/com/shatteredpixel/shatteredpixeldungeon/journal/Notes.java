@@ -177,7 +177,7 @@ public class Notes {
 					return Icons.STAIRS_SECRETS.get();
 
 				case SHOP:
-					if (depth == 20)    return new Image(new ImpSprite());
+					if (Branches.MAIN.equals(branchId) && depth == Dungeon.layout.at(20))    return new Image(new ImpSprite());
 					else                return new Image(new ShopkeeperSprite());
 				case ALCHEMY:
 					return Icons.get(Icons.ALCHEMY);
@@ -238,7 +238,7 @@ public class Notes {
 				case SECRETS_FLOOR: return Messages.get(Level.Feeling.class, "secrets_desc");
 
 				case SHOP:
-					if (depth == 20)    return Messages.get(ImpShopkeeper.class, "desc");
+					if (Branches.MAIN.equals(branchId) && depth == Dungeon.layout.at(20))    return Messages.get(ImpShopkeeper.class, "desc");
 					else                return Messages.get(Shopkeeper.class, "desc");
 				case ALCHEMY:           return Messages.get(Level.class, "alchemy_desc");
 				case GARDEN:            return Messages.get(Foliage.class, "desc");

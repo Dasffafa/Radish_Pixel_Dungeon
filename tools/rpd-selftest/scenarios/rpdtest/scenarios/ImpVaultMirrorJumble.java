@@ -39,7 +39,7 @@ public class ImpVaultMirrorJumble implements Scenario {
 
 	public void run(H h) {
 		warriorLoadout(h);
-		ImpVault.enterFromMain(h, 19);
+		ImpVault.enterFromMain(h, 23);
 		Class<?> type = h.get(() -> ImpVaultMirror.mirror().reward.getClass());
 		h.saveAndReload();
 		h.check(h.get(() -> ImpVaultMirror.mirror().reward.getClass() == type), "读档不重抽镜像");

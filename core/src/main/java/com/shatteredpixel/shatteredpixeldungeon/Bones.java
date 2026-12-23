@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
@@ -50,6 +51,7 @@ public class Bones {
 	private static final String HERO_CLASS	= "hero_class";
 
 	private static int depth = -1;
+	private static FloorLayout layout = FloorLayout.CLASSIC;
 	private static String branchId = null;
 
 	private static Item item;
@@ -60,6 +62,7 @@ public class Bones {
 
 		//remains will usually drop on the floor the hero died on
 		// but are capped at 5 floors above the lowest depth reached (even when ascending)
+		layout = Dungeon.layout;
 		depth = Math.max(Dungeon.depth, Statistics.deepestFloor-5);
 
 		branchId = Dungeon.branchId;
@@ -75,6 +78,7 @@ public class Bones {
 		heroClass = Dungeon.hero.heroClass;
 
 		Bundle bundle = new Bundle();
+		layout.store(bundle);
 		bundle.put( LEVEL, depth );
 		bundle.put( BRANCH_ID, branchId );
 		bundle.put( ITEM, item );
@@ -166,7 +170,8 @@ public class Bones {
 			try {
 				Bundle bundle = FileUtils.bundleFromFile(BONES_FILE);
 
-				depth = bundle.getInt( LEVEL );
+				layout = FloorLayout.read(bundle);
+				depth = Math.max(0, bundle.getInt( LEVEL ));
 				
 				if (bundle.contains(BRANCH_ID)) {
 					branchId = bundle.getString(BRANCH_ID);
@@ -270,10 +275,13 @@ public class Bones {
 	}
 
 	private static boolean lootAtCurLevel(){
+		// 旧版和新版领完后都只保存 LEVEL=0，不能把空记录拿去转换楼层。
+		if (depth <= 0) return false;
 		if (branchId != null && branchId.equals(Dungeon.branchId)) {
 			if (branchId.equals(Branches.MAIN)) {
-				//always match depth exactly for main path
-				return depth == Dungeon.depth;
+				// 同布局只认原层，跨布局则落回相同的区域和首领节点。
+				if (layout == Dungeon.layout) return depth == Dungeon.depth;
+				return depth <= layout.last && Dungeon.layout.at(layout.rules(depth)) == Dungeon.depth;
 			} else {
 				//just match the region for quest sub-floors
 				return depth/5 == Dungeon.depth/5;

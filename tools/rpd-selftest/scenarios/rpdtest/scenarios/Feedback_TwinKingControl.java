@@ -27,7 +27,7 @@ public class Feedback_TwinKingControl implements Scenario {
 	public void run(H h) {
 		h.newGame(HeroClasses.WARRIOR, "RPDTEST");
 		h.setHeroHP(300, 300);
-		h.gotoLevel(15, GnollKingBossLevel.class);
+		h.gotoLevel(18, GnollKingBossLevel.class);
 		h.world("双王出场时受到麻痹", () -> {
 			Dungeon.level.seal();
 			for (Mob mob : Dungeon.level.mobs) {

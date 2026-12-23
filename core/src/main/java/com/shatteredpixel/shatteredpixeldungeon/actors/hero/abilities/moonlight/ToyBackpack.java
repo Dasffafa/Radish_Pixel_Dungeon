@@ -162,11 +162,11 @@ public class ToyBackpack extends ArmorAbility {
 		Challenge challenge = new Challenge(hero);
 		int talentLevel = hero.pointsInTalent(Talent.ACCEPT_CHALLENGE);
 		challenge.duration = 25 * talentLevel;
-		boolean canUseNextRegion = Branches.MAIN.equals(Dungeon.branchId) && Dungeon.depth <= 20;
+		boolean canUseNextRegion = Branches.MAIN.equals(Dungeon.branchId) && Dungeon.depth <= Dungeon.layout.at(20);
 		boolean useNextRegion = canUseNextRegion && Random.Float() < 0.15f * talentLevel;
 
 		if (useNextRegion) {
-			int nextRegionDepth = ((Dungeon.depth - 1) / 5 + 1) * 5 + 1;
+			int nextRegionDepth = (Dungeon.layout.region(Dungeon.depth) + 1) * Dungeon.layout.stride + 1;
 			ArrayList<Class<? extends Mob>> nextRotation = Bestiary.getMobRotation(nextRegionDepth);
 			addRandomMob(challenge.mobs, nextRotation);
 			challenge.difficulty = 3;

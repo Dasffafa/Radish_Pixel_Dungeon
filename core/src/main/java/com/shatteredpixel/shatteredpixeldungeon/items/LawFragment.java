@@ -83,7 +83,7 @@ public class LawFragment extends Item {
 	}
 
 	public void doRead() {
-		detach(curUser.belongings.backpack);
+		consumeOne(curUser);
 
 		curUser.spend(TIME_TO_READ);
 		curUser.busy();

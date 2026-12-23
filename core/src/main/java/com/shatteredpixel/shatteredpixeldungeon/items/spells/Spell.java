@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.spells;
 
 
+import com.shatteredpixel.shatteredpixeldungeon.events.ItemUseEvent;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -95,6 +96,7 @@ public abstract class Spell extends Item {
 	 */
 	public static void onSpellUsed( Hero hero, Spell used ){
 		if (hero == null || used == null || !hero.isAlive()) return;
+		ItemUseEvent.consumed(hero, used);
 
 		// 牧师：信仰阻断，与法杖一致，真正用掉才算
 		if (hero.heroClass == HeroClasses.RECTOR

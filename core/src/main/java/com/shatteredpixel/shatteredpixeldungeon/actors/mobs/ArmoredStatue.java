@@ -52,7 +52,7 @@ public class ArmoredStatue extends Statue {
 		mobEquipment.armor = a;
 
 		//double HP
-		HP = HT = 30 + Dungeon.depth * 10;
+		HP = HT = 30 + Dungeon.ruleDepth() * 10;
 	}
 
 	@Override

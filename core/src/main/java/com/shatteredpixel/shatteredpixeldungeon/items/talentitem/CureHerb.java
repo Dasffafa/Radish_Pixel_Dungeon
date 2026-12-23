@@ -35,7 +35,7 @@ public class CureHerb extends Item {
             hero.sprite.operate( hero.pos );
             hero.busy();
             hero.spend( Actor.TICK );
-            detach(hero.belongings.backpack);
+            consumeOne(hero);
             hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 1);
             hero.heal(Math.min(15, hero.HT-hero.HP));
             if (hero.buff(AfterGlow.Warmth.class)!=null){

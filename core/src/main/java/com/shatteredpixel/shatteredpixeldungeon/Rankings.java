@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
@@ -167,7 +168,7 @@ public enum Rankings {
 	}
 
 	private int score( boolean win ) {
-		return (Statistics.goldCollected + Dungeon.hero.lvl * (win ? 26 : Dungeon.depth ) * 100) * (win ? 2 : 1);
+		return (Statistics.goldCollected + Dungeon.hero.lvl * (win ? Dungeon.layout.last : Dungeon.depth ) * 100) * (win ? 2 : 1);
 	}
 
 	//assumes a ranking is loaded, or game is ending
@@ -180,7 +181,7 @@ public enum Rankings {
 			if (Statistics.heldItemValue == 0) {
 				for (Item i : Dungeon.hero.belongings) {
 					Statistics.heldItemValue += i.value();
-					if (i instanceof CorpseDust && Statistics.deepestFloor >= 10){
+					if (i instanceof CorpseDust && Statistics.deepestFloor >= Dungeon.layout.at(10)){
 						// in case player kept the corpse dust, for a necromancer run
 						Statistics.questScores[1] = 2000;
 					}
@@ -190,7 +191,9 @@ public enum Rankings {
 			Statistics.treasureScore = Math.min(Statistics.treasureScore, 20_000);
 
 			Statistics.exploreScore = 0;
-			int scorePerFloor = Statistics.floorsExplored.size * 50;
+			// 满探索都给两万分。经典档 20 层，每层系数 50，扩层档 25 层，系数 32。
+			int normalFloors = 5 * (Dungeon.layout.stride - 1);
+			int scorePerFloor = Statistics.floorsExplored.size * (20_000 / (normalFloors * normalFloors));
 			for (Boolean b : Statistics.floorsExplored.valueList()){
 				if (b) Statistics.exploreScore += scorePerFloor;
 			}
@@ -281,6 +284,7 @@ public enum Rankings {
 			Dungeon.hero.remove(b);
 		}
 
+		Dungeon.layout.store(rec.gameData);
 		rec.gameData.put( HERO, Dungeon.hero );
 
 		//save stats
@@ -330,6 +334,7 @@ public enum Rankings {
 		Toolbar.swappedQuickslots = false;
 
 		if (data == null) return;
+		Dungeon.layout = FloorLayout.read(data);
 
 		Bundle handler = data.getBundle(HANDLERS);
 		Scroll.restore(handler);

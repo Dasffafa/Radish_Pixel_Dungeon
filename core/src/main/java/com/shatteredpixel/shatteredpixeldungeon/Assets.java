@@ -475,6 +475,8 @@ public class Assets {
 
 		// Radish new Enemy
 		// Zone 1
+		public static final String SEWER_RABBIT = "sprites/RadishEnemySprite/ZoneOne/sewer_rabbit.png";
+		public static final String ROTTING_CORPSE = "sprites/RadishEnemySprite/ZoneOne/rotting_corpse.png";
 		public static final String GIANT_WORM="sprites/RadishEnemySprite/ZoneOne/giant_worm.png";
 		public static final String GOBLIN="sprites/RadishEnemySprite/ZoneOne/goblin.png";
 		public static final String GOBLIN_RIDER="sprites/RadishEnemySprite/ZoneOne/goblin_rider.png";
@@ -484,22 +486,30 @@ public class Assets {
 		// Zone 2
 		public static final String GRUDGE = "sprites/RadishEnemySprite/ZoneTwo/grudge.png";
 		public static final String JAILER = "sprites/RadishEnemySprite/ZoneTwo/jailer.png";
+		public static final String DESPERATE_ADVENTURER = "sprites/RadishEnemySprite/ZoneTwo/desperate_adventurer.png";
+		public static final String OVERSIZED_CRAB = "sprites/RadishEnemySprite/ZoneTwo/oversized_crab.png";
 		public static final String PRISONER = "sprites/RadishEnemySprite/ZoneTwo/prisoner.png";
 		public static final String TORTURER = "sprites/RadishEnemySprite/ZoneTwo/torturer.png";
 
 		// Zone 3
+		public static final String WOOD_SPIRIT = "sprites/RadishEnemySprite/ZoneThree/wood_spirit.png";
+		public static final String WYVERN = "sprites/RadishEnemySprite/ZoneThree/wyvern.png";
 		public static final String DM175 = "sprites/RadishEnemySprite/ZoneThree/dm-175.png";
 		public static final String DRAKE = "sprites/RadishEnemySprite/ZoneThree/drake.png";
 		public static final String GNOLLZEALOT = "sprites/RadishEnemySprite/ZoneThree/gnoll_zealot.png";
 		public static final String STONESPIRIT = "sprites/RadishEnemySprite/ZoneThree/stone_spirit.png";
 
 		// Zone 4
+		public static final String MD100 = "sprites/RadishEnemySprite/ZoneFour/md-100.png";
+		public static final String PHOENIX = "sprites/RadishEnemySprite/ZoneFour/phoenix.png";
 		public static final String ARTILLERIST = "sprites/RadishEnemySprite/ZoneFour/artillerist.png";
 		public static final String CLUSTERED_SKELETON = "sprites/RadishEnemySprite/ZoneFour/clustered_skeleton.png";
 		public static final String ROYAL_GUARD  = "sprites/RadishEnemySprite/ZoneFour/royal_guard.png";
 		public static final String SHIELD_MAGE  = "sprites/RadishEnemySprite/ZoneFour/shield_mage.png";
 
 		// Zone 5
+		public static final String FIRE_CRYSTAL_FLOWER = "sprites/RadishEnemySprite/ZoneFive/fire_crystal_flower.png";
+		public static final String HELL_FIEND = "sprites/RadishEnemySprite/ZoneFive/hell_fiend.png";
 		public static final String DEMINION = "sprites/RadishEnemySprite/ZoneFive/deminion.png";
 		public static final String DEMONLORD = "sprites/RadishEnemySprite/ZoneFive/demon_lord.png";
 		public static final String DEVILOON = "sprites/RadishEnemySprite/ZoneFive/deviloon.png";

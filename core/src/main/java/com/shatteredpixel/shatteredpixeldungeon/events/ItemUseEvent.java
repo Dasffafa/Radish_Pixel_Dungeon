@@ -5,8 +5,12 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/** 预留事件：当前无发布点；药水/卷轴已有专属事件，接入时勿重复发布 */
+/** 主动消耗物品成功后发布。读卷轴和进食继续使用已有的专属事件。 */
 public class ItemUseEvent extends GameEvent {
+
+	public static void consumed(Char user, Item item) {
+		if (user != null && item != null) EventManager.emit(new ItemUseEvent(user, item));
+	}
 
 	private final Char user;
 	private final Item item;

@@ -76,7 +76,7 @@ public class SacrificeRoom extends SpecialRoom {
 		Painter.fill( level, c.x - 1, c.y - 1, 3, 3, Terrain.EMBERS );
 		Painter.set( level, c, Terrain.PEDESTAL );
 
-		Blob.seed( level.pointToCell(c), 6 + Dungeon.depth * 4, SacrificialFire.class, level ).setPrize(prize(level));
+		Blob.seed( level.pointToCell(c), 6 + Dungeon.ruleDepth() * 4, SacrificialFire.class, level ).setPrize(prize(level));
 
 		door.set( Door.Type.EMPTY );
 	}
@@ -84,7 +84,7 @@ public class SacrificeRoom extends SpecialRoom {
 	public static Item prize( Level level ) {
 
 		//1 floor set higher than normal
-		Weapon prize = Generator.randomWeapon( (Dungeon.depth / 5) + 1);
+		Weapon prize = Generator.randomWeapon( (Dungeon.ruleDepth() / 5) + 1);
 
 		if (Challenges.isItemBlocked(prize)){
 			return new Gold().random();

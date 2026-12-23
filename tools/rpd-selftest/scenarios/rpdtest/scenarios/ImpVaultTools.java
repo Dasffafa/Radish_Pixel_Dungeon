@@ -37,7 +37,7 @@ public class ImpVaultTools implements Scenario {
 			original.collect();
 		});
 		int oldSize = h.get(() -> Dungeon.hero.belongings.getItem(TestBag.class).items.size());
-		ImpVault.enterFromMain(h, 19);
+		ImpVault.enterFromMain(h, 23);
 		h.check(h.get(() -> Dungeon.hero.belongings.getItem(TestBag.class) == null), "原测试背包已封存");
 		h.saveAndReload();
 		int cell = h.get(ImpVaultTools::kitCell);

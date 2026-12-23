@@ -39,7 +39,7 @@ public class StoneOfFear extends Runestone {
 	}
 	
 	@Override
-	protected void activate(int cell) {
+	protected boolean activate(int cell) {
 
 		Char ch = Actor.findChar( cell );
 
@@ -49,7 +49,7 @@ public class StoneOfFear extends Runestone {
 
 		new Flare( 5, 16 ).color( 0xFF0000, true ).show(Dungeon.hero.sprite.parent, DungeonTilemap.tileCenterToWorld(cell), 2f );
 		Sample.INSTANCE.play( Assets.Sounds.READ );
-		
+		return true;
 	}
 	
 }

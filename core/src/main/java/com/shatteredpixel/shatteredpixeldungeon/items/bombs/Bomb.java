@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.bombs;
 
+import com.shatteredpixel.shatteredpixeldungeon.events.ItemUseEvent;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.custom.utils.RangeMap;
@@ -179,6 +180,7 @@ public class Bomb extends Item {
 	protected void onThrow( int cell ) {
 		boolean lit = lightingFuse;
 		lightingFuse = false;
+		if (lit && !Dungeon.level.pit[cell]) ItemUseEvent.consumed(curUser, this);
 		if (!Dungeon.level.pit[cell] && lit && GrenadierBombs.active(curUser)) {
 			onGrenadierThrow(curUser, cell);
 			return;

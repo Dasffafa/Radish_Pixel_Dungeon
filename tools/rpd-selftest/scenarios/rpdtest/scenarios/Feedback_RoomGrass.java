@@ -35,7 +35,7 @@ public class Feedback_RoomGrass implements Scenario {
 		h.world("第三大区房间绘制", () -> {
 			int depth = Dungeon.depth;
 			try {
-				Dungeon.depth = 12;
+				Dungeon.depth = 14;
 				for (Room room : new Room[]{new PlantsRoom(), new StripedRoom(), new GardenRoom(), new SecretGardenRoom()}) {
 					Level map = new CavesLevel();
 					map.setSize(Arena.W, Arena.W);
@@ -70,7 +70,7 @@ public class Feedback_RoomGrass implements Scenario {
 				Dungeon.depth = depth;
 			}
 		});
-		h.gotoLevel(15, GnollKingBossLevel.class);
+		h.gotoLevel(18, GnollKingBossLevel.class);
 		int[] map = h.get(() -> Dungeon.level.map.clone());
 		int dry = 0, green = 0;
 		for (int terrain : map) {

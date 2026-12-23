@@ -69,9 +69,9 @@ public class BranchJournal implements Scenario {
 			Notes.add(new IronKey(1));
 			Notes.add(Notes.Landmark.ALCHEMY);
 		});
-		ImpVault.enterFromMain(h, 19);
+		ImpVault.enterFromMain(h, 23);
 		h.world("宝库第一层的钥匙与炼金房", () -> {
-			Statistics.deepestFloor = 19;
+			Statistics.deepestFloor = 23;
 			Bundle legacy = new Bundle();
 			new Notes.LandmarkRecord(Notes.Landmark.ALCHEMY, 1).storeInBundle(legacy);
 			legacy.remove("branch_id");

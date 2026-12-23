@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.ui.changelist.rapd;
 
+import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.RegionalSprite;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.ChangesScene;
@@ -18,6 +19,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_17_Changes(changeInfos);
         add_v09_16_Changes(changeInfos);
         add_v09_15_Changes(changeInfos);
         add_v09_14_Changes(changeInfos);
@@ -35,6 +37,21 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_17_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.17", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+        changes = group(changeInfos, "rpd0917_group");
+        entry(changes, new ItemSprite(ItemSpriteSheet.AMULET), "rpd0917_route", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.IRON_KEY), "rpd0917_saves", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.TORCH), "rpd0917_quests", 1);
+        changes = group(changeInfos, "rpd0917_creatures");
+        entry(changes, new Image(new RegionalSprite.Rabbit()), "rpd0917_upper", 2);
+        entry(changes, new Image(new RegionalSprite.Spirit()), "rpd0917_caves", 1);
+        entry(changes, new Image(new RegionalSprite.Machine()), "rpd0917_city", 1);
+        entry(changes, new Image(new RegionalSprite.Flower()), "rpd0917_halls", 1);
     }
 
     public static void add_v09_16_Changes(ArrayList<ChangeInfo> changeInfos) {

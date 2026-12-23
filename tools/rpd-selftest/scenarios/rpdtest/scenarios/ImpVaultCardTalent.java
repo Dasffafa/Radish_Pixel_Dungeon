@@ -24,7 +24,7 @@ public class ImpVaultCardTalent implements Scenario {
 			hero.talents.get(2).put(Talent.SPIN_CARD, 0);
 			h.require(hero.belongings.getItem(CardDrawer.class) == null, "主线尚无抽卡器");
 		});
-		ImpVault.openEntrance(h, 19);
+		ImpVault.openEntrance(h, 23);
 		h.require(h.get(() -> Dungeon.hero.belongings.getItem(CardDrawer.class) == null), "进库前确认尚无抽卡器");
 		ImpVault.confirmEntrance(h);
 		h.world("还原旧版在库内学习天赋后已发放的抽卡器", () -> {

@@ -25,7 +25,7 @@ public class ConvictBees implements Scenario {
 	public void run(H h) {
 		h.newGame(HeroClasses.WARRIOR, "RPDTEST");
 		h.setHeroHP(300, 300);
-		h.gotoLevel(8, null);
+		h.gotoLevel(9, null);
 		h.closeWindows();
 		shatter(h, "主线入口层", 8);
 		travel(h, Branches.CONVICT, 1);
@@ -47,19 +47,19 @@ public class ConvictBees implements Scenario {
 		h.useAndWait(comb, Beecomb.AC_SUMMON);
 		h.check(h.get(() -> comb.bee_charge == 0 && Dungeon.level.mobs.stream().anyMatch(m ->
 				m instanceof Bee && m.alignment == Char.Alignment.ALLY && m.HT == 40 && m.defenseSkill == 17)),
-				"蜂巢召唤的友方蜜蜂也按第八层计算");
+				"蜂巢召唤的友方蜜蜂也按原第八层的强度计算");
 		h.affect(Dungeon.hero, AscensionChallenge.class);
 		shatter(h, "副本中的登顶挑战", 26);
 		h.detach(Dungeon.hero, AscensionChallenge.class);
-		travel(h, Branches.MAIN, 8);
-		h.check(h.get(() -> InterlevelScene.lastRegion == 2), "回到主线第八层仍按主线地域过场");
+		travel(h, Branches.MAIN, 9);
+		h.check(h.get(() -> InterlevelScene.lastRegion == 2), "回到主线第九层仍按主线地域过场");
 		shatter(h, "返回主线", 8);
 	}
 
 	private void travel(H h, String branch, int depth) {
 		int stair = h.get(() -> {
 			for (LevelTransition t : Dungeon.level.transitions) {
-				if (branch.equals(t.destBranch) && t.destDepth == depth && "convict:main-8".equals(t.linkId)) return t.cell();
+				if (branch.equals(t.destBranch) && t.destDepth == depth && "convict:main-9".equals(t.linkId)) return t.cell();
 			}
 			return -1;
 		});

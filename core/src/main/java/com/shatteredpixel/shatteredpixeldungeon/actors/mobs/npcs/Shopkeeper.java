@@ -193,7 +193,7 @@ public class Shopkeeper extends NPC {
 
 	public static int sellPrice(Item item){
 		if (item instanceof SilverScaleArmor) return item.value();
-		int ax= 5 * (Dungeon.depth / 5 + 1);
+		int ax= 5 * (Dungeon.ruleDepth() / 5 + 1);
 		if (item instanceof MeleeWeapon){
 
 			int price = 20 * ((MeleeWeapon)item).tier;
@@ -367,7 +367,7 @@ public class Shopkeeper extends NPC {
 		if (Dungeon.hero.buff(AscensionChallenge.class) != null){
 			return Messages.get(this, "talk_ascent");
 		}
-		switch (Dungeon.depth){
+		switch (Dungeon.ruleDepth()){
 			case 6: default:
 				return Messages.get(this, "talk_prison_intro") + "\n\n" + Messages.get(this, "talk_prison_" + Dungeon.hero.heroClass.name());
 			case 11:

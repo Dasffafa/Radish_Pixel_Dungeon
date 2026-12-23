@@ -21,6 +21,17 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.HellFiend;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.FireCrystalFlower;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Phoenix;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.MD100;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Wyvern;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.WoodSpirit;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.OversizedCrab;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.DesperateAdventurer;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.RottingCorpse;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.SewerRabbit;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Artillerist;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.ClusteredSkeleton;
@@ -72,7 +83,23 @@ public class Bestiary {
 		}
 		
 		// ====== 主线怪物表 ======
-		return getMainMobs(depth);
+		int ruleDepth = Dungeon.layout.rules(depth);
+		ArrayList<Class<? extends Mob>> mobs = getMainMobs(ruleDepth);
+		// 经典档不追加新怪，也不为稀有螃蟹额外取随机数。
+		if (Dungeon.layout == FloorLayout.EXPANDED && Branches.MAIN.equals(Dungeon.branchId)
+				&& depth > 0 && depth < Dungeon.layout.last && !Dungeon.layout.boss(depth)) {
+			if (ruleDepth == 2 || ruleDepth == 3) mobs.add(SewerRabbit.class);
+			if (ruleDepth == 4) mobs.add(RottingCorpse.class);
+			if (ruleDepth == 7 || ruleDepth == 8) mobs.add(DesperateAdventurer.class);
+			if (ruleDepth == 9 && Random.Int(4) == 0) mobs.add(OversizedCrab.class);
+			if (ruleDepth == 12 || ruleDepth == 13) mobs.add(WoodSpirit.class);
+			if (ruleDepth == 14) mobs.add(Wyvern.class);
+			if (ruleDepth >= 16 && ruleDepth <= 18) mobs.add(MD100.class);
+			if (ruleDepth == 18 || ruleDepth == 19) mobs.add(Phoenix.class);
+			if (ruleDepth == 22 || ruleDepth == 23) mobs.add(FireCrystalFlower.class);
+			if (ruleDepth == 23 || ruleDepth == 24) mobs.add(HellFiend.class);
+		}
+		return mobs;
 	}
 	
 	// ====== 苔藓分支怪物表 ======
@@ -256,7 +283,7 @@ public class Bestiary {
 			return;
 		}
 		
-		switch (depth){
+		switch (Dungeon.layout.rules(depth)){
 			
 			// Sewers
 			default:

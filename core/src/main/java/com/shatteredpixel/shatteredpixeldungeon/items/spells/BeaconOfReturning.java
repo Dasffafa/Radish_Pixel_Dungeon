@@ -160,7 +160,7 @@ public class BeaconOfReturning extends Spell {
 			}
 
 			//cannot return to mining level
-			if (returnDepth >= 11 && returnDepth <= 14 && returnBranchId.equals(Branches.MINING)){
+			if (Branches.MINING.equals(returnBranchId)){
 				GLog.w( Messages.get(ScrollOfTeleportation.class, "no_tele") );
 				return;
 			}

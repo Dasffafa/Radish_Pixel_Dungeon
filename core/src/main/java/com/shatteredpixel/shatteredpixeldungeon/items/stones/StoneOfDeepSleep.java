@@ -38,7 +38,7 @@ public class StoneOfDeepSleep extends Runestone {
 	}
 	
 	@Override
-	protected void activate(int cell) {
+	protected boolean activate(int cell) {
 
 		if (Actor.findChar(cell) != null) {
 
@@ -54,6 +54,6 @@ public class StoneOfDeepSleep extends Runestone {
 		}
 		
 		Sample.INSTANCE.play( Assets.Sounds.LULLABY );
-		
+		return true;
 	}
 }

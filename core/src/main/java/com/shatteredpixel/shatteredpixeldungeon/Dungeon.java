@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
@@ -222,6 +223,13 @@ public class Dungeon {
 	public static QuickSlot quickslot = new QuickSlot();
 	
 	public static int depth;
+	public static FloorLayout layout = FloorLayout.EXPANDED;
+
+	// 分支的局部层号不按主线折算。不要将此返回值写入楼梯、钥匙或存档位置。
+	public static int ruleDepth() {
+		return Branches.MAIN.equals(branchId) ? layout.rules(depth) : depth;
+	}
+
 	// 当前分支的字符串标识（如 "main", "moss", "mining"）
 	public static String branchId = Branches.MAIN;
 
@@ -233,7 +241,7 @@ public class Dungeon {
 	public static boolean levelJustGenerated;
 
 	// 测试工具（升降器）用：让下一次 newLevel() 直接使用指定的关卡类，
-	// 用于在同一层里指定要打哪个 Boss 变体（如第10层的典狱长 / 天狗）。用后自动清空。
+	// 用于在同一层里指定要打哪个 Boss 变体（如监狱的典狱长 / 天狗）。用后自动清空。
 	public static Class<? extends Level> forcedLevelClass = null;
 
 	public static int gold;
@@ -255,6 +263,7 @@ public class Dungeon {
 	public static long seed;
 	
 	public static void init() {
+		layout = FloorLayout.EXPANDED;
 		ActionIndicator.clearAction();
 
 		// 初始化事件系统（自动扫描并注册订阅类）
@@ -390,8 +399,8 @@ public class Dungeon {
 				throw new IllegalStateException("Invalid floor: " + branchId + ":" + depth);
 		}
 		
-		// 第10层的 Boss 选择：典狱长与天狗随机替换出现
-		if (branchId.equals(Branches.MAIN) && depth == 10 && level instanceof PrisonBossLevel) {
+		// 监狱的 Boss 选择：典狱长与天狗随机替换出现
+		if (branchId.equals(Branches.MAIN) && depth == layout.at(10) && level instanceof PrisonBossLevel) {
 			Random.pushGenerator( Dungeon.seedCurDepth()+2 );
 			boolean warden = Random.Float() < 0.5f;
 			Random.popGenerator();
@@ -400,8 +409,8 @@ public class Dungeon {
 			}
 		}
 
-		// 第15层的 Boss 选择
-		if (branchId.equals(Branches.MAIN) && depth == 15) {
+		// 洞穴的 Boss 选择
+		if (branchId.equals(Branches.MAIN) && depth == layout.at(15)) {
 			// deterministic per (branch, depth), independent of prior branch exploration
 			Random.pushGenerator( Dungeon.seedCurDepth()+1 );
 			level = GenerateCaveBossLevel();
@@ -452,7 +461,7 @@ public class Dungeon {
 	 * 创建主线分支的地图变体
 	 */
 	private static Level createMainBranchVariant(int depth) {
-		switch (depth) {
+		switch (layout.rules(depth)) {
 			case 2:
 			case 3:
 			case 4:
@@ -515,7 +524,7 @@ public class Dungeon {
 	public static long seedForDepth(int depth, String branchId){
 		int lookAhead = depth;
 		// 使用 branchId 的 hashCode 来生成不同的种子
-		lookAhead += 30 * Math.abs(branchId.hashCode() % 100);
+		lookAhead += (layout == FloorLayout.CLASSIC ? 30 : 32) * Math.abs(branchId.hashCode() % 100);
 
 		Random.pushGenerator( seed );
 
@@ -529,15 +538,15 @@ public class Dungeon {
 	}
 	
 	public static boolean shopOnLevel() {
-		return depth == 6 || depth == 11 || depth == 16;
+		return Branches.MAIN.equals(branchId) && layout.first(depth)
+				&& layout.region(depth) >= 1 && layout.region(depth) <= 3;
 	}
 
 	public static boolean smwcLevel() {
-		return Branches.MAIN.equals(branchId)
-				&& (depth == 1 || depth == 6 || depth == 11 || depth == 16 || depth == 21);
+		return Branches.MAIN.equals(branchId) && layout.first(depth);
 	}
-	
-	//「当前所在的这一层是不是首领层」。支线的 depth 从 1 重新计数，不能套主线的 5/10/15…：
+
+	//「当前所在的这一层是不是首领层」。支线的 depth 从 1 重新计数，不能套用主线的首领间隔：
 	//传奇重犯副本整层就是首领战，其余支线层都不是。
 	//要问「主线第 N 层是不是首领层」的调用方用下面带参数的重载。
 	public static boolean bossLevel() {
@@ -548,15 +557,15 @@ public class Dungeon {
 	}
 	
 	public static boolean bossLevel( int depth ) {
-		return depth == 5 || depth == 10 || depth == 15 || depth == 20 || depth == 25;
+		return layout.boss(depth);
 	}
 
 	// 宝库保存为 vault:1，环境强度跟随这一局小恶魔所在的主线楼层。
 	public static int floorScalingDepth() {
 		if (Branches.VAULT.equals(branchId) && Imp.Quest.entranceDepth > 0) {
-			return Imp.Quest.entranceDepth;
+			return layout.rules(Imp.Quest.entranceDepth);
 		}
-		return depth;
+		return ruleDepth();
 	}
 
 	public static int scalingDepth() {
@@ -663,92 +672,61 @@ public class Dungeon {
 		dropped.add( item );
 	}
 
+	private static boolean regularMainFloor() {
+		return Branches.MAIN.equals(branchId) && depth > 0 && depth < layout.last && !layout.boss(depth);
+	}
+
 	public static boolean posNeeded() {
+		if (!regularMainFloor()) return false;
+		int left = 2 * (layout.region(depth) + 1) - LimitedDrops.STRENGTH_POTIONS.count;
+		if (left <= 0) return false;
 
-		if (depth==0 || !branchId.equals(Branches.MAIN)) return false;
-
-		//2 POS each floor set
-		int posLeftThisSet = 2 - (LimitedDrops.STRENGTH_POTIONS.count - (depth / 5) * 2);
-		if (posLeftThisSet <= 0) return false;
-
-		int floorThisSet = (depth % 5);
-
-		//pos drops every two floors, (numbers 1-2, and 3-4) with a 50% chance for the earlier one each time.
-		int targetPOSLeft = 2 - floorThisSet/2;
-		if (floorThisSet % 2 == 1 && Random.Int(2) == 0) targetPOSLeft --;
-
-		if (targetPOSLeft < posLeftThisSet) return true;
-		else return false;
-
+		// 前两层出一瓶，余下普通层再出一瓶。旧档沿用原来的随机调用顺序。
+		int floor = layout.floor(depth);
+		if (layout == FloorLayout.CLASSIC) {
+			int target = 2 - floor/2;
+			if (floor % 2 == 1 && Random.Int(2) == 0) target--;
+			return target < left;
+		}
+		if (floor <= 2) return left == 2 && (floor == 2 || Random.Int(2) == 0);
+		return Random.Int(layout.stride - floor) == 0;
 	}
-	
+
+	private static boolean limitedDropNeeded(LimitedDrops drop, int quota) {
+		if (!regularMainFloor()) return false;
+		int left = quota * (layout.region(depth) + 1) - drop.count;
+		return left > 0 && Random.Int(layout.stride - layout.floor(depth)) < left;
+	}
+
 	public static boolean souNeeded() {
-
-		if (depth==0 || !branchId.equals(Branches.MAIN)) return false;
-
-		int souLeftThisSet;
-		//3 SOU each floor set
-		souLeftThisSet = 3 - (LimitedDrops.UPGRADE_SCROLLS.count - (depth / 5) * 3);
-		if (souLeftThisSet <= 0) return false;
-
-		int floorThisSet = (depth % 5);
-		//chance is floors left / scrolls left
-		return Random.Int(5 - floorThisSet) < souLeftThisSet;
+		return limitedDropNeeded(LimitedDrops.UPGRADE_SCROLLS, 3);
 	}
-	
+
 	public static boolean asNeeded() {
-
-		if (depth==0) return false;
-
-		//1 AS each floor set
-		int asLeftThisSet = 1 - (LimitedDrops.ARCANE_STYLI.count - (depth / 5));
-		if (asLeftThisSet <= 0) return false;
-
-		int floorThisSet = (depth % 5);
-		//chance is floors left / scrolls left
-		return Random.Int(5 - floorThisSet) < asLeftThisSet;
+		return limitedDropNeeded(LimitedDrops.ARCANE_STYLI, 1);
 	}
 
-	public static boolean enchStoneNeeded(){
-		//1 enchantment stone, spawns on chapter 2 or 3
-		if (!LimitedDrops.ENCH_STONE.dropped()){
-			int region = 1+depth/5;
-			if (region > 1){
-				int floorsVisited = depth - 5;
-				if (floorsVisited > 4) floorsVisited--; //skip floor 10
-				return Random.Int(9-floorsVisited) == 0; //1/8 chance each floor
-			}
-		}
-		return false;
+	public static boolean enchStoneNeeded() {
+		if (!regularMainFloor() || LimitedDrops.ENCH_STONE.dropped()) return false;
+		int region = layout.region(depth);
+		if (region < 1 || region > 2) return false;
+		int left = (3 - region) * (layout.stride - 1) - layout.floor(depth) + 1;
+		return Random.Int(left) == 0;
 	}
 
-	public static boolean intStoneNeeded(){
-		//one stone on floors 1-3
-		return depth < 5 && !LimitedDrops.INT_STONE.dropped() && Random.Int(4-depth) == 0;
+	public static boolean intStoneNeeded() {
+		return regularMainFloor() && depth <= 3 && !LimitedDrops.INT_STONE.dropped() && Random.Int(4-depth) == 0;
 	}
 
-	public static boolean trinketCataNeeded(){
-		if(depth == 0)return false;
-		//one trinket catalyst on floors 1-3
-		return depth < 5 && !LimitedDrops.TRINKET_CATA.dropped() && Random.Int(4-depth) == 0;
+	public static boolean trinketCataNeeded() {
+		return regularMainFloor() && depth <= 3 && !LimitedDrops.TRINKET_CATA.dropped() && Random.Int(4-depth) == 0;
 	}
 
-	public static boolean labRoomNeeded(){
-		//one laboratory each floor set, in floor 3 or 4, 1/2 chance each floor
-		int region = 1+depth/5;
-		if (region > LimitedDrops.LAB_ROOM.count){
-			int floorThisRegion = depth%5;
-			if (floorThisRegion >= 4 || (floorThisRegion == 3 && Random.Int(2) == 0)){
-				return true;
-			}
-		}
-		return false;
+	public static boolean labRoomNeeded() {
+		if (!regularMainFloor() || layout.region(depth) < LimitedDrops.LAB_ROOM.count) return false;
+		int floor = layout.floor(depth);
+		return floor >= 4 || (floor == 3 && Random.Int(2) == 0);
 	}
-
-	// 1/4
-	// 3/4 * 1/3 = 3/12 = 1/4
-	// 3/4 * 2/3 * 1/2 = 6/24 = 1/4
-	// 1/4
 
 	private static final String INIT_VER	= "init_ver";
 	private static final String VERSION		= "version";
@@ -793,6 +771,7 @@ public class Dungeon {
 				bundle.put( CHALLENGES, challenges );
 				bundle.put( MOBS_TO_CHAMPION, mobsToChampion );
 				bundle.put( HERO, hero );
+				layout.store(bundle);
 				bundle.put( DEPTH, depth );
 				bundle.put( BRANCH_ID, branchId );
 				String[] chains = new String[gateChains.size()];
@@ -895,6 +874,11 @@ public class Dungeon {
 	public static void loadGame( int save, boolean fullLoad ) throws IOException {
 		
 		Bundle bundle = FileUtils.bundleFromFile( GamesInProgress.gameFile( save ) );
+		try {
+			layout = FloorLayout.read(bundle);
+		} catch (IllegalArgumentException e) {
+			throw new IncompatibleSaveException(e.getMessage());
+		}
 
 		//pre-1.3.0 saves
 		if (bundle.contains(INIT_VER)){
@@ -996,7 +980,8 @@ public class Dungeon {
 				if (parts.length == 2) gateChains.put(parts[0], Integer.parseInt(parts[1]));
 			}
 		}
-		if (!bundle.contains(BRANCH_ID) || !Branches.exists(branchId)) {
+		if (!bundle.contains(BRANCH_ID) || !Branches.exists(branchId)
+				|| depth > Branches.get(branchId).maxDepth) {
 			throw new IncompatibleSaveException("Invalid saved branch: " + branchId);
 		}
 
@@ -1020,7 +1005,7 @@ public class Dungeon {
 
 		droppedItems = new SparseArray<>();
 		portedItems = new SparseArray<>();
-		for (int i=1; i <= 26; i++) {
+		for (int i=1; i <= layout.last; i++) {
 
 			//dropped items
 			ArrayList<Item> items = new ArrayList<>();
@@ -1099,6 +1084,7 @@ public class Dungeon {
 	}
 	
 	public static void preview( GamesInProgress.Info info, Bundle bundle ) {
+		info.layout = FloorLayout.read(bundle);
 		info.depth = bundle.getInt( DEPTH );
 		info.branchId = bundle.getString( BRANCH_ID );
 		info.version = bundle.getInt( VERSION );

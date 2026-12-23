@@ -19,7 +19,7 @@ public class ImpVaultMirrorLayout implements Scenario {
 
 	public void run(H h) {
 		h.newGame(HeroClasses.JUMBLE, "RPDTEST");
-		ImpVault.enterFromMain(h, 19);
+		ImpVault.enterFromMain(h, 23);
 		Languages original = h.get(Messages::lang);
 		VaultMirror mirror = h.get(ImpVaultMirror::mirror);
 		for (Languages lang : new Languages[]{Languages.CHINESE, Languages.ENGLISH}) {

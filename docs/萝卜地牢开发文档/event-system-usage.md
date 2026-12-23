@@ -114,6 +114,15 @@ if (event.isCancelled()) {
 
 订阅伤害事件时务必判空 `Dungeon.hero`、`Dungeon.level`、`heroFOV`、`target.pos` 范围。
 
+## 消耗品使用
+
+绝望的冒险者在英雄成功使用消耗品时获得 5 回合激素涌动，连续使用刷新时间。用掉物品的回合也计入持续时间。按物品的实际结算位置选择一个入口。
+
+- 读卷轴沿用 `ReadScrollEvent`，进食沿用 `HeroEatFoodEvent`。后者也能由号角等来源发布，仅食物和种子符合这项触发条件。
+- 背包中主动消耗一件物品用 `Item.consumeOne(hero)`。图纸制造成功走此路径。背包移动、出售、炼金材料、取消选物等仍用普通取出流程。
+- 投掷物在飞行前已离开背包，确认破碎、引爆或生效后用 `ItemUseEvent.consumed(user, item)`。符石落空或闪现失败时能捡回，掉进深渊的药水也没有破碎，这些情况不发布事件。
+- 需要选择目标的物品在确认并应用后触发。检查 `RegionalSupplies` 和 `RegionalConsumption`，覆盖成功、失败、取消和读档。
+
 ## 最佳实践
 
 1. **命名**：事件用 `XxxEvent` 格式，字段用 getter 暴露。

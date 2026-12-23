@@ -51,7 +51,7 @@ public class EngineerTrapAlarms implements Scenario {
 			h.check(amok(ally) == 0 && amok(Dungeon.hero) == 0, "不对友方施加狂乱");
 			int depth = Dungeon.depth;
 			try {
-				Dungeon.depth = 10;
+				Dungeon.depth = 12;
 				Dungeon.hero.pos += 1;
 				Dungeon.hero.sprite.place(Dungeon.hero.pos);
 				install(cell, new GuardianTrap()).trigger();

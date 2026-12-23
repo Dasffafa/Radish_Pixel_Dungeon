@@ -18,6 +18,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.potions;
 
+import com.shatteredpixel.shatteredpixeldungeon.events.ItemUseEvent;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -82,6 +83,7 @@ public class PotionPack extends Item {
 				p.shatter( cell );
 			}
 		}
+		if (!potions.isEmpty()) ItemUseEvent.consumed(curUser, this);
 		potions.clear();
 	}
 

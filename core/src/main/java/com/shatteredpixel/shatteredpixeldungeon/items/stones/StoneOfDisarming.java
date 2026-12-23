@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.stones;
 
+import com.shatteredpixel.shatteredpixeldungeon.events.ItemUseEvent;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -140,6 +141,7 @@ public class StoneOfDisarming extends InventoryStone {
 	@Override
 	protected void onThrow(int cell) {
 		activateALT(cell);
+		if (!anonymous) ItemUseEvent.consumed(curUser, this);
 	}
 
 	public void activateALT(final int cell) {

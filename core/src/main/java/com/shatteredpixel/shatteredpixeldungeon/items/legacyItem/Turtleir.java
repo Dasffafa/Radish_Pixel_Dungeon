@@ -129,7 +129,7 @@ public class Turtleir extends LegacyItemArmor {
         }
 
         public int blastDamage(){
-            return (Dungeon.depth/5 + 1) * lvl * 3;
+            return (Dungeon.ruleDepth()/5 + 1) * lvl * 3;
         }
 
         @Override

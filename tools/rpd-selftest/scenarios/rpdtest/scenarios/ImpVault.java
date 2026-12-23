@@ -37,7 +37,7 @@ public class ImpVault implements Scenario {
 	}
 
 	static void enter(H h, String seed) {
-		enter(h, seed, 19);
+		enter(h, seed, 23);
 	}
 
 	static void enter(H h, String seed, int depth) {
@@ -52,7 +52,7 @@ public class ImpVault implements Scenario {
 
 	static void openEntrance(H h, int depth) {
 		h.gotoLevel(depth, CityLevel.class);
-		while (depth < 19 && !h.get(() -> imp() != null)) h.gotoLevel(++depth, CityLevel.class);
+		while (depth < 23 && !h.get(() -> imp() != null)) h.gotoLevel(++depth, CityLevel.class);
 		final int entrance = depth;
 		h.require(h.get(() -> imp() != null), "主线生成委托房间");
 		h.note("宝库入口楼层 " + entrance);
@@ -100,7 +100,7 @@ public class ImpVault implements Scenario {
 		h.chooseOption(0);
 		h.waitReady();
 		h.require(h.get(() -> Dungeon.level instanceof VaultLevel), "抵达宝库");
-		h.check(h.get(() -> Dungeon.depth == 1 && Dungeon.scalingDepth() == entrance
+		h.check(h.get(() -> Dungeon.depth == 1 && Dungeon.scalingDepth() == Dungeon.layout.rules(entrance)
 				&& Dungeon.challengeRegion() == 4), "宝库层号保持为 1，强度对应主线第 " + entrance + " 层");
 		h.closeWindows();
 		h.check(h.get(() -> Dungeon.hero.belongings.secondaryArmor == null && Dungeon.gold == 0 && Dungeon.energy == 0), "副甲与货币封存");
@@ -159,7 +159,7 @@ public class ImpVault implements Scenario {
 	}
 
 	static void verifyShop(H h, boolean expected) {
-		h.gotoLevel(20, CityBossLevel.class);
+		h.gotoLevel(24, CityBossLevel.class);
 		h.world("解除王座层封锁", () -> Dungeon.level.unseal());
 		h.frames(5);
 		h.check(h.get(() -> Reflect.<ImpShopRoom>get(Dungeon.level, "impShop").shopSpawned() == expected),

@@ -407,6 +407,10 @@ public class Blacksmith extends NPC {
 				upgrades = node.getInt( UPGRADES );
 				smiths = node.getInt( SMITHS );
 
+				// 已刷出铁匠不等于已有锻造结果。跨档读取前清空可选奖励。
+				smithRewards = null;
+				smithEnchant = null;
+				smithGlyph = null;
 				if (node.contains( SMITH_REWARDS )){
 					smithRewards = new ArrayList<>((Collection<Item>) ((Collection<?>) node.getCollection( SMITH_REWARDS )));
 					if (node.contains(ENCHANT)) {
@@ -421,7 +425,8 @@ public class Blacksmith extends NPC {
 		}
 		
 		public static ArrayList<Room> spawn( ArrayList<Room> rooms ) {
-			if (!spawned && Dungeon.depth > 11 && Random.Int( 15 - Dungeon.depth ) == 0) {
+			if (!spawned && Dungeon.depth > Dungeon.layout.at(11) && Dungeon.depth < Dungeon.layout.at(15)
+					&& Random.Int(Dungeon.layout.at(15) - Dungeon.depth) == 0) {
 				
 					rooms.add(new BlacksmithRoom());
 					spawned = true;

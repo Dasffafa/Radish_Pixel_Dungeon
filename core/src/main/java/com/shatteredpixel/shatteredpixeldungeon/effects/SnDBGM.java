@@ -14,7 +14,7 @@ import com.watabou.noosa.audio.Music;
  * - music/snd/*
  * so they are not mixed with Radish/Shattered's original audio files.
  * <p>
- * Music tracks are organized by dungeon region (5 floors each):
+ * 以下区间按 Dungeon.ruleDepth() 列出，两种主线布局共用同一套曲目。
  * - Sewers:  depth 1-5
  * - Prison:  depth 6-10
  * - Caves:   depth 11-15
@@ -25,7 +25,7 @@ import com.watabou.noosa.audio.Music;
  */
 public class SnDBGM {
 
-    // ========== SEWERS (depth 1-5) ==========
+    // ========== SEWERS ==========
     private static final String[] SEWERS_TRACKS = {
             // 对应SnD地牢
             "music/snd/aleksander/Into The Depths.ogg",
@@ -40,7 +40,7 @@ public class SnDBGM {
     };
     private static final float[] SEWERS_CHANCES;
 
-    // ========== PRISON (depth 6-10) ==========
+    // ========== PRISON ==========
     private static final String[] PRISON_TRACKS = {
             // 对应SnD森林
             "music/snd/aleksander/Dicing Opponents.ogg",
@@ -57,7 +57,7 @@ public class SnDBGM {
     };
     private static final float[] PRISON_CHANCES;
 
-    // ========== CAVES (depth 11-15) ==========
+    // ========== CAVES ==========
     private static final String[] CAVES_TRACKS = {
             // 对应Snd巢穴
             "music/snd/aleksander/Into The Depths.ogg",
@@ -72,7 +72,7 @@ public class SnDBGM {
     };
     private static final float[] CAVES_CHANCES;
 
-    // ========== CITY (depth 16-20) ==========
+    // ========== CITY ==========
     private static final String[] CITY_TRACKS = {
             // 对应SnD坟墓
             "music/snd/aleksander/Defense Ready.ogg",
@@ -90,7 +90,7 @@ public class SnDBGM {
     };
     private static final float[] CITY_CHANCES;
 
-    // ========== HALLS (depth 21-25) ==========
+    // ========== HALLS ==========
     private static final String[] HALLS_TRACKS = {
             // 对应SnD深渊
             "music/snd/aleksander/Defense Ready.ogg",
@@ -142,7 +142,7 @@ public class SnDBGM {
             return false;
         }
 
-        int depth = Dungeon.depth;
+        int depth = Dungeon.ruleDepth();
         String[] tracks;
         float[] chances;
 

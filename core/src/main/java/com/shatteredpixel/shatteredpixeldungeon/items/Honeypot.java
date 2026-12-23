@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
+import com.shatteredpixel.shatteredpixeldungeon.events.ItemUseEvent;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -67,7 +68,7 @@ public class Honeypot extends Item {
 			
 			hero.sprite.zap( hero.pos );
 			
-			detach( hero.belongings.backpack );
+			consumeOne(hero);
 
 			Item item = shatter( hero, hero.pos );
 			if (!item.collect()){
@@ -88,6 +89,7 @@ public class Honeypot extends Item {
 			super.onThrow( cell );
 		} else {
 			Dungeon.level.drop(shatter( null, cell ), cell);
+			ItemUseEvent.consumed(curUser, this);
 		}
 	}
 	

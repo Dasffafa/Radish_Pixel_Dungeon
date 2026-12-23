@@ -120,7 +120,9 @@ class MobStats extends Button {
 		}
 		String[] base = BASE.get(mob.getClass());
 		int evasion = mob.defenseSkill;
-		if (mob.getClass() == Goo.class) {
+		if (mob instanceof RegionalMob) {
+			base = ((RegionalMob) mob).baseStats();
+		} else if (mob.getClass() == Goo.class) {
 			Goo goo = (Goo) mob;
 			base = new String[]{goo.attackMin() + "-" + goo.attackMax(), "0-2", String.valueOf(goo.attackSkill(null))};
 			evasion = goo.baseEvasion();

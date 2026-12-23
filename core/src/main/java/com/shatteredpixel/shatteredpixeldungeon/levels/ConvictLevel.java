@@ -40,7 +40,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 
 /**
- * 传奇重犯副本：单层竞技场，从主线第 8 层进入。
+ * 传奇重犯副本：单层竞技场，从主线监狱第 3 层进入。
  * 地形按用户给定的墙线片段生成：上方大竞技场，下方窄走廊（入口在走廊底部正中），
  * 中间那扇上锁的门在击败传奇重犯后打开。
  */
@@ -191,7 +191,7 @@ public class ConvictLevel extends Level {
 		int entrance = pointToCell( ENTRANCE_X, ENTRANCE_Y );
 		Level.set( entrance, Terrain.ENTRANCE, this );
 		transitions.add( LevelTransition.branchUp( this, entrance,
-				"convict:main-8", Branches.MAIN, 8 ) );
+				"convict:main-" + Dungeon.layout.at(8), Branches.MAIN, Dungeon.layout.at(8) ) );
 
 		return true;
 	}

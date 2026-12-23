@@ -65,7 +65,7 @@ public class Torch extends Item {
 			
 			hero.sprite.operate( hero.pos );
 			
-			detach( hero.belongings.backpack );
+			consumeOne(hero);
 			
 			Buff.affect(hero, Light.class, Light.DURATION);
 			Sample.INSTANCE.play(Assets.Sounds.BURNING);

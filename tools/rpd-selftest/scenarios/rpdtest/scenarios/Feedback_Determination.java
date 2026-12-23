@@ -51,7 +51,7 @@ public class Feedback_Determination implements Scenario {
 		h.world("物理伤害下限与致命判定", () -> {
 			Hero hero = Dungeon.hero;
 			Frog frog = new Frog();
-			Dungeon.depth = 21;
+			Dungeon.depth = 25;
 			hero.belongings.weapon = null;
 			hero.belongings.armor = new ClothArmor() {
 				@Override public int DRMin(int lvl) { return 20; }

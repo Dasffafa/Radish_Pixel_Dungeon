@@ -635,7 +635,8 @@ public final class CardEffects {
 		int cardDamage = dmg;
 
 		// 伏击加成：隐身攻击时按准备等级提升伤害
-		boolean sneaking = hero.invisible > 0 && hero.canSurpriseAttack();
+		boolean surprise = ch instanceof Mob && ((Mob) ch).surprisedBy(hero);
+		boolean sneaking = hero.invisible > 0 && surprise;
 		if (sneaking) {
 			float bonus = 0.10f; // 默认最低档
 			Preparation prep = hero.buff(Preparation.class);
@@ -647,7 +648,6 @@ public final class CardEffects {
 			dmg = Math.round(dmg * (1f + bonus));
 		}
 
-		boolean surprise = ch instanceof Mob && ((Mob) ch).surprisedBy(hero);
 		boolean prepared = surprise && hero.buff(Preparation.class) != null;
 		ch.damage(new DamageInfo(dmg, DamageType.PHYSICAL, hero, null, card));
 
@@ -938,7 +938,7 @@ public final class CardEffects {
 		}
 
 		public void onCardKill(Hero hero, int pos) {
-			int gold = Math.max(1, Dungeon.depth * 6 * wealthLevel(hero));
+			int gold = Math.max(1, Dungeon.ruleDepth() * 6 * wealthLevel(hero));
 			Dungeon.level.drop(new com.shatteredpixel.shatteredpixeldungeon.items.Gold(gold), pos).sprite.drop();
 			int heal = hero.pointsInTalent(Talent.EXTRA_BLESSING);
 			if (heal > 0) {

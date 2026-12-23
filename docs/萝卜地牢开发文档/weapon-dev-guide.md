@@ -219,6 +219,7 @@ Hero.attackDelay()
 ### 阶段 C：伤害构建与攻击中事件 — `AttackBundle` & `AttackEvent` & `proc`
 
 1. **`AttackBundle.rollBaseDamage()` → `rollCritical()` → `build()`**
+   - 真实智能与巧匠能让怪物持有武器，基础掷点会改走武器。需要保留自身保底、成长等效果的怪物可实现 `AttackBundle.WeaponRoller`。食人兔取当前武器的掷点上限，木灵在正常掷点后加上成长值。
    - 最高和最低伤害箭头取自武器的实际掷点区间。使用 `rollWeaponRange` 或 `rollNormalRange`，特殊规则已掷出结果时用 `recordWeaponRoll(low, high, roll)` 记录，无须再掷。多次取最高时保留被选中那一次的标记，固定伤害不标箭头。
    - 界面设置里的“伤害极值与克制提示”只控制跳字上的极值箭头和强弱提示。攻击类型图标、属性面板和实际倍率独立于这个开关。
    - 掷基础伤害（潜行时走 `Preparation` 公式）→ 暴击判定 → 构建 `DamageInfo`（出伤各类 modifier）→ `Weapon.modifyDamageInfo()`。

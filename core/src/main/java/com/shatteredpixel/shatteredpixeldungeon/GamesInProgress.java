@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
@@ -137,6 +138,7 @@ public class GamesInProgress {
 		
 		info.depth = Dungeon.depth;
 		info.branchId = Dungeon.branchId;
+		info.layout = Dungeon.layout;
 		info.challenges = Dungeon.challenges;
 
 		info.seed = Dungeon.seed;
@@ -175,6 +177,7 @@ public class GamesInProgress {
 		
 		public int depth;
 		public String branchId;
+		public FloorLayout layout = FloorLayout.EXPANDED;
 		public int version;
 		public int challenges;
 

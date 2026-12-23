@@ -290,6 +290,9 @@ public class Ghost extends NPC {
 				weapon	= (Weapon)node.get( WEAPON );
 				armor	= (Armor)node.get( ARMOR );
 
+				// 老档可能没有这两项，不能带入上一位英雄的奖励。
+				enchant = null;
+				glyph = null;
 				if (node.contains(ENCHANT)) {
 					enchant = (Weapon.Enchantment) node.get(ENCHANT);
 					glyph   = (Armor.Glyph) node.get(GLYPH);
@@ -300,7 +303,7 @@ public class Ghost extends NPC {
 		}
 		
 		public static void spawn( SewerLevel level, Room room ) {
-			if (!spawned && Dungeon.depth > 1 && Random.Int( 5 - Dungeon.depth ) == 0) {
+			if (!spawned && Dungeon.depth > 1 && Dungeon.depth <= 4 && Random.Int(5 - Dungeon.depth) == 0) {
 				
 				Ghost ghost = new Ghost();
 				do {

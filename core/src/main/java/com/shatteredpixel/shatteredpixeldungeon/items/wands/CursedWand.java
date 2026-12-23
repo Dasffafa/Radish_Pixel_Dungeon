@@ -1233,7 +1233,7 @@ public class CursedWand {
 		@Override
 		public boolean valid(Item origin, Char user, Ballistica bolt, boolean positiveOnly) {
 			//can't happen on floors where chasms aren't allowed
-            return !Dungeon.bossLevel() && Dungeon.depth <= 25 && Objects.equals(Dungeon.branchId, "main");
+            return !Dungeon.bossLevel() && Dungeon.depth < Dungeon.layout.last && Objects.equals(Dungeon.branchId, "main");
         }
 
 		@Override

@@ -169,8 +169,8 @@ public abstract class RegularLevel extends Level {
 			roomExit = null;
 		}
 
-		// 计算当前区域（每5层为一个区域）
-		int region = (Dungeon.depth - 1) / 5 + 1;
+		// 区域难度和原有掉落表使用同一进度
+		int region = (Dungeon.ruleDepth() - 1) / 5 + 1;
 
 		// 每区平均房间数增加：1/1/2/2/2
 		int roomIncrement = 0;
@@ -246,7 +246,7 @@ public abstract class RegularLevel extends Level {
 	protected abstract Painter painter();
 	
 	protected int nTraps() {
-		return Random.NormalIntRange( 2, 3 + (Dungeon.depth/5) );
+		return Random.NormalIntRange( 2, 3 + (Dungeon.ruleDepth()/5) );
 	}
 	
 	protected Class<?>[] trapClasses(){
@@ -263,7 +263,7 @@ public abstract class RegularLevel extends Level {
 			if (!Statistics.amuletObtained) return 0;
 			else                            return 10;
 		}
-		int mobs = 3 + Dungeon.depth % 5 + Random.Int(3);
+		int mobs = 3 + Dungeon.ruleDepth() % 5 + Random.Int(3);
 		if (feeling == Feeling.LARGE){
 			mobs = (int)Math.ceil(mobs * 1.33f);
 		}
@@ -567,7 +567,7 @@ public abstract class RegularLevel extends Level {
 			DriedRose rose = Dungeon.hero.belongings.getItem( DriedRose.class );
 			if (rose != null && rose.isIdentified() && !rose.cursed && Ghost.Quest.completed()){
 				//aim to drop 1 petal every 2 floors
-				int petalsNeeded = (int) Math.ceil((float)((Dungeon.depth / 2) - rose.droppedPetals) / 3);
+				int petalsNeeded = (int) Math.ceil((float)((Dungeon.ruleDepth() / 2) - rose.droppedPetals) / 3);
 
 				for (int i=1; i <= petalsNeeded; i++) {
 					//the player may miss a single petal and still max their rose.
@@ -592,7 +592,7 @@ public abstract class RegularLevel extends Level {
 				Talent.CachedRationsDropped dropped = Buff.affect(Dungeon.hero, Talent.CachedRationsDropped.class);
 				int targetFloor = (int)(2 + dropped.count());
 				if (dropped.count() > 4) targetFloor++;
-				if (Dungeon.depth >= targetFloor && dropped.count() < 2 + 2*Dungeon.hero.pointsInTalent(Talent.CACHED_RATIONS)){
+				if (Dungeon.ruleDepth() >= targetFloor && dropped.count() < 2 + 2*Dungeon.hero.pointsInTalent(Talent.CACHED_RATIONS)){
 					int cell;
 					int tries = 100;
 					boolean valid;
@@ -630,7 +630,7 @@ public abstract class RegularLevel extends Level {
 			missingPages.remove(Document.GUIDE_SEARCHING);
 
 			//chance to find a page is 0/25/50/75/100% for floors 1/2/3/4/5+
-			float dropChance = 0.25f*(Dungeon.depth-1);
+			float dropChance = 0.25f*(Dungeon.ruleDepth()-1);
 			if (!missingPages.isEmpty() && Random.Float() < dropChance){
 				GuidePage p = new GuidePage();
 				p.page(missingPages.get(0));
@@ -648,7 +648,7 @@ public abstract class RegularLevel extends Level {
 		Random.pushGenerator( Random.Long() );
 			if (Document.ADVENTURERS_GUIDE.allPagesFound()){
 
-				int region = 1+(Dungeon.depth-1)/5;
+				int region = 1+(Dungeon.ruleDepth()-1)/5;
 
 				Document regionDoc;
 				switch( region ){
@@ -686,7 +686,7 @@ public abstract class RegularLevel extends Level {
 						targetFloor += Math.round(3*percentComplete);
 
 						//TODO maybe drop last page in boss floor with custom logic?
-						if (Dungeon.depth >= targetFloor){
+						if (Dungeon.ruleDepth() >= targetFloor){
 							DocumentPage page = RegionLorePage.pageForDoc(regionDoc);
 							page.page(pageToDrop);
 							int cell = randomDropCell();
@@ -708,7 +708,7 @@ public abstract class RegularLevel extends Level {
 		Random.pushGenerator( Random.Long() );
 		Document regionDoc_LS = null;
 
-		if (Dungeon.depth != 26 && !Dungeon.bossLevel()) {
+		if (Dungeon.depth != Dungeon.layout.last && !Dungeon.bossLevel()) {
 			regionDoc_LS = Document.LEGENDS_STORY;
 		}
 
@@ -735,13 +735,13 @@ public abstract class RegularLevel extends Level {
 				}
 
 				float percentComplete = pagesFound / totalPages;
-				int region = 1+(Dungeon.depth-1)/5;
+				int region = 1+(Dungeon.ruleDepth()-1)/5;
 				// 对于 `Document.LengStory`，目标楼层的计算可以基于进度调整
 				int targetFloor = 5 * (region - 1) + 1;
 				targetFloor += Math.round(3 * percentComplete);
 
-				// 针对 `Document.LengStory`，确保不在 Boss 层或第 26 层掉落
-				if (Dungeon.depth >= targetFloor && Dungeon.depth != 26 && !Dungeon.bossLevel()) {
+				// 针对 `Document.LengStory`，确保不在 Boss 层或终点掉落
+				if (Dungeon.ruleDepth() >= targetFloor && Dungeon.depth != Dungeon.layout.last && !Dungeon.bossLevel()) {
 					DocumentPage page = RegionLorePage.pageForDoc(regionDoc_LS);
 					page.page(pageToDrop);
 					int cell = randomDropCell();

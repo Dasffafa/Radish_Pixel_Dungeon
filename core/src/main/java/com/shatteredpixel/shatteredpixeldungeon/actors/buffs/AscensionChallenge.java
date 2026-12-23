@@ -21,6 +21,17 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.HellFiend;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.FireCrystalFlower;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Phoenix;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.MD100;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Wyvern;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.WoodSpirit;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.OversizedCrab;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.DesperateAdventurer;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.RottingCorpse;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.SewerRabbit;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -92,6 +103,17 @@ public class AscensionChallenge extends Buff {
 
 	private static HashMap<Class<?extends Mob>, Float> modifiers = new HashMap<>();
 	static {
+		modifiers.put(SewerRabbit.class, 9f);
+		modifiers.put(RottingCorpse.class, 8f);
+		modifiers.put(DesperateAdventurer.class, 4.5f);
+		modifiers.put(OversizedCrab.class, 4f);
+		modifiers.put(WoodSpirit.class, 2.25f);
+		modifiers.put(Wyvern.class, 2f);
+		modifiers.put(MD100.class, 1.67f);
+		modifiers.put(Phoenix.class, 1.5f);
+		modifiers.put(FireCrystalFlower.class, 1.1f);
+		modifiers.put(HellFiend.class, 1.1f);
+
 		modifiers.put(Rat.class,            10f);
 		modifiers.put(Snake.class,          9f);
 		modifiers.put(Gnoll.class,          9f);
@@ -289,6 +311,8 @@ public class AscensionChallenge extends Buff {
 	private float damageInc = 0;
 
 	public void onLevelSwitch(){
+		// 支线层号从 1 开始，不能推进主线升天记录或重复触发首领层恢复。
+		if (!Branches.MAIN.equals(Dungeon.branchId)) return;
 		if (Dungeon.depth < Statistics.highestAscent){
 			Statistics.highestAscent = Dungeon.depth;
 			justAscended = true;
@@ -309,7 +333,7 @@ public class AscensionChallenge extends Buff {
 
 			}
 		}
-		if (Statistics.highestAscent < 20){
+		if (Statistics.highestAscent < Dungeon.layout.at(20)){
 			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])){
 				if (m instanceof Shopkeeper){
 					((Shopkeeper) m).flee();
@@ -323,6 +347,7 @@ public class AscensionChallenge extends Buff {
 	private boolean justAscended = false;
 
 	public void saySwitch(){
+		if (!Branches.MAIN.equals(Dungeon.branchId)) return;
 		if (Dungeon.bossLevel()){
 			if (justAscended) {
 				GLog.p(Messages.get(this, "break"));
@@ -344,7 +369,7 @@ public class AscensionChallenge extends Buff {
 			} else if (stacks >= 2f){
 				GLog.n(Messages.get(this, "beckon"));
 			}
-			if (stacks > 8 || stacks > 4 && Dungeon.depth > 20){
+			if (stacks > 8 || stacks > 4 && Dungeon.ruleDepth() > 20){
 				GLog.h(Messages.get(this, "weaken_info"));
 			}
 		}

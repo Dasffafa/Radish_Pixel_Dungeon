@@ -53,7 +53,7 @@ public class ScrollOfPassage extends ExoticScroll {
 
 		Level.beforeTransition();
 		InterlevelScene.mode = InterlevelScene.Mode.RETURN;
-		InterlevelScene.returnDepth = Math.max(1, (Dungeon.depth - 1 - (Dungeon.depth-2)%5));
+		InterlevelScene.returnDepth = Math.max(1, (Dungeon.depth - 1 - (Dungeon.depth-2)%Dungeon.layout.stride));
 		InterlevelScene.returnBranchId = Branches.MAIN;
 		InterlevelScene.returnPos = -1;
 		Game.switchScene( InterlevelScene.class );

@@ -185,9 +185,9 @@ public class SentryRoom extends SpecialRoom {
 		//1 floor set higher in probability, never cursed
 		do {
 			if (Random.Int(2) == 0) {
-				prize = Generator.randomWeapon((Dungeon.depth / 5) + 1);
+				prize = Generator.randomWeapon((Dungeon.ruleDepth() / 5) + 1);
 			} else {
-				prize = Generator.randomArmor((Dungeon.depth / 5) + 1);
+				prize = Generator.randomArmor((Dungeon.ruleDepth() / 5) + 1);
 			}
 		} while (prize.cursed || Challenges.isItemBlocked(prize));
 		prize.cursedKnown = true;
@@ -284,7 +284,7 @@ public class SentryRoom extends SpecialRoom {
 
 		public void onZapComplete(){
 			if (hit(this, Dungeon.hero, true)) {
-				Dungeon.hero.damage(DamageInfo.of(Char.combatRoll(2 + Dungeon.depth / 2, 4 + Dungeon.depth), DamageType.MAGICAL, this, new Eye.DeathGaze()));
+				Dungeon.hero.damage(DamageInfo.of(Char.combatRoll(2 + Dungeon.ruleDepth() / 2, 4 + Dungeon.ruleDepth()), DamageType.MAGICAL, this, new Eye.DeathGaze()));
 				if (!Dungeon.hero.isAlive()) {
 					Badges.validateDeathFromEnemyMagic();
 					Dungeon.fail(this);
@@ -297,7 +297,7 @@ public class SentryRoom extends SpecialRoom {
 
 		@Override
 		public int attackSkill(Char target) {
-			return 20 + Dungeon.depth * 2;
+			return 20 + Dungeon.ruleDepth() * 2;
 		}
 
 		@Override

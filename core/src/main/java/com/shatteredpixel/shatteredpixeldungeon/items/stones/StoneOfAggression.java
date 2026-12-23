@@ -41,7 +41,7 @@ public class StoneOfAggression extends Runestone {
 	}
 	
 	@Override
-	protected void activate(int cell) {
+	protected boolean activate(int cell) {
 		
 		Char ch = Actor.findChar( cell );
 		
@@ -55,8 +55,9 @@ public class StoneOfAggression extends Runestone {
 			Sample.INSTANCE.play( Assets.Sounds.READ );
 		} else {
 			dropThrown(cell);
+			return false;
 		}
-		
+		return true;
 	}
 
 	public static class Aggression extends FlavourBuff {

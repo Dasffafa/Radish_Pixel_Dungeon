@@ -57,12 +57,12 @@ public class Extra_WardenSnakeBiteActivation implements Scenario {
 		h.check( stacked == null, "没有两个角色站在同一格上" + (stacked == null ? "" : "（实际重叠：" + stacked + "）") );
 	}
 
-	/** 开新局、打开蛇咬挑战、进第 10 层的典狱长关卡。英雄在入口。 */
+	/** 开新局、打开蛇咬挑战、进第 12 层的典狱长关卡。英雄在入口。 */
 	private static void enterWithSnakeBite( H h ) {
 		h.newGameInArena( HeroClasses.WARRIOR, Arena.SEED );
 		h.world( "turn on the Snake Bite challenge for this run", () -> Dungeon.challenges |= Challenges.SNAKE_BITE );
-		h.gotoLevel( 10, WardenBossLevel.class );
-		h.require( h.get( () -> Dungeon.level instanceof WardenBossLevel ), "第 10 层是典狱长关卡（WardenBossLevel）" );
+		h.gotoLevel( 12, WardenBossLevel.class );
+		h.require( h.get( () -> Dungeon.level instanceof WardenBossLevel ), "第 12 层是典狱长关卡（WardenBossLevel）" );
 		h.require( h.heroPos() == WardenLab.ENTRANCE, "英雄落在入口 (6,16)" );
 		h.require( h.get( () -> Dungeon.isChallenged( Challenges.SNAKE_BITE ) ), "蛇咬挑战处于开启状态" );
 	}

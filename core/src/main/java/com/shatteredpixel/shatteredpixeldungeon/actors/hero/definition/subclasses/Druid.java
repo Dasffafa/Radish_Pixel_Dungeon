@@ -73,7 +73,7 @@ public class Druid extends HeroSubClass {
 
 	public static float maxEnergy( Hero hero ) {
 		// 设计稿：上限 = 当前等级 + 当前楼层 + 10
-		return hero.lvl + Dungeon.depth + 10;
+		return hero.lvl + Dungeon.ruleDepth() + 10;
 	}
 
 	public static void gainEnergy( Hero hero, float amount ) {
@@ -116,7 +116,7 @@ public class Druid extends HeroSubClass {
 
 	/** 击杀敌人时由 Hero.earnExp 调用。 */
 	public static void onKill( Hero hero ) {
-		gainEnergy( hero, 1f + 0.1f * Dungeon.depth );
+		gainEnergy( hero, 1f + 0.1f * Dungeon.ruleDepth() );
 	}
 
 	// ===== 召唤动物 =====
@@ -298,7 +298,7 @@ public class Druid extends HeroSubClass {
 		flower.grassTiles = countGrass( hero.pos, 2 );
 		int pts = hero.pointsInTalent( Talent.NATURE_BOND );
 		float hpMul = pts >= 2 ? 1.5f : 1f;
-		flower.HP = flower.HT = Math.round( (80 + Dungeon.depth * 1.5f) * hpMul );
+		flower.HP = flower.HT = Math.round( (80 + Dungeon.ruleDepth() * 1.5f) * hpMul );
 		flower.power = pts >= 2 ? 1.5f : 1f;
 		return spawnPlant( hero, flower, 30f );
 	}
@@ -876,7 +876,7 @@ public class Druid extends HeroSubClass {
 		public float max() {
 			Hero hero = Dungeon.hero;
 			// 设计稿：上限 = 当前等级 + 当前楼层 + 10
-			return (hero == null ? 1 : hero.lvl) + Dungeon.depth + 10;
+			return (hero == null ? 1 : hero.lvl) + Dungeon.ruleDepth() + 10;
 		}
 
 		public void gain( float amount ) {

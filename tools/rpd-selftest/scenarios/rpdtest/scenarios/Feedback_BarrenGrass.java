@@ -51,7 +51,7 @@ public class Feedback_BarrenGrass implements Scenario {
 				h.check(sample(cell, 128) == 0, "不开挑战时，高草不会无故变枯");
 				Dungeon.challenges |= Challenges.NO_HERBALISM;
 				for (int region = 0; region < 5; region++) {
-					Dungeon.depth = 5 * (region + 1);
+					Dungeon.depth = 6 * (region + 1);
 					int dry = sample(cell, 5000);
 					h.check(Math.abs(dry - (2500 + 500 * region)) < 150,
 							"第 " + Dungeon.depth + " 层枯草 " + dry + "/5000");

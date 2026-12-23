@@ -51,7 +51,7 @@ public class Feedback_Ascent implements Scenario {
 			Dungeon.branchId = branch;
 			int[] floors = {1, 3, 6, 10, 15};
 			for (int region = 0; region < floors.length; region++) {
-				Dungeon.depth = 1 + region * 5;
+				Dungeon.depth = 1 + region * 6;
 				h.check(loss(hero, DamageType.PHYSICAL, 1, frog) == floors[region],
 						"第 " + Dungeon.depth + " 层格挡后仍受到 " + floors[region] + " 点物理伤害");
 			}

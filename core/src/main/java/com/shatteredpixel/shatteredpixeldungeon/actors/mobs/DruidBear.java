@@ -45,7 +45,7 @@ public class DruidBear extends Mob {
 	@Override
 	public int drRoll() {
 		// 防御 6~12 + 区域数（简化：按当前楼层数）
-		return super.drRoll() + Math.round( (Char.combatRoll( 6, 12 ) + Dungeon.depth) * power );
+		return super.drRoll() + Math.round( (Char.combatRoll( 6, 12 ) + Dungeon.ruleDepth()) * power );
 	}
 
 	@Override

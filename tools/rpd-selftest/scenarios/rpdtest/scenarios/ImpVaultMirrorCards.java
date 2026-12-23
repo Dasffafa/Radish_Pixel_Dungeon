@@ -53,7 +53,7 @@ public class ImpVaultMirrorCards implements Scenario {
 			}
 			HeldCardTracker.sync(hero);
 		});
-		ImpVault.enterFromMain(h, 19);
+		ImpVault.enterFromMain(h, 23);
 		h.saveAndReload();
 	}
 

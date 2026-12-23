@@ -22,7 +22,7 @@ public class ImpVaultMirrorRequirements implements Scenario {
 			hero.talents.get(1).put(Talent.PULSE_ENERGY, 0);
 			hero.talents.get(2).put(Talent.EMPOWERED_STRIKE, 0);
 		});
-		ImpVault.enterFromMain(h, 19);
+		ImpVault.enterFromMain(h, 23);
 		h.world("固定为脉冲法杖镜像", () -> ImpVaultMirror.mirror().createReward(HeroClasses.ENGINEER));
 		ImpVaultMirror.claim(h);
 		h.world("有同类镜像及没有镜像时分别点天赋", () -> {

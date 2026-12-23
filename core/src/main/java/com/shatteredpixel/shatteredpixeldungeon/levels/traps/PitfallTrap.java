@@ -53,7 +53,7 @@ public class PitfallTrap extends Trap {
 	@Override
 	public void activate() {
 
-		if( Dungeon.bossLevel() || Dungeon.depth > 25 || !Objects.equals(Dungeon.branchId, Branches.MAIN)){
+		if( Dungeon.bossLevel() || Dungeon.depth >= Dungeon.layout.last || !Objects.equals(Dungeon.branchId, Branches.MAIN)){
 			GLog.w(Messages.get(this, "no_pit"));
 			return;
 		}

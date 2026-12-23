@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
+import com.shatteredpixel.shatteredpixeldungeon.events.ItemUseEvent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
@@ -425,6 +426,12 @@ public class Item implements Bundlable {
 		return dupe;
 	}
 	
+	// 主动用掉一件物品才通知监听器，整理背包、交易、炼金与单纯丢弃仍走 detach。
+	protected final void consumeOne(Hero hero) {
+		Item used = detach(hero.belongings.backpack);
+		if (used != null) ItemUseEvent.consumed(hero, used);
+	}
+
 	public final Item detach( Bag container ) {
 		
 		if (quantity <= 0) {

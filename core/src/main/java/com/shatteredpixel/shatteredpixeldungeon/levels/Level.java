@@ -503,6 +503,7 @@ public abstract class Level implements Bundlable {
 		if (feeling == Feeling.DARK)
 			viewDistance = Math.round(viewDistance/2f);
 
+		crossRegionDirection = bundle.getInt("spawn_region_direction");
 		if (bundle.contains( "mobs_to_spawn" )) {
 			for (Class<? extends Mob> mob : bundle.getClassArray("mobs_to_spawn")) {
 				if (mob != null) mobsToSpawn.add(mob);
@@ -541,6 +542,7 @@ public abstract class Level implements Bundlable {
 		bundle.put( BLOBS, blobs.values() );
 		bundle.put( FEELING, feeling );
 		bundle.put( "mobs_to_spawn", mobsToSpawn.toArray(new Class[0]));
+		if (crossRegionDirection != 0) bundle.put("spawn_region_direction", crossRegionDirection);
 		bundle.put( "respawner", respawner );
 	}
 
@@ -571,55 +573,32 @@ public abstract class Level implements Bundlable {
 	abstract protected boolean build();
 
 	private ArrayList<Class<?extends Mob>> mobsToSpawn = new ArrayList<>();
+	// 蛇咬按整组跨区，方向必须和待生成的怪物列表一起保存。
+	private int crossRegionDirection;
 
 	public Mob createMob() {
 		if (mobsToSpawn == null || mobsToSpawn.isEmpty()) {
 			mobsToSpawn = Bestiary.getMobRotation(depth);
-
-			// Snake Bite challenge: cross-region monster spawning
-			if (Dungeon.isChallenged(Challenges.SNAKE_BITE) && !Dungeon.bossLevel()) {
-				int floorMod = depth % 5;
-				int currentRegion = (depth - 1) / 5 + 1;
-				int crossRegionDirection = 0; // 0: none, 1: next region, 2: previous region
-
-				// Near region end (floor 3,4 of each region): can spawn next region monsters
-				if (floorMod == 3 && Random.Float() < 0.01f && currentRegion < 5) {
-					// 1% chance to spawn next region monsters
-					int nextRegionDepth = currentRegion * 5 + Random.Int(1, 5);
-					mobsToSpawn = Bestiary.getMobRotation(nextRegionDepth);
+			crossRegionDirection = 0;
+			if (Dungeon.isChallenged(Challenges.SNAKE_BITE) && Branches.MAIN.equals(Dungeon.branchId)
+					&& depth < Dungeon.layout.last && !Dungeon.layout.boss(depth)) {
+				int stride = Dungeon.layout.stride;
+				int floor = Dungeon.layout.floor(depth);
+				int region = Dungeon.layout.region(depth);
+				if ((floor == stride - 2 && Random.Float() < 0.01f
+						|| floor == stride - 1 && Random.Float() < 0.02f) && region < 4) {
+					mobsToSpawn = Bestiary.getMobRotation((region + 1) * stride + Random.Int(1, stride));
 					crossRegionDirection = 1;
-				} else if (floorMod == 4 && Random.Float() < 0.02f && currentRegion < 5) {
-					// 2% chance to spawn next region monsters
-					int nextRegionDepth = currentRegion * 5 + Random.Int(1, 5);
-					mobsToSpawn = Bestiary.getMobRotation(nextRegionDepth);
-					crossRegionDirection = 1;
-				}
-
-				// Near region start (floor 1,2 of each region): can spawn previous region monsters
-				else if (floorMod == 1 && Random.Float() < 0.02f && currentRegion > 1) {
-					// 2% chance to spawn previous region monsters
-					int prevRegionDepth = (currentRegion - 2) * 5 + Random.Int(1, 5);
-					mobsToSpawn = Bestiary.getMobRotation(prevRegionDepth);
-					crossRegionDirection = 2;
-				} else if (floorMod == 2 && Random.Float() < 0.01f && currentRegion > 1) {
-					// 1% chance to spawn previous region monsters
-					int prevRegionDepth = (currentRegion - 2) * 5 + Random.Int(1, 5);
-					mobsToSpawn = Bestiary.getMobRotation(prevRegionDepth);
+				} else if ((floor == 1 && Random.Float() < 0.02f
+						|| floor == 2 && Random.Float() < 0.01f) && region > 0) {
+					mobsToSpawn = Bestiary.getMobRotation((region - 1) * stride + Random.Int(1, stride));
 					crossRegionDirection = 2;
 				}
-
-				// Apply cross-region challenge to the monster
-				Mob m = Reflection.newInstance(mobsToSpawn.remove(0));
-				ChampionEnemy.rollForChampion(m);
-				if (crossRegionDirection != 0) {
-					CrossLevelChallenge.setDirection(m, crossRegionDirection);
-				}
-				return m;
 			}
 		}
-
 		Mob m = Reflection.newInstance(mobsToSpawn.remove(0));
 		ChampionEnemy.rollForChampion(m);
+		if (crossRegionDirection != 0) CrossLevelChallenge.setDirection(m, crossRegionDirection);
 		return m;
 	}
 
@@ -628,7 +607,7 @@ public abstract class Level implements Bundlable {
 	abstract protected void createItems();
 
 	//有支线楼梯的层上，同一个方向有两个过渡点（主线第 3 层：正常入口 + 从苔藓洞窟回来的楼梯；
-	//主线第 2、8 层和有铁匠的那一层：正常出口 + 支线入口），谁排在前面取决于房间的绘制顺序。
+	//主线第 2 层、重犯入口层和铁匠所在层：正常出口 + 支线入口），谁排在前面取决于房间的绘制顺序。
 	//只按方向找的话，这些层的 entrance() / exit() 大约一半的种子会指到支线楼梯上，
 	//指南针、复活与重置的落点、「怪不刷在入口附近」的判断都跟着错。
 	//所以和原版一样先按类型找正常楼梯；找不到（支线层的入口 / 出口本身就是支线楼梯）再按方向找。

@@ -334,7 +334,7 @@ Hero.handle(cell):
       emit TransitionUseAttemptEvent(hero, t, specialStair)
       如果被取消:
           显示 blockedMessage，return false（不产生动作、不扣回合）
-      如果环境条件不满足（敌人靠近、locked、植物、26 层限制）:
+      如果环境条件不满足（敌人靠近、locked、植物、主线终点层限制）:
           走普通移动，不再打印门文案
       否则:
           curAction = LvlTransition

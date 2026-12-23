@@ -15,11 +15,11 @@ import static com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily
 
 public enum WeaponMatchup {
 	NEUTRAL(null, null),
-	BRITTLE(PIERCE, STRIKE, Skeleton.class, Statue.class, ArmoredStatue.class, Golem.class),
-	SHELL(SLASH, STRIKE, Crab.class, Headcrab.class, Scorpio.class, DM100.class, DM200.class, DM201.class),
+	BRITTLE(PIERCE, STRIKE, Skeleton.class, Statue.class, ArmoredStatue.class, Golem.class, FireCrystalFlower.class),
+	SHELL(SLASH, STRIKE, Crab.class, Headcrab.class, Scorpio.class, DM100.class, DM200.class, DM201.class, MD100.class, OversizedCrab.class),
 	ARMORED(SLASH, PIERCE, Guard.class, ArmoredBrute.class),
-	MASSIVE(STRIKE, PIERCE, Brute.class, Ghoul.class),
-	NIMBLE(STRIKE, SLASH, Bat.class, Snake.class, Spinner.class, RipperDemon.class),
+	MASSIVE(STRIKE, PIERCE, Brute.class, Ghoul.class, WoodSpirit.class),
+	NIMBLE(STRIKE, SLASH, Bat.class, Snake.class, Spinner.class, RipperDemon.class, SewerRabbit.class, Wyvern.class, Phoenix.class),
 	DISPERSED(PIERCE, SLASH, Swarm.class);
 
 	private final Form strong, weak;
@@ -64,10 +64,13 @@ public enum WeaponMatchup {
 		if (mob instanceof Rat || mob instanceof Snake || mob instanceof Bat || mob instanceof Bee
 				|| mob instanceof Swarm || mob instanceof Spinner || mob instanceof Scorpio
 				|| mob instanceof Piranha || mob instanceof Dog || mob instanceof GiantWorm
-				|| mob instanceof Artillerist || mob instanceof RipperDemon) return PIERCE;
+				|| mob instanceof Artillerist || mob instanceof RipperDemon || mob instanceof SewerRabbit
+				|| mob instanceof Phoenix || mob instanceof FireCrystalFlower) return PIERCE;
 		if (mob instanceof Crab || mob instanceof Skeleton || mob instanceof Thief
 				|| mob instanceof Guard || mob instanceof Ghoul || mob instanceof Succubus
-				|| mob instanceof GnollTrickster || mob instanceof Tengu || mob instanceof ClusteredSkeleton) return SLASH;
+				|| mob instanceof GnollTrickster || mob instanceof Tengu || mob instanceof ClusteredSkeleton
+				|| mob instanceof DesperateAdventurer || mob instanceof OversizedCrab
+				|| mob instanceof Wyvern || mob instanceof HellFiend) return SLASH;
 		return STRIKE;
 	}
 

@@ -161,7 +161,7 @@ public class FlashCrystal extends Item {
 		public void onSelect(Item item) {
 			if (item == null || !(item instanceof EquipableItem)) return;
 
-			detach(curUser.belongings.backpack);
+			consumeOne(curUser);
 
 			curUser.sprite.operate(curUser.pos);
 			Sample.INSTANCE.play(Assets.Sounds.TELEPORT);

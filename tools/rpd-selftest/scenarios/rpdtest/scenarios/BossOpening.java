@@ -33,14 +33,14 @@ public class BossOpening implements Scenario {
 
 	public void run(H h) {
 		h.newGame(HeroClasses.WARRIOR, "BOS-SOP-ENI");
-		h.gotoLevel(10, PrisonBossLevel.class);
+		h.gotoLevel(12, PrisonBossLevel.class);
 		h.placeHero(23 * 32 + 10);
 		enter(h, 24 * 32 + 10, 1, "天狗一阶段");
 		h.saveAndReload();
 		h.world("结束一阶段", () -> ((PrisonBossLevel)Dungeon.level).progress());
 		h.placeHero(9 * 32 + 10);
 		enter(h, 8 * 32 + 10, 1, "天狗二阶段");
-		h.gotoLevel(15, GnollKingBossLevel.class);
+		h.gotoLevel(18, GnollKingBossLevel.class);
 		h.check(h.get(() -> Reflect.get(Music.INSTANCE, "lastPlayed") == null), "双王战前静音");
 		h.placeHero(182);
 		enter(h, 183, 2, "豺狼双王");

@@ -46,7 +46,7 @@ public class StoneOfShock extends Runestone {
 	}
 	
 	@Override
-	protected void activate(int cell) {
+	protected boolean activate(int cell) {
 		
 		Sample.INSTANCE.play( Assets.Sounds.LIGHTNING );
 		
@@ -80,6 +80,6 @@ public class StoneOfShock extends Runestone {
 			
 			curUser.belongings.charge(1f + hits);
 		}
-	
+		return true;
 	}
 }

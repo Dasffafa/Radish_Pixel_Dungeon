@@ -12,7 +12,7 @@ public class ImpVaultRetreat implements Scenario {
 	public String describe() { return "只有任务物品时，撤离不被选物窗口卡住"; }
 
 	public void run(H h) {
-		ImpVault.enter(h, "COIN", 17);
+		ImpVault.enter(h, "COIN", 20);
 		h.give(new DwarfToken().quantity(3));
 		h.world("没有可带出物品", () -> Dungeon.hero.belongings.armor = null);
 		h.use(h.get(() -> Dungeon.hero.belongings.getItem(EscapeCrystal.class)), EscapeCrystal.AC_USE);

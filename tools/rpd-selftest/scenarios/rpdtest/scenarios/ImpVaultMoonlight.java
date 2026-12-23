@@ -61,7 +61,7 @@ public class ImpVaultMoonlight implements Scenario {
 			hero.belongings.misc = chair;
 			Dungeon.quickslot.setSlot(0, chair, Wheelchair.AC_RIDE);
 		});
-		ImpVault.openEntrance(h, 19);
+		ImpVault.openEntrance(h, 23);
 		WndOptions options = h.findWindow(WndOptions.class);
 		h.require(options != null && h.get(() -> showsDialogue(options)), "确认框带月华专用对话");
 		h.screenshot("moonlight-entrance");
@@ -74,7 +74,7 @@ public class ImpVaultMoonlight implements Scenario {
 		Languages language = h.get(Messages::lang);
 		h.world("英文重新确认", () -> {
 			Messages.setup(Languages.ENGLISH);
-			Dungeon.level.activateTransition(Dungeon.hero, Dungeon.level.requireTransition("vault:main-19"));
+			Dungeon.level.activateTransition(Dungeon.hero, Dungeon.level.requireTransition("vault:main-" + Dungeon.depth));
 		});
 		h.frames(5);
 		WndOptions english = h.findWindow(WndOptions.class);

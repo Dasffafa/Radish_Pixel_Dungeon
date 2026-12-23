@@ -86,7 +86,7 @@ public class PrisonLevel extends RegularLevel {
 	@Override
 	protected ArrayList<Room> initRooms() {
 		ArrayList<Room> rooms = Wandmaker.Quest.spawnRoom(super.initRooms());
-		if (Dungeon.depth == 8 && Dungeon.branchId.equals(Branches.MAIN)) {
+		if (Dungeon.depth == Dungeon.layout.at(8) && Dungeon.branchId.equals(Branches.MAIN)) {
 			rooms.add(new ConvictEnterRoom());
 		}
 		return rooms;

@@ -17,7 +17,7 @@ public class ImpVaultMirrorEngineer implements Scenario {
 
 	public void run(H h) {
 		h.newGame(HeroClasses.ENGINEER, "RPDTEST");
-		ImpVault.enterFromMain(h, 19);
+		ImpVault.enterFromMain(h, 23);
 		h.check(h.get(() -> wand() == null), "原法杖被封存");
 		ImpVaultMirror.claim(h);
 		h.saveAndReload();

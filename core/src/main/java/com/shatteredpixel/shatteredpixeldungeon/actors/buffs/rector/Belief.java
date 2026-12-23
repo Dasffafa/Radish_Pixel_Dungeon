@@ -191,11 +191,11 @@ public class Belief extends Buff implements ActionIndicator.Action {
                     Buff.affect(hero, Barrier.class).setShield( hero.lvl );
                 }
                 if (hero.hasTalent(Talent.NOHOPE_LANG) && Dungeon.hero.HP < Dungeon.hero.HT/4){
-                    int originStamina = 10 + Dungeon.depth/5 - 1;
+                    int originStamina = 10 + Dungeon.ruleDepth()/5 - 1;
                     int originVitae = RectorSkills.LIGHTIMUEE.baseVitae(false) + 8;
 
                     int originVitaePlus = RectorSkills.LIGHTIMUEE.baseVitae(true) + 8;
-                    int adrenaline =  Dungeon.depth/5 * 4 - 1 ;
+                    int adrenaline =  Dungeon.ruleDepth()/5 * 4 - 1 ;
 
                     if(hero.hasSubClass(HeroSubClasses.BATTLEPREIST)){
                         Buff.affect(hero, VitaeBuff.class).setVitae((int) (originVitaePlus * 1.5f));
@@ -208,11 +208,11 @@ public class Belief extends Buff implements ActionIndicator.Action {
                 } else {
                     if(hero.hasSubClass(HeroSubClasses.BATTLEPREIST)){
                         Buff.affect(hero, VitaeBuff.class).setVitae(RectorSkills.LIGHTIMUEE.baseVitae(true));
-                        Buff.affect(target, Adrenaline.class,Dungeon.depth/5 * 4-1);
+                        Buff.affect(target, Adrenaline.class,Dungeon.ruleDepth()/5 * 4-1);
                     } else {
                         Buff.affect(hero, VitaeBuff.class).addVitae(RectorSkills.LIGHTIMUEE.baseVitae(false));
                     }
-                    Buff.affect(hero, Stamina.class, Dungeon.depth+10-1);
+                    Buff.affect(hero, Stamina.class, Dungeon.ruleDepth()+10-1);
                 }
                 GLog.p(Messages.get(Belief.class, "lightimuee_success"));
                 break;

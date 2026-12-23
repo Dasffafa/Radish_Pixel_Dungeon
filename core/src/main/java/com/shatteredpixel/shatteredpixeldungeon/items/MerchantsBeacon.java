@@ -57,7 +57,7 @@ public class MerchantsBeacon extends Item {
 		super.execute(hero, action);
 
 		if (action.equals(AC_USE)) {
-			detach( hero.belongings.backpack );
+			consumeOne(hero);
 			Shopkeeper.sell();
 			Sample.INSTANCE.play( Assets.Sounds.BEACON );
 		}

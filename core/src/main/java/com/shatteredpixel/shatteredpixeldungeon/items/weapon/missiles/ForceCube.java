@@ -71,6 +71,9 @@ public class ForceCube extends MissileWeapon {
 		}
 		
 		for (Char target : targets){
+			// 火晶花的反射或腐尸的濒死爆炸可能先杀死使用者，不能再按误伤提交一次。
+			if (!curUser.isAlive()) break;
+			if (!target.isAlive()) continue;
 			curUser.shoot(target, this);
 			if (target == Dungeon.hero && !target.isAlive()){
 				Badges.validateDeathFromFriendlyMagic();

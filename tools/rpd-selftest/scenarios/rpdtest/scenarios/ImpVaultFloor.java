@@ -46,8 +46,8 @@ public class ImpVaultFloor implements Scenario {
 	}
 
 	private void checkScaling(H h) {
-		int depth = Imp.Quest.entranceDepth;
-		h.check(Branches.VAULT.equals(Dungeon.branchId) && Dungeon.depth == 1 && depth == 18
+		int depth = 18;
+		h.check(Branches.VAULT.equals(Dungeon.branchId) && Dungeon.depth == 1 && Imp.Quest.entranceDepth == 21
 				&& Dungeon.scalingDepth() == depth, "保存局部层号，读档恢复入口强度");
 		Burning burning = new Burning();
 		Reflect.set(burning, "left", 20f);
@@ -78,7 +78,7 @@ public class ImpVaultFloor implements Scenario {
 	}
 
 	public void run(H h) {
-		ImpVault.enter(h, "DWARF", 17);
+		ImpVault.enter(h, "CAVERN", 20);
 		h.placeHero(h.get(() -> Dungeon.level.pointToCell(((VaultLevel)Dungeon.level).finalRoom().center())));
 		h.world("模拟启用新手引导的设备载入宝库", () -> {
 			Dungeon.challenges |= Challenges.NO_FOOD;

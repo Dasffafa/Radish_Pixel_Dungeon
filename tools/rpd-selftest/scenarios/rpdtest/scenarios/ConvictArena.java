@@ -122,7 +122,7 @@ public class ConvictArena implements Scenario {
 	public void run(H h) {
 		h.newGame(HeroClasses.WARRIOR, "RPDTEST");
 		h.setHeroHP(500, 500);
-		h.gotoLevel(8, null);
+		h.gotoLevel(9, null);
 		h.closeWindows();
 		h.world("主线监狱不允许破墙", () -> {
 			Level level = Dungeon.level;
@@ -137,11 +137,11 @@ public class ConvictArena implements Scenario {
 		});
 		int stair = h.get(() -> {
 			for (LevelTransition t : Dungeon.level.transitions) {
-				if (Branches.CONVICT.equals(t.destBranch) && "convict:main-8".equals(t.linkId)) return t.cell();
+				if (Branches.CONVICT.equals(t.destBranch) && "convict:main-9".equals(t.linkId)) return t.cell();
 			}
 			return -1;
 		});
-		h.require(stair >= 0, "找到八层入口");
+		h.require(stair >= 0, "找到九层入口");
 		h.placeHero(stair);
 		h.tap(stair);
 		h.waitReady();

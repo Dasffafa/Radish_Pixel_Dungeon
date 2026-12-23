@@ -103,7 +103,7 @@ public class Pickaxe extends MeleeWeapon {
 		
 		if (action.equals(AC_MINE)) {
 			
-			if (Dungeon.depth < 11 || Dungeon.depth > 15) {
+			if (Dungeon.ruleDepth() < 11 || Dungeon.ruleDepth() > 15) {
 				GLog.w( Messages.get(this, "no_vein") );
 				return;
 			}

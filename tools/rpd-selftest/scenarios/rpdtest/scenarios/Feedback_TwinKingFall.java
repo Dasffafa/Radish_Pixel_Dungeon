@@ -34,12 +34,13 @@ public class Feedback_TwinKingFall implements Scenario {
 	public void run(H h) {
 		h.newGame(HeroClasses.WARRIOR, "RPDTEST");
 		h.setHeroHP(300, 300);
-		h.gotoLevel(14, null);
+		h.gotoLevel(17, null);
 		h.closeWindows();
-		h.world("从十四层坠落", () -> {
+		h.world("从洞穴末层坠落", () -> {
 			Statistics.gnollMustBoss = true;
 			Statistics.DM300MustBoss = false;
-			Reflect.setStatic(Bones.class, "depth", 15);
+			Reflect.setStatic(Bones.class, "layout", Dungeon.layout);
+			Reflect.setStatic(Bones.class, "depth", 18);
 			Reflect.setStatic(Bones.class, "branchId", Branches.MAIN);
 			Reflect.setStatic(Bones.class, "heroClass", HeroClasses.WARRIOR);
 			for (int i = 0; i < 32; i++) Dungeon.dropToChasm(new Longsword());
@@ -49,7 +50,7 @@ public class Feedback_TwinKingFall implements Scenario {
 		});
 		h.waitReady();
 		h.closeWindows();
-		h.require(h.get(() -> Dungeon.depth == 15 && Dungeon.level instanceof GnollKingBossLevel), "实际进入双王层");
+		h.require(h.get(() -> Dungeon.depth == 18 && Dungeon.level instanceof GnollKingBossLevel), "实际进入双王层");
 		h.check(h.get(() -> safe(Dungeon.hero.pos) && !Dungeon.level.locked), "落在入口附近，不踩楼梯或提前封场");
 		h.world("在新地图成为活动楼层之前查询楼梯", () -> {
 			Level loaded = Dungeon.level;

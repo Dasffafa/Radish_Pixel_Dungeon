@@ -89,7 +89,7 @@ public class Bee extends Mob {
 			// 支线层号独立，召唤强度按返程楼梯对应的主线层计算，登顶挑战的层级优先。
 			for (LevelTransition stair : Dungeon.level.transitions) {
 				if (stair.direction == LevelTransition.Direction.UP && Branches.MAIN.equals(stair.destBranch)) {
-					depth = Math.max(depth, stair.destDepth);
+					depth = Math.max(depth, Dungeon.layout.rules(stair.destDepth));
 					break;
 				}
 			}

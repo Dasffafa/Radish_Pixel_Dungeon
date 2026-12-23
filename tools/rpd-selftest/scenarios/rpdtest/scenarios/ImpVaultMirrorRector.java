@@ -51,7 +51,7 @@ public class ImpVaultMirrorRector implements Scenario {
 		h.newGame(HeroClasses.RECTOR, "VAULT");
 		h.check(h.get(ImpVaultMirrorRector::cross), "入库前有羽翼之戒");
 		h.world("点一级餐前祈祷", () -> Dungeon.hero.talents.get(0).put(Talent.PRAYER_BEFORE_MEALS, 1));
-		ImpVault.enterFromMain(h, 17);
+		ImpVault.enterFromMain(h, 20);
 		h.check(!h.get(ImpVaultMirrorRector::cross), "进库后羽翼之戒被封存");
 		float first = kill(h);
 		h.check(first == 0f, "无戒普通击杀信仰增量 " + first);
@@ -77,13 +77,13 @@ public class ImpVaultMirrorRector implements Scenario {
 		ImpVault.leave(h);
 		h.check(h.get(() -> cross() && Dungeon.hero.belongings.getItem(SmallWoodenCross.class).quantity() == 1),
 				"返程只有主线原戒指");
-		h.gotoLevel(20, CityBossLevel.class);
+		h.gotoLevel(24, CityBossLevel.class);
 		h.world("结算主线首领", GameScene::bossSlain);
 		h.check(h.get(() -> !Statistics.RectorGetHP), "主线首领如常重置奖励");
 		int old = h.get(ImpVaultMirrorRector::vitae);
-		h.gotoLevel(21, HallsLevel.class);
+		h.gotoLevel(25, HallsLevel.class);
 		h.rest(2);
 		h.check(h.get(() -> Dungeon.smwcLevel() && Statistics.RectorGetHP && vitae() == old + 6),
-				"主线第21层只发一次六点临时生命");
+				"主线第25层只发一次六点临时生命");
 	}
 }

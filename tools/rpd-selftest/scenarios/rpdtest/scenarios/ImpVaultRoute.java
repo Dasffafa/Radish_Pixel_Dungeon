@@ -21,11 +21,11 @@ public class ImpVaultRoute implements Scenario {
 	}
 
 	public void run(H h) {
-		ImpVault.enter(h, "COIN", 17);
+		ImpVault.enter(h, "COIN", 20);
 		int entrance = h.get(() -> Imp.Quest.entranceDepth);
 		h.world("校验返程资料", () -> {
 			LevelTransition exit = Dungeon.level.requireTransition("vault:main-" + entrance);
-			Imp.Quest.entranceDepth = entrance == 19 ? 18 : 19;
+			Imp.Quest.entranceDepth = entrance == 23 ? 22 : 23;
 			reject(h, "任务入口与地图冲突时禁止载入，水晶不消失");
 			Imp.Quest.reset();
 			Dungeon.level.transitions.add(exit);
@@ -38,7 +38,7 @@ public class ImpVaultRoute implements Scenario {
 		});
 		h.saveAndReload();
 		h.check(h.get(() -> Imp.Quest.given() && Imp.Quest.entranceDepth == entrance
-				&& Dungeon.floorScalingDepth() == entrance), "任务记录缺失时从楼梯恢复入口和区域强度");
+				&& Dungeon.floorScalingDepth() == Dungeon.layout.rules(entrance)), "任务记录缺失时从楼梯恢复入口和区域强度");
 		h.saveAndReload();
 		h.give(new DwarfToken().quantity(3));
 		ImpVault.leave(h);

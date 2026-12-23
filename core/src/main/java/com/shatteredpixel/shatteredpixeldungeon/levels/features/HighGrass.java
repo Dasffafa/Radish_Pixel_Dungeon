@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.features;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.WoodSpirit;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
@@ -85,6 +86,7 @@ public class HighGrass {
 	public static void trample( Level level, int pos ) {
 		
 		if (freezeTrample) return;
+		if (level.map[pos] == Terrain.HIGH_GRASS) WoodSpirit.trampled(level, pos);
 		
 		Char ch = Actor.findChar(pos);
 
@@ -101,7 +103,13 @@ public class HighGrass {
 			if (berriesAvailable > 0) {
 				if (Random.Float()*100<15f) {
 					dropped.countUp(1);
-					level.drop(new MagicRoot(), pos).sprite.drop();
+					// 怪物视野、天赋和高草事件已结算，根系落地不能再次踩同一格。
+					freezeTrample = true;
+					try {
+						level.drop(new MagicRoot(), pos).sprite.drop();
+					} finally {
+						freezeTrample = false;
+					}
 				}
 			}
 		}
@@ -162,9 +170,9 @@ public class HighGrass {
 
 						//If we're behind: 1/10, if we're on page: 1/30, if we're ahead: 1/90
 						boolean droppingBerry = false;
-						if (Dungeon.depth > targetFloor) droppingBerry = Random.Int(10) == 0;
-						else if (Dungeon.depth == targetFloor) droppingBerry = Random.Int(30) == 0;
-						else if (Dungeon.depth < targetFloor) droppingBerry = Random.Int(90) == 0;
+						if (Dungeon.ruleDepth() > targetFloor) droppingBerry = Random.Int(10) == 0;
+						else if (Dungeon.ruleDepth() == targetFloor) droppingBerry = Random.Int(30) == 0;
+						else if (Dungeon.ruleDepth() < targetFloor) droppingBerry = Random.Int(90) == 0;
 
 						if (droppingBerry) {
 							dropped.countUp(1);

@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
@@ -1025,7 +1026,8 @@ public class WndSettings extends WndTabbed {
 				add(chkWifi);
 			}
 
-			seedFindMaxDepth = new OptionSlider(Messages.get(SeedFindScene.class, "depth"),"1","24",1,24 ) {
+			int lastFloor = FloorLayout.EXPANDED.last - 2;
+			seedFindMaxDepth = new OptionSlider(Messages.get(SeedFindScene.class, "depth"), "1", String.valueOf(lastFloor), 1, lastFloor) {
 				@Override
 				protected void onChange() {
 					if (getSelectedValue() != SPDSettings.getKeySeedDepth()) {

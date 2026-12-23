@@ -40,7 +40,7 @@ public class StoneOfClairvoyance extends Runestone {
 	}
 	
 	@Override
-	protected void activate(final int cell) {
+	protected boolean activate(final int cell) {
 		Point c = Dungeon.level.cellToPoint(cell);
 		
 		int[] rounding = ShadowCaster.rounding[DIST];
@@ -84,8 +84,7 @@ public class StoneOfClairvoyance extends Runestone {
 		
 		Sample.INSTANCE.play( Assets.Sounds.TELEPORT );
 		GameScene.updateFog();
-		
-		
+		return true;
 	}
 	
 }

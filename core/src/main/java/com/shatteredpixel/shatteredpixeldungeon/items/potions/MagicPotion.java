@@ -75,7 +75,7 @@ public class MagicPotion extends Item {
             return;
         }
 
-        detach(hero.belongings.backpack);
+        consumeOne(hero);
         CatalystBracer.onUse(hero);
         hero.spend(TIME_TO_DRINK);
         hero.busy();

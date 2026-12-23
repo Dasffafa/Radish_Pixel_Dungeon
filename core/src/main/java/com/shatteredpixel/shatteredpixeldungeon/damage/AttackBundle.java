@@ -232,6 +232,11 @@ public final class AttackBundle {
 		return dr;
 	}
 
+	/** 怪物拿到武器后，仍可把自身的掷点保底或成长计入基础伤害。 */
+	public interface WeaponRoller {
+		int rollEquippedDamage(KindOfWeapon weapon);
+	}
+
 	public static DamageRoll rollBaseDamage(Char attacker) {
 		Preparation prep = attacker.buff(Preparation.class);
 		float damage;
@@ -248,7 +253,9 @@ public final class AttackBundle {
 		} else {
 			Item weapon = attacker.attackingWeapon();
 			if (attacker instanceof Mob && weapon instanceof KindOfWeapon) {
-				damage = ((KindOfWeapon) weapon).damageRoll(attacker);
+				damage = attacker instanceof WeaponRoller
+						? ((WeaponRoller) attacker).rollEquippedDamage((KindOfWeapon) weapon)
+						: ((KindOfWeapon) weapon).damageRoll(attacker);
 			} else {
 				damage = attacker.damageRoll();
 			}

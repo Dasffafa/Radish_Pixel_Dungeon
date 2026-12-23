@@ -55,8 +55,8 @@ public abstract class RemainsItem extends Item {
 
 			doEffect(hero);
 
+			consumeOne(hero);
 			hero.spendAndNext(Actor.TICK);
-			detach(hero.belongings.backpack);
 		}
 	}
 

@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.potions;
 
+import com.shatteredpixel.shatteredpixeldungeon.events.ItemUseEvent;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -348,6 +349,7 @@ public class Potion extends Item {
 			shatter( cell );
 
 			if (!anonymous) {
+				ItemUseEvent.consumed(curUser, this);
 				Catalog.countUse(getClass());
 				if (Random.Float() < talentChance) {
 					Talent.onPotionUsed(curUser, curUser.pos, talentFactor);
@@ -362,6 +364,7 @@ public class Potion extends Item {
 	}
 
 	protected void emitDrinkEvent(Hero hero) {
+		if (!anonymous) ItemUseEvent.consumed(hero, this);
 		EventManager.emit(new DrinkPotionFinishEvent(hero, this));
 	}
 

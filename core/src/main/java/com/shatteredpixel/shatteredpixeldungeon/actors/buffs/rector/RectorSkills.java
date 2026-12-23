@@ -42,7 +42,7 @@ public class RectorSkills extends Item {
     public static class LIGHTIMUEE extends RectorSkills {
         public static int baseVitae(boolean battlePriest) {
             int perRegion = battlePriest ? 12 : 8;
-            return Dungeon.depth < 5 ? perRegion / 2 : Dungeon.depth / 5 * perRegion;
+            return Dungeon.ruleDepth() < 5 ? perRegion / 2 : Dungeon.ruleDepth() / 5 * perRegion;
         }
 
         {
@@ -67,9 +67,9 @@ public class RectorSkills extends Item {
             int level = baseVitae(false);
 
             if(Dungeon.hero.hasSubClass(HeroSubClasses.BATTLEPREIST)){
-                desc += Messages.get(this, "desc_plus", baseVitae(true), Dungeon.depth+10,Dungeon.depth/5 * 4);
+                desc += Messages.get(this, "desc_plus", baseVitae(true), Dungeon.ruleDepth()+10,Dungeon.ruleDepth()/5 * 4);
             }  else {
-                desc += Messages.get(this, "desc",level, Dungeon.depth+10);
+                desc += Messages.get(this, "desc",level, Dungeon.ruleDepth()+10);
             }
 
             return desc;

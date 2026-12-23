@@ -21,6 +21,16 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.journal;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.HellFiend;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.FireCrystalFlower;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Phoenix;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.MD100;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Wyvern;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.WoodSpirit;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.OversizedCrab;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.DesperateAdventurer;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.RottingCorpse;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.SewerRabbit;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.SpiritHawk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue.ShadowClone;
@@ -239,20 +249,20 @@ public enum MobBestiary {
     static {
 
         REGIONAL.addEntities(Rat.class, Snake.class, Gnoll.class, Swarm.class, Crab.class, Slime.class,
-                GiantWorm.class, Mayfly.class, Dog.class, Goblin.class,
+                GiantWorm.class, Mayfly.class, Dog.class, Goblin.class, SewerRabbit.class, RottingCorpse.class,
 
                 Skeleton.class, Thief.class, DM100.class, Guard.class, Necromancer.class,
-                Jailer.class, Prisoner.class,  Torturer.class, Grudge.class,
+                Jailer.class, Prisoner.class,  Torturer.class, Grudge.class, DesperateAdventurer.class, OversizedCrab.class,
 
                 Bat.class, Brute.class, Shaman.RedShaman.class, Shaman.BlueShaman.class, Shaman.PurpleShaman.class, Spinner.class, DM200.class, GnollZealot.class, DM175.class,
-                Drake.class, StoneSpirit.class,
+                Drake.class, StoneSpirit.class, WoodSpirit.class, Wyvern.class,
 
                 Ghoul.class, Elemental.FireElemental.class, Elemental.FrostElemental.class, Elemental.ShockElemental.class, Warlock.class, Monk.class, Golem.class,
                 Artillerist.class, ShieldMage.class,
-                ClusteredSkeleton.class, RoyalGuard.class,
+                ClusteredSkeleton.class, RoyalGuard.class, MD100.class, Phoenix.class,
 
                 RipperDemon.class, DemonSpawner.class, Succubus.class, Eye.class, Scorpio.class,
-                Deminion.class, Gorgon.class, Deviloon.class, DemonLord.class
+                Deminion.class, Gorgon.class, Deviloon.class, DemonLord.class, FireCrystalFlower.class, HellFiend.class
                 );
 
         BOSSES.addEntities(Goo.class, BigSnake_Zikk.class,

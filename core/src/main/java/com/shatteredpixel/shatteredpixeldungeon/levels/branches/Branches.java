@@ -5,6 +5,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.branches;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel;
@@ -22,7 +23,6 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.PrisonLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SmallGrassMiniLevel;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GnollKingBossLevel;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -36,6 +36,8 @@ public class Branches {
     
     private static final Map<String, Branch> registry = new HashMap<>();
     
+    private static final Branch originalMain = createMainBranch(FloorLayout.CLASSIC);
+
     // 预定义的分支 ID 常量
     public static final String MAIN = "main";
     public static final String MOSS = "moss";
@@ -51,7 +53,7 @@ public class Branches {
         registry.clear();
         
         // 主线分支
-        register(createMainBranch());
+        register(createMainBranch(FloorLayout.EXPANDED));
         
         // 苔藓分支
         register(createMossBranch());
@@ -81,6 +83,7 @@ public class Branches {
         if (registry.isEmpty()) {
             init();
         }
+        if (MAIN.equals(branchId) && Dungeon.layout == FloorLayout.CLASSIC) return originalMain;
         return registry.get(branchId);
     }
     
@@ -106,42 +109,24 @@ public class Branches {
     
     // ====== 分支创建方法 ======
     
-    private static Branch createMainBranch() {
-        // 主线 26 层 + 第 0 层（起始）
+    private static Branch createMainBranch(FloorLayout layout) {
         @SuppressWarnings("unchecked")
-        Class<? extends Level>[] levels = new Class[27];  // 索引 0-26，但 0 不用
-        
+        Class<? extends Level>[] levels = new Class[layout.last + 1];
         levels[0] = DeadEndLevel.class;
-        levels[1] = SewerLevel.class;
-        levels[2] = SewerLevel.class;
-        levels[3] = SewerLevel.class;
-        levels[4] = SewerLevel.class;
-        levels[5] = SewerBossLevel.class;
-        levels[6] = PrisonLevel.class;
-        levels[7] = PrisonLevel.class;
-        levels[8] = PrisonLevel.class;
-        levels[9] = PrisonLevel.class;
-        levels[10] = PrisonBossLevel.class;
-        levels[11] = CavesLevel.class;
-        levels[12] = CavesLevel.class;
-        levels[13] = CavesLevel.class;
-        levels[14] = CavesLevel.class;
-        levels[15] = CavesBossLevel.class;  // 或 GnollKingBossLevel，由 Dungeon 动态决定
-        levels[16] = CityLevel.class;
-        levels[17] = CityLevel.class;
-        levels[18] = CityLevel.class;
-        levels[19] = CityLevel.class;
-        levels[20] = CityBossLevel.class;
-        levels[21] = HallsLevel.class;
-        levels[22] = HallsLevel.class;
-        levels[23] = HallsLevel.class;
-        levels[24] = HallsLevel.class;
-        levels[25] = HallsBossLevel.class;
-        levels[26] = LastLevel.class;
-        
-        return new Branch(MAIN, 26, "branch_main", levels);
+        for (int d = 1; d < layout.last; d++) {
+            boolean boss = layout.boss(d);
+            switch (layout.region(d)) {
+                case 0: levels[d] = boss ? SewerBossLevel.class : SewerLevel.class; break;
+                case 1: levels[d] = boss ? PrisonBossLevel.class : PrisonLevel.class; break;
+                case 2: levels[d] = boss ? CavesBossLevel.class : CavesLevel.class; break;
+                case 3: levels[d] = boss ? CityBossLevel.class : CityLevel.class; break;
+                case 4: levels[d] = boss ? HallsBossLevel.class : HallsLevel.class; break;
+            }
+        }
+        levels[layout.last] = LastLevel.class;
+        return new Branch(MAIN, layout.last, "branch_main", levels);
     }
-    
+
     private static Branch createMossBranch() {
         // 苔藓分支：2 层
         // 从主线 2 层进入
@@ -162,7 +147,7 @@ public class Branches {
 
     private static Branch createMiningBranch() {
         // 采矿分支：1 层（巨魔铁匠任务）
-        // 从主线 11-14 层的黑smith房间进入
+        // 从主线洞穴区域的铁匠房间进入
         @SuppressWarnings("unchecked")
         Class<? extends Level>[] levels = new Class[2];  // 索引 0-1
         levels[0] = DeadEndLevel.class;  // 占位，不使用

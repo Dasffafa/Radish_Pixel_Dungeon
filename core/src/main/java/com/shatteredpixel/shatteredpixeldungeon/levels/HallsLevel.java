@@ -64,7 +64,7 @@ public class HallsLevel extends RegularLevel {
 
 	{
 		
-		viewDistance = Math.min( 26 - Dungeon.depth, viewDistance );
+		viewDistance = Math.min( 26 - Dungeon.ruleDepth(), viewDistance );
 		
 		color1 = 0x801500;
 		color2 = 0xa68521;
@@ -90,7 +90,8 @@ public class HallsLevel extends RegularLevel {
 	protected ArrayList<Room> initRooms() {
 		ArrayList<Room> rooms = super.initRooms();
 
-		rooms.add(new DemonSpawnerRoom());
+		// 古神的召唤队列与挑战徽章都按四个血巢结算。
+		if (Dungeon.layout.floor(Dungeon.depth) <= 4) rooms.add(new DemonSpawnerRoom());
 
 		return rooms;
 	}

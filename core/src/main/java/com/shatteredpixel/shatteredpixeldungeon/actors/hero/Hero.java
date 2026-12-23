@@ -3063,7 +3063,7 @@ public class Hero extends Char {
 					&& !blockedTransition
 					&& !Dungeon.level.locked
 					&& !Dungeon.level.plants.containsKey(cell)
-					&& (Dungeon.depth < 26 || transition.type == LevelTransition.Type.REGULAR_ENTRANCE)) {
+					&& (Dungeon.depth < Dungeon.layout.last || transition.type == LevelTransition.Type.REGULAR_ENTRANCE)) {
 				curAction = new HeroAction.LvlTransition( cell );
 			} else {
 				curAction = new HeroAction.Move( cell );
@@ -3675,10 +3675,10 @@ public class Hero extends Char {
 							chance = 0f;
 
 						} else if (Dungeon.level.map[curr] == Terrain.SECRET_TRAP) {
-							chance = 0.4f - (Dungeon.depth / 250f);
+							chance = 0.4f - (Dungeon.ruleDepth() / 250f);
 
 						} else {
-							chance = 0.2f - (Dungeon.depth / 100f);
+							chance = 0.2f - (Dungeon.ruleDepth() / 100f);
 						}
 
 						if (SPDSettings.intro()){

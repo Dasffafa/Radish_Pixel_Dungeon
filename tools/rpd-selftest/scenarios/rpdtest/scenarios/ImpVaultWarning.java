@@ -77,7 +77,7 @@ public class ImpVaultWarning implements Scenario {
 
 	@Override
 	public void run(H h) {
-		ImpVault.enter(h, "VAULT", 17);
+		ImpVault.enter(h, "VAULT", 20);
 		h.setHeroHP(500, 500);
 		h.world("在宝库最后房间唤醒巨型元素", () -> {
 			VaultFinalRoom room = ((VaultLevel)Dungeon.level).finalRoom();

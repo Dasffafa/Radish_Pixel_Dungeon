@@ -23,7 +23,7 @@ public class Extra_WardenLullaby implements Scenario {
 	@Override
 	public void run(H h) {
 		h.newGameInArena(HeroClasses.ROGUE, Arena.SEED);
-		h.gotoLevel(10, WardenBossLevel.class);
+		h.gotoLevel(12, WardenBossLevel.class);
 		h.world("开启二级无声步伐", () -> Dungeon.hero.talents.get(1).put(Talent.SILENT_STEPS, 2));
 		h.setHeroHP(2000, 2000);
 		ScrollOfLullaby scroll = h.give(new ScrollOfLullaby());

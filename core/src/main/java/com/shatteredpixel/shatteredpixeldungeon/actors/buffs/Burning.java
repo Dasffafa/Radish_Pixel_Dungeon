@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.FireCrystalFlower;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Phoenix;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -67,6 +69,7 @@ public class Burning extends DamageOverTime implements Hero.Doom {
 	
 	//for tracking burning of hero items
 	private int burnIncrement = 0;
+	private Class<?> fireSource;
 
 	private static final String LEFT	= "left";
 	private static final String BURN	= "burnIncrement";
@@ -81,6 +84,7 @@ public class Burning extends DamageOverTime implements Hero.Doom {
 		super.storeInBundle( bundle );
 		bundle.put( LEFT, left );
 		bundle.put( BURN, burnIncrement );
+		if (fireSource != null) bundle.put("fire_source", fireSource);
 	}
 	
 	@Override
@@ -88,6 +92,7 @@ public class Burning extends DamageOverTime implements Hero.Doom {
 		super.restoreFromBundle(bundle);
 		left = bundle.getFloat( LEFT );
 		burnIncrement = bundle.getInt( BURN );
+		fireSource = bundle.contains("fire_source") ? bundle.getClass("fire_source") : null;
 	}
 
 	@Override
@@ -97,12 +102,28 @@ public class Burning extends DamageOverTime implements Hero.Doom {
 		return super.attachTo(target);
 	}
 
+	private int burnDamage() {
+		int damage = Char.combatRoll(1, 3 + Dungeon.scalingDepth()/4);
+		return target != null && target.buff(Phoenix.Scorch.class) != null ? 2 * damage : damage;
+	}
+
+	// 只提前结算一跳伤害，不消耗燃烧时间，不提前烧毁物品或点燃脚下地形。
+	// 此时仍在攻击中，死亡由主攻击统一处理。
+	public void flashBurn(Char attacker) {
+		if (target == null || !target.isActive() || target.isImmune(getClass())
+				|| target.buff(TimekeepersHourglass.timeStasis.class) != null
+				|| target.buff(TimeStasis.class) != null) return;
+		DamageInfo damage = DamageInfo.burningStatus(burnDamage(), attacker);
+		damage.setCauseChain(getCauseChain());
+		target.damage(damage);
+	}
+
 	@Override
 	public boolean act() {
 		
 		if (target.isAlive() && !target.isImmune(getClass())) {
 			
-			int damage = Char.combatRoll( 1, 3 + Dungeon.scalingDepth()/4 );
+			int damage = burnDamage();
 			Buff.detach( target, Chill.class);
 
 			DamageInfo dmgInfo = DamageInfo.burningStatus(damage, this);
@@ -198,7 +219,12 @@ public class Burning extends DamageOverTime implements Hero.Doom {
 	/** reignite 并携带一条伤害来源链（点燃者、点燃来源等）。 */
 	public void reignite( Char ch, float duration, List<?> chain ) {
 		// 地面火焰刷新同一次燃烧时没有新的施加者。
-		if (chain != null) setCauseChain(chain);
+		if (chain != null) {
+			setCauseChain(chain);
+			Object origin = chain.isEmpty() ? null : chain.get(0);
+			// 施加者可能在重载前已经死亡，死因文案不依赖其仍在本层。
+			fireSource = origin instanceof Phoenix || origin instanceof FireCrystalFlower ? origin.getClass() : null;
+		}
 		if (ch.isImmune(Burning.class)){
 			//TODO this only works for the hero, not others who can have brimstone+arcana effect
 			// e.g. prismatic image, shadow clone
@@ -225,7 +251,8 @@ public class Burning extends DamageOverTime implements Hero.Doom {
 			if (worn != null && worn.hasGlyph(Swamp.class, ch)) {
 				int swampLvl = Math.max(0, worn.procLvl());
 				if (swampLvl >= 5) {
-					detach();
+					// 同时免疫燃烧时 affect 返回的实例没有附着目标。
+					if (target != null) detach();
 					return;
 				}
 				duration *= (1f - (0.5f + 0.1f * swampLvl));
@@ -240,7 +267,7 @@ public class Burning extends DamageOverTime implements Hero.Doom {
 		int turns = Math.max(1, (int) Math.ceil(left));
 		int total = 0;
 		for (int i = 0; i < turns; i++) {
-			total += Char.combatRoll( 1, 3 + Dungeon.scalingDepth()/4 );
+			total += burnDamage();
 		}
 		return total;
 	}
@@ -277,6 +304,6 @@ public class Burning extends DamageOverTime implements Hero.Doom {
 		Badges.validateDeathFromFire();
 		
 		Dungeon.fail( this );
-		GLog.n( Messages.get(this, "ondeath") );
+		GLog.n(fireSource == null ? Messages.get(this, "ondeath") : Messages.get(fireSource, "kill"));
 	}
 }

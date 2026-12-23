@@ -110,8 +110,9 @@ public class AlchemyApprenticeChallenge {
 		}
 
 		@Override
-		protected void activate( int cell ) {
+		protected boolean activate( int cell ) {
 			//仅用于展示，不会被使用
+			return false;
 		}
 
 		//这条线上 Item.trueName() 是 final，不能覆写；预览物品只在炼金界面的产出格里出现，

@@ -37,7 +37,7 @@ public class ImpVaultCards implements Scenario {
 			deck.freeDraws = 2;
 			HeldCardTracker.sync(hero);
 		});
-		ImpVault.openEntrance(h, 19);
+		ImpVault.openEntrance(h, 23);
 		h.require(h.get(() -> ActionIndicator.action instanceof HeldCardTracker), "主线攻击卡按钮可用");
 		ImpVault.confirmEntrance(h);
 		checkSealed(h, "进库");

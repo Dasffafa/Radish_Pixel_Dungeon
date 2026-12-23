@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.food;
 
+import com.shatteredpixel.shatteredpixeldungeon.events.ItemUseEvent;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -204,6 +205,7 @@ public class Blandfruit extends Food {
 		} else if (canShatter()) {
 
 			potionAttrib.shatter( cell );
+			ItemUseEvent.consumed(curUser, this);
 			Dungeon.level.drop(new Chunks(), cell).sprite.drop();
 			
 		} else {

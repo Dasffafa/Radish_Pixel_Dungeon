@@ -1084,7 +1084,7 @@ public abstract class Mob extends Char {
 					Dungeon.hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(exp), FloatingText.EXPERIENCE);
 				}
 
-				float Rbelief = Dungeon.hero.lvl <= maxLvl ? 1f+0.2f*Dungeon.depth/5f : 0f;
+				float Rbelief = Dungeon.hero.lvl <= maxLvl ? 1f+0.2f*Dungeon.ruleDepth()/5f : 0f;
 				Belief belief = hero.buff(Belief.class);
 				if (belief != null && hero.belongings.getItem(com.shatteredpixel.shatteredpixeldungeon.items.quest.SmallWoodenCross.class) != null) {
 					belief.getBelief(Rbelief);
@@ -1158,7 +1158,7 @@ public abstract class Mob extends Char {
 					}
 				}
 			}
-			int needTotal = Dungeon.depth;
+			int needTotal = Dungeon.ruleDepth();
 			if(hero.lvl <= needTotal){
 				switch (hero.pointsInTalent(Talent.EXP_IMPOTION)){
 					case 1:

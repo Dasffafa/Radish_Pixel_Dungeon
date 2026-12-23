@@ -132,7 +132,7 @@ public class VoidRift extends Weapon.Enchantment {
 		private boolean canRip( Level lvl, int cell ){
 			// 和原版塌方陷阱（PitfallTrap）同一条规则：首领层、25 层以后、支线层不开坑。
 			// 这些楼层要么没有能掉下去的下一层，要么留下的坑能让英雄跳下去绕过首领战。
-			if (Dungeon.bossLevel() || Dungeon.depth > 25
+			if (Dungeon.bossLevel() || Dungeon.depth >= Dungeon.layout.last
 					|| !Objects.equals( Dungeon.branchId, Branches.MAIN )){
 				return false;
 			}

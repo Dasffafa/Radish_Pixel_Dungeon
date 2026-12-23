@@ -35,8 +35,8 @@ public class Extra_WardenSnakeBiteShockStone implements Scenario {
 	public void run( H h ) {
 		h.newGameInArena( HeroClasses.WARRIOR, Arena.SEED );
 		h.world( "turn on the Snake Bite challenge for this run", () -> Dungeon.challenges |= Challenges.SNAKE_BITE );
-		h.gotoLevel( 10, WardenBossLevel.class );
-		h.require( h.get( () -> Dungeon.level instanceof WardenBossLevel ), "第 10 层是典狱长关卡（WardenBossLevel）" );
+		h.gotoLevel( 12, WardenBossLevel.class );
+		h.require( h.get( () -> Dungeon.level instanceof WardenBossLevel ), "第 12 层是典狱长关卡（WardenBossLevel）" );
 		h.require( h.heroPos() == WardenLab.ENTRANCE, "英雄落在入口 (6,16)" );
 		h.require( h.get( () -> Dungeon.isChallenged( Challenges.SNAKE_BITE ) ), "蛇咬挑战处于开启状态" );
 		h.setHeroHP( 2000, 2000 );

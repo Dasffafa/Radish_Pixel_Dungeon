@@ -12,14 +12,14 @@ import rpdtest.H;
 import rpdtest.Scenario;
 
 /**
- * 用户报告 (d) 的回归保护：英雄不是从门走进来，而是从第 9 层的深渊掉进典狱长关卡。
+ * 用户报告 (d) 的回归保护：英雄不是从门走进来，而是从第 11 层的深渊掉进典狱长关卡。
  *
  * 基线代码里 WardenBossLevel.randomRespawnCell 被改写成「战斗区里 y<=8 的随机空格」（给原型机生成用），
  * 而 Level.fallCell 用的正是 randomRespawnCell，所以坠落的落点在战斗区里面，根本不经过门。
  * 「进门后才出现 Boss」的改法如果只认「踩过门 / 走进战斗区的那一步」，这条路上就可能永远不开战、
  * 或者 Boss 出生在英雄脚下。
  *
- * 步骤：第 9 层（测试场）挖一片深渊 → 英雄自己跳下去（确认窗选「是」）→ 第 10 层强制生成典狱长关卡。
+ * 步骤：第 11 层（测试场）挖一片深渊 → 英雄自己跳下去（确认窗选「是」）→ 第 12 层强制生成典狱长关卡。
  * 期望（两种落点都接受）：
  *  - 落在战斗区外（入口房间）：此时不应已经开战；之后从门走进去能正常开战；
  *  - 落在战斗区里：3 个回合内正常开战。
@@ -29,7 +29,7 @@ public class D5_WardenFallIn implements Scenario {
 
 	@Override
 	public String describe() {
-		return "典狱长关卡：英雄从第 9 层的深渊掉进来（不经过门），落点合理，战斗能正常开始";
+		return "典狱长关卡：英雄从第 11 层的深渊掉进来（不经过门），落点合理，战斗能正常开始";
 	}
 
 	private static int wardens( H h ) {
@@ -50,12 +50,12 @@ public class D5_WardenFallIn implements Scenario {
 	@Override
 	public void run( H h ) {
 		Arena.start( h );
-		h.gotoLevel( 9, TestArenaLevel.class );
-		h.require( h.depth() == 9 && h.get( () -> Dungeon.level instanceof TestArenaLevel && Dungeon.level.width() == Arena.W ), "第 9 层是测试场" );
+		h.gotoLevel( 11, TestArenaLevel.class );
+		h.require( h.depth() == 11 && h.get( () -> Dungeon.level instanceof TestArenaLevel && Dungeon.level.width() == Arena.W ), "第 11 层是测试场" );
 		h.setHeroHP( 2000, 2000 );
 		h.placeHero( Arena.c( 10, 10 ) );
 		Arena.chasmEastOf( h, 12 );
-		h.world( "the next generated level (depth 10) will be the Warden level", () -> Dungeon.forcedLevelClass = WardenBossLevel.class );
+		h.world( "the next generated level (depth 12) will be the Warden level", () -> Dungeon.forcedLevelClass = WardenBossLevel.class );
 
 		h.walkTo( Arena.c( 11, 10 ) );
 		h.tryTap( Arena.c( 12, 10 ) );
@@ -64,8 +64,8 @@ public class D5_WardenFallIn implements Scenario {
 		h.chooseOption( 0 );
 		H.Status st = h.waitReady();
 		h.frames( 30 );
-		h.require( st == H.Status.READY && h.depth() == 10 && h.get( () -> Dungeon.level instanceof WardenBossLevel ),
-				"英雄掉到了第 10 层的典狱长关卡（实际 status=" + st + "，第 " + h.depth() + " 层，" + h.get( () -> Dungeon.level.getClass().getSimpleName() ) + "）" );
+		h.require( st == H.Status.READY && h.depth() == 12 && h.get( () -> Dungeon.level instanceof WardenBossLevel ),
+				"英雄掉到了第 12 层的典狱长关卡（实际 status=" + st + "，第 " + h.depth() + " 层，" + h.get( () -> Dungeon.level.getClass().getSimpleName() ) + "）" );
 
 		final int landing = h.heroPos();
 		final boolean landedInArena = inArena( landing );

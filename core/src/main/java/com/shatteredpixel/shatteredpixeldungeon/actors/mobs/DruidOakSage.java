@@ -77,7 +77,7 @@ public class DruidOakSage extends Mob {
 		int radius = 2 + pts;
 		int shield = 2 + Math.round( pts * 0.5f );
 		// 护盾只补到当前楼层数为止，楼层的取法与自然能量上限里的「当前楼层」相同
-		int cap = Dungeon.depth;
+		int cap = Dungeon.ruleDepth();
 		for (Char ch : Actor.chars()) {
 			if (ch.alignment == Alignment.ALLY && ch != this
 					&& Dungeon.level.trueDistance( pos, ch.pos ) <= radius) {

@@ -31,7 +31,7 @@ public class ImpVaultStacks implements Scenario {
 	public void run(H h) {
 		h.newGame(HeroClasses.WARRIOR, "RPDTEST");
 		h.give(new Tomahawk().quantity(2));
-		ImpVault.enterFromMain(h, 19);
+		ImpVault.enterFromMain(h, 23);
 		ImpVault.takeStatue(h);
 		Tomahawk axes = new Tomahawk();
 		axes.quantity(3);

@@ -155,8 +155,8 @@ public class LevelTeleporter extends TestItem {
             String targetBranch = null;
             int targetDepth = 1;
             
-            if (depth >= 11 && depth <= 14) {
-                // 黑smith区域：进入采矿分支
+            if (depth >= Dungeon.layout.at(11) && depth < Dungeon.layout.at(15)) {
+                // 洞穴区域：进入采矿分支
                 targetBranch = Branches.MINING;
                 targetDepth = 1;
                 // 矿洞回主线的楼梯通向铁匠所在的那一层。还没有任何一层生成过铁匠时这一层是未知的，
@@ -166,7 +166,7 @@ public class LevelTeleporter extends TestItem {
                     GLog.w(Messages.get(this, "no_branch_here"));
                     return;
                 }
-            } else if (depth >= 2 && depth <= 4) {
+            } else if (depth >= 2 && depth < Dungeon.layout.at(5)) {
                 // Sewer区域：进入苔藓分支
                 targetBranch = Branches.MOSS;
                 targetDepth = 1;
@@ -201,6 +201,8 @@ public class LevelTeleporter extends TestItem {
                 // 采矿分支返回主线对应层。矿洞在自己的分支里永远是第 1 层，不能拿当前层数当主线层数；
                 // 它回主线的楼梯通向铁匠所在的那一层，这里也回那一层
                 returnDepth = Blacksmith.Quest.entranceDepth();
+            } else if (Dungeon.branchId.equals(Branches.CONVICT)) {
+                returnDepth = Dungeon.layout.at(8);
             } else {
                 returnDepth = 1;
             }
@@ -233,7 +235,7 @@ public class LevelTeleporter extends TestItem {
             // 打开「楼层传送」面板：网格选层 / 手动输入层数 / Boss 直达
             Game.runOnRenderThread(() -> GameScene.show(new WndSelectLevel()));
         }else if (action.equals(AC_RESET)) {
-            switch (depth){
+            switch (Dungeon.ruleDepth()){
                 case 2:
                 case 3:
                 case 4:
@@ -505,11 +507,11 @@ public class LevelTeleporter extends TestItem {
             for (final BossEntry be : BOSSES) {
                 StyledButton btn = new StyledButton(Chrome.Type.RED_BUTTON,
                         M.L(LevelTeleporter.class, "interlevel_teleport_boss_entry",
-                                be.depth, M.L(LevelTeleporter.class, be.nameKey))) {
+                                Dungeon.layout.at(be.depth), M.L(LevelTeleporter.class, be.nameKey))) {
                     @Override
                     protected void onClick() {
                         super.onClick();
-                        jumpTo(be.depth, Branches.MAIN, be.levelClass);
+                        jumpTo(Dungeon.layout.at(be.depth), Branches.MAIN, be.levelClass);
                     }
                 };
                 btn.setRect(0, ypos, WIDTH, BTN_HEIGHT);

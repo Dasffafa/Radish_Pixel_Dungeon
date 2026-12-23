@@ -44,7 +44,7 @@ public class SaveBackupRoundTrip implements Scenario {
 				byte[] data = in.readAllBytes();
 				zip.putNextEntry(new ZipEntry(entry.getName()));
 				zip.write(data);
-				if (entry.getName().equals("depth8.dat")) {
+				if (entry.getName().equals("depth9.dat")) {
 					zip.putNextEntry(new ZipEntry(name));
 					zip.write(data);
 				}
@@ -64,7 +64,7 @@ public class SaveBackupRoundTrip implements Scenario {
 				byte[] data = in.readAllBytes();
 				zip.putNextEntry(new ZipEntry(name));
 				boolean game = name.equals("game.dat") && (key.equals("branch_id") || key.equals("seed"));
-				if (game || (name.equals("depth8.dat") && (key.equals("visited") || key.equals("mapped")))) {
+				if (game || (name.equals("depth9.dat") && (key.equals("visited") || key.equals("mapped")))) {
 					Bundle bundle = Bundle.read(new ByteArrayInputStream(data));
 					if (key.equals("seed")) {
 						bundle.put("custom_seed", "");
@@ -94,7 +94,7 @@ public class SaveBackupRoundTrip implements Scenario {
 	@Override
 	public void run(H h) {
 		h.newGame(HeroClasses.WARRIOR, "RPDTEST");
-		h.gotoLevel(8, null);
+		h.gotoLevel(9, null);
 		h.closeWindows();
 		int stair = h.get(() -> {
 			for (LevelTransition t : Dungeon.level.transitions) {
@@ -102,7 +102,7 @@ public class SaveBackupRoundTrip implements Scenario {
 			}
 			return -1;
 		});
-		h.require(stair >= 0, "八层找到重犯楼梯");
+		h.require(stair >= 0, "九层找到重犯楼梯");
 		h.placeHero(stair);
 		h.tap(stair);
 		h.waitReady();
@@ -124,7 +124,7 @@ public class SaveBackupRoundTrip implements Scenario {
 				reject(h, damaged(backup, "depth1-branch_convict.dat"), "拒绝缺少当前楼层的备份");
 				reject(h, withExtraFile(backup, "../depth1-branch_convict.dat"), "拒绝跨目录文件");
 				reject(h, withExtraFile(backup, "settings.xml"), "拒绝夹带无关设置");
-				for (String key : new String[]{"depth8.dat", "branch_id", "visited", "mapped"}) {
+				for (String key : new String[]{"depth9.dat", "branch_id", "visited", "mapped"}) {
 					reject(h, damaged(backup, key), "拒绝返程层或存档字段损坏的备份 " + key);
 				}
 				reject(h, damaged(backup, "seed"), "拒绝会导致存档详情打不开的无效随机种子");
@@ -156,7 +156,7 @@ public class SaveBackupRoundTrip implements Scenario {
 				GamesInProgress.setUnknown(restored);
 				h.check(GamesInProgress.check(restored) != null, "恢复后的预览可读");
 				h.check(Arrays.equals(file(original, "game.dat"), old), "已有存档保持原样");
-				for (String name : new String[]{"game.dat", "depth8.dat", "depth1-branch_convict.dat"}) {
+				for (String name : new String[]{"game.dat", "depth9.dat", "depth1-branch_convict.dat"}) {
 					h.check(Arrays.equals(file(original, name), file(restored, name)), "逐字节核对 " + name);
 				}
 				for (int slot = 1; slot <= GamesInProgress.MAX_SLOTS; slot++) {
@@ -182,6 +182,6 @@ public class SaveBackupRoundTrip implements Scenario {
 		h.tap(h.get(() -> Dungeon.level.entrance()));
 		h.waitReady();
 		h.closeWindows();
-		h.check(h.get(() -> Dungeon.depth == 8 && Branches.MAIN.equals(Dungeon.branchId)), "能从恢复的支线回到八层");
+		h.check(h.get(() -> Dungeon.depth == 9 && Branches.MAIN.equals(Dungeon.branchId)), "能从恢复的支线回到九层");
 	}
 }

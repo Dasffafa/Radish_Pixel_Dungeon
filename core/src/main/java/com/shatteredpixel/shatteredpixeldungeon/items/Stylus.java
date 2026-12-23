@@ -96,7 +96,7 @@ public class Stylus extends Item {
 				return;
 			}
 
-			detach(curUser.belongings.backpack);
+			consumeOne(curUser);
 
 			GLog.w(Messages.get(this, "inscribed"));
 
@@ -115,7 +115,7 @@ public class Stylus extends Item {
 				return;
 			}
 
-			detach(curUser.belongings.backpack);
+			consumeOne(curUser);
 
 			GLog.w(Messages.get(this, "inscribed"));
 			((BrokenSeal)item).inscribe();

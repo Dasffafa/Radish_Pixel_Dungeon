@@ -45,11 +45,11 @@ final class WardenLab {
 	/** 基线代码里典狱长的初始位置。 */
 	static final int BOSS_HOME = c( 6, 10 );
 
-	/** 开新局并直接进第 10 层的典狱长关卡，英雄在入口 (6,16)。 */
+	/** 开新局并直接进第 12 层的典狱长关卡，英雄在入口 (6,16)。 */
 	static void enter( H h ) {
 		h.newGameInArena( HeroClasses.WARRIOR, Arena.SEED );
-		h.gotoLevel( 10, WardenBossLevel.class );
-		h.require( h.get( () -> Dungeon.level instanceof WardenBossLevel ), "第 10 层是典狱长关卡（WardenBossLevel）" );
+		h.gotoLevel( 12, WardenBossLevel.class );
+		h.require( h.get( () -> Dungeon.level instanceof WardenBossLevel ), "第 12 层是典狱长关卡（WardenBossLevel）" );
 		h.require( h.get( () -> Dungeon.level.width() ) == W, "典狱长关卡宽 13 格" );
 		h.require( h.heroPos() == ENTRANCE, "英雄落在入口 (6,16)" );
 	}

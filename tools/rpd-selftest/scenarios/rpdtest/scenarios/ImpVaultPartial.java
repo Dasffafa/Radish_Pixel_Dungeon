@@ -9,7 +9,7 @@ public class ImpVaultPartial implements Scenario {
 	public String describe() { return "不带雕像提前撤离"; }
 
 	public void run(H h) {
-		ImpVault.enter(h, "DWARF", 17);
+		ImpVault.enter(h, "DWARF", 20);
 		h.give(new DwarfToken().quantity(3));
 		ImpVault.leave(h);
 		h.check(h.get(() -> Imp.Quest.isCompleted() && !Imp.Quest.pendingStatue && !Imp.Quest.earnedShop()),

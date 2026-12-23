@@ -1111,7 +1111,7 @@ public class Generator {
 	}
 
 	public static Armor randomArmor(){
-		return randomArmor(Dungeon.depth / 5);
+		return randomArmor(Dungeon.ruleDepth() / 5);
 	}
 
 	public static Armor randomArmor(int floorSet) {
@@ -1149,7 +1149,7 @@ public class Generator {
 	}
 
 	public static com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor randomSecondaryArmor() {
-		int floorSet = (int)GameMath.gate(0, Dungeon.depth / 5, SECONDARY_BY_TIER.length - 1);
+		int floorSet = (int)GameMath.gate(0, Dungeon.ruleDepth() / 5, SECONDARY_BY_TIER.length - 1);
 		Class<?>[] pool = SECONDARY_BY_TIER[floorSet];
 		com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor sa =
 				(com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor)
@@ -1175,7 +1175,7 @@ public class Generator {
 	};
 
 	public static MeleeWeapon randomWeapon(){
-		return randomWeapon(Dungeon.depth / 5);
+		return randomWeapon(Dungeon.ruleDepth() / 5);
 	}
 
 	public static MeleeWeapon randomWeapon(int floorSet) {
@@ -1183,7 +1183,7 @@ public class Generator {
 	}
 
 	public static MeleeWeapon randomWeapon(boolean useDefaults) {
-		return randomWeapon(Dungeon.depth / 5, useDefaults);
+		return randomWeapon(Dungeon.ruleDepth() / 5, useDefaults);
 	}
 
 	public static MeleeWeapon randomWeapon(int floorSet,boolean requireNew) {
@@ -1207,7 +1207,7 @@ public class Generator {
 	};
 	
 	public static MissileWeapon randomMissile(){
-		return randomMissile(Dungeon.depth / 5);
+		return randomMissile(Dungeon.ruleDepth() / 5);
 	}
 
 	public static MissileWeapon randomMissile(int floorSet) {
@@ -1215,7 +1215,7 @@ public class Generator {
 	}
 
 	public static MissileWeapon randomMissile(boolean useDefaults) {
-		return randomMissile(Dungeon.depth / 5, useDefaults);
+		return randomMissile(Dungeon.ruleDepth() / 5, useDefaults);
 	}
 
 	public static MissileWeapon randomMissile(int floorSet, boolean useDefaults) {

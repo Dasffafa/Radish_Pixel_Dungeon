@@ -16,7 +16,7 @@ public class ImpVaultReward implements Scenario {
 	public String describe() { return "宝库令牌门、最终守卫、普通奖励与商店"; }
 
 	public void run(H h) {
-		ImpVault.enter(h, "VAULT", 17);
+		ImpVault.enter(h, "VAULT", 20);
 		h.give(new DwarfToken().quantity(10));
 		h.world("提交十枚徽记", () -> ((VaultTokenDoor) Dungeon.level.mobs.stream()
 				.filter(VaultTokenDoor.class::isInstance).findFirst().get()).interact(Dungeon.hero));

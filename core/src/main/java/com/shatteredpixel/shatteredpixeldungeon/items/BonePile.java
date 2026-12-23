@@ -71,7 +71,7 @@ public class BonePile extends Item {
 	}
 
 	private void use(Hero hero) {
-		detach(hero.belongings.backpack);
+		consumeOne(hero);
 		hero.spendAndNext(1f);
 		Sample.INSTANCE.play(Assets.Sounds.BONES);
 

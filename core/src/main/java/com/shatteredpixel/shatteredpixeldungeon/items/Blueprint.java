@@ -80,7 +80,7 @@ public class Blueprint extends Scroll {
 			else metal.quantity(metal.quantity() - CRAFT_COST);
 
 			Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
-			detach(curUser.belongings.backpack);
+			consumeOne(curUser);
 			Invisibility.dispel();
 			curUser.spendAndNext( TIME_TO_READ*2 );
 			// 只播挥手动画：不带回调的 attack() 播完会进 Hero.onAttackComplete()，

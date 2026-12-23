@@ -5,6 +5,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.watabou.utils.Bundle;
@@ -27,9 +28,9 @@ public class CrossLevelChallenge extends Buff {
 	@Override
 	public String toString() {
 		if (direction == 1) {
-			return "跨区域怪物（弱）";
+			return Messages.get(this, "weak");
 		} else if (direction == 2) {
-			return "跨区域怪物（强）";
+			return Messages.get(this, "strong");
 		}
 		return super.toString();
 	}
@@ -37,9 +38,9 @@ public class CrossLevelChallenge extends Buff {
 	@Override
 	public String desc() {
 		if (direction == 1) {
-			return "这是一个从下一区域跨层而来的怪物，强度降低了30%。";
+			return Messages.get(this, "weak_desc");
 		} else if (direction == 2) {
-			return "这是一个从上一区域跨层而来的怪物，强度提高了30%。";
+			return Messages.get(this, "strong_desc");
 		}
 		return super.desc();
 	}

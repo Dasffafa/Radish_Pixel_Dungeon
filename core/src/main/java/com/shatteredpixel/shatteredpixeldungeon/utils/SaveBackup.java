@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.utils;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
@@ -157,6 +158,7 @@ public final class SaveBackup {
 			if (name.equals("game.dat")) {
 				JsonValue hero = data.require("hero");
 				int depth = data.getInt("depth");
+				FloorLayout layout = FloorLayout.ofSize(data.getInt(FloorLayout.KEY, FloorLayout.CLASSIC.stride));
 				if (!data.getBoolean("daily", false) && data.getString("custom_seed", "").isEmpty()) {
 					long seed = data.getLong("seed");
 					if (seed < 0 || seed >= DungeonSeed.TOTAL_SEEDS) throw new IOException();
@@ -165,7 +167,7 @@ public final class SaveBackup {
 				if (!Hero.class.getName().equals(hero.getString("__className"))
 						|| hero.getInt("HT") < 1 || hero.getInt("lvl") < 1
 						|| !HeroClasses.fromSaveName(hero.getString("class")).name().equals(hero.getString("class"))
-						|| !Branches.exists(branch)) throw new IOException();
+						|| !validFloor(layout, branch, depth)) throw new IOException();
 				required.add(new File(GamesInProgress.depthFile(1, depth, branch)).getName());
 				JsonValue generated = data.require("generated_levels");
 				if (!generated.isArray() || generated.size >= MAX_FILES) throw new IOException();
@@ -175,7 +177,7 @@ public final class SaveBackup {
 					if (split <= 0) throw new IOException();
 					String id = key.substring(0, split);
 					int floor = Integer.parseInt(key.substring(split + 1));
-					if (!Branches.exists(id)) throw new IOException();
+					if (!validFloor(layout, id, floor)) throw new IOException();
 					required.add(new File(GamesInProgress.depthFile(1, floor, id)).getName());
 				}
 				checkVersion(data.getInt("version"));
@@ -194,6 +196,12 @@ public final class SaveBackup {
 			}
 		}
 		if (required.isEmpty() || !names.containsAll(required)) throw new IOException();
+	}
+
+	// 导入先验证备份自己的楼层布局，不能根据最近一次打开的存档判断上限。
+	private static boolean validFloor(FloorLayout layout, String branch, int depth) {
+		return depth >= 1 && Branches.exists(branch)
+				&& depth <= (Branches.MAIN.equals(branch) ? layout.last : Branches.get(branch).maxDepth);
 	}
 
 	private static void checkFlags(JsonValue flags, int size) throws IOException {

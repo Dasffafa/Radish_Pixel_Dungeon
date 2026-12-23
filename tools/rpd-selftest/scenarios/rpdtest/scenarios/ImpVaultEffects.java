@@ -29,9 +29,9 @@ public class ImpVaultEffects implements Scenario {
 	public String describe() { return "宝库中的投掷、惩戒、圣地与藤蔓按主线入口结算"; }
 
 	public void run(H h) {
-		ImpVault.enter(h, "DWARF", 17);
+		ImpVault.enter(h, "CAVERN", 20);
 		h.saveAndReload();
-		h.require(h.get(() -> Imp.Quest.entranceDepth == 18 && Dungeon.depth == 1), "入口在 18 层");
+		h.require(h.get(() -> Imp.Quest.entranceDepth == 21 && Dungeon.depth == 1), "入口在 21 层，强度对应原 18 层");
 		int pos = h.get(() -> {
 			for (int dir : PathFinder.NEIGHBOURS8) {
 				int cell = Dungeon.hero.pos + dir;

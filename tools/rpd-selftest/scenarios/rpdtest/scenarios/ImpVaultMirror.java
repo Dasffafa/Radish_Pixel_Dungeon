@@ -49,7 +49,7 @@ public class ImpVaultMirror implements Scenario {
 	}
 
 	public void run(H h) {
-		ImpVault.enter(h, "CAVERN", 17);
+		ImpVault.enter(h, "CAVERN", 20);
 		h.setHeroHP(500, 500);
 		h.world("检查各职业镜像", () -> {
 			for (HeroClass cls : new HeroClass[]{HeroClasses.WARRIOR, HeroClasses.MAGE, HeroClasses.ROGUE,

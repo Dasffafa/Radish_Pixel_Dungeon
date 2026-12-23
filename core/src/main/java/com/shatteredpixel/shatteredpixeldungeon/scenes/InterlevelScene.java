@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -120,6 +121,7 @@ public class InterlevelScene extends PixelScene {
 		String loadingAsset;
 		int loadingDepth;
 		String loadingBranch = Dungeon.branchId;
+		FloorLayout layout = Dungeon.layout;
 		fadeTime = NORM_FADE;
 
 		long seed = Dungeon.seed;
@@ -129,12 +131,14 @@ public class InterlevelScene extends PixelScene {
 				break;
 			case CONTINUE:
 				GamesInProgress.Info save = GamesInProgress.check(GamesInProgress.curSlot);
+				layout = save.layout;
 				loadingDepth = save.depth;
 				loadingBranch = save.branchId;
 				seed = save.seed;
 				break;
 			case DESCEND:
 				if (Dungeon.hero == null){
+					layout = FloorLayout.EXPANDED;
 					loadingDepth = 1;
 					loadingBranch = Branches.MAIN;
 					fadeTime = SLOW_FADE;
@@ -147,8 +151,7 @@ public class InterlevelScene extends PixelScene {
 					}
 					if (Statistics.deepestFloor >= loadingDepth) {
 						fadeTime = FAST_FADE;
-					} else if (loadingDepth == 6 || loadingDepth == 11
-							|| loadingDepth == 16 || loadingDepth == 21 || loadingDepth == 26) {
+					} else if (Branches.MAIN.equals(loadingBranch) && (layout.first(loadingDepth) || loadingDepth == layout.last)) {
 						fadeTime = SLOW_FADE;
 					}
 				}
@@ -172,7 +175,7 @@ public class InterlevelScene extends PixelScene {
 		}
 
 		//flush the texture cache whenever moving between regions, helps reduce memory load
-		int region = Branches.CONVICT.equals(loadingBranch) ? 2 : (int)Math.ceil(loadingDepth / 5f);
+		int region = Branches.CONVICT.equals(loadingBranch) ? 2 : layout.region(loadingDepth) + 1;
 		if (region != lastRegion){
 			TextureCache.clear();
 			lastRegion = region;
@@ -279,7 +282,7 @@ public class InterlevelScene extends PixelScene {
 		add(loadingText);
 
 		if (mode == Mode.DESCEND && lastRegion <= 5 && !DeviceCompat.isDebug()){
-			if (Dungeon.hero == null || (loadingDepth > Statistics.deepestFloor && loadingDepth % 5 == 1)){
+			if (Dungeon.hero == null || (loadingDepth > Statistics.deepestFloor && Branches.MAIN.equals(loadingBranch) && layout.first(loadingDepth))){
 				storyMessage = PixelScene.renderTextBlock(Document.INTROS.pageBody(region), 6);
 				storyMessage.maxWidth( PixelScene.landscape() ? 180 : 125);
 				storyMessage.setPos((Camera.main.width-storyMessage.width())/2f, (Camera.main.height-storyMessage.height())/2f);

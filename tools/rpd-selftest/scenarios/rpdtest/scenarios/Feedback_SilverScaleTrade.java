@@ -30,7 +30,7 @@ public class Feedback_SilverScaleTrade implements Scenario {
 			int depth = Dungeon.depth;
 			try {
 				armor.identify().upgrade(3);
-				for (int floor : new int[]{1, 11, 24}) {
+				for (int floor : new int[]{1, 13, 29}) {
 					Dungeon.depth = floor;
 					h.check(Shopkeeper.sellPrice(armor) == 5 && PeddlerCatalog.price(armor) == 5,
 							"第 " + floor + " 层的商店和游商都标价五金");

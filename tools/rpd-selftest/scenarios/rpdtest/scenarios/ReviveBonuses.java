@@ -105,7 +105,7 @@ public class ReviveBonuses implements Scenario {
 		h.world("主线首领", () -> {
 			int depth = Dungeon.depth;
 			try {
-				Dungeon.depth = 5;
+				Dungeon.depth = 6;
 				GameScene.bossSlain();
 			} finally {
 				Dungeon.depth = depth;

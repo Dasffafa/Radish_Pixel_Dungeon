@@ -328,7 +328,7 @@ public class Imp extends NPC {
 			}
 			if (!(level instanceof VaultLevel) || exit == null || exit.type != LevelTransition.Type.BRANCH_ENTRANCE
 					|| exit.direction != LevelTransition.Direction.UP || !Branches.MAIN.equals(exit.destBranch)
-					|| exit.destDepth < 17 || exit.destDepth > 19
+					|| exit.destDepth < Dungeon.layout.at(17) || exit.destDepth >= Dungeon.layout.at(20)
 					|| !("vault:main-" + exit.destDepth).equals(exit.linkId)
 					|| !Dungeon.levelHasBeenGenerated(exit.destDepth, Branches.MAIN)
 					|| (entranceDepth != 0 && entranceDepth != exit.destDepth) || oldQuest || (spawned && !given)) {
@@ -342,7 +342,8 @@ public class Imp extends NPC {
 			if (spawned && !oldQuest && !completed && entranceDepth == Dungeon.depth && Branches.MAIN.equals(Dungeon.branchId)) {
 				rooms.add(new AmbitiousImpRoom());
 			} else if (!spawned && Branches.MAIN.equals(Dungeon.branchId)
-					&& Dungeon.depth >= 17 && Dungeon.depth <= 19 && Random.Int( 20 - Dungeon.depth ) == 0) {
+					&& Dungeon.depth >= Dungeon.layout.at(17) && Dungeon.depth < Dungeon.layout.at(20)
+					&& Random.Int(Dungeon.layout.at(20) - Dungeon.depth) == 0) {
 
 				entranceDepth = Dungeon.depth;
 				rooms.add(new AmbitiousImpRoom());
@@ -410,7 +411,7 @@ public class Imp extends NPC {
 		}
 
 		public static void process( Mob mob ) {
-			if (spawned && oldQuest && given && !completed && Dungeon.depth != 20) {
+			if (spawned && oldQuest && given && !completed && Dungeon.depth != Dungeon.layout.at(20)) {
 				if ((alternative && mob instanceof Monk) ||
 					(!alternative && mob instanceof Golem)) {
 

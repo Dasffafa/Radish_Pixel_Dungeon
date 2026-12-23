@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.stones;
 
+import com.shatteredpixel.shatteredpixeldungeon.events.ItemUseEvent;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
@@ -41,13 +42,14 @@ public abstract class Runestone extends Item {
 				(Dungeon.level.pit[cell] && Actor.findChar(cell) == null)){
 			super.onThrow( cell );
 		} else {
-			activate(cell);
+			if (activate(cell)) ItemUseEvent.consumed(curUser, this);
 			if (Actor.findChar(cell) == null) Dungeon.level.pressCell( cell );
 			Invisibility.dispel();
 		}
 	}
 	
-	protected abstract void activate(int cell);
+	/** 只有符石生效且消耗时才返回 true。落回地面的符石和选物窗口不算。 */
+	protected abstract boolean activate(int cell);
 	
 	@Override
 	public boolean isUpgradable() {
@@ -76,8 +78,9 @@ public abstract class Runestone extends Item {
 		}
 		
 		@Override
-		protected void activate(int cell) {
+		protected boolean activate(int cell) {
 			//does nothing
+			return false;
 		}
 		
 		@Override
