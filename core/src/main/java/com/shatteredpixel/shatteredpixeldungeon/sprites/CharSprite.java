@@ -343,6 +343,25 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 		});
 	}
 
+	// 判定在逻辑线程完成。淡出只回收精灵，不等待动画推进回合。
+	public void fadeAway() {
+		Game.runOnRenderThread(() -> {
+			if (!alive || parent == null) return;
+			prepareDeathVisual(false);
+			if (!visible) {
+				killAndErase();
+				return;
+			}
+			parent.add(new AlphaTweener(this, 0, 0.65f) {
+				@Override
+				protected void onComplete() {
+					CharSprite.this.killAndErase();
+					killAndErase();
+				}
+			});
+		});
+	}
+
 	public static void setMoveInterval( float interval){
 		moveInterval = interval;
 	}

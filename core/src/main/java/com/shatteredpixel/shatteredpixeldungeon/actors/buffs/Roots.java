@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RottenLance;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 
 public class Roots extends FlavourBuff {
@@ -45,8 +46,17 @@ public class Roots extends FlavourBuff {
 	
 	@Override
 	public void detach() {
-		target.rooted = false;
 		super.detach();
+		refreshRooted(target);
+	}
+
+	// 武器扎根、外部缠绕和轮椅翻车可以共存，解除其中一种时保留其余来源。
+	public static void refreshRooted(Char target) {
+		target.rooted = entangled(target) || target.buff(WheelchairCrashBuff.class) != null;
+	}
+
+	public static boolean entangled(Char target) {
+		return target.buff(Roots.class) != null || target.buff(RottenLance.Root.class) != null;
 	}
 	
 	@Override

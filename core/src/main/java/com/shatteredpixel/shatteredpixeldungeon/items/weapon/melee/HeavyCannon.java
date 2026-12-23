@@ -133,7 +133,7 @@ public class HeavyCannon extends MeleeWeapon {
 				@Override
 				public void call() {
 					// 1.5 + 武器等级*0.2 倍爆炸伤害
-					float mult = 1.5f + buffedLvl() * 0.2f;
+					float mult = multiplier(buffedLvl());
 					int baseDmg = Char.combatRoll(5 + Dungeon.scalingDepth(), 10 + Dungeon.scalingDepth()*2);
 					int dmg = Math.round(baseDmg * mult);
 
@@ -177,9 +177,13 @@ public class HeavyCannon extends MeleeWeapon {
 		return 20 + lvl * 5;
 	}
 
+	private static float multiplier(int level) {
+		return 1.5f + level * 0.2f;
+	}
+
 	@Override
 	public String statsInfo() {
-		return Messages.get(this, "stats_desc");
+		return Messages.get(this, "stats_desc", Messages.decimalFormat("0.#", multiplier(levelKnown ? buffedLvl() : 0)));
 	}
 }
 

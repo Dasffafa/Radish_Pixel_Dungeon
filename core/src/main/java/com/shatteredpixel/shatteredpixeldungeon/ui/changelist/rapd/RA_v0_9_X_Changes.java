@@ -18,6 +18,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_16_Changes(changeInfos);
         add_v09_15_Changes(changeInfos);
         add_v09_14_Changes(changeInfos);
         add_v09_13_Changes(changeInfos);
@@ -34,6 +35,21 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_16_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.16", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+        changes = group(changeInfos, "rpd0916_group");
+        entry(changes, new ItemSprite(ItemSpriteSheet.CARD_FINALE), "rpd0916_speed", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CARD_RATION), "rpd0916_supplies", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CARD_IDENTIFY), "rpd0916_identify", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.BLESS_SCROLL), "rpd0916_revive", 1);
+        changes = group(changeInfos, "rpd0916_weapons");
+        entry(changes, new ItemSprite(ItemSpriteSheet.ZEN_STAFF), "rpd0916_staff", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ROTTEN_LANCE), "rpd0916_lance", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.RAVENOUS_HYDRA), "rpd0916_values", 1);
     }
 
     public static void add_v09_15_Changes(ArrayList<ChangeInfo> changeInfos) {

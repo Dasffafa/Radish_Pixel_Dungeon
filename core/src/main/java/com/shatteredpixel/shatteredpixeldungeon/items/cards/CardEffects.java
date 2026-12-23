@@ -14,6 +14,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Preparation;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeldCardTracker;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Stamina;
@@ -31,9 +32,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
-import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfFuror;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
@@ -87,6 +88,9 @@ public final class CardEffects {
 
 		int pos = target == null ? hero.pos : target;
 		Char ch = Actor.findChar(pos);
+		// 投出的空白卡落地后可能变成陷阱卡，按出手时的牌型和戒指计算。
+		float throwTime = CardTargeter.isProjectileCard(card)
+				? card.type.time / RingOfFuror.attackSpeedMultiplier(hero) : card.type.time;
 
 		switch (card.type) {
 			case BLANK: {
@@ -146,7 +150,7 @@ public final class CardEffects {
 						}
 					}
 
-					finishThrown(hero, card, card.type.time);
+					finishThrown(hero, card, throwTime);
 				});
 				break;
 			}
@@ -159,7 +163,7 @@ public final class CardEffects {
 				finish(hero, card, false, card.type.time);
 				break;
 			case IDENTIFY: {
-				// [audit x-turns IM-4 trial fix] 鉴定挪到玩家选完之后：先鉴定再弹窗的话，窗口开着时存档读档可以白拿鉴定
+				// 先选择去留再结算，避免弹窗期间重载能免费鉴定。
 				if (card.power >= 2) {
 					GameScene.show(new WndOptions(
 							Messages.get(CardEffects.class, "destroy_title"),
@@ -168,20 +172,17 @@ public final class CardEffects {
 							Messages.get(CardEffects.class, "destroy_no")) {
 						@Override
 						protected void onSelect(int index) {
-							identifyRandom(hero, 1, false);
-							finish(hero, card, index == 0, card.type.time);
+							playIdentify(hero, card, index == 0);
 						}
 
 						@Override
 						public void onBackPressed() {
 							hide();
-							identifyRandom(hero, 1, false);
-							finish(hero, card, false, card.type.time);
+							playIdentify(hero, card, false);
 						}
 					});
 				} else {
-					identifyRandom(hero, 1, false);
-					finish(hero, card, false, card.type.time);
+					playIdentify(hero, card, false);
 				}
 				break;
 			}
@@ -193,7 +194,7 @@ public final class CardEffects {
 				throwCard(hero, card, ch.pos, () -> {
 					Buff.affect(ch, Paralysis.class, 5f);
 					CardDrawer.cancelCooldown(hero);
-					finishThrown(hero, card, card.type.time);
+					finishThrown(hero, card, throwTime);
 				});
 				break;
 			}
@@ -232,7 +233,7 @@ public final class CardEffects {
 					}
 					boolean extraAttack = fancySpin(hero, hero.cardDeck.spinBlank(card.finaleSpins()));
 					if (attacked || extraAttack) Invisibility.dispel();
-					finishThrown(hero, card, card.type.time);
+					finishThrown(hero, card, throwTime);
 				});
 				break;
 			}
@@ -331,7 +332,7 @@ public final class CardEffects {
 						Invisibility.dispel();
 					}
 
-					finishThrown(hero, card, free ? 0f : card.type.time);
+					finishThrown(hero, card, free ? 0f : throwTime);
 				});
 				break;
 			}
@@ -752,6 +753,10 @@ public final class CardEffects {
 		if (hero.pointsInTalent(Talent.ADVANCED_FOOD) >= 2) {
 			CardDrawer.cancelCooldown(hero);
 		}
+		if (hero.buff(LockedFloor.class) != null) {
+			GLog.w(Messages.get(CardEffects.class, "ration_locked"));
+			return;
+		}
 		if (card.type == CardType.SMALL_RATION && hero.buff(RationCooldown.class) != null) {
 			GLog.w(Messages.get(CardEffects.class, "ration_cooling"));
 			return;
@@ -763,7 +768,7 @@ public final class CardEffects {
 			Buff.affect(hero, RationCooldown.class, 100f);
 		}
 		SpellSprite.show(hero, SpellSprite.FOOD);
-		GLog.i(Messages.get(CardEffects.class, "eaten", (int) energy));
+		GLog.i(Messages.get(CardEffects.class, "eaten"));
 	}
 
 	/** 临时管理：把存储槽内的卡打出。 */
@@ -837,6 +842,17 @@ public final class CardEffects {
 		GLog.i(Messages.get(CardEffects.class, "cycle_damage", dmg));
 	}
 
+	private static void playIdentify(Hero hero, Card card, boolean destroy) {
+		if (!CardDeck.canPlay(hero, card)) return;
+		if (hero.buff(LockedFloor.class) != null) {
+			GLog.w(Messages.get(CardEffects.class, "identify_locked"));
+		} else {
+			identifyRandom(hero, 1, false);
+		}
+		finish(hero, card, destroy, card.type.time);
+	}
+
+	// 其他职业获得鉴定天赋时的一次性奖励，没目标时仍会生成物品。
 	public static void identifyRandom(Hero hero, int count) {
 		identifyRandom(hero, count, true);
 	}
@@ -844,41 +860,35 @@ public final class CardEffects {
 	private static void identifyRandom(Hero hero, int count, boolean createWhenEmpty) {
 		for (int i = 0; i < count; i++) {
 			Item item = findUnidentified(hero);
-			if (item == null) {
-				if (!createWhenEmpty) {
-					GLog.i(Messages.get(CardEffects.class, "identified"));
-					continue;
-				}
+			boolean create = item == null && createWhenEmpty;
+			if (create) {
 				int roll = Random.Int(3);
 				Generator.Category cat = roll == 0 ? Generator.Category.SCROLL
 						: roll == 1 ? Generator.Category.POTION : Generator.Category.RING;
 				item = Generator.random(cat);
-				if (item != null) {
-					// 先记录名字再鉴定，便于提示玩家具体是什么
-					String itemName = item.name();
-					item.identify();
-					if (!item.collect(hero.belongings.backpack)) {
-						Dungeon.level.drop(item, hero.pos).sprite.drop();
-					}
-					GLog.p(Messages.get(CardEffects.class, "identified_one", item.name()));
-					continue;
-				}
-			} else {
-				item.identify();
-				GLog.p(Messages.get(CardEffects.class, "identified_one", item.name()));
-				continue;
 			}
-			GLog.i(Messages.get(CardEffects.class, "identified"));
+			if (item == null) {
+				GLog.i(Messages.get(CardEffects.class, "no_item"));
+				return;
+			}
+
+			item.identify();
+			if (create && !item.collect(hero.belongings.backpack)) {
+				Dungeon.level.drop(item, hero.pos).sprite.drop();
+			}
+			GLog.p(Messages.get(CardEffects.class, "identified_one", item.name()));
 		}
 	}
 
 	private static Item findUnidentified(Hero hero) {
+		ArrayList<Item> candidates = new ArrayList<>();
 		for (Item item : hero.belongings) {
+			if (hero.belongings.lostInventory() && !item.keptThroughLostInventory()) continue;
 			if (!item.isIdentified() && (item instanceof Scroll || item instanceof Potion || item instanceof Ring)) {
-				return item;
+				candidates.add(item);
 			}
 		}
-		return null;
+		return candidates.size() == 1 ? candidates.get(0) : Random.element(candidates);
 	}
 
 	// 结算和卡面共用按阶数、永久等级折算的加成，原装备的特殊面板仅供查看。

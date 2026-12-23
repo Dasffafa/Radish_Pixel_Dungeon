@@ -17,11 +17,11 @@ public enum CardType {
 	ATTACK      (ItemSpriteSheet.CARD_ATTACK,       Target.ENEMY, 1f),
 	DEFENSE     (ItemSpriteSheet.CARD_DEFENSE,      Target.NONE,  1f),
 	// 恶魔之力：凝视卡
-	GAZE        (ItemSpriteSheet.CARD_IDENTIFY,     Target.NONE,  1f),
+	GAZE        (ItemSpriteSheet.CARD_GAZE,         Target.NONE,  1f),
 	// 陷阱师：陷阱卡（记录一个陷阱，打出后释放并退回空白卡）
-	TRAP        (ItemSpriteSheet.CARD_RIGID,        Target.CELL,  1f),
+	TRAP        (ItemSpriteSheet.CARD_TRAP,         Target.CELL,  1f),
 	// 护甲技能：临时传送卡
-	TELEPORT    (ItemSpriteSheet.CARD_PREPARED,     Target.CELL,  1f);
+	TELEPORT    (ItemSpriteSheet.CARD_TELEPORT,     Target.CELL,  1f);
 
 	public enum Target {
 		NONE, ENEMY, SELF, ANY, CELL

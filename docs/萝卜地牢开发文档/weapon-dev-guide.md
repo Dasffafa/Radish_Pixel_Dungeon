@@ -41,6 +41,8 @@ public class ExampleSword extends MeleeWeapon {
 1. **继承 `MeleeWeapon`**：设置 `tier`、`image`，按需覆写 `min(int lvl)` / `max(int lvl)`。
 2. **贴图（Runtime Atlas）**：在 `core/src/main/assets/sprites/items/` 放入小写 PNG（如 `example_sword.png`），并在 `sprites/ItemSpriteSheet.java` 注册对应大写常量 `EXAMPLE_SWORD`,其值即为文件名。
 3. **本地化文本**：在 `core/src/main/assets/messages/items/items_zh.properties` 与 `items.properties` 添加 `name`、`desc`、`stats_desc`（英文缺失会显示 `Ms:...` 或 `NTF`）。
+   玩家说明直接显示当前数值，使用与战斗同一计算方法。未鉴定时取基础值，不在说明里列强化公式。伤害范围、力量需求仍由通用面板显示。
+   禅杖在命中事件的斩杀阶段之后判断度化，目标离场时保留生命值，避免触发击杀奖励。朽木长枪扎根、外部缠绕和轮椅翻车各自管理持续时间，解除时统一检查剩余来源。
 4. **掉落注册**：在 `items/Generator.java` 对应 `WEP_Tx` 的 `classes` 与 `probs` 中等长追加（不自然生成可将概率设为 `0`）。
 
 ---
@@ -146,6 +148,7 @@ Hero.attackDelay()
 ```
 
 - **狂怒之戒与剑舞**　持武器时由武器的 `speedMultiplier` 统一计算，投掷和射箭也会直接调用 `delayFactor`。空手时才由 `Hero.attackDelay` 补算这两项。自定义固定基础间隔的武器也应保留这一步，例如十手。双诅咒 +0 狂怒戒指使攻速剩 20%，基础耗时 0.5 回合的手套变为 2.5 回合。
+- **戏卡者投牌**　空白卡、攻击卡和华丽收场只按出手时的狂怒之戒倍率折算耗时。不要调用英雄或主手的攻击间隔，否则武器、剑舞和击杀减免也会介入。投空照常计时，免费攻击卡仍为零回合。
 - **手起刀落**　命中和伤害查询保留击杀减免。近战在距离、改装等倍率生效后，以实际耗时调用一次 `Hero.applyLethalMomentum`，投掷、千本整束、投石索和两种狙击齐射同样只在结算时调用一次。镜像、暗影映像和面板查询使用 `Hero.attackDelayBeforeKill`，不消耗英雄的减免。
 - **静态攻速**：直接设置字段 `DLY = 0.5f;` 或 `DLY = 1.3f;`（如 `HeadCleaver` 设置 `DLY = 1.3f`），`traitsInfo()` 会自动生成快/慢武器词条。
 - **攻速倍率加成**：覆写 `protected float speedMultiplier(Char owner)`，先 `float multi = super.speedMultiplier(owner);`（保留狂怒之戒、剑舞等加成）再叠加。

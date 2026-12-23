@@ -1014,6 +1014,7 @@ public abstract class Mob extends Char {
 
 	@Override
 	public void damage( DamageInfo info ) {
+		if (banished) return;
 		Object src = info.getSource();
 		if (!isInvulnerable(src.getClass())) {
 			if (state == SLEEPING) {
@@ -1035,8 +1036,19 @@ public abstract class Mob extends Char {
 	}
 
 
+	// 度化不经过 die 和 destroy，既不掉落也不触发击杀统计、经验或升天奖励。
+	public void banish() {
+		if (!isActive() || !Dungeon.level.mobs.remove(this)) return;
+		banished = true;
+		removeFromWorld();
+		if (sprite != null) sprite.fadeAway();
+		Dungeon.observe();
+		GameScene.updateFog(pos, 2);
+	}
+
 	@Override
 	public void destroy() {
+		if (banished) return;
 
 		super.destroy();
 
@@ -1103,6 +1115,7 @@ public abstract class Mob extends Char {
 
 	@Override
 	public void die( Object cause ) {
+		if (banished) return;
 
 		MagicPoint magicPoint = hero == null ? null : hero.buff(MagicPoint.class);
 		if (hero != null && hero.hasSubClass(HeroSubClasses.DICE_MAGE) && magicPoint == null

@@ -7,6 +7,7 @@ public class BlessAWP {
 
         {
             type = buffType.NEUTRAL;
+            revivePersists = true;
         }
 
         private int level = 0;
@@ -60,6 +61,7 @@ public class BlessAWP {
 
         {
             type = buffType.NEUTRAL;
+            revivePersists = true;
         }
 
         private int level = 0;

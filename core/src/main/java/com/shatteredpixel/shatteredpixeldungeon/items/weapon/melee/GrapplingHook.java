@@ -128,7 +128,7 @@ public class GrapplingHook extends MeleeWeapon {
 			int dist = Dungeon.level.distance(curUser.pos, target);
 
 			// 斜向移动一格与直行一格的消耗相同。
-			float cost = Math.max(1f, dist + 1 - buffedLvl() / 3f);
+			float cost = Math.max(1f, dist + extraTime(buffedLvl()));
 
 			final Hero hero = curUser;
 			hero.busy();
@@ -176,8 +176,16 @@ public class GrapplingHook extends MeleeWeapon {
 		return 16 + lvl * 3;
 	}
 
+	private static float extraTime(int level) {
+		return 1f - level / 3f;
+	}
+
 	@Override
 	public String statsInfo() {
-		return Messages.get(this, "stats_desc");
+		float extra = extraTime(levelKnown ? buffedLvl() : 0);
+		String info = Messages.get(this, "stats_desc");
+		if (extra == 0) return info;
+		return info + Messages.get(this, extra > 0 ? "longer" : "shorter",
+				Messages.decimalFormat("0.##", Math.abs(extra)));
 	}
 }

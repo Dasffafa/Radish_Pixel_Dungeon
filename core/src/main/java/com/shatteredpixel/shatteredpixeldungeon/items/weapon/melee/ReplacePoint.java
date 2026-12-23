@@ -24,13 +24,13 @@ public class ReplacePoint extends MeleeWeapon {
         PhysicalHitsTracker tracker = owner.buff(PhysicalHitsTracker.class);
         if(tracker != null){
             int physicalHits = tracker.getHits();
-            int bonusDamage = physicalHits * (3 + Math.round(0.3f * level()));
+            int bonusDamage = physicalHits * damagePerHit(level());
             totalDamage = baseDamage + bonusDamage;
             tracker.updateNextDamage(baseDamage, physicalHits, bonusDamage, totalDamage);
         } else {
             PhysicalHitsTracker trackers = Buff.affect(owner, PhysicalHitsTracker.class,1f);
             int physicalHits = trackers.getHits();
-            int bonusDamage = physicalHits * (3 + Math.round(0.3f * level()));
+            int bonusDamage = physicalHits * damagePerHit(level());
             totalDamage = baseDamage + bonusDamage;
             trackers.updateNextDamage(baseDamage, physicalHits, bonusDamage, totalDamage);
         }
@@ -117,9 +117,13 @@ public class ReplacePoint extends MeleeWeapon {
         }
     }
 
+    private static int damagePerHit(int level) {
+        return 3 + Math.round(0.3f * level);
+    }
+
     @Override
     public String statsInfo() {
-        return "";
+        return Messages.get(this, "stats_desc", damagePerHit(levelKnown ? level() : 0));
     }
 
     @Override

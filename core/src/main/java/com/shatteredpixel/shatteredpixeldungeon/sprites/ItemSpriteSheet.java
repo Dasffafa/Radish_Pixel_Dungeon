@@ -144,6 +144,7 @@ public class ItemSpriteSheet {
 	public static final String GLASSSWORD3 = "glasssword3";
 	public static final String SILVER_STING = "silver_sting";
 	public static final String ROTTEN_LANCE = "rotten_lance";
+	public static final String ZEN_STAFF = "zen_staff";
 	public static final String REPAIRV2 = "repairv2";
 	public static final String BONE_CLAW = "bone_claw";
 
@@ -342,6 +343,9 @@ public class ItemSpriteSheet {
 	public static final String CARD_PREPARED = "card_prepared";
 	public static final String CARD_ATTACK = "card_attack";
 	public static final String CARD_DEFENSE = "card_defense";
+	public static final String CARD_GAZE = "card_gaze";
+	public static final String CARD_TRAP = "card_trap";
+	public static final String CARD_TELEPORT = "card_teleport";
 
 	public static final String WAND_MAGIC_MISSILE = "wand_magic_missile";
 	public static final String WAND_FIREBOLT = "wand_firebolt";

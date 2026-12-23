@@ -8,10 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.watabou.utils.Bundle;
 
-/**
- * 收割附魔：用这把武器击杀生命值仅剩 1 点的敌人时，永久提高本武器的伤害。
- * 每层提供 +1 伤害，本次攻击也会吃到新获得的层数。
- */
+// 收割命中时先叠层，再按新层数计算这次攻击的加伤。
 public class Reaping extends Weapon.Enchantment {
 
 	@Override
@@ -52,12 +49,12 @@ public class Reaping extends Weapon.Enchantment {
         return tracker == null ? 0 : tracker.stacks;
     }
 
-    /** 收割层数，永久保留。 */
     public static class ReapingTracker extends Buff {
 
         {
             type = buffType.POSITIVE;
             announced = false;
+            revivePersists = true;
         }
 
         public int stacks = 0;

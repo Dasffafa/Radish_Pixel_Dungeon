@@ -51,8 +51,8 @@ public class WheelchairCrashBuff extends FlavourBuff {
 
     @Override
     public void detach() {
-        target.rooted = false;
         super.detach();
+        Roots.refreshRooted(target);
     }
 
     @Override

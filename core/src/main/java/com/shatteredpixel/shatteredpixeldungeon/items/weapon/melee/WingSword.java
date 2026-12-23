@@ -57,9 +57,19 @@ public class WingSword extends MeleeWeapon {
         tier = 3;
     }
 
+    private static float flightChance(int level) {
+        return Math.max(0, Math.min(1, 0.4f + 0.04f * level));
+    }
+
+    @Override
+    public String statsInfo() {
+        int lvl = levelKnown ? buffedLvl() : 0;
+        return Messages.get(this, "stats_desc", Math.round(100 * flightChance(lvl)), 8 + lvl);
+    }
+
     @Override
     public int proc(Char attacker, Char defender, int damage) {
-        if (Random.Float() < 0.4f + 0.04f * buffedLvl())
+        if (Random.Float() < flightChance(buffedLvl()))
             Buff.affect(attacker, Levitation.class, 8 + buffedLvl());
         return super.proc(attacker, defender, damage);
     }

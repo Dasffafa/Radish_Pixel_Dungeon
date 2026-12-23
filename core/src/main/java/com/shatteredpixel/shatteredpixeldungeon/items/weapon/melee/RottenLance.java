@@ -174,17 +174,17 @@ public class RottenLance extends MeleeWeapon{// idea is from relic pd
             if (target.buff(Burning.class)!=null){
                 detach();
             } else {
-                Buff.prolong(target, Roots.class, Roots.DURATION);
                 target.rooted = true;
                 spend(TICK);
             }
             return true;
-        }@Override
+        }
+
+        @Override
         public boolean attachTo( Char target ) {
             if (super.attachTo( target )) {
                 target.rooted = true;
                 if (target.buff(Levitation.class)!=null) Buff.detach(target, Levitation.class);
-                Buff.prolong(target, Roots.class, Roots.DURATION);
                 return true;
             } else {
                 return false;
@@ -194,11 +194,7 @@ public class RottenLance extends MeleeWeapon{// idea is from relic pd
         @Override
         public void detach() {
             super.detach();
-            if (target.isAlive()) {
-                Buff.prolong(target, Roots.class, Roots.DURATION);
-            }
-            // 解除扎根后仍需保留缠绕提供的定身状态，不能直接把 rooted 置为 false
-            target.rooted = target.buff(Roots.class) != null;
+            Roots.refreshRooted(target);
         }
     }
     @Override

@@ -202,6 +202,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RavenousHydra
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.ReplacePoint;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Rlyeh;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RottenLance;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.ZenStaff;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RuneSlade;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.ScorpionCrossbow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scythe;
@@ -498,9 +499,10 @@ public class Generator {
 					BladeShield.class,
 					SilverSting.class,
 					BoneClaw.class,
-					RottenLance.class
+					RottenLance.class,
+					ZenStaff.class
 			};
-			WEP_T2.probs = new float[]{ 5, 5, 5, 5, 5, 5, 5, 5, 5, 5};
+			WEP_T2.probs = new float[]{ 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5};
 
 			WEP_T2_NEW.classes = new Class<?>[]{
 					Glasssword.class,
@@ -508,9 +510,10 @@ public class Generator {
 					BladeShield.class,
 					SilverSting.class,
 					BoneClaw.class,
-					RottenLance.class
+					RottenLance.class,
+					ZenStaff.class
 			};
-			WEP_T2_NEW.probs = new float[]{ 5, 5, 5, 5, 5, 5 };
+			WEP_T2_NEW.probs = new float[]{ 5, 5, 5, 5, 5, 5, 5 };
 
 			WEP_T3.classes = new Class<?>[]{
 					EnemyFlag.class,

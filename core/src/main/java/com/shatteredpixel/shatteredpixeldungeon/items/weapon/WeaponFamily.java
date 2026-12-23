@@ -25,7 +25,7 @@ public enum WeaponFamily {
 	BOW(Form.PIERCE, SpiritBow.class),
 	BLUNT(Form.STRIKE, Crowbar.class, Spanner.class, Waterwheel.class),
 	HAMMER(Form.STRIKE, EchoplexHammer.class, Mace.class, WarHammer.class, ThrowingHammer.class, ThrowingClub.class, Bolas.class),
-	STAFF(Form.STRIKE, JutteChampionWeapon.class, Tonfa.class, Belladonna.class, EnemyFlag.class, LongStick.class, MagesStaff.class, Quarterstaff.class),
+	STAFF(Form.STRIKE, JutteChampionWeapon.class, Tonfa.class, Belladonna.class, EnemyFlag.class, LongStick.class, MagesStaff.class, Quarterstaff.class, ZenStaff.class),
 	FIST(Form.STRIKE, Gauntlet.class, Gloves.class, PneumFistGloves.class),
 	SHIELD(Form.STRIKE, BladeShield.class, EndGuard.class, Greatshield.class, RoundShield.class),
 	FLEXIBLE(Form.STRIKE, Flail.class, Whip.class, ThrowingChain.class),

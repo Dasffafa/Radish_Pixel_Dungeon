@@ -180,7 +180,7 @@ public class Ghoul extends Mob {
 
 	@Override
 	public boolean isActive() {
-		return !beingLifeLinked && isAlive();
+		return !beingLifeLinked && super.isActive();
 	}
 
 	@Override

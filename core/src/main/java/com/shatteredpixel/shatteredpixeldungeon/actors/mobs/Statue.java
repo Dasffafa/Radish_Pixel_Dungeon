@@ -135,9 +135,9 @@ public class Statue extends Mob {
 	}
 
 	@Override
-	public void destroy() {
+	protected void removeFromWorld() {
 		Notes.remove( Notes.Landmark.STATUE );
-		super.destroy();
+		super.removeFromWorld();
 	}
 
 	@Override

@@ -6,6 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Healing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.noosa.Image;
 
@@ -38,8 +39,17 @@ public class RavenousHydra extends MeleeWeapon {
 		return super.proc(attacker, defender, damage);
 	}
 
+	private static int shieldGain(int level) {
+		return Math.max(0, 4 + level);
+	}
+
+	@Override
+	public String statsInfo() {
+		return Messages.get(this, "stats_desc", shieldGain(levelKnown ? buffedLvl() : 0));
+	}
+
 	private void convertShield(Char attacker) {
-		int gain = 4 + buffedLvl();
+		int gain = shieldGain(buffedLvl());
 		if (gain > 0) Buff.affect(attacker, Barrier.class);
 		Barrier barrier = attacker.buff(Barrier.class);
 		if (gain > 0 && barrier != null) barrier.incShieldAndShow(gain);

@@ -51,6 +51,15 @@ public class Morello extends MeleeWeapon {
         updateQuickslot();
     }
 
+    private static int chargeBonus(int level) {
+        return 2 + (int)Math.ceil(level * 0.5f);
+    }
+
+    @Override
+    public String statsInfo() {
+        return Messages.get(this, "stats_desc", chargeBonus(levelKnown ? buffedLvl() : 0));
+    }
+
     public static class MorelloCabala extends Buff {
 
         {
@@ -61,7 +70,7 @@ public class Morello extends MeleeWeapon {
         public int buffCharge() {
             if (!(target instanceof Hero)) return 0;
             KindOfWeapon weapon = ((Hero) target).belongings.equippedWeapon();
-            return weapon instanceof Morello ? 2 + (int)Math.ceil(weapon.buffedLvl() * 0.5f) : 0;
+            return weapon instanceof Morello ? chargeBonus(weapon.buffedLvl()) : 0;
         }
 
         @Override

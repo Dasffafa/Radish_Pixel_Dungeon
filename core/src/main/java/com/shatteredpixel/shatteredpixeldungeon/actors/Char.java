@@ -119,6 +119,8 @@ public abstract class Char extends Actor {
 
     public int paralysed = 0;
     public boolean rooted = false;
+    // 度化后立即离开行动队列，连击和延迟伤害仍可能持有这个对象。
+    protected boolean banished;
     public boolean flying = false;
     public int invisible = 0;
 
@@ -407,7 +409,7 @@ public abstract class Char extends Actor {
      */
     public boolean attack(Char enemy, float dmgMulti, float dmgBonus, float accMulti) {
 
-        if (enemy == null) return false;
+        if (enemy == null || enemy.banished || banished) return false;
 
         // 攻击前事件：可在本次攻击发生前替换/取消它（影舞者破隐），或调整伤害乘区（充能）
         PreAttackEvent preAttack = new PreAttackEvent(this, enemy, dmgMulti, dmgBonus, accMulti);
@@ -975,7 +977,7 @@ public abstract class Char extends Actor {
             return new DamageResult(info.getBaseDamage(), dmg, 0, 0, 0, 0, true);
         }
 
-        if (!isAlive() || dmg < 0) {
+        if (banished || !isAlive() || dmg < 0) {
             return new DamageResult(info.getBaseDamage(), Math.max(0, dmg), 0, 0, 0, 0, false);
         }
 
@@ -1300,6 +1302,11 @@ public abstract class Char extends Actor {
 
     public void destroy() {
         HP = 0;
+        removeFromWorld();
+    }
+
+    // 离场也要清理引用自己的标记，保留生命值才能避免攻击结束时被误判为击杀。
+    protected void removeFromWorld() {
         Actor.remove(this);
 
         for (Char ch : Actor.chars().toArray(new Char[0])) {
@@ -1352,7 +1359,7 @@ public abstract class Char extends Actor {
     }
 
     public boolean isActive() {
-        return isAlive();
+        return !banished && isAlive();
     }
 
     @Override
@@ -1709,7 +1716,7 @@ public abstract class Char extends Actor {
     //similar to isImmune, but only factors in damage.
     //Is used in AI decision-making
     public boolean isInvulnerable(Class effect) {
-        return buff(Challenge.SpectatorFreeze.class) != null;
+        return banished || buff(Challenge.SpectatorFreeze.class) != null;
     }
 
     public HashSet<Property> properties = new HashSet<>();

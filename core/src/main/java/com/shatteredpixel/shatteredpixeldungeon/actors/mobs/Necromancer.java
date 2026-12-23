@@ -91,7 +91,7 @@ public class Necromancer extends Mob {
 	@Override
 	public void aggro(Char ch) {
 		super.aggro(ch);
-		if (mySkeleton != null && mySkeleton.isAlive()
+		if (mySkeleton != null && mySkeleton.isActive()
 				&& Dungeon.level.mobs.contains(mySkeleton)
 				&& mySkeleton.alignment == alignment){
 			mySkeleton.aggro(ch);
@@ -124,7 +124,7 @@ public class Necromancer extends Mob {
 			}
 		}
 		
-		if (mySkeleton != null && mySkeleton.isAlive() && mySkeleton.alignment == alignment){
+		if (mySkeleton != null && mySkeleton.isActive() && mySkeleton.alignment == alignment){
 			mySkeleton.die(null);
 		}
 		
@@ -170,7 +170,13 @@ public class Necromancer extends Mob {
 	}
 	
 	public void onZapComplete(){
-		if (mySkeleton == null || mySkeleton.sprite == null || !mySkeleton.isAlive()){
+		// 落地陷阱可能已经杀死骷髅。可见施法等待动画，目标消失也要交还回合。
+		supportSkeleton();
+		next();
+	}
+
+	private void supportSkeleton(){
+		if (mySkeleton == null || mySkeleton.sprite == null || !mySkeleton.isActive()){
 			return;
 		}
 		
@@ -195,8 +201,6 @@ public class Necromancer extends Mob {
 			
 			Buff.affect(mySkeleton, Adrenaline.class, 3f);
 		}
-		
-		next();
 	}
 
 	public void summonMinion(){
@@ -298,7 +302,7 @@ public class Necromancer extends Mob {
 			}
 			
 			if (mySkeleton != null &&
-					(!mySkeleton.isAlive()
+					(!mySkeleton.isActive()
 					|| !Dungeon.level.mobs.contains(mySkeleton)
 					|| mySkeleton.alignment != alignment)){
 				mySkeleton = null;
@@ -365,7 +369,7 @@ public class Necromancer extends Mob {
 								sprite.zap(telePos);
 								return false;
 							} else {
-								onZapComplete();
+								supportSkeleton();
 							}
 						}
 					}
@@ -380,7 +384,7 @@ public class Necromancer extends Mob {
 							sprite.zap(mySkeleton.pos);
 							return false;
 						} else {
-							onZapComplete();
+							supportSkeleton();
 						}
 					}
 					

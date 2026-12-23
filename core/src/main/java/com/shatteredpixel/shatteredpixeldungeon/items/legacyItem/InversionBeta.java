@@ -33,7 +33,7 @@ public class InversionBeta extends LegacyItemRing {
         dr += hero.combatRoll( 0 , Barkskin.currentLevel(hero) );
         if (hero.hasTalent(Talent.HOLD_FAST)){
             int drBouns = Random.NormalIntRange(0, 2* hero.pointsInTalent(Talent.HOLD_FAST));
-            if(hero.buff(Chill.class) != null || hero.buff(Frost.class) != null || hero.buff(Slow.class) != null || hero.buff(Roots.class) != null || hero.buff(Paralysis.class) != null || hero.buff(Cripple.class) != null){
+            if(hero.buff(Chill.class) != null || hero.buff(Frost.class) != null || hero.buff(Slow.class) != null || Roots.entangled(hero) || hero.buff(Paralysis.class) != null || hero.buff(Cripple.class) != null){
                 dr += drBouns * 3;
             }else{
                 dr += drBouns;

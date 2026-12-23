@@ -141,7 +141,7 @@ public class Wheelchair extends Artifact {
             if (!isEquipped(hero)) {
                 GLog.i(Messages.get(Artifact.class, "need_to_equip"));
                 usesTargeting = false;
-            } else if (hero.buff(Roots.class) != null) {
+            } else if (Roots.entangled(hero)) {
                 GLog.w(Messages.get(this, "rooted"));
                 usesTargeting = false;
             } else if (charge < 1 && mirrorCharge < 1 && !canRideWithoutCharge(hero)) {
@@ -292,7 +292,7 @@ public class Wheelchair extends Artifact {
                     GLog.w(Messages.get(Wheelchair.class, "cannot_jump_crashed"));
                     return;
                 }
-                if (curUser.buff(Roots.class) != null) {
+                if (Roots.entangled(curUser)) {
                     GLog.w(Messages.get(Wheelchair.class, "rooted"));
                     return;
                 }
