@@ -9,7 +9,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
-import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -155,7 +154,7 @@ public final class CardTargeter {
 		if (card.type == CardType.BLANK) {
 			if (ch == hero) {
 				// 空白卡指定自己：仅收藏家可用（转化为攻击/防御卡）。
-				return hero.hasSubClass(HeroSubClasses.ILLUSIONIST) && !EscapeCrystal.holdsBelongings(hero);
+				return CardDeck.canCollect(hero, card);
 			}
 			if (hero.subClass == HeroSubClasses.JOKER && absorbableTrap(cell)) {
 				// 陷阱师：吸收可见未触发的陷阱

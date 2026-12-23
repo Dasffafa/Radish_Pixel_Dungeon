@@ -119,6 +119,8 @@ setCritical(boolean) / setCritical(boolean, float mult)  // 暴击
 
 伤害管线，`apply(Char target, DamageInfo info)` 调用 `Char.applyDamage(DamageInfo)` 作为唯一权威实现，返回 `DamageResult`。
 
+测试模式的属性调节器只作用于非首领层的生物。攻击和防御在 `AttackBundle` 的基础伤害及防御掷值阶段应用，命中和闪避通过 `HitCheckEvent` 调整。`AttributeModifier` 通过 `IncomingDamageModifier.onAllCalculationFinished` 调整护盾吸收前的正伤害，跳过完全格挡、免疫及忽略伤害限制的结算。各项先乘后加。重新设置或撤销时，生命按原始上限和当前比例换算。切层后按当前设置同步新旧楼层上的生物。还原会清除设置并关闭效果，锁定则把参数保存在英雄身上，快捷栏和宝库工具也受该锁定约束。定向场景为 `TestAttributeAdjuster`。
+
 ### 3.5 DamageResult
 
 **路径**：`damage/DamageResult.java`

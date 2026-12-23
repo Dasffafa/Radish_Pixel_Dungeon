@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -153,13 +154,17 @@ public class FlashCrystal extends Item {
 			return item instanceof EquipableItem
 					&& item.isUpgradable()
 					&& item.levelKnown && item.cursedKnown
+					// 未强化的任务镐子降级会被直接销毁。
+					&& !(Pickaxe.neededForQuest(item) && item.trueLevel() == 0)
 					&& item.level() < 3
 					&& !item.cursed;
 		}
 
 		@Override
 		public void onSelect(Item item) {
-			if (item == null || !(item instanceof EquipableItem)) return;
+			if (curUser == null || curUser != Dungeon.hero || !curUser.isAlive()
+					|| !itemSelectable(item) || !curUser.belongings.contains(item)
+					|| !curUser.belongings.contains(FlashCrystal.this)) return;
 
 			consumeOne(curUser);
 

@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero.talents.moonlight;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
@@ -32,7 +33,7 @@ public class SharpeningEdgeTalent {
     public static boolean canUse(Hero hero, Item sacrificeItem) {
         // 检查天赋点数
         int points = hero.pointsInTalent(Talent.SHARPENING_EDGE);
-        if (points <= 0) return false;
+        if (points <= 0 || Pickaxe.neededForQuest(sacrificeItem)) return false;
 
         // +1时需要已鉴定的物品，+2时任意物品都可以
         if (points == 1 && !sacrificeItem.isIdentified()) return false;
@@ -65,6 +66,12 @@ public class SharpeningEdgeTalent {
      * @param targetItem 目标物品
      */
     public static void execute(Hero hero, Item sacrificeItem, Item targetItem) {
+        if (!hero.belongings.contains(sacrificeItem)
+                || !canUse(hero, sacrificeItem)
+                || !isValidTarget(hero, sacrificeItem, targetItem)) {
+            GLog.w(Messages.get(SharpeningEdgeTalent.class, "no_target"));
+            return;
+        }
         // 消耗代价物品（先卸下再丢弃）
         if (sacrificeItem instanceof EquipableItem && sacrificeItem.isEquipped(hero)) {
             // 卸不下来（被诅咒等）就当不了祭品：否则祭品还留在身上，目标却照样被鉴定，可以无限次白嫖
@@ -120,16 +127,7 @@ public class SharpeningEdgeTalent {
 
             @Override
             public void onSelect(Item item) {
-                if (item == null) return;
-
-                if (!hero.belongings.contains(sacrificeItem)
-                        || !canUse(hero, sacrificeItem)
-                        || !isValidTarget(hero, sacrificeItem, item)) {
-                    GLog.w(Messages.get(SharpeningEdgeTalent.class, "no_target"));
-                    return;
-                }
-
-                execute(hero, sacrificeItem, item);
+                if (item != null) execute(hero, sacrificeItem, item);
             }
         });
     }

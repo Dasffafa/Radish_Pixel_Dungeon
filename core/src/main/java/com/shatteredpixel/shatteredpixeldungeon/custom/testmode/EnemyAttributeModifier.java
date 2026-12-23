@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.custom.testmode;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -38,15 +39,29 @@ public class EnemyAttributeModifier extends TestItem{
     private static final String AC_CLEAR = "clear";
 
     private boolean locked = false;
-    private boolean applied = false;
+
+    private static ModificationTracker settings(Hero hero) {
+        return hero == null ? null : hero.buff(ModificationTracker.class);
+    }
+
+    private boolean isLocked(ModificationTracker tracker) {
+        return locked || (tracker != null && tracker.locked);
+    }
+
+    private void copySettings(ModificationTracker tracker) {
+        if (tracker == null) return;
+        System.arraycopy(tracker.attributes_mul, 0, mul, 0, 6);
+        System.arraycopy(tracker.attributes_add, 0, add, 0, 6);
+    }
 
     @Override
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> action = super.actions(hero);
-        if(!locked) {
+        ModificationTracker tracker = settings(hero);
+        if (Dungeon.isChallenged(Challenges.TEST_MODE) && !isLocked(tracker)) {
             action.add(AC_LOCK);
             action.add(AC_ADJUST);
-            if(!applied) {
+            if (tracker == null) {
                 action.add(AC_APPLY);
             }else{
                 action.add(AC_CANCEL);
@@ -59,59 +74,64 @@ public class EnemyAttributeModifier extends TestItem{
     @Override
     public void execute(Hero hero, String action) {
         super.execute(hero, action);
-        if(action.equals(AC_ADJUST)){
-            if(applied){
-                GameScene.show(new WndAttributeSettings(){
-                    @Override
-                    public void onBackPressed() {
-                        super.onBackPressed();
-                        execute(hero, AC_APPLY);
-                    }
-                });
-            }else{
-                GameScene.show(new WndAttributeSettings());
-            }
-        }else if(action.equals(AC_APPLY)){
-            ModificationTracker mt = Buff.affect(curUser, ModificationTracker.class);
-            mt.set(mul, add);
-            mt.updateAttribute();
-            applied = true;
-            GLog.i(M.L(this, "activated"));
-            hero.spendAndNext(Actor.TICK);
-        }else if(action.equals(AC_CANCEL)){
-            Buff.detach(curUser, ModificationTracker.class);
-            applied = false;
+        ModificationTracker tracker = settings(hero);
+        if (!Dungeon.isChallenged(Challenges.TEST_MODE) || !hero.belongings.contains(this) || isLocked(tracker)) return;
+        if (AC_ADJUST.equals(action)) {
+            copySettings(tracker);
+            GameScene.show(new WndAttributeSettings() {
+                @Override
+                public void onBackPressed() {
+                    super.onBackPressed();
+                    if (tracker != null && settings(hero) == tracker && !isLocked(tracker)
+                            && hero.belongings.contains(EnemyAttributeModifier.this)) apply(hero, false);
+                }
+            });
+        } else if (AC_APPLY.equals(action)) {
+            apply(hero, false);
+        } else if (AC_CANCEL.equals(action) && tracker != null) {
+            copySettings(tracker);
+            tracker.detach();
             GLog.i(M.L(this, "cancelled"));
             hero.spendAndNext(Actor.TICK);
-        }else if(action.equals(AC_LOCK)){
-            GameScene.show(new WndOptions(M.L(this, "op_title"), M.L(this, "op_desc"), M.L(this, "op_con"), M.L(this, "op_neg")){
+        } else if (AC_LOCK.equals(action)) {
+            GameScene.show(new WndOptions(M.L(this, "op_title"), M.L(this, "op_desc"), M.L(this, "op_con"), M.L(this, "op_neg")) {
                 @Override
                 protected void onSelect(int index) {
-                    if(index == 0){
-                        locked = true;
-                        execute(curUser, AC_APPLY);
-                        // 这里的 this 是选项窗口，按它去找文本只会找到一串键名
-                        GLog.i(M.L(EnemyAttributeModifier.class, "lock_on"));
+                    if (index == 0 && hero.belongings.contains(EnemyAttributeModifier.this)
+                            && !isLocked(settings(hero))) {
+                        copySettings(settings(hero));
+                        apply(hero, true);
                     }
                     super.onSelect(index);
                 }
             });
-        }else if(action.equals(AC_CLEAR)){
-            if(!applied) {
-                for (int i = 0; i < 6; ++i) {
-                    add[i] = 0f;
-                    mul[i] = 1f;
-                }
-                GLog.i(M.L(this, "cleared"));
+        } else if (AC_CLEAR.equals(action)) {
+            for (int i = 0; i < 6; ++i) {
+                add[i] = 0f;
+                mul[i] = 1f;
+            }
+            GLog.i(M.L(this, "cleared"));
+            if (tracker != null) {
+                tracker.detach();
+                hero.spendAndNext(Actor.TICK);
             }
         }
+    }
+
+    private void apply(Hero hero, boolean lock) {
+        ModificationTracker tracker = Buff.affect(hero, ModificationTracker.class);
+        tracker.set(mul, add);
+        tracker.locked = locked = lock;
+        syncLevel();
+        GLog.i(M.L(this, lock ? "lock_on" : "activated"));
+        hero.spendAndNext(Actor.TICK);
     }
 
     @Override
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
         bundle.put("is_option_locked", locked);
-        bundle.put("is_applied", applied);
+        bundle.put("is_applied", settings(Dungeon.hero) != null);
         bundle.put("mul_array", mul);
         bundle.put("add_array", add);
     }
@@ -120,15 +140,17 @@ public class EnemyAttributeModifier extends TestItem{
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
         locked = bundle.getBoolean("is_option_locked");
-        applied = bundle.getBoolean("is_applied");
         mul = bundle.getFloatArray("mul_array");
         add = bundle.getFloatArray("add_array");
     }
 
     @Override
     public String desc() {
-        String desc = M.L(this, "desc", mul[0], add[0], mul[1], add[1], mul[2], add[2], mul[3], add[3],mul[4], add[4], mul[5], add[5]);
-        String appendix = M.L(this, locked ? "has_locked" : (applied ? "applied" : "not_applied"));
+        ModificationTracker tracker = settings(Dungeon.hero);
+        float[] factors = tracker == null ? mul : tracker.attributes_mul;
+        float[] offsets = tracker == null ? add : tracker.attributes_add;
+        String desc = AttributeModifier.describe(this, factors, offsets, null);
+        String appendix = M.L(this, isLocked(tracker) ? "has_locked" : (tracker != null ? "applied" : "not_applied"));
         return desc + appendix;
     }
 
@@ -156,7 +178,7 @@ public class EnemyAttributeModifier extends TestItem{
                 add(rtb);
                 rtb.setPos(GAP, pos + GAP/2f + BTN_HEIGHT/2f - TEXT_SIZE/2f);
 
-                RedButton buttonMul = new RedButton(M.L(WndAttributeSettings.class, "button_mul_text", attributes_mul[i]), 6){
+                RedButton buttonMul = new RedButton(M.L(WndAttributeSettings.class, "button_mul_text", AttributeModifier.displayValue(attributes_mul[i], false)), 6){
                     @Override
                     protected void onClick() {
                         super.onClick();
@@ -170,10 +192,11 @@ public class EnemyAttributeModifier extends TestItem{
                                     }catch (NumberFormatException e){
                                         mul = 1f;
                                     }
+                                    if (Float.isNaN(mul)) mul = 1f;
                                     mul = Math.max(0.0001f, mul);
                                     mul = Math.min(10000f, mul);
-                                   attributes_mul[j] = mul;
-                                   needUpdate = true;
+                                    attributes_mul[j] = mul;
+                                    needUpdate = true;
                                 }
                                 super.onSelect(positive, text);
                             }
@@ -185,7 +208,7 @@ public class EnemyAttributeModifier extends TestItem{
                 buttonMul.setRect(WIDTH/3f + GAP/2f, pos + GAP/2f, WIDTH/3f - GAP, BTN_HEIGHT);
                 mulList.add(buttonMul);
 
-                RedButton buttonAdd = new RedButton(M.L(WndAttributeSettings.class, "button_add_text", attributes_add[i]), 6){
+                RedButton buttonAdd = new RedButton(M.L(WndAttributeSettings.class, "button_add_text", AttributeModifier.displayValue(attributes_add[i], true)), 6){
                     @Override
                     protected void onClick() {
                         super.onClick();
@@ -199,6 +222,7 @@ public class EnemyAttributeModifier extends TestItem{
                                     }catch (NumberFormatException e){
                                         add = 0f;
                                     }
+                                    if (Float.isNaN(add)) add = 0f;
                                     add = Math.max(-1000000f, add);
                                     add = Math.min(1000000f, add);
                                     attributes_add[j] = add;
@@ -246,13 +270,34 @@ public class EnemyAttributeModifier extends TestItem{
 
         private void updateText(){
             for(int i=0; i<6; ++i){
-                mulList.get(i).text(M.L(WndAttributeSettings.class, "button_mul_text", attributes_mul[i]));
-                addList.get(i).text(M.L(WndAttributeSettings.class, "button_add_text", attributes_add[i]));
+                mulList.get(i).text(M.L(WndAttributeSettings.class, "button_mul_text", AttributeModifier.displayValue(attributes_mul[i], false)));
+                addList.get(i).text(M.L(WndAttributeSettings.class, "button_add_text", AttributeModifier.displayValue(attributes_add[i], true)));
+            }
+        }
+    }
+
+    // 其他楼层的怪物随地图单独存档。回到旧层时要清除已关闭的效果，或换成当前参数。
+    public static void syncLevel() {
+        if (!Dungeon.isChallenged(Challenges.TEST_MODE)) return;
+        // 宝库有独立的测试袋。锁定状态跟随英雄，旧档从原工具补回标记。
+        ModificationTracker tracker = settings(Dungeon.hero);
+        if (tracker != null && !tracker.locked) {
+            EnemyAttributeModifier tool = Dungeon.hero.belongings.getItem(EnemyAttributeModifier.class);
+            if (tool != null && tool.locked) tracker.locked = true;
+        }
+        if (Dungeon.bossLevel()) tracker = null;
+        for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
+            if (tracker == null) {
+                Buff.detach(mob, AttributeModifier.class);
+            } else {
+                tracker.applyTo(mob);
             }
         }
     }
 
     public static class ModificationTracker extends Buff{
+        private boolean locked;
+
         {
             actPriority = VFX_PRIO;
             revivePersists = true;
@@ -265,39 +310,37 @@ public class EnemyAttributeModifier extends TestItem{
             System.arraycopy(mul, 0, attributes_mul, 0, 6);
         }
 
+        private void applyTo(Mob mob) {
+            if (!mob.isAlive()) return;
+            AttributeModifier modifier = mob.buff(AttributeModifier.class);
+            if (modifier == null) {
+                modifier = Buff.affect(mob, AttributeModifier.class, 99999999f);
+                if (mob.buff(AttributeModifier.class) != modifier) return;
+            }
+            modifier.setAll(attributes_mul, attributes_add);
+        }
+
         @Override
         public boolean act() {
             spend(TICK);
-            if(!Dungeon.bossLevel()) {
-                for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
-                    if (m.buff(AttributeModifier.class) == null) {
-                        Buff.affect(m, AttributeModifier.class, 99999999f).setAll(attributes_mul, attributes_add);
-                    }
+            if (Dungeon.isChallenged(Challenges.TEST_MODE) && !Dungeon.bossLevel()) {
+                for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
+                    if (mob.buff(AttributeModifier.class) == null) applyTo(mob);
                 }
             }
             return true;
         }
 
-        public void updateAttribute(){
-            //detach first, avoid merge
-            for(Mob m : Dungeon.level.mobs.toArray(new Mob[0])){
-                Buff.detach(m, AttributeModifier.class);
-            }
-            //let it act
-            spend(-TICK*2);
-        }
-
         @Override
         public void detach() {
-            for(Mob m : Dungeon.level.mobs.toArray(new Mob[0])){
-                Buff.detach(m, AttributeModifier.class);
-            }
             super.detach();
+            if (Dungeon.level != null && target == Dungeon.hero) syncLevel();
         }
 
         @Override
         public void storeInBundle(Bundle bundle) {
             super.storeInBundle(bundle);
+            bundle.put("is_option_locked", locked);
             bundle.put("mul_array",attributes_mul);
             bundle.put("add_array", attributes_add);
         }
@@ -305,6 +348,7 @@ public class EnemyAttributeModifier extends TestItem{
         @Override
         public void restoreFromBundle(Bundle bundle) {
             super.restoreFromBundle(bundle);
+            locked = bundle.getBoolean("is_option_locked");
             attributes_mul = bundle.getFloatArray("mul_array");
             attributes_add = bundle.getFloatArray("add_array");
         }

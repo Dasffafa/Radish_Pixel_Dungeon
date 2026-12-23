@@ -339,9 +339,26 @@ public class EscapeCrystal extends Item {
 	}
 
 	// 反序列化英雄时分支尚未恢复，返程还装备时又未切回主线。以棱晶中的封存记录为准。
+	private static EscapeCrystal storedCrystal(Hero hero) {
+		// 遗失背包时 getItem 会隐藏棱晶，但主线牌组仍在封存中。
+		for (Item item : hero.belongings) {
+			if (item instanceof EscapeCrystal) {
+				EscapeCrystal crystal = (EscapeCrystal) item;
+				if (crystal.storedItems != null && crystal.storedItems.contains(BELONGINGS)) return crystal;
+			}
+		}
+		return null;
+	}
+
 	public static boolean holdsBelongings(Hero hero) {
-		EscapeCrystal crystal = hero.belongings.getItem(EscapeCrystal.class);
-		return crystal != null && crystal.storedItems != null && crystal.storedItems.contains(BELONGINGS);
+		return storedCrystal(hero) != null;
+	}
+
+	public static boolean sealsCards(Hero hero) {
+		EscapeCrystal crystal = storedCrystal(hero);
+		// 镜像入包和主线牌组封存都完成后，才允许修改临时牌组。
+		return crystal != null && (!crystal.storedItems.contains(MIRROR_DECK)
+				|| hero.belongings.getItem(CardDrawer.Mirror.class) == null);
 	}
 
 	private static final String MIRROR_DECK = "mirror_deck";

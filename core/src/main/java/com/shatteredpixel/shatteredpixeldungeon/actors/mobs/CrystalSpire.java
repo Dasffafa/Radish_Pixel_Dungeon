@@ -312,7 +312,7 @@ public class CrystalSpire extends Mob {
 	@Override
 	public boolean interact(Char c) {
 		if (c == Dungeon.hero){
-			final Pickaxe p = Dungeon.hero.belongings.getItem(Pickaxe.class);
+			final Pickaxe p = Pickaxe.miningTool(Dungeon.hero);
 
 			if (p == null){
 				return true;

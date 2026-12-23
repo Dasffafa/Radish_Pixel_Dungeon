@@ -2,6 +2,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -355,17 +356,28 @@ public class CardDeck implements Bundlable {
 	}
 
 	public static boolean sealedInVault(Hero hero) {
-		return EscapeCrystal.holdsBelongings(hero) && hero.belongings.getItem(CardDrawer.Mirror.class) == null;
+		return EscapeCrystal.sealsCards(hero);
+	}
+
+	public static boolean available(Hero hero) {
+		return hero != null && hero.belongings.getItem(CardDrawer.class) != null && !sealedInVault(hero);
 	}
 
 	public static boolean canPlay(Hero hero, Card card) {
-		return hero != null && card != null && hero.cardDeck != null && hero.cardDeck.held == card && !sealedInVault(hero);
+		return card != null && available(hero) && hero.cardDeck != null && hero.cardDeck.held == card;
+	}
+
+	static boolean canCollect(Hero hero, Card card) {
+		return hero == Dungeon.hero && canPlay(hero, card) && hero.isAlive()
+				&& card.type == CardType.BLANK && hero.hasSubClass(HeroSubClasses.ILLUSIONIST);
 	}
 
 	public static CardDeck getOrCreate(Hero hero) {
 		if (hero.cardDeck == null) {
 			hero.cardDeck = starterDeck();
-			if (hero.belongings.getItem(CardDrawer.class) == null && !sealedInVault(hero)) {
+			// 杂散可能先放下变身得到的抽卡器，之后才第一次初始化牌组。
+			if (hero.belongings.getItem(CardDrawer.class) == null && !sealedInVault(hero)
+					&& !hero.talentRequirementItems.contains(CardDrawer.class.getName())) {
 				new CardDrawer().collect(hero.belongings.backpack);
 			}
 		}

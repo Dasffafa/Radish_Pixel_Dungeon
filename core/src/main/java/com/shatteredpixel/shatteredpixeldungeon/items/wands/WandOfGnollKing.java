@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.wands;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -134,7 +135,8 @@ public class WandOfGnollKing extends DamageWand{
         }
 
         if (ch == null && gnollAvailable) {
-            if (!Dungeon.level.passable[target]){
+            // 显形陷阱标记为 AVOID。仅允许主动指向陷阱，不开放深渊、墙或近战随机落点。
+            if (!Dungeon.level.passable[target] && Dungeon.level.map[target] != Terrain.TRAP){
                 GLog.w( Messages.get(this, "bad_location"));
             } else {
                 spawnGnoll(target);
@@ -269,9 +271,13 @@ public class WandOfGnollKing extends DamageWand{
         Buff.affect(gnoll, MirrorGnoll.MirrorInvis.class,Short.MAX_VALUE);
         gnoll.pos = target;
         GameScene.add(gnoll, 1f);
-        Dungeon.level.occupyCell(gnoll);
         gnoll.sprite.emitter().burst(MagicMissile.EarthParticle.FACTORY, buffedLvl() / 2 + 1);
-        Dungeon.level.pressCell(target);
+        // 占格已用幻影身份触发显形陷阱。仅暗陷阱需要额外踩踏，否则会触发两次或绕过友军判定。
+        boolean hiddenTrap = Dungeon.level.map[target] == Terrain.SECRET_TRAP;
+        Dungeon.level.occupyCell(gnoll);
+        if (hiddenTrap && Dungeon.level.map[target] == Terrain.SECRET_TRAP) {
+            Dungeon.level.pressCell(target);
+        }
     }
 
     public static class MirrorGnoll extends NPC {

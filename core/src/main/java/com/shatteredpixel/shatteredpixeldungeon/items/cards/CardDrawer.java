@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
@@ -35,11 +36,50 @@ public class CardDrawer extends Item {
 			}
 			return true;
 		}
+	}
 
-		@Override
-		protected void onDetach() {
-			super.onDetach();
-			if (Dungeon.hero != null && EscapeCrystal.holdsBelongings(Dungeon.hero)) HeldCardTracker.clear(Dungeon.hero);
+	public static boolean limitsMelee(Hero hero) {
+		return hero != null && hero.hasSubClass(HeroSubClasses.ILLUSIONIST) && CardDeck.available(hero);
+	}
+
+	@Override
+	public boolean collect(Bag container) {
+		if (!super.collect(container)) return false;
+		Hero hero = Dungeon.hero;
+		// 黑镜需先完成主线牌组封存，再由 openMirrorDeck 同步手牌。
+		if (!(this instanceof Mirror) && hero != null && container.owner == hero
+				&& hero.cardDeck != null && hero.cardDeck.held != null) {
+			HeldCardTracker.sync(hero);
+		}
+		return true;
+	}
+
+	private void recordDrop(Hero hero) {
+		// 杂散主动放下的原件已领过。职业物品变身只调用 onDetach，不能占用首次发放。
+		if (hero != null && hero.heroClass == HeroClasses.JUMBLE && !(this instanceof Mirror)
+				&& !EscapeCrystal.holdsBelongings(hero)) {
+			hero.talentRequirementItems.add(CardDrawer.class.getName());
+		}
+	}
+
+	@Override
+	public void doDrop(Hero hero) {
+		super.doDrop(hero);
+		recordDrop(hero);
+	}
+
+	@Override
+	protected void onThrow(int cell) {
+		recordDrop(curUser);
+		super.onThrow(cell);
+	}
+
+	@Override
+	protected void onDetach() {
+		super.onDetach();
+		Hero hero = Dungeon.hero;
+		if (hero != null && hero.buff(HeldCardTracker.class) != null && !CardDeck.available(hero)) {
+			HeldCardTracker.clear(hero);
 		}
 	}
 
@@ -51,13 +91,18 @@ public class CardDrawer extends Item {
 	{
 		image = ItemSpriteSheet.CARD_DRAWER;
 		unique = true;
-		keptThoughLostInvent = true;
 		// 快捷栏点击直接抽卡；查看牌堆请在背包中打开
 		defaultAction = AC_DRAW;
 		bones = false;
 		// 抽卡器是固定独特物品，无需鉴定
 		levelKnown = true;
 		cursedKnown = true;
+	}
+
+	@Override
+	public boolean keptThroughLostInventory() {
+		// 找回遗失背包会清除一次性保留标记。仍在身上的抽卡器每次复活都可用。
+		return true;
 	}
 
 	//等级对抽卡器没有任何作用，不让升级卷轴选中它，免得白白浪费一张
@@ -72,7 +117,7 @@ public class CardDrawer extends Item {
 		actions.add(AC_OPEN);
 		actions.add(AC_DRAW);
 		if (hero.hasSubClass(HeroSubClasses.ILLUSIONIST)) {
-			if (!EscapeCrystal.holdsBelongings(hero)) actions.add(AC_TRANSFORM);
+			if (CardDeck.available(hero)) actions.add(AC_TRANSFORM);
 			actions.add(AC_COMPRESS);
 		}
 		return actions;
@@ -93,8 +138,9 @@ public class CardDrawer extends Item {
 
 	@Override
 	public void execute(Hero hero, String action) {
-		if (CardDeck.sealedInVault(hero)) return;
+		if (!CardDeck.available(hero) || !hero.belongings.contains(this)) return;
 		super.execute(hero, action);
+		if (AC_DROP.equals(action) || AC_THROW.equals(action)) return;
 		CardDeck.getOrCreate(hero);
 
 		if (AC_OPEN.equals(action)) {
@@ -119,7 +165,7 @@ public class CardDrawer extends Item {
 	}
 
 	public static boolean drawCard(Hero hero) {
-		if (CardDeck.sealedInVault(hero)) return false;
+		if (!CardDeck.available(hero)) return false;
 		CardDeck deck = CardDeck.getOrCreate(hero);
 		if (deck.held != null) {
 			GLog.w(Messages.get(CardDrawer.class, "hand_full"));
@@ -157,7 +203,7 @@ public class CardDrawer extends Item {
 
 	/** 自动抽卡：冷却结束且没有手牌时触发，不消耗回合。 */
 	public static boolean autoDraw(Hero hero) {
-		if (hero == null || !hero.isAlive() || CardDeck.sealedInVault(hero)) return false;
+		if (hero == null || !hero.isAlive() || !CardDeck.available(hero)) return false;
 		CardDeck deck = CardDeck.getOrCreate(hero);
 		if (deck.held != null || deck.totalSize() == 0) return false;
 		DrawCooldown cd = hero.buff(DrawCooldown.class);
@@ -191,7 +237,7 @@ public class CardDrawer extends Item {
 	}
 
 	public static void beginTransform(Hero hero) {
-		if (!hero.hasSubClass(HeroSubClasses.ILLUSIONIST) || EscapeCrystal.holdsBelongings(hero)) return;
+		if (!hero.hasSubClass(HeroSubClasses.ILLUSIONIST) || !CardDeck.available(hero)) return;
 		Card held = hero.cardDeck == null ? null : hero.cardDeck.held;
 		if (held == null || held.type != CardType.BLANK) {
 			GLog.w(Messages.get(CardDrawer.class, "need_blank"));
@@ -201,7 +247,7 @@ public class CardDrawer extends Item {
 	}
 
 	public static boolean compress(Hero hero) {
-		if (CardDeck.sealedInVault(hero)) return false;
+		if (!CardDeck.available(hero)) return false;
 		CardDeck deck = CardDeck.getOrCreate(hero);
 		CompressCooldown cd = hero.buff(CompressCooldown.class);
 		if (cd != null && cd.cooldown() > 0) {

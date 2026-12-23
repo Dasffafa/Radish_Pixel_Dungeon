@@ -107,6 +107,8 @@ public final class TalentRequirement {
 			hero.talentRequirementItems.add(key);
 			return;
 		}
+		// 戏卡者开局已领过抽卡器，放下后首次点相关天赋也不能再领一件。
+		if (type == CardDrawer.class && hero.heroClass == HeroClasses.CARDTRICKSTER && hero.cardDeck != null) return;
 		Item item = type == MagesStaff.class ? new MagesStaff(new WandOfMagicMissile()) : Reflection.newInstance(type);
 		if (item == null) throw new IllegalStateException("Cannot create talent requirement: " + key);
 		item.identify();

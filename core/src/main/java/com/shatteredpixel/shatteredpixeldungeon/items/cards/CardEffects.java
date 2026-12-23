@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -472,25 +473,26 @@ public final class CardEffects {
 	 * 收藏家：空白卡指定自己，选择一件已鉴定非诅咒的武器/护甲，把这张空白卡就地变成攻击/防御卡。
 	 */
 	public static void collectorTransform(Hero hero, Card card) {
-		if (!hero.hasSubClass(HeroSubClasses.ILLUSIONIST) || EscapeCrystal.holdsBelongings(hero)) return;
+		if (!CardDeck.canCollect(hero, card)) return;
 		GameScene.selectItem(new WndBag.ItemSelector() {
 			@Override
 			public String textPrompt() {
-				return Messages.get(CardEffects.class, "collect_prompt");
+				return Messages.get(CardEffects.class, EscapeCrystal.holdsBelongings(hero)
+						? "collect_vault" : "collect_prompt");
 			}
 
 			@Override
 			public boolean itemSelectable(Item item) {
-				return item.isIdentified() && !item.cursed
+				return item.isIdentified() && !item.cursed && !Pickaxe.neededForQuest(item)
 						&& (item instanceof MeleeWeapon || item instanceof Armor);
 			}
 
 			@Override
 			public void onSelect(Item item) {
-				if (item == null || EscapeCrystal.holdsBelongings(hero) || !CardDeck.canPlay(hero, card)
-						|| card.type != CardType.BLANK || !hero.belongings.contains(item) || !itemSelectable(item)) return;
+				if (item == null || !CardDeck.canCollect(hero, card)
+						|| !hero.belongings.contains(item) || !itemSelectable(item)) return;
 
-				// 卸下装备会改变附魔和联动的面板值，先记录玩家选中时看到的数值。
+				// 收录取卸装前的附魔和联动数值，不计携带抽卡器时的近战限制。
 				EquipableItem gear = (EquipableItem) item;
 				int min, max;
 				if (gear instanceof MeleeWeapon) {
@@ -774,7 +776,7 @@ public final class CardEffects {
 	/** 临时管理：把存储槽内的卡打出。 */
 	public static void playStored(Hero hero, Card card) {
 		CardDeck deck = hero.cardDeck;
-		if (deck == null || card == null || deck.held != null || CardDeck.sealedInVault(hero)) return;
+		if (deck == null || card == null || deck.held != null || !CardDeck.available(hero)) return;
 		if (!deck.stored.contains(card)) return;
 		deck.stored.remove(card);
 		deck.held = card;

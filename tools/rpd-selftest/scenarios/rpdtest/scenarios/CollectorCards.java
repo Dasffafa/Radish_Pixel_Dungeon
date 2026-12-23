@@ -100,7 +100,8 @@ public class CollectorCards implements Scenario {
 			Dungeon.hero.lvl = 18;
 			sword.level(2);
 			sword.enchant(new Refined());
-			h.require(sword.info().contains("11~63"), "精制巨剑 +2 的装备面板");
+			h.require(sword.info().contains("0~0") && sword.displayDamage(false) == 11 && sword.displayDamage(true) == 63,
+					"随身携带抽卡器时近战贡献为零，收录仍取原数值");
 		});
 		Card attack = collect(h, sword);
 		h.world("核对收录数值", () -> {
@@ -165,7 +166,7 @@ public class CollectorCards implements Scenario {
 			named.customName = "星芒";
 			named.level(2);
 			named.enchant(new Fluctuation());
-			h.require(named.info().contains("4~67"), "波动巨剑 +2 的装备面板");
+			h.require(named.info().contains("0~0") && named.displayDamage(false) == 4 && named.displayDamage(true) == 67, "波动巨剑 +2 的装备面板");
 		});
 		Card renamed = collect(h, named);
 		h.check(h.get(() -> renamed.desc().contains("4-67") && renamed.desc().contains("伤害_+12_")), "波动影响记录的伤害范围，不改变加成");
@@ -183,7 +184,8 @@ public class CollectorCards implements Scenario {
 			Dungeon.hero.talents.get(2).put(Talent.SWORD_SHIELD_KNIGHT, 1);
 			Dungeon.hero.belongings.weapon = circle;
 			Dungeon.hero.belongings.armor = equipped;
-			h.require(circle.info().contains("20~45") && equipped.info().contains("0~0"), "装备联动的面板");
+			h.require(circle.info().contains("0~0") && circle.displayDamage(false) == 20
+					&& circle.displayDamage(true) == 45 && equipped.info().contains("0~0"), "装备联动的面板");
 		});
 		Card converted = collect(h, circle);
 		h.check(h.get(() -> converted.desc().contains("20-45") && Dungeon.hero.belongings.weapon == null

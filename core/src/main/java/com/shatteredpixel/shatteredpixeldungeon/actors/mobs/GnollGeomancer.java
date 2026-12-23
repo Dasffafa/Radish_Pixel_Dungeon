@@ -186,7 +186,7 @@ public class GnollGeomancer extends Mob {
 		if (c != Dungeon.hero || buff(RockArmor.class) == null) {
 			return super.interact(c);
 		} else {
-			final Pickaxe p = Dungeon.hero.belongings.getItem(Pickaxe.class);
+			final Pickaxe p = Pickaxe.miningTool(Dungeon.hero);
 
 			if (p == null){
 				return true;

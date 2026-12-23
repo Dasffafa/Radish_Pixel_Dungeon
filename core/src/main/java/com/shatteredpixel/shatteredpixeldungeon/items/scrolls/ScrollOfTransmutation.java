@@ -53,7 +53,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWea
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
-import com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -80,10 +79,9 @@ public class ScrollOfTransmutation extends InventoryScroll {
 			return false;
 		}
 
-		//all melee weapons, except pickaxe when in a mining level, and Sai
 		if (item instanceof MeleeWeapon){
 			if (item instanceof Sai) return false;
-			return !(item instanceof Pickaxe && Dungeon.level instanceof MiningLevel);
+			return !Pickaxe.neededForQuest(item);
 
 		//all missile weapons except untipped darts
 		} else if (item instanceof MissileWeapon){
@@ -159,6 +157,8 @@ public class ScrollOfTransmutation extends InventoryScroll {
 	}
 
 	public static Item changeItem( Item item ){
+		// 杂散的整包嬗变直接调用这里，不经过卷轴的物品选择器。
+		if (Pickaxe.neededForQuest(item)) return null;
 		if (item instanceof MagesStaff) {
 			return changeStaff((MagesStaff) item);
 		}else if (item instanceof TippedDart){

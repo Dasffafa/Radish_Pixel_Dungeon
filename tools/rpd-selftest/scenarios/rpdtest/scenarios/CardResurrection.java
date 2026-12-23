@@ -1,5 +1,8 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck;
+import com.shatteredpixel.shatteredpixeldungeon.items.LostBackpack;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -87,6 +90,28 @@ public class CardResurrection implements Scenario {
 		h.rest(12);
 		h.check(h.get(() -> loaded.cardDeck.held != null && hasButton(loaded)
 				&& loaded.cardDeck.totalSize() == total), "后续自动抽牌仍只有一个出牌按钮");
+		int pack = h.get(() -> {
+			for (Heap heap : Dungeon.level.heaps.valueList()) {
+				if (heap.peek() instanceof LostBackpack) return heap.pos;
+			}
+			return -1;
+		});
+		h.require(pack >= 0, "找到第一次复活丢下的背包");
+		h.placeHero(pack);
+		h.tap(pack);
+		h.waitReady();
+		h.require(h.get(() -> !loaded.belongings.lostInventory()), "取回第一次复活的背包");
+		h.world("第二次使用普通十字架", () -> {
+			InterlevelScene.mode = InterlevelScene.Mode.RESURRECT;
+			Game.switchScene(InterlevelScene.class);
+		});
+		h.waitReady();
+		h.check(h.get(() -> loaded.belongings.lostInventory() && CardDeck.canPlay(loaded, loaded.cardDeck.held)
+				&& hasButton(loaded)), "第二次丢包仍能使用原手牌");
+		h.saveAndReload();
+		h.check(h.get(() -> CardDeck.canPlay(Dungeon.hero, Dungeon.hero.cardDeck.held)
+				&& hasButton(Dungeon.hero) && Dungeon.hero.belongings.getAllItems(CardDrawer.class).size() == 1),
+				"第二次丢包读档后抽卡器和手牌按钮仍唯一");
 		for (int cycle : new int[]{0, 1}) {
 			h.world("模拟已出牌但丢失自动抽牌的旧档", () -> {
 				Hero current = Dungeon.hero;

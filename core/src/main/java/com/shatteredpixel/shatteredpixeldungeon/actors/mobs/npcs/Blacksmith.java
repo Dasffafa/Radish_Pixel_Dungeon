@@ -533,14 +533,16 @@ public class Blacksmith extends NPC {
 			}
 
 			Pickaxe pick = Dungeon.hero.belongings.getItem(Pickaxe.class);
-			if (pick.isEquipped(Dungeon.hero)) {
+			Quest.pickaxe = null;
+			if (pick != null && pick.isEquipped(Dungeon.hero)) {
 				boolean wasCursed = pick.cursed;
-				pick.cursed = false; //so that it can always be removed
-				pick.doUnequip(Dungeon.hero, false);
+				pick.cursed = false;
+				// 若其他效果仍阻止卸装，镐子留在英雄身上，不能再次回购。
+				if (pick.doUnequip(Dungeon.hero, false)) Quest.pickaxe = pick;
 				pick.cursed = wasCursed;
+			} else if (pick != null) {
+				Quest.pickaxe = pick.detach(Dungeon.hero.belongings.backpack);
 			}
-			pick.detach(Dungeon.hero.belongings.backpack);
-			Quest.pickaxe = pick;
 
 			if (bossBeaten) favor += 1000;
 

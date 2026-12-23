@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
@@ -337,26 +338,29 @@ public class MeleeWeapon extends Weapon {
 	@Override
 	public String info() {
 
+		boolean limited = CardDrawer.limitsMelee(Dungeon.hero);
 		String info = super.info() + WeaponFamily.describe(this);
 
 		// 数值
 		if (levelKnown) {
-			info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_known", tier, displayDamage(false), displayDamage(true), STRReq());
+			info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_known", tier, limited ? 0 : displayDamage(false), limited ? 0 : displayDamage(true), STRReq());
 			if (Dungeon.hero != null) {
 				if (STRReq() > Dungeon.hero.STR()) {
 					info += " " + Messages.get(Weapon.class, "too_heavy");
-				} else if (Dungeon.hero.STR() > STRReq()) {
+				} else if (!limited && Dungeon.hero.STR() > STRReq()) {
 					info += " " + Messages.get(Weapon.class, "excess_str", Dungeon.hero.STR() - STRReq());
 				}
 			}
 		} else {
-			info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_unknown", tier, displayDamage(false), displayDamage(true), STRReq(0));
+			info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_unknown", tier, limited ? 0 : displayDamage(false), limited ? 0 : displayDamage(true), STRReq(0));
 			if (Dungeon.hero != null && STRReq(0) > Dungeon.hero.STR()) {
 				info += " " + Messages.get(MeleeWeapon.class, "probably_too_heavy");
 			}
 		}
 
 		// 效果
+		if (limited) info += " " + Messages.get(CardDrawer.class, "limited");
+
 		String statsInfo = statsInfo();
 		if (!statsInfo.equals("")) info += "\n\n" + statsInfo;
 

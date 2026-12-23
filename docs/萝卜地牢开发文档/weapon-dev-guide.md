@@ -75,7 +75,7 @@ public class ExampleSword extends MeleeWeapon {
 攻击力的计算跨越三个位置，按需选择最合适的钩子：
 
 1. **`min(int lvl)` 与 `max(int lvl)`（面板 + 基础掷点范围）**
-   - `MeleeWeapon.info()` 和收藏家收录装备都用 `displayDamage(boolean maximum)`。未鉴定时走 `displayMin()` 或 `displayMax()`，默认取 `min(0)` 或 `max(0)`。已鉴定时先算 `augmentedDamage(buffedLvl(), maximum)`，再应用附魔的 `panelDamageMultiplier` 和 `panelFlatBonus`，下限为 0。升级预览对比两个等级的 `augmentedDamage`，不叠加附魔。
+   - `MeleeWeapon.info()` 的常规数值和收藏家收录装备都用 `displayDamage(boolean maximum)`。未鉴定时走 `displayMin()` 或 `displayMax()`，默认取 `min(0)` 或 `max(0)`。已鉴定时先算 `augmentedDamage(buffedLvl(), maximum)`，再应用附魔的 `panelDamageMultiplier` 和 `panelFlatBonus`，下限为 0。升级预览对比两个等级的 `augmentedDamage`，不叠加附魔。
    - 说明中的等级用 `visiblyUpgraded()` 或 `buffedVisiblyUpgraded()`。武器未鉴定时标明是基础值或使用概述，武器自身的充能上限也不能暴露等级。装备莫雷洛秘典后，秘法状态和已鉴定法杖显示实际生效的加成与充能上限，法杖自身的鉴定规则不变。实际攻击使用原有的等级计算。已施加给敌人的状态保留实际数值和剩余回合，参见 `Belladonna` 和 `SpellVulnerable`。
    - **弩与弹药**：飞镖以及投矛、标枪、三叉戟通过 `CrossbowAmmo` 查询当前使用者的 `equippedWeapon()`。投掷时 `weapon()` 指向弹药，不能靠静态变量记上一次的弩。弩的有效等级用 `MeleeWeapon.launcherLevel()`，排除只属于主手攻击的武器祝福。未鉴定时面板按未强化的弩估算，实际掷点使用真实等级。赌徒使用 `maxForRoll(owner)` 读取实战上限，不计增幅或超力，也不额外掷点。投武的使用者只在本次掷点期间有效，结束后必须恢复。
    - **轮刃示例**：`CircleSword.damageRoll` 用 `rollWeaponRange` 掷出武器本体的伤害，保留极值提示。先对本体应用增幅，再加护甲转化值、树肤等。`augmentedDamage` 也只增幅本体，面板只计入可见的护甲转化值。
@@ -148,6 +148,8 @@ Hero.attackDelay()
 ```
 
 - **狂怒之戒与剑舞**　持武器时由武器的 `speedMultiplier` 统一计算，投掷和射箭也会直接调用 `delayFactor`。空手时才由 `Hero.attackDelay` 补算这两项。自定义固定基础间隔的武器也应保留这一步，例如十手。双诅咒 +0 狂怒戒指使攻速剩 20%，基础耗时 0.5 回合的手套变为 2.5 回合。
+- **收藏家近战**　`CardDrawer.limitsMelee(hero)` 同时检查转职和可用的抽卡器。持有时，普通近战用基础徒手伤害，近战武器和武力之戒的伤害贡献显示为 0。放下后恢复正常，宝库内外相同。投掷、收录装备和华丽收场沿用原数值。不要将零值写回装备。没有抽卡器时不能抽牌、出牌或收录，保留牌序和手牌。空转大师的独立轮换被动仍按原规则计时。塑形玻璃不能在命中后把徒手掷值换回武器值。普通十字架复活时，随身抽卡器始终保留，地面上的不会补发。参见 `CollectorDrawer`、`CollectorThrows` 和 `CardResurrection`。
+- **魔剑吞噬**　阿波菲斯每次打开背包只接受一次选择。已装备武器先按常规卸装，失败不结算。背包武器只移除一次。当前形态与增长后的负面效果时长随魔剑存档，缺少时长的旧档沿用原有 6 回合。参见 `LegacyDevour`。
 - **戏卡者投牌**　空白卡、攻击卡和华丽收场只按出手时的狂怒之戒倍率折算耗时。不要调用英雄或主手的攻击间隔，否则武器、剑舞和击杀减免也会介入。投空照常计时，免费攻击卡仍为零回合。
 - **手起刀落**　命中和伤害查询保留击杀减免。近战在距离、改装等倍率生效后，以实际耗时调用一次 `Hero.applyLethalMomentum`，投掷、千本整束、投石索和两种狙击齐射同样只在结算时调用一次。镜像、暗影映像和面板查询使用 `Hero.attackDelayBeforeKill`，不消耗英雄的减免。
 - **静态攻速**：直接设置字段 `DLY = 0.5f;` 或 `DLY = 1.3f;`（如 `HeadCleaver` 设置 `DLY = 1.3f`），`traitsInfo()` 会自动生成快/慢武器词条。

@@ -56,7 +56,6 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.BlacksmithSprite;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndTitledMessage;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
@@ -242,18 +241,6 @@ public class MiningLevel extends CavesLevel {
 		if (transition.type == LevelTransition.Type.BRANCH_ENTRANCE
 				&& !Blacksmith.Quest.completed() && Blacksmith.Quest.Type() != Blacksmith.Quest.OLD) {
 
-			if (hero.belongings.getItem(Pickaxe.class) == null){
-				Game.runOnRenderThread(new Callback() {
-					@Override
-					public void call() {
-						GameScene.show(new WndTitledMessage( new BlacksmithSprite(),
-								Messages.titleCase(Messages.get(Blacksmith.class, "name")),
-								Messages.get(Blacksmith.class, "lost_pick")));
-					}
-				});
-				return false;
-			}
-
 			String warnText;
 			DarkGold gold = hero.belongings.getItem(DarkGold.class);
 			int goldAmount = gold == null ? 0 : gold.quantity();
@@ -277,6 +264,11 @@ public class MiningLevel extends CavesLevel {
 				}
 			}
 
+			// 旧档丢失实体镐子时仍可结算。保留原有暗金、首领提示和取消选项。
+			if (hero.belongings.getItem(Pickaxe.class) == null) {
+				warnText += "\n\n" + Messages.get(Blacksmith.class, "exit_no_pick");
+			}
+
 			String finalWarnText = warnText;
 			Game.runOnRenderThread(new Callback() {
 				@Override
@@ -288,7 +280,8 @@ public class MiningLevel extends CavesLevel {
 							Messages.get(Blacksmith.class, "exit_no")){
 						@Override
 						protected void onSelect(int index) {
-							if (index == 0){
+							if (index == 0 && Dungeon.level == MiningLevel.this && Dungeon.hero == hero
+									&& !Blacksmith.Quest.completed()){
 								Blacksmith.Quest.complete();
 								MiningLevel.super.activateTransition(hero, transition);
 							}

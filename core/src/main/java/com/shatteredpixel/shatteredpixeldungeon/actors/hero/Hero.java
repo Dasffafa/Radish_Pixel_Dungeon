@@ -696,13 +696,14 @@ public class Hero extends Char {
 		if (skin == 6 && heroClass != HeroClasses.JUMBLE) JumbleTalents.migrate(this);
 		if (heroClass == HeroClasses.CARDTRICKSTER) {
 			if (cardDeck == null) {
+				// 仅为没有牌组的旧档补发初始物品。已有牌组的玩家可能主动放下了抽卡器。
 				cardDeck = CardDeck.starterDeck();
+				if (belongings.getItem(CardDrawer.class) == null && !CardDeck.sealedInVault(this)) {
+					new CardDrawer().collect(belongings.backpack);
+				}
 			} else if (cardDeck.held != null || cardDeck.drawCountThisCycle > 0 || cardDeck.cycles > 0) {
 				// 旧版复活会丢失自动抽牌，只给已经用过的牌组补回。
 				Buff.affect(this, CardAutoDraw.class);
-			}
-			if (belongings.getItem(CardDrawer.class) == null && !CardDeck.sealedInVault(this)) {
-				new CardDrawer().collect(belongings.backpack);
 			}
 		}
 		TalentRequirement.sync(this);
@@ -1047,7 +1048,7 @@ public class Hero extends Char {
 	public int damageRoll() {
 		KindOfWeapon wep = isGamblerSkin() ? belongings.attackingWeapon() : belongings.weapon();
 		int dmg;
-		if (hasSubClass(HeroSubClasses.ILLUSIONIST) && !(wep instanceof MissileWeapon)) {
+		if (!(wep instanceof MissileWeapon) && CardDrawer.limitsMelee(this)) {
 			dmg = Random.NormalIntRange(1, Math.max(STR() - 8, 1));
 		} else if (wep!=null){
 			if (isGamblerSkin()) {
@@ -2326,8 +2327,9 @@ public class Hero extends Char {
 		}
 
 		RiverCrystal riverGlass = hero.belongings.getItem(RiverCrystal.class);
-		if(riverGlass != null){
-			if(wep != null){
+		if (riverGlass != null) {
+			// 收藏家按徒手结算的攻击不能在命中后再换回武器掷值。
+			if (wep != null && (wep instanceof MissileWeapon || !CardDrawer.limitsMelee(this))) {
 				int dmgRoll = Integer.MAX_VALUE;
 				for (int i = 0; i < riverGlass.judgeTimes(); i++){
 					int roll = wep.damageRoll(this);
@@ -2978,11 +2980,11 @@ public class Hero extends Char {
 			}
 
 		} else if (Dungeon.level instanceof MiningLevel &&
-				belongings.getItem(Pickaxe.class) != null &&
 				(Dungeon.level.map[cell] == Terrain.WALL
 						|| Dungeon.level.map[cell] == Terrain.WALL_DECO
 						|| Dungeon.level.map[cell] == Terrain.MINE_CRYSTAL
-						|| Dungeon.level.map[cell] == Terrain.MINE_BOULDER)){
+						|| Dungeon.level.map[cell] == Terrain.MINE_BOULDER)
+				&& Pickaxe.miningTool(this) != null){
 
 			curAction = new HeroAction.Mine( cell );
 

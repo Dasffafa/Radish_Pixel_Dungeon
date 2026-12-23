@@ -61,6 +61,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Morello;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.*;
+import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.EnemyAttributeModifier;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.TestArenaLevel;import com.shatteredpixel.shatteredpixeldungeon.levels.alterLevel.BloodPrisonLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.alterLevel.FireHallsLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.alterLevel.OldSewerLevel;
@@ -637,6 +638,7 @@ public class Dungeon {
 		Mob.restoreAllies( level, pos );
 
 		Actor.init();
+		EnemyAttributeModifier.syncLevel();
 
 		level.addRespawner();
 		

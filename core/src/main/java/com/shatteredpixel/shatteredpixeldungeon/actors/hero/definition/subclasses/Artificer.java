@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -247,7 +248,7 @@ public class Artificer extends HeroSubClass {
         return hero != null && hero.hasSubClass(com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses.ARTIFICER)
 				&& hero.pointsInTalent( Talent.READY_MODIFICATION ) > 0
 				&& ally instanceof Mob && ally.isAlive() && ally.alignment == Char.Alignment.ALLY
-				&& (gear instanceof Weapon || gear instanceof Armor);
+				&& (gear instanceof Weapon || gear instanceof Armor) && !Pickaxe.neededForQuest(gear);
 	}
 
 	public static boolean readyModify( Hero hero, Char ally, Item gear ) {

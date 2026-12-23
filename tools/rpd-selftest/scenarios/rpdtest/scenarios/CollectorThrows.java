@@ -1,5 +1,7 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.RiverCrystal;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
@@ -63,6 +65,14 @@ public class CollectorThrows implements Scenario {
 				int damage = hero.damageRoll();
 				h.check(damage >= 1 && damage <= 4, "近战仍使用徒手伤害 " + damage);
 			}
+			h.require(new RiverCrystal().collect(), "携带塑形玻璃");
+			int[] crystalThrows = throwSpears(h, target, 12);
+			h.check(Arrays.stream(crystalThrows).min().getAsInt() > 4, "塑形玻璃不影响投掷武器的独立判定");
+			h.check(hero.attackProc(target, 3) == 3, "塑形玻璃不能把徒手伤害重掷为巨剑伤害");
+			CardDrawer drawer = hero.belongings.getItem(CardDrawer.class);
+			drawer.detachAll(hero.belongings.backpack);
+			h.check(hero.attackProc(target, 3) > 4, "放下抽卡器后巨剑恢复重掷");
+			h.check(Arrays.equals(crystalThrows, throwSpears(h, target, 12)), "放下抽卡器不改变塑形玻璃投掷结果");
 		});
 	}
 }

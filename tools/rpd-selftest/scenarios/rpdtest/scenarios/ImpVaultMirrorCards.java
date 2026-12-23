@@ -16,6 +16,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardEffects;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardTargeter;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sword;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
@@ -97,6 +98,55 @@ public class ImpVaultMirrorCards implements Scenario {
 		h.closeWindows();
 	}
 
+	private void collectInVault(H h) {
+		Hero hero = Dungeon.hero;
+		CardDrawer drawer = h.get(() -> hero.belongings.getItem(CardDrawer.class));
+		Card held = hero.cardDeck.held;
+		Sword sword = h.give(new Sword());
+		float cooldown = hero.cooldown();
+		h.use(drawer, CardDrawer.AC_TRANSFORM);
+		h.frames(6);
+		WndBag first = h.findWindow(WndBag.class);
+		h.require(first != null, "抽卡器打开库内收录");
+		h.screenshot("vault-collect");
+		h.input("取消收录", first::onBackPressed);
+		h.frames(4);
+		h.check(h.get(() -> hero.cardDeck.held == held && held.type == CardType.BLANK
+				&& hero.belongings.contains(sword) && hero.cooldown() == cooldown), "取消不消耗回合、装备和空白卡");
+
+		h.input("空白卡指定自身", () -> CardEffects.play(hero, held, hero.pos));
+		h.frames(5);
+		WndBag bag = h.findWindow(WndBag.class);
+		h.require(bag != null, "空白卡也能打开背包");
+		h.world("选择期间丢下镜像", () -> {
+			WndBag.ItemSelector selector = Reflect.get(bag, "selector");
+			h.require(selector.itemSelectable(sword), "可收录宝库武器");
+			bag.hide();
+			drawer.detachAll(hero.belongings.backpack);
+			selector.onSelect(sword);
+			h.check(held.type == CardType.BLANK && hero.belongings.contains(sword)
+					&& !CardTargeter.isValidTarget(hero, held, hero.pos), "重新封存后旧选择无效");
+			h.require(drawer.collect(), "重拾镜像");
+		});
+		h.use(drawer, CardDrawer.AC_TRANSFORM);
+		h.frames(5);
+		WndBag current = h.findWindow(WndBag.class);
+		h.require(current != null, "重拾后重新选择装备");
+		h.world("收录和重复回调", () -> {
+			WndBag.ItemSelector selector = Reflect.get(current, "selector");
+			current.hide();
+			sword.cursed = true;
+			selector.onSelect(sword);
+			h.check(hero.belongings.contains(sword) && held.type == CardType.BLANK, "确认时重新核对诅咒");
+			sword.cursed = false;
+			selector.onSelect(sword);
+			selector.onSelect(hero.belongings.armor);
+			h.check(hero.cardDeck.held == held && held.type == CardType.ATTACK && hero.cardDeck.count(CardType.BLANK) == 19
+					&& !hero.belongings.contains(sword) && hero.belongings.armor instanceof ClothArmor
+					&& drawer.actions(hero).contains(CardDrawer.AC_TRANSFORM), "仅转换一次，牌组总数不变，可继续收录");
+		});
+	}
+
 	private void deleteInVault(H h) {
 		h.input("打开镜像抽卡器", () -> {
 			Hero hero = Dungeon.hero;
@@ -121,7 +171,7 @@ public class ImpVaultMirrorCards implements Scenario {
 			return false;
 		}), "删卡提示只在宝库内生效");
 		h.screenshot("delete");
-		h.input("删除手持的空白卡", () -> {
+		h.input("删除手持的收录卡", () -> {
 			List<RedButton> buttons = Reflect.get(select, "buttons");
 			Reflect.call(buttons.get(buttons.size() - 1), "onClick", new Class<?>[0]);
 			clickButton(select, Messages.get(WndCardSelect.class, "confirm"));
@@ -157,6 +207,7 @@ public class ImpVaultMirrorCards implements Scenario {
 			h.require(heap != null && heap.peek() instanceof CardDrawer.Mirror && ImpVaultMirror.mirror().reward == null,
 					"落地的镜像读档后保留且镜子已空");
 			h.check(CardDeck.sealedInVault(hero) && !(ActionIndicator.action instanceof HeldCardTracker), "满包掉地不开放手牌");
+			h.check(!CardDrawer.limitsMelee(hero) && !CardDrawer.autoDraw(hero), "镜像落地，宝库内近战正常且不能抽牌");
 			for (ClothArmor dummy : hero.belongings.getAllItems(ClothArmor.class)) dummy.detachAll(hero.belongings.backpack);
 		});
 		h.tap(h.get(() -> Dungeon.hero.pos));
@@ -168,25 +219,26 @@ public class ImpVaultMirrorCards implements Scenario {
 			Hero hero = Dungeon.hero;
 			CardDeck deck = hero.cardDeck;
 			CardDrawer drawer = hero.belongings.getItem(CardDrawer.class);
-			h.check(drawer instanceof CardDrawer.Mirror && !drawer.actions(hero).contains(CardDrawer.AC_TRANSFORM)
-					&& !ImpVaultMirror.canKeep(drawer), "抽卡器不能收录装备或带出宝库");
+			h.check(drawer instanceof CardDrawer.Mirror && drawer.actions(hero).contains(CardDrawer.AC_TRANSFORM)
+					&& !ImpVaultMirror.canKeep(drawer), "拾取镜像可收录装备，抽卡器不能带出宝库");
 			h.require(deck.totalSize() == 20 && deck.count(CardType.BLANK) == 20
 					&& deck.deletesLeft == 1 && deck.freeDraws == 0, "20 张空白卡及剩余次数，不复制装备卡或免费抽牌");
-			h.check(!CardTargeter.isValidTarget(hero, deck.held, hero.pos), "不能用空白卡选择自己变换");
-			CardEffects.collectorTransform(hero, deck.held);
+			h.check(CardTargeter.isValidTarget(hero, deck.held, hero.pos), "可用空白卡选择自己收录");
+			h.check(CardDrawer.limitsMelee(hero), "持有镜像时近战受限");
 		});
-		h.frames(6);
-		h.check(h.findWindow(WndBag.class) == null, "遗留回调也不能打开物品变换");
+		collectInVault(h);
 		h.saveAndReload();
 		h.world("库内读档保持当前进度", () -> {
 			Hero hero = Dungeon.hero;
 			h.check(hero.belongings.getAllItems(CardDrawer.class).size() == 1 && !CardDeck.sealedInVault(hero)
-					&& hero.cardDeck.held.type == CardType.BLANK && hero.cardDeck.freeDraws == 0
+					&& hero.cardDeck.held.type == CardType.ATTACK && hero.cardDeck.held.gearTier == 3
+					&& hero.cardDeck.freeDraws == 0
 					&& ActionIndicator.action instanceof HeldCardTracker, "只保留镜像和当前手牌");
 			CardDrawer drawer = hero.belongings.getItem(CardDrawer.class);
 			drawer.detachAll(hero.belongings.backpack);
 			h.check(CardDeck.sealedInVault(hero) && !(ActionIndicator.action instanceof HeldCardTracker), "移除镜像后重新封存");
-			h.check(drawer.collect() && !CardDeck.sealedInVault(hero), "再次拾取可继续使用");
+			h.check(!CardDrawer.limitsMelee(hero), "放下镜像恢复正常近战");
+			h.check(drawer.collect() && !CardDeck.sealedInVault(hero) && CardDrawer.limitsMelee(hero), "再次拾取可继续使用");
 		});
 		deleteInVault(h);
 		h.saveAndReload();

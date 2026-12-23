@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.legacyItem;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import static com.shatteredpixel.shatteredpixeldungeon.actors.Actor.TICK;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -56,18 +57,23 @@ public class Aberforth extends LegacyItemWeapon {
     private float aberforthDebuff = 6 * TICK;
 
     Weapon adsorbedWeapon = new WornShortsword();
+    private WndBag.ItemSelector pending;
+    private static final String DEBUFF_DURATION = "aberforth_debuff_duration";
 
     private static final String ADSORBED_WEAPON	= "adsorbed_weapon";
     @Override
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
         bundle.put( ADSORBED_WEAPON, adsorbedWeapon );
+        bundle.put(DEBUFF_DURATION, aberforthDebuff);
     }
 
     @Override
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
-        adsorbedWeapon = (Weapon) bundle.get( ADSORBED_WEAPON );
+        Weapon stored = (Weapon) bundle.get(ADSORBED_WEAPON);
+        if (stored != null) adsorbedWeapon = stored;
+        if (bundle.contains(DEBUFF_DURATION)) aberforthDebuff = bundle.getFloat(DEBUFF_DURATION);
     }
 
 
@@ -84,21 +90,11 @@ public class Aberforth extends LegacyItemWeapon {
 
         super.execute(hero, action);
 
-        if (action.equals(AC_ADSORB)) {
-
-            GameScene.selectItem(itemSelector);
-            curUser = hero;
-            curItem = this;
-
+        if (AC_ADSORB.equals(action) && hero.belongings.contains(this)) {
+            pending = chooseWeapon(hero);
+            GameScene.selectItem(pending);
         }
     }
-
-
-//    @Override
-//    public int damageRoll(Char owner) {
-//        int dmg = super.damageRoll(owner);
-//        return dmg;
-//    }
 
 
     @Override
@@ -165,8 +161,8 @@ public class Aberforth extends LegacyItemWeapon {
 
 
 
-    protected WndBag.ItemSelector itemSelector = new WndBag.ItemSelector() {
-
+    private WndBag.ItemSelector chooseWeapon(Hero hero) {
+        return new WndBag.ItemSelector() {
             @Override
             public String textPrompt() {
                 return Messages.get(Aberforth.class, "prompt");
@@ -174,32 +170,39 @@ public class Aberforth extends LegacyItemWeapon {
 
             @Override
             public boolean itemSelectable(Item item) {
-                return item instanceof MeleeWeapon;
+                return item instanceof MeleeWeapon && !Pickaxe.neededForQuest(item);
             }
 
-            @SuppressWarnings("SuspiciousIndentation")
             @Override
-            public void onSelect( Item item ) {
-                //todo
-                if(!(item instanceof MeleeWeapon)){
-                    GLog.i( Messages.get(this, "isnoweapon") );
+            public void onSelect(Item item) {
+                if (pending != this) return;
+                pending = null;
+                if (item == null || hero != Dungeon.hero || !hero.isAlive()
+                        || !hero.belongings.contains(Aberforth.this) || !hero.belongings.contains(item)) return;
+                if (!itemSelectable(item)) {
+                    GLog.i(Messages.get(Aberforth.class, "isnoweapon"));
                     return;
                 }
 
-                if(Dungeon.hero != null)
-                    item.detach(Dungeon.hero.belongings.backpack);
-                    GLog.i( Messages.get(Aberforth.class, "absorb_weapon") );
-                    adsorbedWeapon = (Weapon) item;
-                    Dungeon.hero.HT-=8;
-                    Dungeon.hero.HT = Math.max(Dungeon.hero.HT,8);
-                    Dungeon.hero.HP = Math.min(Dungeon.hero.HT,Dungeon.hero.HP);
-                    aberforthDebuff += TICK;
-                    curUser.spend( Actor.TICK );
-                    curUser.busy();
-                    curUser.sprite.operate( curUser.pos );
-                    Sample.INSTANCE.play( Assets.Sounds.MASTERY );
+                // 已装备的武器不在背包列表内。卸装失败不能吞噬，成功时沿用卸装耗时。
+                MeleeWeapon weapon = (MeleeWeapon) item;
+                if (weapon.isEquipped(hero)) {
+                    if (!weapon.doUnequip(hero, false, false)) return;
+                } else {
+                    if (!hero.belongings.backpack.contains(weapon) || weapon.detach(hero.belongings.backpack) == null) return;
+                    hero.spend(Actor.TICK);
+                }
+                adsorbedWeapon = weapon;
+                if (hero.HT > 8) hero.HT = Math.max(8, hero.HT - 8);
+                hero.HP = Math.min(hero.HT, hero.HP);
+                aberforthDebuff += TICK;
+                GLog.i(Messages.get(Aberforth.class, "absorb_weapon"));
+                hero.busy();
+                hero.sprite.operate(hero.pos);
+                Sample.INSTANCE.play(Assets.Sounds.MASTERY);
             }
         };
+    }
 
     @Override
     public String desc() {

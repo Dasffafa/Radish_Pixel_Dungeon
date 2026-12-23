@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.utils;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
@@ -19,23 +20,26 @@ abstract public class LegacyItemWeapon extends Weapon {
     @Override
     public String info() {
 
+        boolean limited = CardDrawer.limitsMelee(Dungeon.hero);
         String info = super.info() + com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily.describe(this);
 
         if (levelKnown) {
-            info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_knownx", displayDamage(false), displayDamage(true), STRReq());
+            info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_knownx", limited ? 0 : displayDamage(false), limited ? 0 : displayDamage(true), STRReq());
             if (Dungeon.hero != null) {
                 if (STRReq() > Dungeon.hero.STR()) {
                     info += " " + Messages.get(Weapon.class, "too_heavy");
-                } else if (Dungeon.hero.STR() > STRReq()) {
+                } else if (!limited && Dungeon.hero.STR() > STRReq()) {
                     info += " " + Messages.get(Weapon.class, "excess_str", Dungeon.hero.STR() - STRReq());
                 }
             }
         } else {
-            info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_unknownx", displayDamage(false), displayDamage(true), STRReq(0));
+            info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_unknownx", limited ? 0 : displayDamage(false), limited ? 0 : displayDamage(true), STRReq(0));
             if (Dungeon.hero != null && STRReq(0) > Dungeon.hero.STR()) {
                 info += " " + Messages.get(MeleeWeapon.class, "probably_too_heavy");
             }
         }
+
+        if (limited) info += " " + Messages.get(CardDrawer.class, "limited");
 
         String statsInfo = statsInfo();
         if (!statsInfo.equals("")) info += "\n\n" + statsInfo;

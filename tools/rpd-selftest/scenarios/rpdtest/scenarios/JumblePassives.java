@@ -1,5 +1,6 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CardAutoDraw;
@@ -75,9 +76,19 @@ public class JumblePassives implements Scenario {
 			hero.cardDeck = null;
 			Buff.detach(hero, CardAutoDraw.class);
 			pair(HeroSubClasses.ILLUSIONIST, HeroSubClasses.SPIN_MASTER);
-			h.check(CardTargeter.isValidTarget(hero, new Card(CardType.BLANK), hero.pos), "收藏家可用空白卡指定自己");
 			h.check(hero.cardDeck != null && hero.buff(CardAutoDraw.class) != null, "空转大师已取得牌组和轮换计时");
 			CardDeck deck = CardDeck.getOrCreate(hero);
+			CardDrawer drawer = hero.belongings.getItem(CardDrawer.class);
+			if (drawer == null) {
+				drawer = new CardDrawer();
+				h.require(drawer.collect(), "杂散取得抽卡器");
+			}
+			deck.held = new Card(CardType.BLANK);
+			h.check(CardTargeter.isValidTarget(hero, deck.held, hero.pos), "收藏家可用手中的空白卡指定自己");
+			drawer.detachAll(hero.belongings.backpack);
+			h.check(!CardTargeter.isValidTarget(hero, deck.held, hero.pos) && !CardDrawer.limitsMelee(hero),
+					"放下抽卡器暂停收录，保留独立空转被动");
+			deck.held = null;
 			deck.drawPile.set(0, new Card(CardType.BLANK));
 			rpdtest.Reflect.set(hero.buff(CardAutoDraw.class), "spinClock", 49);
 			rpdtest.Reflect.set(hero.buff(JumbleChangeBuff.class), "turnsRemaining", 300f);

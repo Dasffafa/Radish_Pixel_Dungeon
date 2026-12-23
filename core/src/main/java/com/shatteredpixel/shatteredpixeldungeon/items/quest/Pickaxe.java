@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.quest;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -78,6 +79,20 @@ public class Pickaxe extends MeleeWeapon {
 	
 	public boolean bloodStained = false;
 
+	/** 交还前不能把任务唯一的镐子消耗为其他物品，领回后恢复正常用途。 */
+	public static boolean neededForQuest(Item item) {
+		return item instanceof Pickaxe && (Dungeon.level instanceof MiningLevel
+				|| Blacksmith.Quest.given() && !Blacksmith.Quest.completed());
+	}
+
+	/** 旧档中镐子可能已被收录或嬗变。只为本次开凿提供基础数值，不生成背包物品。 */
+	public static Pickaxe miningTool(Hero hero) {
+		Pickaxe pick = hero.belongings.getItem(Pickaxe.class);
+		if (pick == null && Dungeon.level instanceof MiningLevel && Blacksmith.Quest.started()
+				&& !Blacksmith.Quest.completed()) return new Pickaxe();
+		return pick;
+	}
+
 	@Override
 	public int STRReq(int lvl) {
 		return super.STRReq(lvl) + 2; //tier 3 strength requirement with tier 2 damage stats
@@ -89,7 +104,11 @@ public class Pickaxe extends MeleeWeapon {
 		if (Blacksmith.Quest.oldMiningQuest()) {
 			actions.add(AC_MINE);
 		}
-		if (Dungeon.level instanceof MiningLevel){
+		if (neededForQuest(this)) {
+			actions.remove(AC_CONVERT_TO_JUTTE);
+			actions.remove(AC_READY_THROW);
+		}
+		if (Dungeon.level instanceof MiningLevel) {
 			actions.remove(AC_DROP);
 			actions.remove(AC_THROW);
 		}
@@ -99,6 +118,10 @@ public class Pickaxe extends MeleeWeapon {
 	@Override
 	public void execute( final Hero hero, String action ) {
 
+		// 快捷栏可能在下矿前就绑定了这些操作。
+		if (neededForQuest(this) && (AC_CONVERT_TO_JUTTE.equals(action)
+				|| AC_SHARPENING_EDGE.equals(action) || AC_READY_THROW.equals(action))) return;
+		if (Dungeon.level instanceof MiningLevel && (AC_DROP.equals(action) || AC_THROW.equals(action))) return;
 		super.execute( hero, action );
 		
 		if (action.equals(AC_MINE)) {

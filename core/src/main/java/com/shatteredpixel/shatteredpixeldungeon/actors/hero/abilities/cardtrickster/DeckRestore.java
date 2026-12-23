@@ -23,7 +23,7 @@ public class DeckRestore extends ArmorAbility {
 	@Override
 	protected void activate(ClassArmor armor, Hero hero, Integer target) {
 		CardDeck deck = hero.cardDeck;
-		if (deck == null || deck.held == null) {
+		if (deck == null || !CardDeck.canPlay(hero, deck.held)) {
 			GLog.w(Messages.get(this, "no_card"));
 			return;
 		}

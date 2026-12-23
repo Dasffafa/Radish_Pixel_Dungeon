@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -39,14 +40,10 @@ public class RingOfForce extends Ring {
 		return new Force();
 	}
 
-    public static int armedDamageBonus( Char ch ){
-        if (ch instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero
-                && ((com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) ch).hasSubClass(com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses.ILLUSIONIST)) {
-            return 0;
-        }
-        return getBuffedBonus( ch, Force.class);
-    }
-
+	public static int armedDamageBonus(Char ch) {
+		if (ch instanceof Hero && CardDrawer.limitsMelee((Hero) ch)) return 0;
+		return getBuffedBonus(ch, Force.class);
+	}
 
 	// *** Weapon-like properties ***
 
@@ -60,7 +57,7 @@ public class RingOfForce extends Ring {
 	}
 
 	public static int damageRoll( Char wearer ){
-		if (wearer.buff(Force.class) != null) {
+		if (wearer.buff(Force.class) != null && !(wearer instanceof Hero && CardDrawer.limitsMelee((Hero) wearer))) {
 			int level = getBuffedBonus(wearer, Force.class);
 			float tier = tier(wearer instanceof Hero ? ((Hero) wearer).STR() : 10 + RingOfMight.strengthBonus(wearer));
 			return Random.NormalIntRange(min(level, tier), max(level, tier));
@@ -93,6 +90,7 @@ public class RingOfForce extends Ring {
 
 	@Override
 	public String statsInfo() {
+		if (CardDrawer.limitsMelee(Dungeon.hero)) return Messages.get(this, "collector");
 		float tier = tier(Dungeon.hero != null ? Dungeon.hero.STR() : 10);
 		if (isIdentified()) {
 			int level = soloBuffedBonus();

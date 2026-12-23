@@ -14,6 +14,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasse
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.LittleKnight;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Torturer;
+import com.shatteredpixel.shatteredpixeldungeon.custom.buffs.AttributeModifier;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity;
@@ -205,6 +206,10 @@ public final class AttackBundle {
 
 	public static int rollDefenseReduction(Char attacker, Char defender, boolean includeBarkskin) {
 		int dr = Math.round(defender.drRoll() * AscensionChallenge.statModifier(defender));
+		AttributeModifier adjusted = AttributeModifier.active(defender);
+		if (adjusted != null && (adjusted.def_m != 1f || adjusted.def_l != 0f)) {
+			dr = Math.max(0, adjusted.affectDef(dr));
+		}
 		if (LittleKnight.isSpiritVictim(defender)) {
 			dr = Math.round(dr * (1f - LittleKnight.SPIRIT_SHARE));
 		}
@@ -273,6 +278,10 @@ public final class AttackBundle {
 					&& Random.Int(2) == 0) {
 				Buff.affect(attacker, Talent.PowerRecycleTracker.class, 0.0f);
 			}
+		}
+		AttributeModifier adjusted = AttributeModifier.active(attacker);
+		if (adjusted != null && (adjusted.atk_m != 1f || adjusted.atk_l != 0f)) {
+			damage = Math.max(0, adjusted.affectAtk(damage));
 		}
 		return new DamageRoll(damage, prep);
 	}
