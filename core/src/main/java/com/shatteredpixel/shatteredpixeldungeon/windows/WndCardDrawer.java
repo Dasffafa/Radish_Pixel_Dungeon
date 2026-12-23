@@ -47,7 +47,7 @@ public class WndCardDrawer extends Window {
 		float pos = title.bottom() + MARGIN;
 
 		CardDrawer.DrawCooldown cd = hero.buff(CardDrawer.DrawCooldown.class);
-		int cooldown = cd == null ? 0 : (int) cd.cooldown() + 1;
+		int cooldown = cd == null || cd.cooldown() <= 0 ? 0 : (int) cd.cooldown() + 1;
 		String status = Messages.get(this, "counts_no_discard", deck.drawPile.size());
 		if (deck.freeDraws > 0) {
 			status += "\n" + Messages.get(this, "free_draws", deck.freeDraws);
@@ -113,7 +113,7 @@ public class WndCardDrawer extends Window {
 			}
 		};
 		draw.setRect(MARGIN, pos, inner, BUTTON_HEIGHT);
-		draw.enable(deck.held == null && deck.totalSize() > 0 && (cooldown <= 0 || deck.freeDraws > 0));
+		draw.enable(deck.canDraw() && (cooldown <= 0 || deck.freeDraws > 0));
 		controls.add(draw);
 		pos = draw.bottom() + GAP;
 
@@ -187,11 +187,11 @@ public class WndCardDrawer extends Window {
 			RedButton compress = new RedButton(Messages.get(this, "compress")) {
 				@Override
 				protected void onClick() {
-					if (CardDrawer.compress(hero)) {
+					CardDrawer.confirmCompress(hero, () -> {
 						hide();
 						hero.spendAndNext(1f);
 						GameScene.show(new WndCardDrawer(hero));
-					}
+					});
 				}
 			};
 			compress.setRect(MARGIN, pos, inner, BUTTON_HEIGHT);

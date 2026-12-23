@@ -19,8 +19,11 @@ public abstract class RegionalSprite extends MobSprite {
 
 	// 群内提供的原图各自有不同的帧数与动作区间，跳过尾部的空格。
 	private RegionalSprite(String sheet, Object[] still, Object[] move, Object[] hit, Object[] death) {
+		this(sheet, new TextureFilm(sheet, 16, 16), still, move, hit, death);
+	}
+
+	private RegionalSprite(String sheet, TextureFilm film, Object[] still, Object[] move, Object[] hit, Object[] death) {
 		texture(sheet);
-		TextureFilm film = new TextureFilm(texture, 16, 16);
 		idle = new Animation(7, true).frames(film, still);
 		run = new Animation(10, true).frames(film, move);
 		attack = new Animation(12, false).frames(film, hit);
@@ -94,10 +97,20 @@ public abstract class RegionalSprite extends MobSprite {
 
 	public static class Fiend extends RegionalSprite {
 		public Fiend() {
-			super(Assets.Sprites.HELL_FIEND, new Object[]{0, 1, 2, 3},
-					new Object[]{4, 5, 6, 7},
+			super(Assets.Sprites.HELL_FIEND, frames(), new Object[]{0, 1},
+					new Object[]{2, 3, 4, 5, 6, 7},
 					new Object[]{8, 9, 10, 11, 12},
-					new Object[]{13, 14, 15});
+					new Object[]{13, 14, 15, 16});
+		}
+
+		private static TextureFilm frames() {
+			TextureFilm film = new TextureFilm(Assets.Sprites.HELL_FIEND);
+			// 原图首帧占 16 列，此后每帧占 15 列，底部两行留白。首帧只裁掉右侧空列以对齐待机。
+			for (int i = 0; i < 17; i++) {
+				int left = i == 0 ? 0 : 1 + 15 * i;
+				film.add(i, left, 0, left + 15, 14);
+			}
+			return film;
 		}
 	}
 }

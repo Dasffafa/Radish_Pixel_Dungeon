@@ -15,7 +15,7 @@ import java.util.Map;
 /**
  * 单一牌堆模型：牌堆顶 = drawPile 末尾，牌堆底 = drawPile 开头。
  *
- * 打出的卡置于牌堆底；通过天赋/变换获得的卡置于牌堆顶。
+ * 打出的卡置于牌堆底。天赋和变换通常将新卡置顶，第二张小口粮错开放入。
  * 不再使用弃牌堆（discardPile 仅保留用于兼容旧存档，读入后并入牌堆）。
  */
 public class CardDeck implements Bundlable {
@@ -93,7 +93,7 @@ public class CardDeck implements Bundlable {
 
 	public boolean applyTalent(Talent talent, int points) {
 		if (talent == Talent.FOOD_CARD) {
-			addToTop(CardFactory.smallRation());
+			addSmallRation(points);
 		} else if (talent == Talent.IDENTIFY_CARD) {
 			if (points == 1) {
 				addToDiscard(CardFactory.identify());
@@ -163,6 +163,26 @@ public class CardDeck implements Bundlable {
 		return true;
 	}
 
+	private void addSmallRation(int points) {
+		Card ration = CardFactory.smallRation();
+		// 两张小口粮共用百回合冷却。只在获得第二张时错开半圈，保留其余牌序。
+		if (points == 2) {
+			int size = drawPile.size();
+			if (held != null && held.type == CardType.SMALL_RATION) {
+				drawPile.add(size / 2, ration);
+				return;
+			}
+			for (int i = 0; i < size; i++) {
+				if (drawPile.get(i).type == CardType.SMALL_RATION) {
+					int slot = i + (size + 1) / 2;
+					drawPile.add(slot > size ? slot - size : slot, ration);
+					return;
+				}
+			}
+		}
+		addToTop(ration);
+	}
+
 	private void enhanceCard(CardType type, Card fallback) {
 		fallback.power = 2;
 		for (Card c : allCards()) {
@@ -175,11 +195,11 @@ public class CardDeck implements Bundlable {
 	}
 
 	public boolean canDraw() {
-		return held == null && totalSize() > 0;
+		return held == null && deckSize() > 0;
 	}
 
 	public Card draw() {
-		if (held != null || totalSize() == 0) return null;
+		if (!canDraw()) return null;
 
 		if (drawPile.isEmpty()) {
 			if (!reshuffle()) return null;

@@ -213,7 +213,6 @@ public final class CardEffects {
 				int spun = hero.cardDeck.spinBlank(amount);
 				// 文本只有一个 %d，说的是「移到牌堆底的张数」：要传实际空转掉的 spun，不是检视的 amount
 				GLog.i(Messages.get(CardEffects.class, "spin_done", spun));
-				if (hero.pointsInTalent(Talent.FANCY_SHUFFLE) >= 4) CardDrawer.cancelCooldown(hero);
 				if (fancySpin(hero, spun)) Invisibility.dispel();
 				finish(hero, card, false, card.type.time);
 				break;
@@ -245,25 +244,34 @@ public final class CardEffects {
 				if (top.isEmpty()) {
 					finish(hero, card, false, card.type.time);
 				} else {
-					GameScene.show(new WndCardSelect(
-							Messages.get(CardEffects.class, "prepared_title"),
-							Messages.get(CardEffects.class, "prepared_desc", maxMove),
-							top, maxMove, true, selected -> {
+					// 检视后关闭也算打出。确认会接着关闭窗口，只结算先发生的一次。
+					WndCardSelect.Listener resolve = new WndCardSelect.Listener() {
+						private boolean resolved;
+
+						@Override
+						public void onSelect(ArrayList<Card> selected) {
+							if (resolved) return;
+							resolved = true;
+							if (hero != Dungeon.hero || !hero.isAlive() || !CardDeck.canPlay(hero, card)) return;
+							if (selected != null) {
 								for (Card c : selected) {
 									if (hero.cardDeck.drawPile.remove(c)) {
 										hero.cardDeck.addToBottom(c);
 										hero.cardDeck.noteCycle(1);
 									}
 								}
-								if (hero.pointsInTalent(Talent.FANCY_SHUFFLE) >= 4) CardDrawer.cancelCooldown(hero);
-								finish(hero, card, false, card.type.time);
-							}) {
-						// 牌堆顶已经给玩家看过了，取消也要算打出；否则可以不花卡、不花回合地反复偷看。
-						// 确认那条路在回调里已经结算过，finish 开头的「手牌还是不是这张」检查让这里变成空操作
+							}
+							finish(hero, card, false, card.type.time);
+						}
+					};
+					GameScene.show(new WndCardSelect(
+							Messages.get(CardEffects.class, "prepared_title"),
+							Messages.get(CardEffects.class, "prepared_desc", maxMove),
+							top, maxMove, true, resolve) {
 						@Override
 						public void hide() {
 							super.hide();
-							finish(hero, card, false, card.type.time);
+							resolve.onSelect(null);
 						}
 					});
 				}
@@ -680,6 +688,11 @@ public final class CardEffects {
 
 	private static void finish(Hero hero, Card card, boolean exhaust, float time, boolean thrown) {
 		if (!CardDeck.canPlay(hero, card)) return;
+
+		if ((card.type == CardType.SPIN || card.type == CardType.PREPARED)
+				&& hero.pointsInTalent(Talent.FANCY_SHUFFLE) >= 4) {
+			CardDrawer.cancelCooldown(hero);
+		}
 
 		switch (card.type) {
 			case ATTACK:

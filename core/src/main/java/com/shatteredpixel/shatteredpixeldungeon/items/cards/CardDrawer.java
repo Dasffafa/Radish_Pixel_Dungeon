@@ -17,6 +17,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndCardDrawer;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.Image;
 import com.watabou.utils.Random;
 
@@ -152,10 +153,7 @@ public class CardDrawer extends Item {
 		} else if (AC_TRANSFORM.equals(action)) {
 			beginTransform(hero);
 		} else if (AC_COMPRESS.equals(action)) {
-			if (!hero.hasSubClass(HeroSubClasses.ILLUSIONIST)) return;
-			if (compress(hero)) {
-				hero.spendAndNext(1f);
-			}
+			confirmCompress(hero, () -> hero.spendAndNext(1f));
 		}
 	}
 
@@ -165,58 +163,32 @@ public class CardDrawer extends Item {
 	}
 
 	public static boolean drawCard(Hero hero) {
-		if (!CardDeck.available(hero)) return false;
+		return drawCard(hero, false);
+	}
+
+	public static boolean autoDraw(Hero hero) {
+		return drawCard(hero, true);
+	}
+
+	private static boolean drawCard(Hero hero, boolean automatic) {
+		if (!CardDeck.available(hero) || !hero.isAlive()) return false;
 		CardDeck deck = CardDeck.getOrCreate(hero);
-		if (deck.held != null) {
-			GLog.w(Messages.get(CardDrawer.class, "hand_full"));
-			return false;
-		}
-		if (deck.totalSize() == 0) {
-			GLog.w(Messages.get(CardDrawer.class, "empty_deck"));
+		if (!deck.canDraw()) {
+			if (!automatic) GLog.w(Messages.get(CardDrawer.class, deck.held != null ? "hand_full" : "empty_deck"));
 			return false;
 		}
 		DrawCooldown cd = hero.buff(DrawCooldown.class);
 		boolean freeDraw = deck.freeDraws > 0;
-		if (cd != null && cd.cooldown() > 0 && !freeDraw) {
-			GLog.w(Messages.get(CardDrawer.class, "cooling", (int) cd.cooldown() + 1));
+		// 只有手动抽卡能提前使用免冷却次数。临时存储槽里的牌不能抽，也不能空扣次数。
+		if (cd != null && cd.cooldown() > 0 && (automatic || !freeDraw)) {
+			if (!automatic) GLog.w(Messages.get(CardDrawer.class, "cooling", (int) cd.cooldown() + 1));
 			return false;
-		}
-
-		Card card = deck.draw();
-		if (card == null) {
-			GLog.w(Messages.get(CardDrawer.class, "empty_deck"));
-			return false;
-		}
-		if (freeDraw) {
-			// A free draw bypasses the current cooldown and does not start a new one.
-			deck.freeDraws--;
-			if (cd != null) cd.detach();
-		} else {
-			if (cd != null) cd.detach();
-			Buff.affect(hero, DrawCooldown.class, 10f);
-		}
-		HeldCardTracker.sync(hero);
-		ActionIndicator.refresh();
-		GLog.i(Messages.get(CardDrawer.class, "drew", card.name()));
-		return true;
-	}
-
-	/** 自动抽卡：冷却结束且没有手牌时触发，不消耗回合。 */
-	public static boolean autoDraw(Hero hero) {
-		if (hero == null || !hero.isAlive() || !CardDeck.available(hero)) return false;
-		CardDeck deck = CardDeck.getOrCreate(hero);
-		if (deck.held != null || deck.totalSize() == 0) return false;
-		DrawCooldown cd = hero.buff(DrawCooldown.class);
-		if (cd != null && cd.cooldown() > 0) return false;
-		if (deck.freeDraws > 0) {
-			deck.freeDraws--;
-			if (cd != null) cd.detach();
-		} else {
-			if (cd != null) cd.detach();
-			Buff.affect(hero, DrawCooldown.class, 10f);
 		}
 		Card card = deck.draw();
 		if (card == null) return false;
+		if (cd != null) cd.detach();
+		if (freeDraw) deck.freeDraws--;
+		else Buff.affect(hero, DrawCooldown.class, 10f);
 		HeldCardTracker.sync(hero);
 		ActionIndicator.refresh();
 		GLog.i(Messages.get(CardDrawer.class, "drew", card.name()));
@@ -246,13 +218,33 @@ public class CardDrawer extends Item {
 		CardEffects.play(hero, held, hero.pos);
 	}
 
-	public static boolean compress(Hero hero) {
-		if (!CardDeck.available(hero)) return false;
+	public static void confirmCompress(Hero hero, Runnable onSuccess) {
+		if (compressionBlanks(hero) == null) return;
+		CardDeck deck = hero.cardDeck;
+		GameScene.show(new WndOptions(
+				Messages.titleCase(Messages.get(CardDrawer.class, "ac_compress")),
+				Messages.get(CardDrawer.class, "compress_prompt"),
+				Messages.get(CardDrawer.class, "compress_yes"),
+				Messages.get(CardDrawer.class, "compress_no")) {
+			private boolean resolved;
+
+			@Override
+			protected void onSelect(int index) {
+				if (resolved) return;
+				resolved = true;
+				if (index == 0 && hero.cardDeck == deck && compress(hero)) onSuccess.run();
+			}
+		});
+	}
+
+	private static ArrayList<Card> compressionBlanks(Hero hero) {
+		if (hero != Dungeon.hero || !CardDeck.available(hero) || !hero.isAlive()
+				|| !hero.hasSubClass(HeroSubClasses.ILLUSIONIST)) return null;
 		CardDeck deck = CardDeck.getOrCreate(hero);
 		CompressCooldown cd = hero.buff(CompressCooldown.class);
 		if (cd != null && cd.cooldown() > 0) {
 			GLog.w(Messages.get(CardDrawer.class, "compress_cooling", (int) cd.cooldown() + 1));
-			return false;
+			return null;
 		}
 		ArrayList<Card> blanks = new ArrayList<>();
 		for (Card c : deck.allCards()) {
@@ -260,8 +252,15 @@ public class CardDrawer extends Item {
 		}
 		if (blanks.size() < 2) {
 			GLog.w(Messages.get(CardDrawer.class, "not_enough_blanks"));
-			return false;
+			return null;
 		}
+		return blanks;
+	}
+
+	public static boolean compress(Hero hero) {
+		ArrayList<Card> blanks = compressionBlanks(hero);
+		if (blanks == null) return false;
+		CardDeck deck = hero.cardDeck;
 		for (int i = 0; i < 2; i++) {
 			Card c = blanks.remove(Random.Int(blanks.size()));
 			deck.delete(c);
