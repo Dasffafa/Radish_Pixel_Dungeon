@@ -57,6 +57,7 @@ public class KillBoatSwordWaitBuff extends Buff {
 
     @Override
     public String desc() {
+        if (target == null) return Messages.get(this, "journal_desc");
         int weaponLevel = Dungeon.hero.belongings.weapon() != null ? Dungeon.hero.belongings.weapon().level() : 0;
         return Messages.get(this, "desc", 4 + weaponLevel, 8 + weaponLevel);
     }

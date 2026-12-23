@@ -239,6 +239,7 @@ public class Preparation extends Buff implements ActionIndicator.Action {
 	@Override
 	public String desc() {
 		String desc = Messages.get(this, "desc");
+		if (target == null) return desc;
 		
 		AttackLevel lvl = AttackLevel.getLvl(turnsInvis);
 

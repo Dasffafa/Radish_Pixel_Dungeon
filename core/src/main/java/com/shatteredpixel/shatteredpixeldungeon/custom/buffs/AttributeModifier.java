@@ -174,6 +174,7 @@ public class AttributeModifier extends FlavourBuff {
 
     @Override
     public String desc() {
+        if (target == null) return Messages.get(this, "journal_desc");
         return Messages.get(this, "desc", atk_m, atk_l, def_m, def_l, acc_m, acc_l, eva_m, eva_l, dmg_m, dmg_l, hp_m, hp_l, target.HP, target.HT);
     }
 

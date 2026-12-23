@@ -85,6 +85,7 @@ public class ScrollEmpower extends Buff {
 
 	@Override
 	public String desc() {
+		if (target == null) return Messages.get(this, "journal_desc");
 		return Messages.get(this, "desc", Dungeon.hero.pointsInTalent(Talent.SPELL_QUEUE), left);
 	}
 

@@ -207,7 +207,7 @@ public class HolyLand extends Item {
         }
         @Override
         public String desc(){
-            if(Dungeon.hero.pointsInTalent(Talent.SKY_TOWER)>=3){
+            if (target != null && Dungeon.hero.pointsInTalent(Talent.SKY_TOWER) >= 3) {
                 return Messages.get(this, "damage_desc",damagePerTick());
             }
             return Messages.get(this, "desc");

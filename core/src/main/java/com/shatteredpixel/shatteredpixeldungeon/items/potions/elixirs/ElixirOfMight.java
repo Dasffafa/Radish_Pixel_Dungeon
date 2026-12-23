@@ -139,6 +139,7 @@ public class ElixirOfMight extends Elixir {
 		
 		@Override
 		public String desc() {
+			if (target == null) return Messages.get(this, "journal_desc");
 			return Messages.get(this, "desc", boost(), left);
 		}
 		

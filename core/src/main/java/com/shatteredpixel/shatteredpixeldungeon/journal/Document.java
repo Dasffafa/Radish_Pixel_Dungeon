@@ -153,7 +153,11 @@ public enum Document {
 	}
 
 	public Image pageSprite(String page){
-		if (page.isEmpty() || !isPageFound(page) || this != ADVENTURERS_GUIDE){
+		return pageSprite(page, false);
+	}
+
+	public Image pageSprite(String page, boolean preview){
+		if (page.isEmpty() || this != ADVENTURERS_GUIDE || (!preview && !isPageFound(page))){
 			if (pageIcon != null){
 				return Icons.get(pageIcon);
 			} else {

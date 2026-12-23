@@ -215,6 +215,7 @@ public class Dungeon {
 	}
 
 	public static int challenges;
+	private static boolean fullJournal;
 	public static int mobsToChampion;
 
 	public static Hero hero;
@@ -274,6 +275,7 @@ public class Dungeon {
 
 		initialVersion = version = Game.versionCode;
 		challenges = SPDSettings.challenges();
+		fullJournal = false;
 		SnakeBiteChallengeManager.initializeMessageTheme();
 		mobsToChampion = -1;
 
@@ -342,6 +344,18 @@ public class Dungeon {
 		Badges.reset();
 		
 		GamesInProgress.selectedClass.initHero( hero );
+	}
+
+	public static boolean testMode() {
+		return hero != null && isChallenged(Challenges.TEST_MODE);
+	}
+
+	public static boolean previewJournal() {
+		return testMode() && fullJournal;
+	}
+
+	public static void toggleJournalPreview() {
+		if (testMode()) fullJournal = !fullJournal;
 	}
 
 	public static boolean isChallenged( int mask ) {
@@ -735,6 +749,7 @@ public class Dungeon {
 	private static final String DAILY	    = "daily";
 	private static final String DAILY_REPLAY= "daily_replay";
 	private static final String CHALLENGES	= "challenges";
+	private static final String FULL_JOURNAL = "test_full_journal";
 	private static final String MOBS_TO_CHAMPION	= "mobs_to_champion";
 	private static final String HERO		= "hero";
 	private static final String DEPTH		= "depth";
@@ -769,6 +784,7 @@ public class Dungeon {
 				bundle.put( DAILY, daily );
 				bundle.put( DAILY_REPLAY, dailyReplay );
 				bundle.put( CHALLENGES, challenges );
+				if (previewJournal()) bundle.put(FULL_JOURNAL, true);
 				bundle.put( MOBS_TO_CHAMPION, mobsToChampion );
 				bundle.put( HERO, hero );
 				layout.store(bundle);
@@ -902,6 +918,7 @@ public class Dungeon {
 		Toolbar.swappedQuickslots = false;
 
 		Dungeon.challenges = bundle.getInt( CHALLENGES );
+		fullJournal = isChallenged(Challenges.TEST_MODE) && bundle.getBoolean(FULL_JOURNAL);
 		Dungeon.mobsToChampion = bundle.getInt( MOBS_TO_CHAMPION );
 
 		// Restore Snake Bite Manager state

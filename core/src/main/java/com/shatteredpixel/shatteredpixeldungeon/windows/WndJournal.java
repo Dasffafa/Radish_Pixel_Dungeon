@@ -134,6 +134,18 @@ public class WndJournal extends WndTabbed {
 		notesTab.updateList();
 
 		catalogTab = new CatalogTab();
+		if (Dungeon.testMode()) {
+			catalogTab.previewButton = new RedButton("", 7) {
+				@Override
+				protected void onClick() {
+					Dungeon.toggleJournalPreview();
+					guideTab.updateList();
+					alchemyTab.updateList();
+					catalogTab.updateList();
+				}
+			};
+			catalogTab.add(catalogTab.previewButton);
+		}
 		add(catalogTab);
 		catalogTab.setRect(0, 0, width, height);
 		catalogTab.updateList();
@@ -251,22 +263,24 @@ public class WndJournal extends WndTabbed {
 		}
 
 		public void updateList(){
+			list.clear();
+			boolean preview = Dungeon.previewJournal();
 			list.addTitle(Document.ADVENTURERS_GUIDE.title());
 
 			for (String page : Document.ADVENTURERS_GUIDE.pageNames()){
-				boolean found = Document.ADVENTURERS_GUIDE.isPageFound(page);
+				boolean found = preview || Document.ADVENTURERS_GUIDE.isPageFound(page);
 				ScrollingListPane.ListItem item = new ScrollingListPane.ListItem(
-						Document.ADVENTURERS_GUIDE.pageSprite(page),
+						Document.ADVENTURERS_GUIDE.pageSprite(page, preview),
 						null,
 						found ? Messages.titleCase(Document.ADVENTURERS_GUIDE.pageTitle(page)) : Messages.titleCase(Messages.get( this, "missing" ))
 				){
 					@Override
 					public boolean onClick(float x, float y) {
 						if (inside( x, y ) && found) {
-							ShatteredPixelDungeon.scene().addToFront( new WndStory( Document.ADVENTURERS_GUIDE.pageSprite(page),
+							ShatteredPixelDungeon.scene().addToFront( new WndStory( Document.ADVENTURERS_GUIDE.pageSprite(page, preview),
 									Document.ADVENTURERS_GUIDE.pageTitle(page),
 									Document.ADVENTURERS_GUIDE.pageBody(page) ));
-							Document.ADVENTURERS_GUIDE.readPage(page);
+							if (!preview) Document.ADVENTURERS_GUIDE.readPage(page);
 							return true;
 						} else {
 							return false;
@@ -322,12 +336,6 @@ public class WndJournal extends WndTabbed {
 						updateList();
 					}
 				};
-				if (Document.ALCHEMY_GUIDE.isPageFound(i)) {
-					pageButtons[i].icon(new ItemSprite(sprites[i], null));
-				} else {
-					pageButtons[i].icon(new ItemSprite(ItemSpriteSheet.SOMETHING, null));
-					pageButtons[i].enable(false);
-				}
 				add( pageButtons[i] );
 			}
 
@@ -376,20 +384,24 @@ public class WndJournal extends WndTabbed {
 
 		public void updateList() {
 
-			if (currentPageIdx != -1 && !Document.ALCHEMY_GUIDE.isPageFound(currentPageIdx)){
+			boolean preview = Dungeon.previewJournal();
+			if (preview && currentPageIdx == -1) {
+				currentPageIdx = 0;
+			} else if (!preview && currentPageIdx != -1 && !Document.ALCHEMY_GUIDE.isPageFound(currentPageIdx)) {
 				currentPageIdx = -1;
 			}
 
 			for (int i = 0; i < NUM_BUTTONS; i++) {
+				boolean available = preview || Document.ALCHEMY_GUIDE.isPageFound(i);
+				if (pageButtons[i].icon() == null || pageButtons[i].active != available) {
+					pageButtons[i].icon(new ItemSprite(available ? sprites[i] : ItemSpriteSheet.SOMETHING));
+					pageButtons[i].enable(available);
+				}
 				if (i == currentPageIdx) {
 					pageButtons[i].icon().color(TITLE_COLOR);
 				} else {
 					pageButtons[i].icon().resetColor();
 				}
-			}
-
-			if (currentPageIdx == -1){
-				return;
 			}
 
 			for (QuickRecipe r : recipes){
@@ -403,6 +415,14 @@ public class WndJournal extends WndTabbed {
 			Component content = list.content();
 
 			content.clear();
+
+			if (currentPageIdx == -1){
+				// 关闭预览时可能正停在尚未收集的配方，旧内容和点击区域一起撤掉。
+				content.setSize(width(), 0);
+				list.scrollTo(0, 0);
+				list.setSize(list.width(), list.height());
+				return;
+			}
 
 			title.visible = true;
 			title.label(Document.ALCHEMY_GUIDE.pageTitle(currentPageIdx));
@@ -420,7 +440,7 @@ public class WndJournal extends WndTabbed {
 			body.setPos(0, title.bottom());
 			content.add(body);
 
-			Document.ALCHEMY_GUIDE.readPage(currentPageIdx);
+			if (!Dungeon.testMode()) Document.ALCHEMY_GUIDE.readPage(currentPageIdx);
 
 			ArrayList<QuickRecipe> toAdd = QuickRecipe.getRecipes(currentPageIdx);
 
@@ -592,6 +612,7 @@ public class WndJournal extends WndTabbed {
 	public static class CatalogTab extends Component{
 
 		private RedButton[] itemButtons;
+		private RedButton previewButton;
 		private static final int NUM_BUTTONS = 6;
 
 		public static int currentItemIdx   = 0;
@@ -658,16 +679,23 @@ public class WndJournal extends WndTabbed {
 				PixelScene.align(itemButtons[i]);
 			}
 
-			grid.setRect(x,
-					itemButtons[NUM_BUTTONS-1].bottom() + 1,
-					width,
-					height - itemButtons[NUM_BUTTONS-1].height() - 1);
+			float top = itemButtons[NUM_BUTTONS-1].bottom() + 1;
+			if (previewButton != null) {
+				previewButton.setRect(x, top, width, ITEM_HEIGHT);
+				top = previewButton.bottom() + 1;
+			}
+			grid.setRect(x, top, width, bottom() - top);
 		}
 
 		public void updateList() {
 
 			grid.clear();
 
+			boolean preview = Dungeon.previewJournal();
+			if (previewButton != null) {
+				previewButton.text(Messages.get(this, preview ? "preview_off" : "preview_on"));
+				previewButton.textColor(preview ? TITLE_COLOR : 0xFFFFFF);
+			}
 			for (int i = 0; i < NUM_BUTTONS; i++){
 				if (i == currentItemIdx){
 					itemButtons[i].icon().color(TITLE_COLOR);
@@ -711,12 +739,12 @@ public class WndJournal extends WndTabbed {
 				int totalSeen = 0;
 				for (MobBestiary bestiary : MobBestiary.values()){
 					totalItems += bestiary.totalEntities();
-					totalSeen += bestiary.totalSeen();
+					totalSeen += preview ? bestiary.totalEntities() : bestiary.totalSeen();
 				}
 				grid.addHeader("_" + Messages.get(this, "title_bestiary") + "_ (" + totalSeen + "/" + totalItems + ")", 9, true);
 
 				for (MobBestiary bestiary : MobBestiary.values()){
-					grid.addHeader("_" + Messages.titleCase(bestiary.title()) + "_ (" + bestiary.totalSeen() + "/" + bestiary.totalEntities() + "):");
+					grid.addHeader("_" + Messages.titleCase(bestiary.title()) + "_ (" + (preview ? bestiary.totalEntities() : bestiary.totalSeen()) + "/" + bestiary.totalEntities() + "):");
 					addGridEntities(grid, bestiary.entities());
 				}
 
@@ -729,7 +757,7 @@ public class WndJournal extends WndTabbed {
 					}
 					for (String page : doc.pageNames()){
 						totalItems++;
-						if (doc.isPageFound(page)){
+						if (preview || doc.isPageFound(page)){
 							totalSeen++;
 						}
 					}
@@ -740,31 +768,19 @@ public class WndJournal extends WndTabbed {
 					if (!doc.isLoreDoc()){
 						continue;
 					}
-
-					for (String page : doc.pageNames()){
-						totalItems++;
-						if (doc.isPageFound(page)){
-							totalSeen++;
-						}
-					}
-				}
-				for (Document doc : Document.values()){
-					if (!doc.isLoreDoc()){
-						continue;
-					}
 					totalItems = totalSeen = 0;
 					for (String page : doc.pageNames()){
 						totalItems++;
-						if (doc.isPageFound(page)){
+						if (preview || doc.isPageFound(page)){
 							totalSeen++;
 						}
 					}
-					if (!doc.anyPagesFound()){
+					if (!preview && !doc.anyPagesFound()){
 						grid.addHeader("_???_ (" + totalSeen + "/" + totalItems + "):");
 					} else {
 						grid.addHeader("_" + Messages.titleCase(doc.title()) + "_ (" + totalSeen + "/" + totalItems + "):");
 					}
-					addGridDocuments(grid, doc);
+					addGridDocuments(grid, doc, preview);
 				}
 
 			} else if (currentItemIdx == SPELLS_IDX){
@@ -852,8 +868,7 @@ public class WndJournal extends WndTabbed {
 				}
 			}
 
-			grid.setRect(x, itemButtons[NUM_BUTTONS-1].bottom() + 1, width,
-					height - itemButtons[NUM_BUTTONS-1].height() - 1);
+			layout();
 
 			grid.scrollTo(0, scrollPositions[currentItemIdx]);
 		}
@@ -1180,13 +1195,13 @@ public class WndJournal extends WndTabbed {
 		}
 	}
 
-	private static void addGridDocuments( ScrollingGridPane grid, Document doc ){
+	private static void addGridDocuments(ScrollingGridPane grid, Document doc, boolean preview){
 		for (String page : doc.pageNames()){
 
 			Image sprite = doc.pageSprite(page);
 
-			boolean seen = doc.isPageFound(page);
-			boolean read = doc.isPageRead(page);
+			boolean seen = preview || doc.isPageFound(page);
+			boolean read = preview || doc.isPageRead(page);
 
 			if (!seen){
 				sprite.lightness(0f);
@@ -1212,8 +1227,10 @@ public class WndJournal extends WndTabbed {
 								}
 							}
 
-							doc.readPage(page);
-							hardLightBG(1, 1, 1);
+							if (!preview) {
+								doc.readPage(page);
+								hardLightBG(1, 1, 1);
+							}
 						} else {
 							if (ShatteredPixelDungeon.scene() instanceof GameScene){
 								GameScene.show(new WndJournalItem(sprite, "???", Messages.get(CatalogTab.class, "not_seen_lore")));

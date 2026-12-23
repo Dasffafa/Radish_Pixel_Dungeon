@@ -514,6 +514,7 @@ public class Belief extends Buff implements ActionIndicator.Action {
 
     @Override
     public String desc(){
+        if (target == null) return Messages.get(this, "journal_desc");
         if(hero.pointsInTalent(Talent.IRON_SUN)>=1){
             return Messages.get(this, "desc2", displayedCredibility(), Battlepreist.ironSunBonus(hero));
         }
@@ -522,6 +523,7 @@ public class Belief extends Buff implements ActionIndicator.Action {
 
     @Override
     public String icon() {
+        if (target == null) return BuffIndicator.BELIEF_LINK;
         return !TalentRequirement.isActive(hero, Belief.class) || not_link
                 ? BuffIndicator.NONE : BuffIndicator.BELIEF_LINK;
     }

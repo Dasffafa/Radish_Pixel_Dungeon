@@ -237,6 +237,7 @@ public class KickTracker extends Buff implements ActionIndicator.Action {
 
     @Override
     public String desc() {
+        if (target == null) return Messages.get(this, "journal_desc");
         int enemyCount = 0;
         Hero hero = (Hero) target;
         PathFinder.buildDistanceMap(hero.pos, BArray.not(Dungeon.level.solid, null), DETECT_RANGE);

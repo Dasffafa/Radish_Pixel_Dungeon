@@ -161,6 +161,7 @@ public class ForceField extends ArmorAbility {
 
 		@Override
 		public String desc() {
+			if (target == null) return Messages.get(ForceField.class, "desc");
 			if (!canDetach) return Messages.get(this, "desc", min(), max(), dispTurns());
 			return Messages.get(this, "desc_detach", min(), max());
 		}

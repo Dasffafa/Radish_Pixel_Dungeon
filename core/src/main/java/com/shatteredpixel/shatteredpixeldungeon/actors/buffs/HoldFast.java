@@ -58,6 +58,7 @@ public class HoldFast extends Buff {
 
 	@Override
 	public String desc() {
+		if (target == null) return Messages.get(this, "journal_desc");
 		return Messages.get(this, "desc", 0, 2*Dungeon.hero.pointsInTalent(Talent.HOLD_FAST));
 	}
 

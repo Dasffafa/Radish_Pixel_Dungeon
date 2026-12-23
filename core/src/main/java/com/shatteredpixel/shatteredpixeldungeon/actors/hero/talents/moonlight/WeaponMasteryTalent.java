@@ -32,13 +32,14 @@ public class WeaponMasteryTalent {
 
 		@Override
 		public void tintIcon(Image icon) {
-			int stacks = getStacks();
+			int stacks = target == null ? 0 : getStacks();
 			float brightness = stacks / 5f;
 			icon.hardlight(1f, 0.5f + brightness * 0.5f, brightness);
 		}
 
 		@Override
 		public String desc() {
+			if (target == null) return Messages.get(this, "journal_desc");
 			int stacks = getStacks();
 			if (stacks >= 5) {
 				return Messages.get(this, "desc_max", stacks);
