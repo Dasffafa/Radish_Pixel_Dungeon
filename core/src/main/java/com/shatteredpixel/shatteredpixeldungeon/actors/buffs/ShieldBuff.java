@@ -52,6 +52,10 @@ public abstract class ShieldBuff extends Buff {
 	public int shielding(){
 		return shielding;
 	}
+
+	public static boolean canGainShield(Char target) {
+		return target != null && target.buff(BarkskinToyBuff.class) == null;
+	}
 	
 	// 只在原本就有飘字的来源调用。以本层护盾实际增加的值为准，覆盖时扣除已有量。
 	public void setShieldAndShow(int shield) {
@@ -75,6 +79,7 @@ public abstract class ShieldBuff extends Buff {
 	}
 
 	public void setShield( int shield ) {
+		if (!canGainShield(target)) return;
 
 		if (target == Dungeon.hero){
 			Buff ben=Dungeon.hero.buff(RingOfBenediction.Benediction.class);
@@ -98,6 +103,7 @@ public abstract class ShieldBuff extends Buff {
 	}
 
 	public void incShield( int amt ){
+		if (amt > 0 && !canGainShield(target)) return;
 		if (target == Dungeon.hero){
 			Buff ben=Dungeon.hero.buff(RingOfBenediction.Benediction.class);
 			if (ben!=null){

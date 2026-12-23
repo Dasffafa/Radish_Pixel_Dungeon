@@ -1044,14 +1044,6 @@ public class Hero extends Char {
 	}
 
 	@Override
-	public int shielding() {
-		if (buff(BarkskinToyBuff.class) != null) {
-			return 0;
-		}
-		return super.shielding();
-	}
-
-	@Override
 	public int damageRoll() {
 		KindOfWeapon wep = isGamblerSkin() ? belongings.attackingWeapon() : belongings.weapon();
 		int dmg;

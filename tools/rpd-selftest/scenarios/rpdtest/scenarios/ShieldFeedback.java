@@ -2,11 +2,13 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BarkskinToyBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
+import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal.WarriorShield;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfBenediction;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfTransfusion;
@@ -71,6 +73,23 @@ public class ShieldFeedback implements Scenario {
 		});
 		h.frames(3);
 		checkText(h, "17");
+		h.world("装备树肤后保留原盾，禁止新增", () -> {
+			Hero hero = Dungeon.hero;
+			Buff.affect(hero, BarkskinToyBuff.class);
+			Barrier barrier = hero.buff(Barrier.class);
+			h.check(hero.shielding() == 17, "既有护盾仍正常显示");
+			Reflect.set(barrier, "partialLostShield", 0.5f);
+			barrier.setShield(40);
+			h.check(barrier.incShieldAndShow(10) == 0 && barrier.shielding() == 17, "禁止覆盖和叠加");
+			h.check((float)Reflect.get(barrier, "partialLostShield") == 0.5f, "拒绝加盾不刷新原盾的衰减进度");
+			WarriorShield seal = Buff.affect(hero, WarriorShield.class);
+			seal.incShield();
+			h.check(seal.shielding() == 0 && barrier.absorbDamage(20) == 3 && hero.shielding() == 0,
+					"纹章也无法加盾，旧盾正常吸收伤害");
+			Buff.detach(hero, BarkskinToyBuff.class);
+			seal.incShield();
+			h.check(hero.shielding() == 1, "卸下树肤后恢复加盾");
+		});
 	}
 
 	private static void zap(Rat enemy, WandOfTransfusion wand) {

@@ -34,6 +34,9 @@ public class ImpVaultMirrorLayout implements Scenario {
 						String text = Reflect.call(mirror, "sceneText", new Class[]{Hero.class}, Dungeon.hero);
 						h.check(!text.contains("!!!") && !text.contains("%s") && (!jumble || text.contains(mirror.reward.name())),
 								tag + " 对应物品文案完整");
+						if (!jumble && heroClass == HeroClasses.MOONLIGHT) {
+							h.check(text.contains(lang == Languages.CHINESE ? "庭院" : "courtyard"), tag + " 月华的庭院");
+						}
 						if (!jumble && heroClass == HeroClasses.CARDTRICKSTER) {
 							h.check(text.contains("_" + mirror.reward.name() + "_") && !text.contains("__"),
 									tag + " 强调抽卡器名称");
@@ -48,7 +51,8 @@ public class ImpVaultMirrorLayout implements Scenario {
 					h.require(window != null, "黑镜确认框已出现");
 					h.check(h.get(() -> window.camera.height <= PixelScene.uiCamera.height && window.camera.width <= PixelScene.uiCamera.width),
 							tag + " " + window.camera.width + "x" + window.camera.height + " / " + PixelScene.uiCamera.width + "x" + PixelScene.uiCamera.height);
-					if (heroClass == HeroClasses.MAGE || heroClass == HeroClasses.CARDTRICKSTER) h.screenshot(tag);
+					if (heroClass == HeroClasses.MAGE || heroClass == HeroClasses.CARDTRICKSTER
+							|| heroClass == HeroClasses.MOONLIGHT) h.screenshot(tag);
 					h.world("取消领取", window::onBackPressed);
 					h.frames(4);
 					h.check(h.get(() -> mirror.reward != null), "取消仍保留奖励");

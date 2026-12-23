@@ -198,6 +198,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Morello;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BreakBall;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.PneumFistGloves;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RavenousHydra;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.ReplacePoint;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Rlyeh;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RottenLance;
@@ -580,19 +581,20 @@ public class Generator {
 					Scythe.class,
 					Axe_D.class,
 					ScorpionCrossbow.class,
-					Tonfa.class
-
+					Tonfa.class,
+					RavenousHydra.class
 			};
-			WEP_T5.probs = new float[]{ 5, 5, 5, 5, 5,5, 5, 5, 5, 5 };
+			WEP_T5.probs = new float[]{ 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5 };
 
 			WEP_T5_NEW.classes = new Class<?>[]{
 					Cutterhead.class,
 					Scythe.class,
 					Axe_D.class,
 					ScorpionCrossbow.class,
-					Tonfa.class
+					Tonfa.class,
+					RavenousHydra.class
 			};
-			WEP_T5_NEW.probs = new float[]{ 5, 5, 5, 5, 5 };
+			WEP_T5_NEW.probs = new float[]{ 5, 5, 5, 5, 5, 5 };
 
 			//see Generator.randomArmor
 			ARMOR.classes = new Class<?>[]{};

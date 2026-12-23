@@ -114,7 +114,7 @@ public class DM300 extends Mob {
 	private final int MIN_COOLDOWN = 5;
 	private final int MAX_COOLDOWN = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 7 : 9;
 
-	private int turnsSinceLastAbility = -1;
+	private float turnsSinceLastAbility = -1;
 	private int abilityCooldown = Random.NormalIntRange(MIN_COOLDOWN, MAX_COOLDOWN);
 
 	private int lastAbility = 0;
@@ -148,13 +148,27 @@ public class DM300 extends Mob {
 		pylonsActivated = bundle.getInt(PYLONS_ACTIVATED);
 		supercharged = bundle.getBoolean(SUPERCHARGED);
 		chargeAnnounced = bundle.getBoolean(CHARGE_ANNOUNCED);
-		turnsSinceLastAbility = bundle.getInt(TURNS_SINCE_LAST_ABILITY);
-		abilityCooldown = bundle.getInt(ABILITY_COOLDOWN);
+		if (bundle.contains(TURNS_SINCE_LAST_ABILITY)) {
+			turnsSinceLastAbility = bundle.getFloat(TURNS_SINCE_LAST_ABILITY);
+		}
+		if (bundle.contains(ABILITY_COOLDOWN)) {
+			abilityCooldown = bundle.getInt(ABILITY_COOLDOWN);
+		}
 		lastAbility = bundle.getInt(LAST_ABILITY);
 
 		if (turnsSinceLastAbility != -1){
 			BossHealthBar.assignBoss(this);
-			if (!supercharged && pylonsActivated == totalPylonsToActivate()) BossHealthBar.bleed(true);
+			if (!supercharged && pylonsActivated == totalPylonsToActivate()) BossHealthBar.bleed(this, true);
+		}
+	}
+
+	@Override
+	protected void spendConstant(float time) {
+		// 远程技能与下一次行动可能发生在同一时刻。只累计实际耗时，不能按 act 次数计时。
+		float before = cooldown();
+		super.spendConstant(time);
+		if (!supercharged && paralysed <= 0 && turnsSinceLastAbility >= 0) {
+			turnsSinceLastAbility = Math.max(0, turnsSinceLastAbility + (cooldown() - before));
 		}
 	}
 
@@ -167,8 +181,6 @@ public class DM300 extends Mob {
 
 		//ability logic only triggers if DM is not supercharged
 		if (!supercharged){
-			if (turnsSinceLastAbility >= 0) turnsSinceLastAbility++;
-
 			//in case DM-300 hasn't been able to act yet
 			if (fieldOfView == null || fieldOfView.length != Dungeon.level.length()){
 				fieldOfView = new boolean[Dungeon.level.length()];
@@ -209,83 +221,24 @@ public class DM300 extends Mob {
 						//use a coneAOE to try and account for trickshotting angles
 						ConeAOE aim = new ConeAOE(new Ballistica(pos, enemy.pos, Ballistica.WONT_STOP), Float.POSITIVE_INFINITY, 30, Ballistica.STOP_SOLID);
 						if (aim.cells.contains(enemy.pos)) {
-							lastAbility = GAS;
-							turnsSinceLastAbility = 0;
-
-							if (sprite != null && (sprite.visible || enemy.sprite.visible)) {
-								sprite.zap(enemy.pos);
-								return false;
-							} else {
-								ventGas(enemy);
-								Sample.INSTANCE.play(Assets.Sounds.GAS);
-								return true;
-							}
-						//if we can't gas, then drop rocks
-						//unless enemy is already stunned, we don't want to stunlock them
+							return useAbility(GAS);
 						} else if (enemy.paralysed <= 0) {
-							lastAbility = ROCKS;
-							turnsSinceLastAbility = 0;
-							if (sprite != null && (sprite.visible || enemy.sprite.visible)) {
-								if (sprite instanceof DM300Sprite) {
-									((DM300Sprite)sprite).slam(enemy.pos);
-								} else if (sprite instanceof SnakeSprite) {
-									((SnakeSprite)sprite).slam(enemy.pos);
-								}
-								return false;
-							} else {
-								dropRocks(enemy);
-								Sample.INSTANCE.play(Assets.Sounds.ROCKS);
-								return true;
-							}
+							return useAbility(ROCKS);
 						}
-
 					}
 
 				} else if (enemy != null && enemy.isAlive() && fieldOfView[enemy.pos]) {
-					if (turnsSinceLastAbility > abilityCooldown) {
-
+					if (turnsSinceLastAbility >= abilityCooldown) {
+						int ability;
 						if (lastAbility == NONE) {
-							//50/50 either ability
-							lastAbility = Random.Int(2) == 0 ? GAS : ROCKS;
+							ability = Random.Int(2) == 0 ? GAS : ROCKS;
 						} else if (lastAbility == GAS) {
-							//more likely to use rocks
-							lastAbility = Random.Int(4) == 0 ? GAS : ROCKS;
+							ability = Random.Int(4) == 0 ? GAS : ROCKS;
 						} else {
-							//more likely to use gas
-							lastAbility = Random.Int(4) != 0 ? GAS : ROCKS;
+							ability = Random.Int(4) != 0 ? GAS : ROCKS;
 						}
-
-						//doesn't spend a turn if enemy is at a distance
-						if (Dungeon.level.adjacent(pos, enemy.pos)){
-							spend(TICK);
-						}
-
-						turnsSinceLastAbility = 0;
 						abilityCooldown = Random.NormalIntRange(MIN_COOLDOWN, MAX_COOLDOWN);
-
-						if (lastAbility == GAS) {
-							if (sprite != null && (sprite.visible || enemy.sprite.visible)) {
-								sprite.zap(enemy.pos);
-								return false;
-							} else {
-								ventGas(enemy);
-								Sample.INSTANCE.play(Assets.Sounds.GAS);
-								return true;
-							}
-						} else {
-							if (sprite != null && (sprite.visible || enemy.sprite.visible)) {
-								if (sprite instanceof DM300Sprite) {
-									((DM300Sprite)sprite).slam(enemy.pos);
-								} else if (sprite instanceof SnakeSprite) {
-									((SnakeSprite)sprite).slam(enemy.pos);
-								}
-								return false;
-							} else {
-								dropRocks(enemy);
-								Sample.INSTANCE.play(Assets.Sounds.ROCKS);
-								return true;
-							}
-						}
+						return useAbility(ability);
 					}
 				}
 			}
@@ -359,8 +312,8 @@ public class DM300 extends Mob {
 	@Override
 	public void notice() {
 		super.notice();
-		if (!BossHealthBar.isAssigned()) {
-			BossHealthBar.assignBoss(this);
+		if (!BossHealthBar.isAssigned(this)) BossHealthBar.assignBoss(this);
+		if (turnsSinceLastAbility < 0) {
 			turnsSinceLastAbility = 0;
 			yell(Messages.get(this, "notice"));
 			for (Char ch : Actor.chars()){
@@ -371,39 +324,96 @@ public class DM300 extends Mob {
 		}
 	}
 
+	private boolean useAbility(int ability) {
+		lastAbility = ability;
+		turnsSinceLastAbility = 0;
+		if (Dungeon.level.adjacent(pos, enemy.pos)) spend(TICK);
+
+		if ((sprite instanceof DM300Sprite || sprite instanceof SnakeSprite) && sprite.parent != null
+				&& (sprite.visible || (enemy.sprite != null && enemy.sprite.visible))) {
+			if (ability == GAS) {
+				sprite.zap(enemy.pos);
+			} else if (sprite instanceof DM300Sprite) {
+				((DM300Sprite)sprite).slam(enemy.pos);
+			} else {
+				((SnakeSprite)sprite).slam(enemy.pos);
+			}
+			return false;
+		}
+		if (ability == GAS) {
+			ventGas(enemy);
+			Sample.INSTANCE.play(Assets.Sounds.GAS);
+		} else {
+			dropRocks(enemy);
+			Sample.INSTANCE.play(Assets.Sounds.ROCKS);
+		}
+		return true;
+	}
+
 	public void onZapComplete(){
-		ventGas(enemy);
+		if (enemy != null && enemy.isAlive()) ventGas(enemy);
 		next();
 	}
 
-	public void ventGas( Char target ){
+	public void ventGas(Char target) {
 		Dungeon.hero.interrupt();
 
-		int gasVented = 0;
+		Buff.append(this, GasVent.class).aim(pos, target);
+	}
 
-		Ballistica trajectory = new Ballistica(pos, target.pos, Ballistica.STOP_TARGET);
-
-		int gasMulti = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 2 : 1;
-
-		for (int i : trajectory.subPath(0, trajectory.dist)){
-			GameScene.add(Blob.seed(i, 20*gasMulti, ToxicGas.class));
-			gasVented += 20*gasMulti;
+	// 目标可能比玩家更晚行动。将弹道保存在首领身上，确保此间存读档也不会吞掉这次喷毒。
+	public static class GasVent extends Buff {
+		{
+			actPriority = VFX_PRIO;
+			announced = false;
 		}
 
-		GameScene.add(Blob.seed(trajectory.collisionPos, 100*gasMulti, ToxicGas.class));
+		private int[] path;
+		private int scale;
 
-		if (gasVented < 250*gasMulti){
-			int toVentAround = (int)Math.ceil(((250*gasMulti) - gasVented)/8f);
-			for (int i : PathFinder.NEIGHBOURS8){
-				GameScene.add(Blob.seed(pos+i, toVentAround, ToxicGas.class));
+		private void aim(int origin, Char enemy) {
+			Ballistica ray = new Ballistica(origin, enemy.pos, Ballistica.STOP_TARGET);
+			path = new int[ray.dist + 1];
+			for (int i = 0; i < path.length; i++) path[i] = ray.path.get(i);
+			scale = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 2 : 1;
+			spend(Math.max(0, enemy.cooldown()));
+		}
+
+		@Override
+		public boolean act() {
+			detach();
+			if (path == null || path.length == 0) return true;
+			for (int cell : path) {
+				GameScene.add(Blob.seed(cell, 20 * scale, ToxicGas.class));
 			}
-
+			GameScene.add(Blob.seed(path[path.length - 1], 100 * scale, ToxicGas.class));
+			int remaining = (250 - 20 * path.length) * scale;
+			if (remaining > 0) {
+				int amount = (int)Math.ceil(remaining / 8f);
+				for (int offset : PathFinder.NEIGHBOURS8) {
+					GameScene.add(Blob.seed(path[0] + offset, amount, ToxicGas.class));
+				}
+			}
+			return true;
 		}
 
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put("path", path);
+			bundle.put("scale", scale);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			path = bundle.getIntArray("path");
+			scale = bundle.getInt("scale");
+		}
 	}
 
 	public void onSlamComplete(){
-		dropRocks(enemy);
+		if (enemy != null && enemy.isAlive()) dropRocks(enemy);
 		next();
 	}
 
@@ -462,8 +472,10 @@ public class DM300 extends Mob {
 				pos++;
 			}
 		}
-		for (int i : rockCells){
-			sprite.parent.add(new TargetedCell(i, 0xFF0000));
+		if (sprite != null && sprite.parent != null) {
+			for (int i : rockCells) {
+				sprite.parent.add(new TargetedCell(i, 0xFF0000));
+			}
 		}
 		//don't want to overly punish players with slow move or attack speed
 		Buff.append(this, FallingRockBuff.class, GameMath.gate(TICK, (int)Math.ceil(target.cooldown()), 3*TICK)).setRockPositions(rockCells);
@@ -475,7 +487,7 @@ public class DM300 extends Mob {
 	@Override
 	public void damage(DamageInfo info) {
 		Object src = info.getSource();
-		if (!BossHealthBar.isAssigned()){
+		if (turnsSinceLastAbility < 0 || !BossHealthBar.isAssigned(this)) {
 			notice();
 		}
 
@@ -546,6 +558,8 @@ public class DM300 extends Mob {
 
 	public void loseSupercharge(){
 		supercharged = false;
+		// 断电后至少留出三回合，不把充能前已转好的技能立刻放出。
+		turnsSinceLastAbility = Math.min(turnsSinceLastAbility, MIN_COOLDOWN - 3);
 		if (sprite instanceof DM300Sprite) {
 			((DM300Sprite)sprite).updateChargeState(false);
 		} else if (sprite instanceof SnakeSprite) {
@@ -556,7 +570,7 @@ public class DM300 extends Mob {
 			yell(Messages.get(this, "charge_lost"));
 		} else {
 			yell(Messages.get(this, "pylons_destroyed"));
-			BossHealthBar.bleed(true);
+			BossHealthBar.bleed(this, true);
 			Game.runOnRenderThread(new Callback() {
 				@Override
 				public void call() {

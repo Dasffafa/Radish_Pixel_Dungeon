@@ -146,7 +146,7 @@ public final class CardEffects {
 						}
 					}
 
-					finish(hero, card, false, card.type.time);
+					finishThrown(hero, card, card.type.time);
 				});
 				break;
 			}
@@ -193,7 +193,7 @@ public final class CardEffects {
 				throwCard(hero, card, ch.pos, () -> {
 					Buff.affect(ch, Paralysis.class, 5f);
 					CardDrawer.cancelCooldown(hero);
-					finish(hero, card, false, card.type.time);
+					finishThrown(hero, card, card.type.time);
 				});
 				break;
 			}
@@ -232,7 +232,7 @@ public final class CardEffects {
 					}
 					boolean extraAttack = fancySpin(hero, hero.cardDeck.spinBlank(card.finaleSpins()));
 					if (attacked || extraAttack) Invisibility.dispel();
-					finish(hero, card, false, card.type.time);
+					finishThrown(hero, card, card.type.time);
 				});
 				break;
 			}
@@ -301,15 +301,8 @@ public final class CardEffects {
 
 						dmg += gearBonus(card, hero.pointsInTalent(Talent.CARD_ENCHANT));
 
-						// 以牙还牙：把存储的伤害一并打出
-						Vendetta vend = hero.buff(Vendetta.class);
-						if (vend != null && vend.stored > 0) {
-							int bonus = vend.take();
-							dmg += bonus;
-							hero.sprite.showStatus(CharSprite.POSITIVE, "+" + bonus);
-						}
-
-						dealCardDamage(hero, hitChar, card, dmg);
+						// 主攻击命中才取出存量，追击仍按同一张牌的伤害折算。
+						dmg = dealCardDamage(hero, hitChar, card, dmg, hero.buff(Vendetta.class));
 
 						// 背水一战：牌堆顶仍是攻击卡时追加额外攻击
 						int lastStand = hero.pointsInTalent(Talent.CT_LAST_STAND);
@@ -338,7 +331,7 @@ public final class CardEffects {
 						Invisibility.dispel();
 					}
 
-					finish(hero, card, false, free ? 0f : card.type.time);
+					finishThrown(hero, card, free ? 0f : card.type.time);
 				});
 				break;
 			}
@@ -372,13 +365,9 @@ public final class CardEffects {
 					Buff.affect(hero, NextAttackFree.class);
 				}
 
-				// 以牙还牙：防御卡使用后按天赋等级存储所受伤害
 				int vend = hero.pointsInTalent(Talent.CT_VENDETTA);
 				if (vend > 0) {
-					if (hero.buff(Vendetta.class) == null) {
-						Buff.affect(hero, Vendetta.class);
-					}
-					hero.buff(Vendetta.class).ratio = 0.15f * vend;
+					Buff.affect(hero, Vendetta.class).guard(vend);
 				}
 
 				CardDrawer.cancelCooldown(hero);
@@ -609,7 +598,7 @@ public final class CardEffects {
 			return;
 		}
 		hero.busy();
-		hero.sprite.zap(targetPos);
+		hero.sprite.zap(targetPos, hero.sprite::idle);
 		((MissileSprite) hero.sprite.parent.recycle(MissileSprite.class))
 				.reset(hero.sprite, targetPos, new CardProjectile(card), onArrive);
 	}
@@ -620,22 +609,29 @@ public final class CardEffects {
 	}
 
 	private static void dealCardDamage(Hero hero, Char ch, Card card, int dmg) {
+		dealCardDamage(hero, ch, card, dmg, null);
+	}
+
+	private static int dealCardDamage(Hero hero, Char ch, Card card, int dmg, Vendetta vendetta) {
 		boolean previous = hero.belongings.attackingWithCard;
 		hero.belongings.attackingWithCard = true;
 		try {
-			resolveCardDamage(hero, ch, card, dmg);
+			return resolveCardDamage(hero, ch, card, dmg, vendetta);
 		} finally {
 			hero.belongings.attackingWithCard = previous;
 		}
 	}
 
-	private static void resolveCardDamage(Hero hero, Char ch, Card card, int dmg) {
+	private static int resolveCardDamage(Hero hero, Char ch, Card card, int dmg, Vendetta vendetta) {
 		// 伤害型卡片等效投掷武器：相邻命中下降、远距离命中加成；不享受神射戒指。
 		float acc = Dungeon.level.adjacent(hero.pos, ch.pos) ? 0.5f : 1.5f;
 		if (!Char.hit(hero, ch, acc, false)) {
 			ch.sprite.showStatus(CharSprite.NEUTRAL, ch.defenseVerb());
-			return;
+			return dmg;
 		}
+
+		if (vendetta != null) dmg += vendetta.take();
+		int cardDamage = dmg;
 
 		// 伏击加成：隐身攻击时按准备等级提升伤害
 		boolean sneaking = hero.invisible > 0 && hero.canSurpriseAttack();
@@ -667,9 +663,19 @@ public final class CardEffects {
 			BoneToGold gold = hero.buff(BoneToGold.class);
 			if (gold != null) gold.onCardKill(hero, ch.pos);
 		}
+		return cardDamage;
+	}
+
+	private static void finishThrown(Hero hero, Card card, float time) {
+		// 空白卡落地后可能已变成陷阱卡，不能用最终牌型判断是否播过投掷动作。
+		finish(hero, card, false, time, true);
 	}
 
 	private static void finish(Hero hero, Card card, boolean exhaust, float time) {
+		finish(hero, card, exhaust, time, false);
+	}
+
+	private static void finish(Hero hero, Card card, boolean exhaust, float time, boolean thrown) {
 		if (!CardDeck.canPlay(hero, card)) return;
 
 		switch (card.type) {
@@ -699,7 +705,7 @@ public final class CardEffects {
 			advanceEnhanced(hero);
 		}
 
-		hero.sprite.operate(hero.pos);
+		if (!thrown) hero.sprite.operate(hero.pos);
 		if (time > 0) hero.busy();
 		if (exhaust) {
 			hero.cardDeck.held = null;
@@ -756,7 +762,6 @@ public final class CardEffects {
 		if (card.type == CardType.SMALL_RATION) {
 			Buff.affect(hero, RationCooldown.class, 100f);
 		}
-		hero.sprite.operate(hero.pos);
 		SpellSprite.show(hero, SpellSprite.FOOD);
 		GLog.i(Messages.get(CardEffects.class, "eaten", (int) energy));
 	}
@@ -1034,34 +1039,44 @@ public final class CardEffects {
 		}
 	}
 
-	/**
-	 * 以牙还牙：使用防御卡后，按天赋等级把受到的伤害按比例存入。
-	 * 下一次攻击卡命中时一并打出。
-	 */
+	// 只有防御卡当回合可以存伤，已存伤害保留到攻击卡命中。
 	public static class Vendetta extends Buff {
 
 		{
 			type = buffType.POSITIVE;
 			announced = false;
+			actPriority = HERO_PRIO + 1;
 		}
 
-		/** 已存储的伤害。 */
-		public int stored = 0;
+		public int stored;
+		private float ratio;
 
-		/** 存储比例：0.15 / 0.30 / 0.45 / 0.60。 */
-		public float ratio = 0.15f;
+		private void guard(int rank) {
+			ratio = 0.15f * rank;
+			timeToNow();
+			spend(TICK);
+		}
+
+		@Override
+		public boolean act() {
+			ratio = 0;
+			if (stored == 0) detach();
+			else diactivate();
+			return true;
+		}
 
 		@Override
 		public void onDamageTaken(int dealt, DamageInfo info) {
-			if (dealt <= 0) return;
-			stored += Math.max(1, Math.round(dealt * ratio));
+			if (ratio > 0 && cooldown() > 0 && dealt > 0) {
+				stored += Math.max(1, Math.round(dealt * ratio));
+			}
 		}
 
-		/** 取出并清空，用于攻击卡结算。 */
-		public int take() {
-			int v = stored;
+		private int take() {
+			int damage = stored;
 			stored = 0;
-			return v;
+			if (ratio == 0) detach();
+			return damage;
 		}
 
 		@Override
@@ -1071,24 +1086,27 @@ public final class CardEffects {
 
 		@Override
 		public String desc() {
-			return Messages.get(this, "desc", Math.round(ratio * 100), stored);
+			return ratio > 0 ? Messages.get(this, "desc", Math.round(ratio * 100), stored)
+					: Messages.get(this, "stored", stored);
 		}
 
 		private static final String STORED = "stored";
-		private static final String RATIO = "ratio";
+		private static final String GUARD_RATIO = "guard_ratio";
 
 		@Override
 		public void storeInBundle(Bundle bundle) {
 			super.storeInBundle(bundle);
 			bundle.put(STORED, stored);
-			bundle.put(RATIO, ratio);
+			bundle.put(GUARD_RATIO, ratio);
 		}
 
 		@Override
 		public void restoreFromBundle(Bundle bundle) {
 			super.restoreFromBundle(bundle);
 			stored = bundle.getInt(STORED);
-			ratio = bundle.getFloat(RATIO);
+			// 旧档的 ratio 不带时限，只保留已经存下的伤害。
+			ratio = bundle.getFloat(GUARD_RATIO);
+			if (ratio == 0 && stored == 0) clearTime();
 		}
 	}
 

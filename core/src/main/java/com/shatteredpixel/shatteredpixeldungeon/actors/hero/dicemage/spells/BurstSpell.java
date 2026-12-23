@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.dicemage.DiceMageSpell;
@@ -56,9 +57,14 @@ public class BurstSpell extends DiceMageSpell {
                     return;
                 }
 
+                boolean shielding = target == hero || isValidAlly(target);
+                if (shielding && !ShieldBuff.canGainShield(target)) {
+                    GLog.w(Messages.get(DiceMageSpell.class, "no_shield"));
+                    return;
+                }
                 if (!spendMagic(hero)) return;
 
-                if (target == hero || isValidAlly(target)) {
+                if (shielding) {
                     int gained = Buff.affect(target, Barrier.class).incShieldAndShow(SHIELD_AMOUNT);
                     CellEmitter.center(target.pos).burst(SparkParticle.FACTORY, 5);
                     GLog.p(Messages.get(BurstSpell.this, "shield", gained));

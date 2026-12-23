@@ -26,6 +26,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MasterThievesArmband.StolenTracker;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Rlyeh;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
@@ -50,9 +52,21 @@ public class Headcrab extends Crab {
 	{
 		spriteClass = HeadcrabSprite.class;
 
-		// 必定掉落 2 块生肉
-		loot = new com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat().quantity(2);
+		loot = new MysteryMeat().quantity(2);
 		lootChance = 1f;
+	}
+
+	@Override
+	public void rollToDropLoot() {
+		if (Dungeon.hero.lvl <= maxLvl + 2) {
+			super.rollToDropLoot();
+			return;
+		}
+		// 超过普通掉落等级后保留一块肉。已被袖章偷走的掉落不再补发。
+		StolenTracker stolen = buff(StolenTracker.class);
+		if (stolen == null || !stolen.itemWasStolen()) {
+			Dungeon.level.drop(new MysteryMeat(), pos).sprite.drop();
+		}
 	}
 
 	@Override

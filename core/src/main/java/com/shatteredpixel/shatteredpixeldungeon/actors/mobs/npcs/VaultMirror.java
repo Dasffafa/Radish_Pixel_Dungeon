@@ -131,11 +131,13 @@ public class VaultMirror extends NPC {
 		// 从实际保存的奖励取文案，旧档已经生成的巨剑继续对应巨剑。
 		HeroClass owner = ClassSpecificItems.ownerOf(reward);
 		String key = owner == null ? "other" : owner.name().toLowerCase(Locale.ROOT);
-		if (reward instanceof Wheelchair && Wheelchair.equippedOn(hero) != null) key = "wheels";
 		if (hero.heroClass == HeroClasses.JUMBLE && owner != null) {
 			return Messages.get(VaultMirror.class, "scene_jumble", reward.name());
 		}
 		String text = Messages.get(VaultMirror.class, "scene_" + key);
+		if (reward instanceof Wheelchair && Wheelchair.equippedOn(hero) != null) {
+			text += "\n\n" + Messages.get(VaultMirror.class, "scene_wheels");
+		}
 		return Messages.get(VaultMirror.class, "approach") + "\n\n" + text
 				+ "\n\n" + Messages.get(VaultMirror.class, "scene_final");
 	}

@@ -261,6 +261,7 @@ public class ItemSpriteSheet {
 	public static final String CUTTERHEAD = "cutterhead";
 	public static final String KILL_BOAT = "kill_boat";
 	public static final String AXE_D = "axe_d";
+	public static final String RAVENOUS_HYDRA = "ravenous_hydra";
 	public static final String TONFA = "tonfa";
 	public static final String SCYTHE = "scythe";
 

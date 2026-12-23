@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.effects.ShieldHalo;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
@@ -38,7 +39,14 @@ public class Barrier extends ShieldBuff implements ShieldHalo.Source {
 	float partialLostShield;
 
 	@Override
+	public boolean attachTo(Char target) {
+		// 新护盾在赋值前就会点亮光环；读档时已有数值的护盾仍应正常恢复。
+		return (shielding() > 0 || canGainShield(target)) && super.attachTo(target);
+	}
+
+	@Override
 	public void incShield(int amt) {
+		if (amt > 0 && !canGainShield(target)) return;
 		if (!applyingIronPendant && target == Dungeon.hero && amt > 0) {
 			applyingIronPendant = true;
 			amt = com.shatteredpixel.shatteredpixeldungeon.items.toys.TieredToyEffects.shieldGainMultiplier(amt);
@@ -50,6 +58,7 @@ public class Barrier extends ShieldBuff implements ShieldHalo.Source {
 
 	@Override
 	public void setShield(int shield) {
+		if (!canGainShield(target)) return;
 		if (!applyingIronPendant && target == Dungeon.hero && shield > shielding()) {
 			applyingIronPendant = true;
 			int gain = shield - shielding();

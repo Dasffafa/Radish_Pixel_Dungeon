@@ -93,6 +93,13 @@ public class Healing extends Buff {
 		return heal;
 	}
 
+	// 只对新增部分应用治疗倍率，避免连续命中反复放大尚未结算的治疗量。
+	protected void addHeal(int amount, float percentPerTick, int flatPerTick) {
+		int pending = healingLeft;
+		setHeal(amount, percentPerTick, flatPerTick);
+		healingLeft += pending;
+	}
+
 	public void setHeal(int amount, float percentPerTick, int flatPerTick){
 		if (target == Dungeon.hero){
 			Buff ben=Dungeon.hero.buff(RingOfBenediction.Benediction.class);

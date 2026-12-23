@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
@@ -59,11 +60,15 @@ public class VineSpell extends DiceMageSpell {
                     GLog.w(Messages.get(VineSpell.this, "invalid_target"));
                     return;
                 }
+                boolean shielding = target == hero || isValidAlly(target);
+                if (shielding && !ShieldBuff.canGainShield(target)) {
+                    GLog.w(Messages.get(DiceMageSpell.class, "no_shield"));
+                    return;
+                }
                 if (!spendMagic(hero)) return;
 
-                if (target == hero || isValidAlly(target)) {
-                    int shield = Random.IntRange(3, 11);
-                    Buff.affect(target, Barrier.class).incShield(shield);
+                if (shielding) {
+                    int shield = Buff.affect(target, Barrier.class).incShieldAndShow(Random.IntRange(3, 11));
                     CellEmitter.center(target.pos).burst(SparkParticle.FACTORY, 5);
                     GLog.p(Messages.get(VineSpell.this, "shield", shield));
                 } else {

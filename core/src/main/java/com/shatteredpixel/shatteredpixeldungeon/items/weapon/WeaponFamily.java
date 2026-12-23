@@ -12,7 +12,7 @@ import java.util.HashMap;
 public enum WeaponFamily {
 	SWORD(Form.SLASH, Aberforth.class, Sword.class, Greatsword.class, Shortsword.class, Longsword.class, WornShortsword.class, CircleSword.class, Bloodblade.class, DarkShadowSword.class, Darksword.class, FogSword.class, GiantKiller.class, Glasssword.class, KnightGS.class, RunicBlade.class, SilentPriceBlade.class, WhiteKingGodSword.class, WingSword.class),
 	BLADE(Form.SLASH, KillBoatSword.class, Glaive.class, AntiqueKatana.class, Masamune.class, Muramasa.class, Scimitar.class, Katana.class, Yamato.class, RuneSlade.class, MultiTool.class, PaperCutter.class, SpaceFragment.class, Cutterhead.class),
-	AXE(Form.SLASH, Axe_D.class, BattleAxe.class, Greataxe.class, HandAxe.class, HeadCleaver.class, Tomahawk.class),
+	AXE(Form.SLASH, Axe_D.class, BattleAxe.class, Greataxe.class, HandAxe.class, HeadCleaver.class, RavenousHydra.class, Tomahawk.class),
 	ODACHI(Form.STRIKE, Taijutsu.class),
 	CHAIN_SCYTHE(Form.STRIKE, LockChain.class),
 	SCYTHE(Form.SLASH, Scythe.class, Sickle.class, WarScythe.class),
