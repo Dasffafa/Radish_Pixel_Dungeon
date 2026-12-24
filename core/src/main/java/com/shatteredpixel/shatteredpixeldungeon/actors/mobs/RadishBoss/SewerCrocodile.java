@@ -76,7 +76,7 @@ public class SewerCrocodile extends RegionBoss {
 	@Override
 	public String description() {
 		String text = super.description();
-		return readyToRoll() ? text + "\n\n" + Messages.get(this, "ready", rollStacks, 2 * rollStacks) : text;
+		return readyToRoll() ? text + "\n\n" + Messages.get(this, "ready") : text;
 	}
 
 	@Override

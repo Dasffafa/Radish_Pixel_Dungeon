@@ -476,7 +476,7 @@ public class Belongings implements Iterable<Item> {
 	}
 	
 	public void uncurseEquipped() {
-		ScrollOfRemoveCurse.uncurse( owner, armor(), weapon(), artifact(), misc(), ring(), secondWep());
+		ScrollOfRemoveCurse.uncurse( owner, armor(), weapon(), artifact(), misc(), ring(), secondWep(), secondaryArmor());
 	}
 	
 	public Item randomUnequipped() {
@@ -512,6 +512,7 @@ public class Belongings implements Iterable<Item> {
 		// 漏掉它，被选中保留的次要护甲以后每次复活都会白白多保留一件。放在最后，不改动原有各栏的顺序
 		private Item[] equipped = {weapon, armor, artifact, misc, ring, secondWep, secondaryArmor};
 		private int backpackIndex = equipped.length;
+		private int last = -1;
 		
 		@Override
 		public boolean hasNext() {
@@ -531,16 +532,21 @@ public class Belongings implements Iterable<Item> {
 			while (index < backpackIndex) {
 				Item item = equipped[index++];
 				if (item != null) {
+					last = index - 1;
 					return item;
 				}
 			}
 			
-			return backpackIterator.next();
+			Item item = backpackIterator.next();
+			last = backpackIndex;
+			return item;
 		}
 
 		@Override
 		public void remove() {
-			switch (index) {
+			switch (last) {
+			case -1:
+				throw new IllegalStateException();
 			case 0:
 				equipped[0] = weapon = null;
 				break;
@@ -559,9 +565,13 @@ public class Belongings implements Iterable<Item> {
 			case 5:
 				equipped[5] = secondWep = null;
 				break;
+			case 6:
+				equipped[6] = secondaryArmor = null;
+				break;
 			default:
 				backpackIterator.remove();
 			}
+			last = -1;
 		}
 	}
 }

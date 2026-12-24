@@ -24,6 +24,6 @@ public class SteelBlade extends Trinket {
 	@Override
 	public String statsDesc() {
 		int lvl = isIdentified() ? Math.max(0, Math.min(buffedLvl(), 3)) : 0;
-		return Messages.get(this, "stats_desc", PERCENT[lvl]);
+		return Messages.get(this, isIdentified() ? "stats_desc" : "typical_stats_desc", PERCENT[lvl]);
 	}
 }

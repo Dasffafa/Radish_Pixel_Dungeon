@@ -9,6 +9,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Muramasa;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfKing;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -74,36 +77,36 @@ public abstract class SecondaryArmor extends EquipableItem {
 
 	@Override
 	public boolean doEquip(Hero hero) {
-		// 先把自己从背包里取出来：背包满的时候，换下来的那件要靠这个空位才放得回去
-		detach(hero.belongings.backpack);
+		if (hero.belongings.secondaryArmor == this) return false;
+		if (hero.buff(Muramasa.MuramasaMania.class) != null) {
+			GLog.n(Messages.get(Muramasa.MuramasaMania.class, "mania"));
+			return false;
+		}
 
-		if (hero.belongings.secondaryArmor == null
-				|| hero.belongings.secondaryArmor.doUnequip(hero, true, false)) {
-			hero.belongings.secondaryArmor = this;
-			Catalog.setSeen(getClass());
-			return true;
-		} else {
+		// 先为换下的护甲腾出背包格，换装被诅咒阻止时再把新护甲放回去。
+		detach(hero.belongings.backpack);
+		SecondaryArmor old = hero.belongings.secondaryArmor;
+		if (old != null && !old.doUnequip(hero, true, false)) {
 			collect(hero.belongings.backpack);
 			return false;
 		}
+		hero.belongings.secondaryArmor = this;
+		Catalog.setSeen(getClass());
+		cursedKnown = true;
+		if (cursed) {
+			equipCursed(hero);
+			GLog.n(Messages.get(Armor.class, "equip_cursed"));
+		}
+		activate(hero);
+		Talent.onItemEquipped(hero, this);
+		hero.spendAndNext(timeToEquip(hero));
+		return true;
 	}
 
 	@Override
 	public boolean doUnequip(Hero hero, boolean collect, boolean single) {
-		if (hero.belongings.secondaryArmor == this) {
-			hero.belongings.secondaryArmor = null;
-		}
-		if (collect) {
-			// 丢失背包期间只有「被保留」的物品收得进背包，和基类一样临时标记一下，
-			// 让被顶下来的那件先回到背包里，等找回背包后再出现
-			boolean wasKept = keptThoughLostInvent;
-			keptThoughLostInvent = true;
-			if (!collect(hero.belongings.backpack)) {
-				// 背包放不下就落在脚边，不能让护甲凭空消失
-				Dungeon.level.drop(this, hero.pos).sprite.drop();
-			}
-			keptThoughLostInvent = wasKept;
-		}
+		if (hero.belongings.secondaryArmor != this || !super.doUnequip(hero, collect, single)) return false;
+		hero.belongings.secondaryArmor = null;
 		return true;
 	}
 

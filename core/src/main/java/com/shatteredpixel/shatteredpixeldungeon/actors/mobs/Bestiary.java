@@ -283,6 +283,9 @@ public class Bestiary {
 			return;
 		}
 		
+		// 扩层后倒数两个普通层共用怪物表，跨区怪只在首领前一层尝试生成。
+		if (!Dungeon.layout.boss(depth + 1)) return;
+
 		switch (Dungeon.layout.rules(depth)){
 			
 			// Sewers

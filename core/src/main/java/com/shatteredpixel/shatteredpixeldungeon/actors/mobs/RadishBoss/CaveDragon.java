@@ -401,7 +401,9 @@ public class CaveDragon extends ChargingBoss {
 	@Override
 	public String description() {
 		String text = super.description();
-		if (Dungeon.level != null && Dungeon.level.mobs.contains(this)) text += "\n\n" + Messages.get(this, "cores", cores(), cores() * 3);
+		if (Dungeon.level != null && Dungeon.level.mobs.contains(this) && cores() > 0) {
+			text += "\n\n" + Messages.get(this, "cores");
+		}
 		return text;
 	}
 

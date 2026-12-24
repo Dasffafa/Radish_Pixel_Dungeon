@@ -206,6 +206,7 @@ public class Bag extends Item implements Iterable<Item> {
 
 		private int index = 0;
 		private Iterator<Item> nested = null;
+		private boolean fromNested, canRemove;
 		
 		@Override
 		public boolean hasNext() {
@@ -218,30 +219,26 @@ public class Bag extends Item implements Iterable<Item> {
 
 		@Override
 		public Item next() {
-			if (nested != null && nested.hasNext()) {
-				
-				return nested.next();
-				
-			} else {
-				
-				nested = null;
-				
-				Item item = items.get( index++ );
-				if (item instanceof Bag) {
-					nested = ((Bag)item).iterator();
-				}
-				
-				return item;
-			}
+			if (!hasNext()) throw new java.util.NoSuchElementException();
+			fromNested = nested != null && nested.hasNext();
+			canRemove = true;
+			if (fromNested) return nested.next();
+
+			Item item = items.get(index++);
+			nested = item instanceof Bag ? ((Bag)item).iterator() : null;
+			return item;
 		}
 
 		@Override
 		public void remove() {
-			if (nested != null) {
+			if (!canRemove) throw new IllegalStateException();
+			if (fromNested) {
 				nested.remove();
 			} else {
-				items.remove( index );
+				items.remove(--index);
+				nested = null;
 			}
+			canRemove = false;
 		}
 	}
 }

@@ -1,5 +1,6 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -44,7 +45,9 @@ public class SecondaryArmorKing implements Scenario {
 			hero.belongings.ring = new RingOfKing();
 			hero.belongings.ring.activate(hero);
 			h.check(belt.buffedLvl() == 2 && belt.STRReq() == 10, "背包中的黑带不受影响");
-			belt.doEquip(hero);
+		});
+		h.useAndWait(belt, EquipableItem.AC_EQUIP);
+		h.world("检查黑带", () -> {
 			h.check(Catalog.isSeen(BlackBelt.class) && Catalog.SECONDARY_ARMOR.totalSeen() == 2, "装备后点亮黑带");
 			h.check(belt.STRReq() == 11 && belt.growth() == 1, "额外一级提高力量要求并跨过三级格挡阈值");
 			h.check(belt.buffedVisiblyUpgraded() == 3 && belt.effectArgs()[0].equals(5), "显示与效果均按三级计算");

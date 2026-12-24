@@ -1,5 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.watabou.utils.Bundle;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.GoblinRider;
@@ -88,21 +90,43 @@ public class SmallGrassMiniLevel extends SewerLevel {
 
         // 苔藓分支第2层（跆拳洞穴）的小 Boss：哥布林骑手
         if (Dungeon.depth == 2) {
+            for (Mob mob : mobs) if (mob instanceof GoblinRider) return;
             GoblinRider rider = new GoblinRider();
-            int cell = randomRespawnCell(rider);
-
-            if (cell == -1) {
-                // 兜底：随便找一个可站立且没人占的格子
-                int guard = 0;
-                do {
-                    cell = Random.Int(length());
-                    guard++;
-                } while ((solid[cell] || cell == entrance() || findMob(cell) != null) && guard < 2000);
-            }
-
+            int cell = riderCell(randomRespawnCell(rider), -1);
             if (cell != -1) {
                 rider.pos = cell;
                 mobs.add(rider);
+            }
+        }
+    }
+
+    // 建图时 Actor 还未登记本层的怪物，须直接核对本层的 mobs。
+    private int riderCell(int preferred, int avoid) {
+        int start = preferred < 0 ? 0 : preferred;
+        for (int i = 0; i < length(); i++) {
+            int cell = (start + i) % length();
+            if (cell == avoid || !passable[cell] || solid[cell] || pit[cell]
+                    || cell == entrance() || cell == exit() || findMob(cell) != null
+                    || traps.get(cell) != null || plants.get(cell) != null) continue;
+            Room r = room(cell);
+            if (r instanceof StandardRoom && r != roomEntrance
+                    && r.canPlaceCharacter(cellToPoint(cell), this)) return cell;
+        }
+        return -1;
+    }
+
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        // 只修复旧档中仍与别的怪物重叠的骑手，不改变其余怪物和随机序列。
+        for (Mob rider : mobs) {
+            if (!(rider instanceof GoblinRider)) continue;
+            for (Mob other : mobs) {
+                if (other != rider && other.pos == rider.pos) {
+                    int cell = riderCell(rider.pos, Dungeon.hero == null ? -1 : Dungeon.hero.pos);
+                    if (cell != -1) rider.pos = cell;
+                    break;
+                }
             }
         }
     }

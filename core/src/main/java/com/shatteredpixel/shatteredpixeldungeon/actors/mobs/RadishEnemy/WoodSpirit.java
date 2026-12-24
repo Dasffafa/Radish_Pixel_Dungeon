@@ -9,8 +9,8 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.Region
 import com.watabou.utils.Bundle;
 
 public class WoodSpirit extends RegionalMob implements AttackBundle.WeaponRoller {
-	private static final int BASE_MIN = 7;
-	private static final int BASE_MAX = 17;
+	private static final int BASE_MIN = 4;
+	private static final int BASE_MAX = 12;
 
 	{
 		spriteClass = RegionalSprite.Spirit.class;
