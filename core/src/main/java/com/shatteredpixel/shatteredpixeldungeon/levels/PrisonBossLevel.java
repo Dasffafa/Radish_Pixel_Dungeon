@@ -42,6 +42,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.IronKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.HeavyBoomerang;
+import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TenguDartTrap;
@@ -137,7 +140,10 @@ public class PrisonBossLevel extends Level {
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle(bundle);
 		state = bundle.getEnum( STATE, State.class );
-		if (state == State.START) ensureStartExitTransition();
+		if (state == State.START) {
+			ensureStartExitTransition();
+			restoreCellKey();
+		}
 		
 		//in some states tengu won't be in the world, in others he will be.
 		if (state == State.START || state == State.FIGHT_PAUSE) {
@@ -607,7 +613,7 @@ public class PrisonBossLevel extends Level {
 			}
 		Random.popGenerator();
 
-		drop(new IronKey(10), randomPrisonCellPos());
+		drop(new IronKey(Dungeon.depth), randomPrisonCellPos());
 	}
 
 	@Override
@@ -623,6 +629,29 @@ public class PrisonBossLevel extends Level {
 		}
 
 		return items;
+	}
+
+	// 扩层最初几版仍生成十层铁钥匙。只在牢门未开时修正本层那一把。
+	private void restoreCellKey() {
+		if (version > 2608081 || Dungeon.layout != FloorLayout.EXPANDED || !Branches.MAIN.equals(Dungeon.branchId)
+				|| Dungeon.depth != Dungeon.layout.at(10) || map[pointToCell(tenguCellDoor)] != Terrain.LOCKED_DOOR) return;
+
+		for (Heap heap : heaps.valueList()) {
+			for (Item item : heap.items) {
+				if (item instanceof IronKey) {
+					IronKey key = (IronKey) item;
+					if (!Branches.MAIN.equals(key.branchId)) continue;
+					if (key.depth == 10) key.depth = Dungeon.depth;
+					if (key.depth == Dungeon.depth) return;
+				}
+			}
+		}
+		IronKey current = new IronKey(Dungeon.depth);
+		if (Notes.keyCount(current) == 0) {
+			// 错层钥匙可能已经用在十层，不能让仍锁着的牢门永久无解。
+			Notes.remove(new IronKey(10));
+			Notes.add(current);
+		}
 	}
 
 	private int randomPrisonCellPos(){

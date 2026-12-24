@@ -22,7 +22,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
-import com.watabou.noosa.Image;
 
 /**
  * 弹射起步冷却Buff
@@ -38,12 +37,7 @@ public class CatapultStartCooldown extends FlavourBuff {
 
 	@Override
 	public String icon() {
-		return BuffIndicator.TIME;
-	}
-
-	@Override
-	public void tintIcon(Image icon) {
-		icon.hardlight(1f, 0.8f, 0f); // 金黄色调
+		return BuffIndicator.CATAPULT_READY;
 	}
 
 	@Override

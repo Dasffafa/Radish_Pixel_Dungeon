@@ -1,10 +1,13 @@
 package com.shatteredpixel.shatteredpixeldungeon.damage;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.SteelBlade;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily.Form;
@@ -49,7 +52,7 @@ public enum WeaponMatchup {
 	public static WeaponMatchup armor(Armor armor) {
 		if (armor == null) return NEUTRAL;
 		switch (armor.tier) {
-			case 1: return NIMBLE;
+			case 1: return armor instanceof ClothArmor || armor instanceof ClassArmor ? NEUTRAL : NIMBLE;
 			case 2: return ARMORED;
 			case 3: return SHELL;
 			case 4: return MASSIVE;
@@ -95,10 +98,12 @@ public enum WeaponMatchup {
 
 	public float factor(Form form) {
 		if (form == null) return 1f;
-		return form == strong ? 0.75f : form == weak ? 1.25f : 1f;
+		if (form != strong && form != weak) return 1f;
+		int percent = SteelBlade.matchupPercent();
+		return (form == strong ? 100 - percent : 100 + percent) / 100f;
 	}
 
 	public String description() {
-		return this == NEUTRAL ? "" : "\n\n" + Messages.get(WeaponFamily.class, "matchup", strong.label(), weak.label());
+		return this == NEUTRAL ? "" : "\n\n" + Messages.get(WeaponFamily.class, "matchup", strong.label(), weak.label(), SteelBlade.matchupPercent());
 	}
 }

@@ -155,9 +155,7 @@ public class Goblin extends Mob {
 
     @Override
     public String description() {
-        String desc = super.description();
-        desc += Messages.get(this, "stone_remain", StoneRemain );
-        return desc;
+        return super.description() + (StoneRemain > 0 ? "\n\n" + Messages.get(this, "stone_remain") : "");
     }
     @Override
     protected String heroKilledMessage() {

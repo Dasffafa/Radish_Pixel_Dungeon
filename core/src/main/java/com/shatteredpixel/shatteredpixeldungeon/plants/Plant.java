@@ -226,7 +226,8 @@ public abstract class Plant implements Bundlable {
 					|| Dungeon.hero.hasTalent(Talent.ENERGIZING_MEAL)
 					|| Dungeon.hero.hasTalent(Talent.MYSTICAL_MEAL)
 					|| Dungeon.hero.hasTalent(Talent.INVIGORATING_MEAL)
-					|| Dungeon.hero.hasTalent(Talent.FOCUSED_MEAL)){
+					|| Dungeon.hero.hasTalent(Talent.FOCUSED_MEAL)
+					|| Food.instantNutrition(Dungeon.hero)){
 				return TIME_TO_EAT - 2;
 			} else {
 				return TIME_TO_EAT;

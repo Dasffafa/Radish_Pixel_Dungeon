@@ -8,7 +8,6 @@ import com.shatteredpixel.shatteredpixeldungeon.events.AttackHitEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.RegionalSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
-import com.watabou.noosa.Image;
 
 public class Phoenix extends RegionalMob {
 	{
@@ -50,12 +49,7 @@ public class Phoenix extends RegionalMob {
 
 		@Override
 		public String icon() {
-			return BuffIndicator.FIRE;
-		}
-
-		@Override
-		public void tintIcon(Image icon) {
-			icon.hardlight(1f, 0.3f, 0.8f);
+			return BuffIndicator.PHOENIX_SCORCH;
 		}
 	}
 }

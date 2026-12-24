@@ -43,18 +43,23 @@ public class ArmorMatchups implements Scenario {
 			bone.state = bone.PASSIVE;
 			gnoll.state = gnoll.PASSIVE;
 			Armor[] armor = {new ClothArmor(), new LeatherArmor(), new MailArmor(), new ScaleArmor(), new PlateArmor()};
-			int[][] losses = {{40,50,30},{50,30,40},{40,30,50},{50,40,30},{30,40,50}};
+			int[][] losses = {{40,40,40},{50,30,40},{40,30,50},{50,40,30},{30,40,50}};
 			for (int i = 0; i < armor.length; i++) {
 				hero.belongings.armor = armor[i];
-				h.check(armor[i].info().contains(WeaponMatchup.armor(armor[i]).description().trim())
-						&& WeaponMatchup.armor(armor[i]) != WeaponMatchup.NEUTRAL, "护甲强弱说明 " + i);
+				WeaponMatchup profile = WeaponMatchup.armor(armor[i]);
+				h.check(i == 0 ? profile == WeaponMatchup.NEUTRAL && !armor[i].info().contains("25%")
+						: profile != WeaponMatchup.NEUTRAL && armor[i].info().contains(profile.description().trim()),
+						"护甲强弱说明 " + i);
 				check(h, hit(rat), losses[i][0], "突刺");
 				check(h, hit(bone), losses[i][1], "斩击");
 				check(h, hit(gnoll), losses[i][2], "打击");
 			}
 			WarriorArmor upgraded = new WarriorArmor();
-			upgraded.tier = 2;
+			upgraded.tier = 1;
 			hero.belongings.armor = upgraded;
+			check(h, hit(bone), 40, "布甲制成职业护甲仍中性");
+			h.check(WeaponMatchup.armor(new BlueWhiteBowl()) == WeaponMatchup.NIMBLE, "其他一阶护甲不变");
+			upgraded.tier = 2;
 			check(h, hit(rat), 50, "职业护甲沿用原阶级");
 			hero.belongings.armor = armor[4];
 			rat.mobEquipment.weapon = new Mace();
@@ -93,6 +98,10 @@ public class ArmorMatchups implements Scenario {
 		});
 		h.frames(5);
 		h.screenshot("armor-info");
+		h.closeWindows();
+		h.world("布甲面板", () -> GameScene.show(new WndInfoItem(new ClothArmor())));
+		h.frames(5);
+		h.screenshot("cloth-info");
 		h.closeWindows();
 	}
 }

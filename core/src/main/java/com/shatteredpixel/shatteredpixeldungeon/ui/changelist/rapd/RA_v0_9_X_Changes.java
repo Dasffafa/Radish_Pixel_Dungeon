@@ -19,6 +19,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_21_Changes(changeInfos);
         add_v09_20_Changes(changeInfos);
         add_v09_19_Changes(changeInfos);
         add_v09_18_Changes(changeInfos);
@@ -40,6 +41,22 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_21_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.21", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+        changes = group(changeInfos, "rpd0921_gear");
+        entry(changes, new ItemSprite(ItemSpriteSheet.ZOMBIE_HAND), "rpd0921_hand", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.NAMELESS_SWORD), "rpd0921_sword", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.STEEL_BLADE), "rpd0921_steel", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.LIFE_DEW), "rpd0921_brew", 1);
+        changes = group(changeInfos, "rpd0921_adjust");
+        entry(changes, new ItemSprite(ItemSpriteSheet.IRON_KEY), "rpd0921_tengu", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CARD_DRAWER), "rpd0921_card", 1);
+        entry(changes, new Image(new RegionalSprite.Crab()), "rpd0921_art", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARMOR_PRISM), "rpd0921_stats", 1);
     }
 
     public static void add_v09_20_Changes(ArrayList<ChangeInfo> changeInfos) {

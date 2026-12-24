@@ -339,7 +339,8 @@ public static void onHeroCleave(CharFinalDamageEvent event) {
 常用战斗相关事件速查：
 - `PreAttackEvent`（攻击前，可取消/改乘区）
 - `HitCheckEvent`（命中率/闪避率/强制定结果）
-- `AttackMissEvent`（未命中时）
+- `AttackBlockedEvent`（目标无敌时，出手已发生，未进入命中判定，不触发闪避附魔）
+- `AttackMissEvent`（未命中时，若需记录原目标和位置，须早于逆转的补伤）
 - `AttackEvent`（命中后、结算前，可取消）
 - `AttackHitEvent`（伤害结算后、血花前）
 - `CharUnprocedDamageEvent` / `CharFinalDamageEvent`（承伤管线前/后）

@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.ArcaneResin;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.items.AlchemyMaterial;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.LiquidMetal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Recipe;
@@ -263,6 +264,18 @@ public class QuickRecipe extends Component {
 	//gets recipes for a particular alchemy guide page
 	//a null entry indicates a break in section
 	public static ArrayList<QuickRecipe> getRecipes( int pageIdx ){
+		ArrayList<QuickRecipe> result = baseRecipes(pageIdx);
+		boolean first = true;
+		for (AlchemyMaterial.Formula formula : AlchemyMaterial.FORMULAS) {
+			if (formula.guidePage != pageIdx) continue;
+			if (first) result.add(null);
+			first = false;
+			result.add(new QuickRecipe(formula));
+		}
+		return result;
+	}
+
+	private static ArrayList<QuickRecipe> baseRecipes(int pageIdx) {
 		ArrayList<QuickRecipe> result = new ArrayList<>();
 		switch (pageIdx){
 			case 0: default:
@@ -338,6 +351,11 @@ public class QuickRecipe extends Component {
 					ArrayList<Item> in = new ArrayList<>(Arrays.asList(new Bomb(), item));
 					result.add(new QuickRecipe( r, in, r.sampleOutput(in)));
 					i++;
+				}
+				result.add(null);
+				for (Class<? extends AlchemyMaterial> type : AlchemyMaterial.BOMBS.keySet()) {
+					ArrayList<Item> in = new ArrayList<>(Arrays.asList(Reflection.newInstance(type), new Bomb()));
+					result.add(new QuickRecipe(r, in, r.sampleOutput(in)));
 				}
 				return result;
 			case 6:

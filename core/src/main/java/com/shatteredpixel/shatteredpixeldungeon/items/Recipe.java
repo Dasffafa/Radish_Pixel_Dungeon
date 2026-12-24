@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Artificer;
 import com.shatteredpixel.shatteredpixeldungeon.challenge.AlchemyApprenticeChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
@@ -81,9 +82,9 @@ public abstract class Recipe {
 	public abstract int cost(ArrayList<Item> ingredients);
 
 	//配方最终要消耗的能量。炼金界面上显示的数字、能量够不够的判定、实际扣除的数量以及图鉴里的数字都必须从这里取，
-	//不要直接调 cost()：cost() 只是配方自己的基础消耗，「炼金学徒」挑战的加价统一叠加在这里
+	//不要直接调 cost()：cost() 只是配方自己的基础消耗，这里统一先加炼金学徒的费用，再扣工匠的折扣
 	public final int energyCost(ArrayList<Item> ingredients){
-		return AlchemyApprenticeChallenge.recipeCost(cost(ingredients));
+		return Artificer.alchemyDiscount(Dungeon.hero, AlchemyApprenticeChallenge.recipeCost(cost(ingredients)));
 	}
 	
 	public abstract Item brew(ArrayList<Item> ingredients);
@@ -304,6 +305,11 @@ public abstract class Recipe {
 			}
 			
 		} else if (ingredients.size() == 2){
+			if (ingredients.get(0) instanceof AlchemyMaterial || ingredients.get(1) instanceof AlchemyMaterial) {
+				for (AlchemyMaterial.Formula formula : AlchemyMaterial.FORMULAS) {
+					if (formula.testIngredients(ingredients)) result.add(formula);
+				}
+			}
 			for (Recipe recipe : twoIngredientRecipes){
 				if (recipe.testIngredients(ingredients)){
 					result.add(recipe);

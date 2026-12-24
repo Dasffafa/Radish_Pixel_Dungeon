@@ -355,6 +355,7 @@ public abstract class Level implements Bundlable {
 		com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors.applyLevelFlags(this);
 
 		createMobs();
+		for (Mob mob : mobs) mob.markNaturalSpawn();
 		createItems();
 
 		Random.popGenerator();
@@ -886,7 +887,7 @@ public abstract class Level implements Bundlable {
 
 			if (Dungeon.level.mobCount() < Dungeon.level.mobLimit()) {
 
-				if (Dungeon.level.spawnMob(12)){
+				if (Dungeon.level.spawnMob(12, true)){
 					spend(Dungeon.level.respawnCooldown());
 				} else {
 					//try again in 1 turn
@@ -925,6 +926,10 @@ public abstract class Level implements Bundlable {
 	}
 
 	public boolean spawnMob(int disLimit){
+		return spawnMob(disLimit, false);
+	}
+
+	private boolean spawnMob(int disLimit, boolean natural){
 		PathFinder.buildDistanceMap(Dungeon.hero.pos, BArray.or(passable, avoid, null));
 
 		Mob mob = createMob();
@@ -936,6 +941,7 @@ public abstract class Level implements Bundlable {
 		} while ((mob.pos == -1 || PathFinder.distance[mob.pos] < disLimit) && tries > 0);
 
 		if (Dungeon.hero.isAlive() && mob.pos != -1 && PathFinder.distance[mob.pos] >= disLimit) {
+			if (natural) mob.markNaturalSpawn();
 			GameScene.add( mob );
 			if (!mob.buffs(ChampionEnemy.class).isEmpty()){
 				GLog.w(Messages.get(ChampionEnemy.class, "warn"));

@@ -34,12 +34,12 @@ public class KnightKickText implements Scenario {
 				boolean chinese = language == Languages.CHINESE;
 				String desc = kick.desc();
 				String result = Messages.get(kick, "kicked", 5);
-				String cost = chinese ? "1 回合" : "1 turn";
+				String cost = chinese ? "1回合" : "1 turn";
 				for (String value : new String[]{kick.name(), kick.actionName(), desc,
 						Messages.get(kick, "not_enough_enemies"), result}) {
 					h.check(readable(value, chinese), language + " " + value);
 				}
-				h.check(desc.contains(chinese ? "4 个敌人" : "4 enemies") && result.contains("5"), "显示实际敌人数");
+				h.check(desc.contains(chinese ? "4个敌人" : "4 enemies") && result.contains("5"), "显示实际敌人数");
 				h.check(desc.contains(cost) && HeroSubClasses.LITTLE_KNIGHT.desc().contains(cost), "两处标明踹飞耗时");
 				GameScene.show(new WndInfoBuff(kick));
 			});

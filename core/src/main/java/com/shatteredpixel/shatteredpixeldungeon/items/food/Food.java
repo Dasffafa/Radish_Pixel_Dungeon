@@ -31,6 +31,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CardConversionBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SpellSprite;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -152,19 +153,27 @@ public class Food extends Item {
 		Sample.INSTANCE.play( Assets.Sounds.EAT );
 	}
 
-	protected float eatingTime(){
-		if (Dungeon.hero.hasTalent(Talent.IRON_STOMACH)
-			|| Dungeon.hero.hasTalent(Talent.ENERGIZING_MEAL)
-			|| Dungeon.hero.hasTalent(Talent.MYSTICAL_MEAL)
-			|| Dungeon.hero.hasTalent(Talent.INVIGORATING_MEAL)
-			|| Dungeon.hero.hasTalent(Talent.FOCUSED_MEAL)
-			|| Dungeon.hero.hasTalent(Talent.BLESS_FOOD)){
-			return TIME_TO_EAT - 2;
-		} else {
-			return TIME_TO_EAT;
-		}
+	protected float eatingTime() {
+		return mealTime(Dungeon.hero);
 	}
-	
+
+	public static float mealTime(Hero hero) {
+		if (hero.hasTalent(Talent.IRON_STOMACH)
+				|| hero.hasTalent(Talent.ENERGIZING_MEAL)
+				|| hero.hasTalent(Talent.MYSTICAL_MEAL)
+				|| hero.hasTalent(Talent.INVIGORATING_MEAL)
+				|| hero.hasTalent(Talent.FOCUSED_MEAL)
+				|| hero.hasTalent(Talent.BLESS_FOOD)
+				|| instantNutrition(hero)) {
+			return 1f;
+		}
+		return TIME_TO_EAT;
+	}
+
+	public static boolean instantNutrition(Hero hero) {
+		return hero.heroClass == HeroClasses.CARDTRICKSTER && hero.hasTalent(Talent.ADVANCED_FOOD);
+	}
+
 	protected static void healFromFood(Hero hero, int amount) {
 		hero.heal(Challenges.limitsHealing(hero) ? Math.min(1, amount) : amount);
 	}

@@ -216,6 +216,12 @@ garden:2 UP   garden:1-2 -> garden:1
 
 最后一层不要创建超出 `Branch.maxDepth` 的普通出口。
 
+### 支线入口和出口的显示
+
+普通楼层和重犯牢房在建图、读档恢复过渡点后调用 `BranchStairsVisual.rebuild(level)`。只按该楼层的 `BRANCH_ENTRANCE` 和 `BRANCH_EXIT` 重建标记，不改变方向、配对或地形。自定义楼层如果自行实现建图和恢复入口，也要在两个路径各调用一次。
+
+`environment/dungeon_stairs.png` 从左到右依次为上行楼梯、下行楼梯、上行角标和下行角标，每格 16×16。与另一个专用出入口贴图中心重合时只画角标，保留矿梯、井口和传送阵。`GameScene` 在其他地块之后创建方向标记，避免受集合遍历顺序影响。
+
 ## 6. 多个入口
 
 一个支线楼层可以有多个入口，但每一对楼梯必须使用不同的 `linkId`。

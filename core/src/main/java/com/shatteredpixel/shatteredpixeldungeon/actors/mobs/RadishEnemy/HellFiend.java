@@ -39,7 +39,7 @@ public class HellFiend extends RegionalMob implements IncomingDamageModifier {
 
 	@Override
 	public String description() {
-		return super.description() + "\n\n" + Messages.get(this, "guard", guards);
+		return super.description() + (guards > 0 ? "" : "\n\n" + Messages.get(this, "broken"));
 	}
 
 	@Override

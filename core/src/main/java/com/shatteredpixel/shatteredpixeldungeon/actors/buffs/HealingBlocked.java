@@ -40,7 +40,7 @@ public class HealingBlocked extends FlavourBuff {
 
 	@Override
 	public String icon() {
-		return BuffIndicator.HEALING;
+		return BuffIndicator.HEALING_BLOCKED;
 	}
 
 	@Override

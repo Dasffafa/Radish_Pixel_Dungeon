@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.BranchStairsVisual;
 import com.badlogic.gdx.Gdx;
 import com.shatteredpixel.shatteredpixeldungeon.effects.EnchantmentEffect;
 import com.shatteredpixel.shatteredpixeldungeon.effects.ImpactBurst;
@@ -304,8 +305,12 @@ public class GameScene extends PixelScene {
 		customTiles = new Group();
 		terrain.add(customTiles);
 
-		for( CustomTilemap visual : Dungeon.level.customTiles){
-			addCustomTile(visual);
+		for (CustomTilemap visual : Dungeon.level.customTiles) {
+			if (!(visual instanceof BranchStairsVisual)) addCustomTile(visual);
+		}
+		// 自定义地块来自无序集合，方向标记应始终叠在传送阵和井口上。
+		for (CustomTilemap visual : Dungeon.level.customTiles) {
+			if (visual instanceof BranchStairsVisual) addCustomTile(visual);
 		}
 
 		visualGrid = new GridTileMap();

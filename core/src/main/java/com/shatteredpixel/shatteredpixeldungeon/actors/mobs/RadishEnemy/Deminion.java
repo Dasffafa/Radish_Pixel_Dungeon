@@ -144,7 +144,7 @@ public class Deminion extends Mob {
         }
         @Override
         public String icon() {
-            return BuffIndicator.VULNERABLE;
+            return BuffIndicator.DEMON_BRAND;
         }
         @Override
         public float iconFadePercent() {

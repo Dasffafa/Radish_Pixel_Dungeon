@@ -88,7 +88,7 @@ public class Grudge extends Mob {
 
         @Override
         public String icon() {
-            return BuffIndicator.TERROR;
+            return BuffIndicator.HAUNTED;
         }
 
         @Override

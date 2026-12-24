@@ -24,7 +24,7 @@ public class HeldCardTracker extends Buff implements ActionIndicator.Action {
 		if (hero == null) return;
 		if (hero.cardDeck != null && CardDeck.canPlay(hero, hero.cardDeck.held)) {
 			HeldCardTracker tracker = Buff.affect(hero, HeldCardTracker.class);
-			if (ActionIndicator.action != tracker) {
+			if (hero.buff(HeldCardTracker.class) == tracker && ActionIndicator.action != tracker) {
 				ActionIndicator.setAction(tracker);
 			}
 		} else {
@@ -59,7 +59,7 @@ public class HeldCardTracker extends Buff implements ActionIndicator.Action {
 	@Override
 	public void detach() {
 		ActionIndicator.clearAction(this);
-		super.detach();
+		if (target != null) super.detach();
 	}
 
 	@Override

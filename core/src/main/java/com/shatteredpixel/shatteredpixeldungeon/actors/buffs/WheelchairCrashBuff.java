@@ -24,7 +24,6 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
-import com.watabou.noosa.Image;
 
 /**
  * 轮椅翻车效果
@@ -57,12 +56,7 @@ public class WheelchairCrashBuff extends FlavourBuff {
 
     @Override
     public String icon() {
-        return BuffIndicator.ROOTS;
-    }
-
-    @Override
-    public void tintIcon(Image icon) {
-        icon.hardlight(0.5f, 0.3f, 0.1f); // 棕色调（损坏）
+        return BuffIndicator.WHEEL_CRASH;
     }
 
     @Override

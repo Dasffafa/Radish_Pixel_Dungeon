@@ -93,8 +93,11 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle
 import com.shatteredpixel.shatteredpixeldungeon.items.DogLeg;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.AlchemyMaterial;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.MagicPaper;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.Card;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.AfterGlow;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.CrabArmor;
@@ -130,6 +133,7 @@ import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -225,8 +229,17 @@ public abstract class Mob extends Char {
 	private static final String EYEATTACK = "eye_attack";
 
 	private static final String ENEMY_ID	= "enemy_id";
+	private static final String MATERIAL_ORIGIN = "material_origin";
+	private boolean materialDropPending;
+
+	public void markNaturalSpawn() {
+		materialDropPending = AlchemyMaterial.hasSource(this);
+	}
+
 	private static final String INK_TRIGGERED = "ink_triggered";
 	public boolean inkTriggered;
+	private static final String NAMELESS_TARGET = "nameless_target";
+	public boolean struckByNameless;
 	private static final String ONLY_ACTDOWN = "only_actdown";
 
 	public boolean onlyActDown = true;
@@ -243,6 +256,7 @@ public abstract class Mob extends Char {
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 
+		if (materialDropPending) bundle.put(MATERIAL_ORIGIN, id());
 		super.storeInBundle( bundle );
 
 		if (patrol != null) patrol.store(bundle);
@@ -270,6 +284,7 @@ public abstract class Mob extends Char {
 
 		bundle.put(ONLY_ACTDOWN,onlyActDown);
 		if (inkTriggered) bundle.put(INK_TRIGGERED, true);
+		if (struckByNameless) bundle.put(NAMELESS_TARGET, id());
 		mobEquipment.storeInBundle(bundle);
 
 	}
@@ -278,6 +293,8 @@ public abstract class Mob extends Char {
 	public void restoreFromBundle( Bundle bundle ) {
 
 		super.restoreFromBundle( bundle );
+		// 分身诅咒会整份复制怪物存档，但副本有新的角色编号，不能继承掉落资格。
+		materialDropPending = bundle.contains(MATERIAL_ORIGIN) && bundle.getInt(MATERIAL_ORIGIN) == id();
 
 		String state = bundle.getString( STATE );
 		if (patrol != null) patrol.restore(bundle);
@@ -306,6 +323,7 @@ public abstract class Mob extends Char {
 		}
 
 		inkTriggered = bundle.getBoolean(INK_TRIGGERED);
+		struckByNameless = bundle.contains(NAMELESS_TARGET) && bundle.getInt(NAMELESS_TARGET) == id();
 		if(bundle.contains(ONLY_ACTDOWN)){
 			onlyActDown = bundle.getBoolean(ONLY_ACTDOWN);
 		}
@@ -1116,6 +1134,8 @@ public abstract class Mob extends Char {
 	@Override
 	public void die( Object cause ) {
 		if (banished) return;
+		boolean rollMaterial = materialDropPending;
+		materialDropPending = false;
 
 		MagicPoint magicPoint = hero == null ? null : hero.buff(MagicPoint.class);
 		if (hero != null && hero.hasSubClass(HeroSubClasses.DICE_MAGE) && magicPoint == null
@@ -1230,6 +1250,7 @@ public abstract class Mob extends Char {
 			EngineerLoot.onDeath(hero, this);
 			rollToDropLoot();
 			mobEquipment.dropAll();
+			if (rollMaterial) AlchemyMaterial.drop(this);
 
 			if (cause == Dungeon.hero || cause instanceof Weapon || cause instanceof Weapon.Enchantment){
 
@@ -1255,8 +1276,14 @@ public abstract class Mob extends Char {
 
 		}
 
-		if (Dungeon.hero.isAlive() && !Dungeon.level.heroFOV[pos]) {
-			GLog.i( Messages.get(this, "died") );
+		if (Dungeon.hero.isAlive()) {
+			if (!Dungeon.level.heroFOV[pos]) {
+				GLog.i(Messages.get(this, "died"));
+			} else if (alignment == Alignment.ENEMY && (cause instanceof Card || cause instanceof CardDeck
+					|| cause instanceof Trap && ((Trap) cause).fromJokerCard)) {
+				// 卡牌及其延后触发的陷阱不经过普通攻击的击杀提示。
+				GLog.i(Messages.capitalize(Messages.get(Char.class, "defeat", name())));
+			}
 		}
 
 		boolean soulMarked = buff(SoulMark.class) != null;

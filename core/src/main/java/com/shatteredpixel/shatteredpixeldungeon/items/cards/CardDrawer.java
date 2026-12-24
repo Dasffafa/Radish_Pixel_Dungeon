@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeldCardTracker;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -18,7 +19,6 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndCardDrawer;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
-import com.watabou.noosa.Image;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
@@ -171,7 +171,8 @@ public class CardDrawer extends Item {
 	}
 
 	private static boolean drawCard(Hero hero, boolean automatic) {
-		if (!CardDeck.available(hero) || !hero.isAlive()) return false;
+		// 静止期间英雄拒绝新状态，醒来再一起结算手牌、按钮和冷却。
+		if (!CardDeck.available(hero) || !hero.isAlive() || hero.buff(TimekeepersHourglass.timeStasis.class) != null) return false;
 		CardDeck deck = CardDeck.getOrCreate(hero);
 		if (!deck.canDraw()) {
 			if (!automatic) GLog.w(Messages.get(CardDrawer.class, deck.held != null ? "hand_full" : "empty_deck"));
@@ -282,12 +283,7 @@ public class CardDrawer extends Item {
 
 		@Override
 		public String icon() {
-			return BuffIndicator.TIME;
-		}
-
-		@Override
-		public void tintIcon(Image icon) {
-			icon.hardlight(0.54f, 0.23f, 0.72f);
+			return BuffIndicator.DRAW_COOLDOWN;
 		}
 
 		public void reduce(float amount) {
@@ -306,12 +302,7 @@ public class CardDrawer extends Item {
 
 		@Override
 		public String icon() {
-			return BuffIndicator.TIME;
-		}
-
-		@Override
-		public void tintIcon(Image icon) {
-			icon.hardlight(0.54f, 0.23f, 0.72f);
+			return BuffIndicator.COMPRESS_COOLDOWN;
 		}
 	}
 }

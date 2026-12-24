@@ -54,8 +54,8 @@ public class MagicFeatherEffects implements Scenario {
 
 	private void checkPool(H h) {
 		Generator.Category cat = Generator.Category.TRINKET;
-		int end = cat.classes.length - 1;
-		h.require(cat.probs.length == cat.classes.length && cat.classes[end] == MagicFeather.class,
+		int end = Arrays.asList(cat.classes).indexOf(MagicFeather.class);
+		h.require(cat.probs.length == cat.classes.length && end > 0,
 				"饰物加入掉落池并且与权重对齐");
 		h.check(cat.defaultProbs[end] == 1f && cat.defaultProbs[16] == 0.1f, "保留金萝卜权重");
 		h.check(Catalog.TRINKETS.items().contains(MagicFeather.class), "图鉴中存在魔法羽毛");
@@ -66,9 +66,11 @@ public class MagicFeatherEffects implements Scenario {
 			Generator.storeInBundle(old);
 			old.put("trinket_branch_" + Branches.MAIN + "_probs", new float[end]);
 			Generator.restoreFromBundle(old);
-			h.check(cat.probs[0] == 0 && cat.probs[end-1] == 0 && cat.probs[end] == 1, "旧档只增加羽毛权重");
+			h.check(cat.probs[0] == 0 && cat.probs[end-1] == 0 && cat.probs[end] == 1, "旧档补入羽毛且不重抽旧饰物");
+			Arrays.fill(cat.probs, end + 1, cat.probs.length, 0);
 			h.check(Generator.random(cat) instanceof MagicFeather, "剩余唯一饰物能够抽到");
 			Generator.restoreFromBundle(old);
+			Arrays.fill(cat.probs, end + 1, cat.probs.length, 0);
 			cat.seed = -4739516486361945279L;
 			cat.dropped = 0;
 			TrinketCatalyst catalyst = new TrinketCatalyst();

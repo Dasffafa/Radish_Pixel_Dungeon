@@ -30,7 +30,6 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.watabou.noosa.Image;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
@@ -191,7 +190,7 @@ public class HolyLowBurinng extends Buff implements Hero.Doom {
 
     @Override
     public String icon() {
-        return BuffIndicator.FIRE;
+        return BuffIndicator.HOLY_BURN;
     }
 
     @Override
@@ -213,12 +212,6 @@ public class HolyLowBurinng extends Buff implements Hero.Doom {
     public void fx(boolean on) {
         if (on) target.sprite.add(CharSprite.State.ELMOBURNING);
         else target.sprite.remove(CharSprite.State.ELMOBURNING);
-    }
-
-    @Override
-    public void tintIcon(Image icon) {
-        icon.hardlight(0x22EE66);
-
     }
 
     @Override

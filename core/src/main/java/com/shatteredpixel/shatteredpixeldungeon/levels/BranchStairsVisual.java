@@ -1,22 +1,39 @@
 /*
  * Radish Pixel Dungeon
- * 副本（分支）上下楼梯的黄边贴图覆盖
+ * 副本上下楼梯和已有出入口的方向标记
  */
 
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.shatteredpixel.shatteredpixeldungeon.tiles.custom.Carpet;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
 import com.watabou.noosa.Tilemap;
 import com.watabou.utils.Bundle;
 
-/**
- * 在分支楼梯（BRANCH_ENTRANCE / BRANCH_EXIT）格子上覆盖带黄边的楼梯贴图。
- * 素材：environment/dungeon_stairs.png（32x16，左格=下行、右格=上行）。
- */
 public class BranchStairsVisual extends CustomTilemap {
 
 	private boolean up;
+	private boolean frameOnly;
+
+	// 根据建图或恢复后的过渡点重建，既能修复旧档的朝向，也能保留矿梯、宝库井口和传送阵。
+	static void rebuild(Level level) {
+		level.customTiles.removeIf(tile -> tile instanceof BranchStairsVisual);
+		for (LevelTransition gate : level.transitions) {
+			if (gate.type != LevelTransition.Type.BRANCH_ENTRANCE && gate.type != LevelTransition.Type.BRANCH_EXIT) continue;
+			BranchStairsVisual stairs = new BranchStairsVisual(gate.type == LevelTransition.Type.BRANCH_ENTRANCE);
+			stairs.pos(gate.cell(), level);
+			for (CustomTilemap tile : level.customTiles) {
+				if (tile instanceof Carpet || tile instanceof BranchStairsVisual) continue;
+				if (tile.tileX + tile.tileW / 2 == stairs.tileX && tile.tileY + tile.tileH / 2 == stairs.tileY) {
+					stairs.frameOnly = true;
+					break;
+				}
+			}
+			level.customTiles.add(stairs);
+		}
+	}
 
 	//读档时 Bundle 靠反射调用无参构造函数来创建实例：没有它的话这块贴图读不回来，
 	//每读一次这一层还会上报一次「无法实例化」的异常。朝向随后在 restoreFromBundle 里读回
@@ -48,8 +65,8 @@ public class BranchStairsVisual extends CustomTilemap {
 	@Override
 	public Tilemap create() {
 		Tilemap v = super.create();
-		// txX 为贴图内的格子索引：0=左格，1=右格（修复上下颠倒）
-		v.map( mapSimpleImage( up ? 0 : 1, 0, 32 ), 1 );
+		int frame = (frameOnly ? 2 : 0) + (up ? 0 : 1);
+		v.map(new int[]{frame}, 1);
 		return v;
 	}
 }

@@ -145,6 +145,8 @@ public class ItemSpriteSheet {
 	public static final String SILVER_STING = "silver_sting";
 	public static final String ROTTEN_LANCE = "rotten_lance";
 	public static final String ZEN_STAFF = "zen_staff";
+	public static final String ZOMBIE_HAND = "zombie_hand";
+	public static final String NAMELESS_SWORD = "nameless_sword";
 	public static final String REPAIRV2 = "repairv2";
 	public static final String BONE_CLAW = "bone_claw";
 
@@ -458,6 +460,7 @@ public class ItemSpriteSheet {
 	public static final String FERRET_TUFT = "ferret_tuft";
 	public static final String SPYGLASS = "spyglass";
 	public static final String MAGIC_FEATHER = "magic_feather";
+	public static final String STEEL_BLADE = "steel_blade";
 
 	public static final String LIGHT_KING = "light_king";
 	public static final String RIVER_GLASS = "river_glass";
@@ -617,6 +620,12 @@ public class ItemSpriteSheet {
 	public static final String TOKEN = "token";
 	public static final String BLOB = "blob";
 	public static final String SHARD = "shard";
+	public static final String LIFE_DEW = "life_dew";
+	public static final String SOUL_THREAD = "soul_thread";
+	public static final String CHARGED_COIL = "charged_coil";
+	public static final String STONE_MARROW = "stone_marrow";
+	public static final String DRAGON_BLOOD = "dragon_blood";
+	public static final String EMBER_HEART = "ember_heart";
 
 	public static final String SPOTOA = "spotoa";
 

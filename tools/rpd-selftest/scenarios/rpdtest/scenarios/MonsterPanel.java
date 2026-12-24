@@ -38,6 +38,7 @@ public class MonsterPanel implements Scenario {
 		h.check(values[8].text().equals("7/10"), "精确血量");
 		h.check(values[9].text().equals("1-4") && values[10].text().equals("0-1"), "小鼠基础攻防");
 		h.check(values[12].text().equals("8"), "基础命中");
+		h.check(values[13].text().equals("1"), "标准攻速");
 		h.screenshot("rat-stats");
 		WndInfoMob ratWindow = h.findWindow(WndInfoMob.class);
 		h.input("点击怪物属性", () -> {
@@ -72,6 +73,15 @@ public class MonsterPanel implements Scenario {
 			rat.mobEquipment.weapon = null;
 			rat.mobEquipment.armor = null;
 		});
+
+		SewerRabbit rabbit = new SewerRabbit();
+		rabbit.pos = rat.pos;
+		show(h, rabbit);
+		values = values(h);
+		h.check(values[13].text().equals("0.67") && values[14].text().equals("1") && rabbit.attackDelay() == 1.5f,
+				"食人兔的速度为每回合0.67次，实际间隔不变");
+		h.screenshot("rabbit-speed");
+		h.closeWindows();
 
 		Jailer jailer = new Jailer();
 		jailer.pos = rat.pos;
@@ -159,7 +169,9 @@ public class MonsterPanel implements Scenario {
 				&& values[2].text().equals("1.0"), "骷髅突刺打击斩击倍率");
 		WndInfoMob window = h.findWindow(WndInfoMob.class);
 		String details = h.get(() -> Reflect.call(window, "info", new Class<?>[]{Mob.class}, bone));
-		h.check(details.contains("护盾：_12_") && details.contains("削减 _7_"), "诛杀只看生命，护盾另列");
+		h.check(details.contains("护盾：_12_")
+				&& details.contains("诛杀门槛：_" + ExecuteSpell.threshold(Dungeon.hero) + "_，还需削减_7_生命。"),
+				"诛杀只看生命，护盾另列");
 		h.screenshot("dice-stats");
 		h.closeWindows();
 		h.world("高阶咒法", () -> {

@@ -52,7 +52,9 @@ public abstract class RegionalSprite extends MobSprite {
 
 	public static class Crab extends RegionalSprite {
 		public Crab() {
-			super(Assets.Sprites.OVERSIZED_CRAB, 20, 18);
+			super(Assets.Sprites.OVERSIZED_CRAB, new TextureFilm(Assets.Sprites.OVERSIZED_CRAB, 20, 20),
+					new Object[]{0, 1, 0, 2}, new Object[]{3, 4, 5, 6},
+					new Object[]{7, 8, 9}, new Object[]{10, 11, 12, 13});
 		}
 	}
 

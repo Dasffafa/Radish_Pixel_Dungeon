@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.SteelBlade;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
@@ -294,6 +295,7 @@ public class SpawnMisc extends TestItem {
             trList.add(FerretTuft.class);
             trList.add(CrackedSpyglass.class);
             trList.add(MagicFeather.class);
+            trList.add(SteelBlade.class);
         }
 
         //Misc

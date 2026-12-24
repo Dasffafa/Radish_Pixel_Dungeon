@@ -72,11 +72,8 @@ public class DemonLord extends Mob {
 
     @Override
     public String description() {
-        String desc = super.description();
         Char target = enemy != null ? enemy : Dungeon.hero;
-        desc += "\n\n";
-        desc += Messages.get(this, "damage_boost", (int)(damageBoost(currentBuffCount(target))*100) );
-        return desc;
+        return super.description() + (currentBuffCount(target) > 0 ? "\n\n" + Messages.get(this, "damage_boost") : "");
     }
 
     public int damageRoll() {

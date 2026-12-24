@@ -116,7 +116,7 @@ public class Gorgon extends Mob {
 
         @Override
         public String icon() {
-            return BuffIndicator.TERROR;
+            return BuffIndicator.PETRIFYING_GAZE;
         }
 
         public static final int DURATION = 2;

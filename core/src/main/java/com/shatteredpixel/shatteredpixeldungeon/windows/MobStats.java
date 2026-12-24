@@ -136,7 +136,8 @@ class MobStats extends Button {
 		entry(String.valueOf(evasion));
 		entry(base == null ? "?" : base[2]);
 		// 装备的攻速诅咒会消耗随机数，迅捷刻印会改写寻路缓存，查看窗口不能触发这些结算。
-		entry(mob.mobEquipment.weapon == null ? number(mob.attackDelay()) : "?");
+		float delay = mob.mobEquipment.weapon == null ? mob.attackDelay() : 0f;
+		entry(delay > 0 && delay < Float.POSITIVE_INFINITY ? number(1f / delay) : "?");
 		entry(mob.mobEquipment.armor == null ? number(mob.speed()) : "?");
 		entry(mob.EXP > 0 ? mob.EXP + "/" + mob.maxLvl : "0");
 	}

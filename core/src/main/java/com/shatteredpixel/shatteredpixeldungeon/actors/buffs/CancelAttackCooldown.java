@@ -25,7 +25,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
-import com.watabou.noosa.Image;
 
 /**
  * 取消攻击冷却追踪器
@@ -57,12 +56,7 @@ public class CancelAttackCooldown extends FlavourBuff {
 
     @Override
     public String icon() {
-        return BuffIndicator.TIME;
-    }
-
-    @Override
-    public void tintIcon(Image icon) {
-        icon.hardlight(0.5f, 0.5f, 1f); // 蓝色调
+        return BuffIndicator.CANCEL_ATTACK_READY;
     }
 
     @Override

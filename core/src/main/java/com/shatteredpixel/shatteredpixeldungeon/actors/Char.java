@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors;
 
+import com.shatteredpixel.shatteredpixeldungeon.events.AttackBlockedEvent;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -433,7 +434,7 @@ public abstract class Char extends Actor {
         boolean visibleFight = Dungeon.level.heroFOV[pos] || Dungeon.level.heroFOV[enemy.pos];
 
         if (enemy.isInvulnerable(getClass())) {
-
+            EventManager.emit(new AttackBlockedEvent(this, enemy, attackingWeapon()));
             if (visibleFight) {
                 enemy.sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
 

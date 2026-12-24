@@ -10,7 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import java.util.HashMap;
 
 public enum WeaponFamily {
-	SWORD(Form.SLASH, Aberforth.class, Sword.class, Greatsword.class, Shortsword.class, Longsword.class, WornShortsword.class, CircleSword.class, Bloodblade.class, DarkShadowSword.class, Darksword.class, FogSword.class, GiantKiller.class, Glasssword.class, KnightGS.class, RunicBlade.class, SilentPriceBlade.class, WhiteKingGodSword.class, WingSword.class),
+	SWORD(Form.SLASH, Aberforth.class, Sword.class, Greatsword.class, Shortsword.class, Longsword.class, WornShortsword.class, CircleSword.class, Bloodblade.class, DarkShadowSword.class, Darksword.class, FogSword.class, GiantKiller.class, Glasssword.class, KnightGS.class, RunicBlade.class, SilentPriceBlade.class, WhiteKingGodSword.class, WingSword.class, NamelessSword.class),
 	BLADE(Form.SLASH, KillBoatSword.class, Glaive.class, AntiqueKatana.class, Masamune.class, Muramasa.class, Scimitar.class, Katana.class, Yamato.class, RuneSlade.class, MultiTool.class, PaperCutter.class, SpaceFragment.class, Cutterhead.class),
 	AXE(Form.SLASH, Axe_D.class, BattleAxe.class, Greataxe.class, HandAxe.class, HeadCleaver.class, RavenousHydra.class, Tomahawk.class),
 	ODACHI(Form.STRIKE, Taijutsu.class),
@@ -26,7 +26,7 @@ public enum WeaponFamily {
 	BLUNT(Form.STRIKE, Crowbar.class, Spanner.class, Waterwheel.class),
 	HAMMER(Form.STRIKE, EchoplexHammer.class, Mace.class, WarHammer.class, ThrowingHammer.class, ThrowingClub.class, Bolas.class),
 	STAFF(Form.STRIKE, JutteChampionWeapon.class, Tonfa.class, Belladonna.class, EnemyFlag.class, LongStick.class, MagesStaff.class, Quarterstaff.class, ZenStaff.class),
-	FIST(Form.STRIKE, Gauntlet.class, Gloves.class, PneumFistGloves.class),
+	FIST(Form.STRIKE, Gauntlet.class, Gloves.class, PneumFistGloves.class, ZombieHand.class),
 	SHIELD(Form.STRIKE, BladeShield.class, EndGuard.class, Greatshield.class, RoundShield.class),
 	FLEXIBLE(Form.STRIKE, Flail.class, Whip.class, ThrowingChain.class),
 	CROSSBOW(Form.STRIKE, Crossbow.class, CompositeCrossbow.class, ScorpionCrossbow.class),

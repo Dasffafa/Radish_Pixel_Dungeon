@@ -31,11 +31,13 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Wound;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfFuror;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
@@ -659,7 +661,8 @@ public final class CardEffects {
 		}
 
 		boolean prepared = surprise && hero.buff(Preparation.class) != null;
-		ch.damage(new DamageInfo(dmg, DamageType.PHYSICAL, hero, null, card));
+		// 花式切牌追击没有实体牌，沿用洗牌伤害的来源以识别击杀。
+		ch.damage(new DamageInfo(dmg, DamageType.PHYSICAL, hero, null, card == null ? hero.cardDeck : card));
 
 		// 让目标走一次受击反应（蝇群分裂等逻辑挂在 defenseProc 里）
 		if (ch.isAlive()) {
@@ -953,8 +956,14 @@ public final class CardEffects {
 		}
 
 		public void onCardKill(Hero hero, int pos) {
-			int gold = Math.max(1, Dungeon.ruleDepth() * 6 * wealthLevel(hero));
-			Dungeon.level.drop(new com.shatteredpixel.shatteredpixeldungeon.items.Gold(gold), pos).sprite.drop();
+			// 与搜刮地皮一样，财富加成包含戒指的基础一级，额外战利品不推进戒指计数。
+			Item loot;
+			do {
+				loot = RingOfWealth.genConsumableDrop(wealthLevel(hero) - 1);
+			} while (Challenges.isItemBlocked(loot));
+			Heap heap = Dungeon.level.drop(loot, pos);
+			heap.sprite.drop();
+			RingOfWealth.showFlareForBonusDrop(heap.sprite);
 			int heal = hero.pointsInTalent(Talent.EXTRA_BLESSING);
 			if (heal > 0) {
 				int amount = Math.round(hero.HT * (0.02f + 0.01f * heal));

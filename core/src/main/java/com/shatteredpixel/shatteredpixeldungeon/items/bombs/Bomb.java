@@ -43,6 +43,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.RainbowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.AlchemyMaterial;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.LawFragment;
 import com.shatteredpixel.shatteredpixeldungeon.items.Recipe;
@@ -533,7 +534,9 @@ public class Bomb extends Item {
 		}
 
 		private Class<? extends Bomb> outputFor(Item item) {
-			if (fragmentOutput == null) return validIngredients.get(item.getClass());
+			if (fragmentOutput == null) {
+				return item instanceof AlchemyMaterial ? AlchemyMaterial.BOMBS.get(item.getClass()) : validIngredients.get(item.getClass());
+			}
 			return item instanceof LawFragment ? fragmentOutput : null;
 		}
 		
@@ -579,7 +582,7 @@ public class Bomb extends Item {
 			boolean ingredient = false;
 			
 			for (Item i : ingredients){
-				if (!i.isIdentified()) return false;
+				if (!i.isIdentified() || i.quantity() <= 0) return false;
 				if (i.getClass().equals(Bomb.class) && !((Bomb) i).temporary()){
 					bomb = true;
 				} else if (outputFor(i) != null){
@@ -602,6 +605,7 @@ public class Bomb extends Item {
 		
 		@Override
 		public Item brew(ArrayList<Item> ingredients) {
+			if (!testIngredients(ingredients)) return null;
 			Item result = sampleOutput(ingredients);
 			if (result == null) return null;
 			for (Item i : ingredients) i.quantity(i.quantity()-1);

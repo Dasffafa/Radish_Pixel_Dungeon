@@ -21,6 +21,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.NamelessSword;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.ZombieHand;
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.SteelBlade;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.AfterGlow;
@@ -529,8 +532,9 @@ public class Generator {
 					GrapplingHook.class,
 					Belladonna.class,
 					DimensionalRipper.class,
+					ZombieHand.class
 			};
-			WEP_T3.probs = new float[]{ 5, 5, 5, 5,5, 5, 6, 5, 5, 5, 5, 5, 5 };
+			WEP_T3.probs = new float[]{ 5, 5, 5, 5,5, 5, 6, 5, 5, 5, 5, 5, 5, 5 };
 
 			WEP_T3_NEW.classes = new Class<?>[]{
 					Beecomb.class,
@@ -541,8 +545,9 @@ public class Generator {
 					PneumFistGloves.class,
 					GrapplingHook.class,
 					Belladonna.class,
+					ZombieHand.class
 			};
-			WEP_T3_NEW.probs = new float[]{ 5, 5, 6, 5, 5, 5, 5, 5 };
+			WEP_T3_NEW.probs = new float[]{ 5, 5, 6, 5, 5, 5, 5, 5, 5 };
 
 			WEP_T4.classes = new Class<?>[]{
 					Morello.class,
@@ -559,9 +564,10 @@ public class Generator {
 					ReplacePoint.class,
 					BoneSpear.class,
 					HolyDecree.class,
-					SilentPriceBlade.class
+					SilentPriceBlade.class,
+					NamelessSword.class
 			};
-			WEP_T4.probs = new float[]{ 5, 5, 5, 5, 5, 5,5, 5, 5, 5, 5, 5, 1, 5, 5 };
+			WEP_T4.probs = new float[]{ 5, 5, 5, 5, 5, 5,5, 5, 5, 5, 5, 5, 1, 5, 5, 5 };
 
 			WEP_T4_NEW.classes = new Class<?>[]{
 					Bloodblade.class,
@@ -570,9 +576,10 @@ public class Generator {
 					HeadCleaver.class,
 					Seekingspear.class,
 					Grimtooth.class,
-					ReplacePoint.class
+					ReplacePoint.class,
+					NamelessSword.class
 			};
-			WEP_T4_NEW.probs = new float[]{ 5, 5, 5, 5, 5, 5, 5 };
+			WEP_T4_NEW.probs = new float[]{ 5, 5, 5, 5, 5, 5, 5, 5 };
 
 			WEP_T5.classes = new Class<?>[]{
 					Taijutsu.class,
@@ -772,9 +779,10 @@ public class Generator {
 					RiverCrystal.class,
 					FerretTuft.class,
 					CrackedSpyglass.class,
-					MagicFeather.class
+					MagicFeather.class,
+					SteelBlade.class
 			};
-			TRINKET.defaultProbs = new float[]{ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.1f, 1, 1, 1, 1, 1 };
+			TRINKET.defaultProbs = new float[]{ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.1f, 1, 1, 1, 1, 1, 1 };
 			TRINKET.probs = TRINKET.defaultProbs.clone();
 
 			for (Category cat : Category.values()){
@@ -1353,8 +1361,8 @@ public class Generator {
 			float[] probs = bundle.getFloatArray(branchDeckKey(branchId, catName, CATEGORY_PROBS));
 			if (probs.length == cat.defaultProbs.length){
 				cd.probs = probs;
-			} else if (cat == Category.TRINKET && probs.length == 21) {
-				// 旧档最后一件是幻象裂镜。只给新增的魔法羽毛保留初始权重，不能重抽此前的饰物。
+			} else if (cat == Category.TRINKET && probs.length >= 21 && probs.length < cat.defaultProbs.length) {
+				// 饰品在池尾追加。旧档只补新增项，不能重抽已取走的饰品。
 				System.arraycopy(probs, 0, cd.probs, 0, probs.length);
 			}
 			if (cat == Category.TRINKET) {
