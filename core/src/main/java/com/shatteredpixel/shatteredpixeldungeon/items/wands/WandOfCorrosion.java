@@ -67,7 +67,7 @@ public class WandOfCorrosion extends Wand {
 			if (ch != null) {
 				wandProc(ch, chargesPerCast());
 
-				if (i == 0 && ch instanceof DwarfKing){
+				if (i == 0 && DwarfKing.throneBoss(ch)){
 					Statistics.qualifiedForBossChallengeBadge = false;
 				}
 			}

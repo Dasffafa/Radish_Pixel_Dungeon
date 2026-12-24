@@ -625,6 +625,7 @@ public class ItemSpriteSheet {
 	public static final String CHARGED_COIL = "charged_coil";
 	public static final String STONE_MARROW = "stone_marrow";
 	public static final String DRAGON_BLOOD = "dragon_blood";
+	public static final String DRAGON_ORB = "dragon_orb";
 	public static final String EMBER_HEART = "ember_heart";
 
 	public static final String SPOTOA = "spotoa";

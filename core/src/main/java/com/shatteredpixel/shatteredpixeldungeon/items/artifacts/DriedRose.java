@@ -20,6 +20,8 @@
  */
 
 package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.RegionBoss;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 
@@ -821,6 +823,13 @@ public class DriedRose extends Artifact {
 		}
 		
 		public void sayBoss(){
+			for (Mob mob : Dungeon.level.mobs) {
+				if (mob instanceof RegionBoss && BossHealthBar.isAssigned(mob)) {
+					yell(Messages.get(mob, "ghost_" + Random.IntRange(1, 3)));
+					Sample.INSTANCE.play(Assets.Sounds.GHOST);
+					return;
+				}
+			}
 			int depth = (Dungeon.ruleDepth() - 1) / 5;
 			
 			switch(depth){

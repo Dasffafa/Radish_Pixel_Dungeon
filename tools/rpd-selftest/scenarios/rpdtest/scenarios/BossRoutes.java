@@ -1,0 +1,140 @@
+package rpdtest.scenarios;
+
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.*;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.DragonOrb;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.AquaBlast;
+import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfClairvoyance;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GnollKingBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
+import com.watabou.noosa.Game;
+import com.watabou.utils.Random;
+import rpdtest.H;
+import rpdtest.Scenario;
+import static rpdtest.scenarios.RegionBossSupport.*;
+
+public class BossRoutes implements Scenario {
+	public String describe() { return "有无镐子、三首领种子选取、原路线与封门复活"; }
+
+	private static void checkArena(H h, boolean mech) {
+		h.world("王座和唤灵基座调查", () -> {
+			Level level = Dungeon.level;
+			CityBossLevel.CustomGroundVisuals ground = level.customTiles.stream()
+					.filter(CityBossLevel.CustomGroundVisuals.class::isInstance)
+					.map(CityBossLevel.CustomGroundVisuals.class::cast).findFirst().orElseThrow();
+			int w = level.width(), throne = CityBossLevel.throne;
+			int[] cells = {throne, throne + 3*w + 3};
+			String[] keys = {"throne_desc", "summoning_desc"};
+			for (int i = 0; i < cells.length; i++) {
+				String desc = ground.desc(cells[i] % w, cells[i] / w);
+				String original = Messages.get(CityBossLevel.class, keys[i]);
+				String variant = Messages.get(CityBossLevel.Mech.class, keys[i]);
+				h.check(!original.equals(variant) && (mech ? variant : original).equals(desc),
+						(mech ? "机甲" : "矮人王") + "场地介绍 " + keys[i]);
+			}
+		});
+	}
+
+	private static void seed(H h, int floor, int choice) {
+		h.world("查找候选种子 " + floor + "/" + choice, () -> {
+			Statistics.bigsnake_zikk = false;
+			Statistics.DM300MustBoss = false;
+			Statistics.gnollMustBoss = false;
+			for (long i=1;i<=256;i++) {
+				Dungeon.seed=i;
+				Random.pushGenerator(Dungeon.seedForDepth(floor, Branches.MAIN) + 3);
+				int value = Random.Int(floor == 24 ? 2 : 3);
+				Random.popGenerator();
+				if (value == choice) return;
+			}
+			throw new AssertionError("未找到候选种子");
+		});
+	}
+
+	private static void revive(H h) {
+		h.world("无祝福复活，重建已封门楼层", () -> {
+			h.require(Dungeon.level.locked, "首领战已开始");
+			InterlevelScene.mode = InterlevelScene.Mode.RESURRECT;
+			Game.switchScene(InterlevelScene.class);
+		});
+		h.waitReady();
+		h.frames(8);
+	}
+
+	@Override
+	public void run(H h) {
+		h.newGame(HeroClasses.WARRIOR,"BOSSPICKS");
+		h.setHeroHP(2000,2000);
+		for (int i=0; i<3; i++) {
+			seed(h,6,i);
+			h.gotoLevel(6,null);
+			Class<?> type=new Class[]{Goo.class,BigSnake_Zikk.class,SewerCrocodile.class}[i];
+			h.check(h.get(() -> Dungeon.level.mobs.stream().filter(type::isInstance).count()==1),"六层单首领 " + type.getSimpleName());
+			h.saveAndReload();
+			h.check(h.get(() -> Dungeon.level.mobs.stream().filter(type::isInstance).count()==1),"读档不重抽 " + type.getSimpleName());
+		}
+		seed(h,18,0);
+		h.gotoLevel(18,null);
+		h.check(h.get(() -> Dungeon.level instanceof CavesBossLevel || Dungeon.level instanceof GnollKingBossLevel),"相同种子不带镐时走原路线");
+		h.give(new Pickaxe());
+		seed(h,18,1);
+		h.gotoLevel(18,null);
+		h.check(h.get(() -> !(Dungeon.level instanceof DragonBossLevel)), "即使有镐也可能遇到原首领");
+		seed(h,18,0);
+		h.world("已选定原双王", () -> Statistics.gnollMustBoss=true);
+		h.gotoLevel(18,null);
+		h.check(h.get(() -> Dungeon.level instanceof GnollKingBossLevel), "已有双王选择不覆盖");
+		seed(h,18,0);
+		h.world("已选定原矿机", () -> Statistics.DM300MustBoss=true);
+		h.gotoLevel(18,null);
+		h.check(h.get(() -> Dungeon.level instanceof CavesBossLevel), "已有矿机选择不覆盖");
+		seed(h,18,0);
+		h.gotoLevel(18,null);
+		h.require(h.get(() -> Dungeon.level instanceof DragonBossLevel), "带镐可选中龙窟");
+		h.world("移除已交还的镐，保留已生成的矿区", () -> {
+			Dungeon.hero.belongings.getItem(Pickaxe.class).detach(Dungeon.hero.belongings.backpack);
+			h.check(Dungeon.hero.belongings.getItem(Pickaxe.class)==null && Pickaxe.miningTool(Dungeon.hero)!=null
+					&& Dungeon.hero.belongings.getItem(Pickaxe.class)==null, "回到龙窟时不生成背包物品");
+			hit(find(CaveDragon.class),1);
+		});
+		revive(h);
+		h.check(h.get(() -> Dungeon.level instanceof DragonBossLevel && items(DragonOrb.class)==1 && items(AquaBlast.class)==8
+				&& items(StoneOfClairvoyance.class)==1 && find(CaveDragon.class).isDormant()), "无镐复活保留龙窟，入口物资只发一份");
+		seed(h,24,1);
+		h.gotoLevel(24,null);
+		h.check(h.get(() -> Dungeon.level.getClass()==CityBossLevel.class),"原矮人王路线");
+		checkArena(h,false);
+		seed(h,24,0);
+		h.gotoLevel(24,null);
+		h.check(h.get(() -> Dungeon.level.getClass()==CityBossLevel.Mech.class),"机甲路线");
+		checkArena(h,true);
+		h.gotoLevel(24,CityBossLevel.class);
+		h.world("模拟旧档王座已开战", () -> Dungeon.level.seal());
+		revive(h);
+		h.check(h.get(() -> Dungeon.level.getClass()==CityBossLevel.class),"将会抽到机甲的种子复活仍保留矮人王");
+		seed(h,6,2);
+		h.gotoLevel(6,SewerBossLevel.class);
+		h.world("模拟旧档粘咕已开战", () -> Dungeon.level.seal());
+		revive(h);
+		h.check(h.get(() -> Dungeon.level.mobs.stream().anyMatch(Goo.class::isInstance)), "将会抽到鳄鱼的种子复活仍保留粘咕");
+		h.world("五层一区老档",()-> Dungeon.layout=FloorLayout.CLASSIC);
+		for (int f : new int[]{5,15,20}) {
+			h.gotoLevel(f,null);
+			h.check(h.get(() -> Dungeon.depth==f && Dungeon.bossLevel() && !(Dungeon.level instanceof CityBossLevel.Mech)
+					&& !(Dungeon.level instanceof DragonBossLevel) && !(Dungeon.level instanceof SewerBossLevel.Crocodile)), "老档原层 " + f);
+		}
+	}
+}

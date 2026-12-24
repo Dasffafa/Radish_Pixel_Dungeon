@@ -64,7 +64,7 @@ public class TelekineticGrab extends TargetedSpell {
 		//special logic for DK when he is on his throne
 		if (ch == null && bolt.path.size() > bolt.dist+1){
 			ch = Actor.findChar(bolt.path.get(bolt.dist+1));
-			if (!(ch instanceof DwarfKing && Dungeon.level.solid[ch.pos])){
+			if (!(DwarfKing.throneBoss(ch) && Dungeon.level.solid[ch.pos])){
 				ch = null;
 			}
 		}

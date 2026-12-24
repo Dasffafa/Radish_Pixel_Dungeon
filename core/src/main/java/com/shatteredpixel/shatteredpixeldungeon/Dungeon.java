@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -422,6 +423,26 @@ public class Dungeon {
 				throw new IllegalStateException("Invalid floor: " + branchId + ":" + depth);
 		}
 		
+		if (Branches.MAIN.equals(branchId) && layout == FloorLayout.EXPANDED && forcedLevelClass == null) {
+			// 只在第一次建图时抽选，由关卡类型记住结果。分支探索、房间重试都不会重抽。
+			Random.pushGenerator(seedCurDepth() + 3);
+			try {
+				if (depth == layout.at(5) && level instanceof SewerBossLevel) {
+					int choice = Statistics.bigsnake_zikk ? 1 : Random.Int(3);
+					if (choice == 1) level = new SewerBossLevel.Serpent();
+					if (choice == 2) level = new SewerBossLevel.Crocodile();
+				} else if (depth == layout.at(15) && level instanceof CavesBossLevel
+						&& !Statistics.DM300MustBoss && !Statistics.gnollMustBoss
+						&& hero.belongings.getItem(Pickaxe.class) != null && Random.Int(3) == 0) {
+					level = new DragonBossLevel();
+				} else if (depth == layout.at(20) && level instanceof CityBossLevel && Random.Int(2) == 0) {
+					level = new CityBossLevel.Mech();
+				}
+			} finally {
+				Random.popGenerator();
+			}
+		}
+
 		// 监狱的 Boss 选择：典狱长与天狗随机替换出现
 		if (branchId.equals(Branches.MAIN) && depth == layout.at(10) && level instanceof PrisonBossLevel) {
 			Random.pushGenerator( Dungeon.seedCurDepth()+2 );
@@ -433,7 +454,7 @@ public class Dungeon {
 		}
 
 		// 洞穴的 Boss 选择
-		if (branchId.equals(Branches.MAIN) && depth == layout.at(15)) {
+		if (branchId.equals(Branches.MAIN) && depth == layout.at(15) && level instanceof CavesBossLevel && forcedLevelClass == null) {
 			// deterministic per (branch, depth), independent of prior branch exploration
 			Random.pushGenerator( Dungeon.seedCurDepth()+1 );
 			level = GenerateCaveBossLevel();

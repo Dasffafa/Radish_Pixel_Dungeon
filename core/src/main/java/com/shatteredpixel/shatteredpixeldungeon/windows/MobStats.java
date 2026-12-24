@@ -1,5 +1,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.PrimedBomb;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.RegionBoss;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.*;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
@@ -65,6 +68,8 @@ class MobStats extends Button {
 		base(RotLasher.class, "10-20", "0-8", 25);
 		base(DM300.class, "15-25", "0-10", 20);
 		base(DwarfKing.class, "15-25", "0-10", 26);
+		base(DragonCore.class, "0", "0", 0);
+		base(PrimedBomb.class, "0", "0", 0);
 		base(Albino.class, "1-4", "0-1", 8);
 		base(GiantWorm.class, "1-3", "0-2", 8);
 		base(Mayfly.class, "0", "0-2", 8);
@@ -120,7 +125,10 @@ class MobStats extends Button {
 		}
 		String[] base = BASE.get(mob.getClass());
 		int evasion = mob.defenseSkill;
-		if (mob instanceof RegionalMob) {
+		if (mob instanceof RegionBoss) {
+			base = ((RegionBoss) mob).baseStats();
+			evasion = ((RegionBoss) mob).baseEvasion();
+		} else if (mob instanceof RegionalMob) {
 			base = ((RegionalMob) mob).baseStats();
 		} else if (mob.getClass() == Goo.class) {
 			Goo goo = (Goo) mob;

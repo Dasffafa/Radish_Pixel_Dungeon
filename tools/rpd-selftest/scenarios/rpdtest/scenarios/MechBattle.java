@@ -1,0 +1,158 @@
+package rpdtest.scenarios;
+
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.SoulRend;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlobImmunity;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.*;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.events.EventManager;
+import com.shatteredpixel.shatteredpixeldungeon.events.HeroLevelUpEvent;
+import com.shatteredpixel.shatteredpixeldungeon.events.HitCheckEvent;
+import com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCleansing;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import rpdtest.H;
+import rpdtest.Reflect;
+import rpdtest.Scenario;
+import static rpdtest.scenarios.RegionBossSupport.*;
+
+public class MechBattle implements Scenario {
+	public String describe() { return "王座封门、预热倒计时、破甲停机、净化狂暴与奖励"; }
+
+	private static DwarfMech mech() { return find(DwarfMech.class); }
+
+	private static int bottom() { return Reflect.getStatic(CityBossLevel.class, "bottomDoor"); }
+	private static int top() { return Reflect.getStatic(CityBossLevel.class, "topDoor"); }
+
+	private static void hazard(int damage) {
+		mech().damage(DamageInfo.of(damage, DamageType.BURNING_STATUS, Dungeon.hero, new Burning()));
+	}
+
+	static void enter(H h) {
+		h.newGame(HeroClasses.WARRIOR, "MECHARENA");
+		h.setHeroHP(2000, 2000);
+		h.gotoLevel(24, CityBossLevel.Mech.class);
+		move(h, bottom());
+		h.world("走入王座厅", () -> {
+			Dungeon.hero.move(bottom() - Dungeon.level.width());
+			h.check(Dungeon.level.locked && Dungeon.level.map[bottom()] == Terrain.LOCKED_DOOR
+					&& Dungeon.level.map[top()] == Terrain.LOCKED_DOOR, "两扇门关闭");
+			h.check(mech().HP == 1000 && mech().properties().contains(Char.Property.INORGANIC)
+					&& BossHealthBar.isAssigned(mech()), "机甲生命、非生物与首领血条");
+		});
+		move(h, h.get(() -> mech().pos + Dungeon.level.width()*2));
+	}
+
+	@Override
+	public void run(H h) {
+		enter(h);
+		h.examine(h.get(() -> mech().pos));
+		h.screenshot("mech-info");
+		h.closeWindows();
+		advance(h, 1);
+		h.check(h.get(() -> find(PrimedBomb.class).remaining() == 4), "投弹当回合不减少引信");
+		advance(h, 1);
+		h.check(h.get(() -> find(PrimedBomb.class).remaining() == 3 && pending(mech()).equals("GUN")
+				&& marks() > 0), "第二回合锁定十字");
+		h.screenshot("gun");
+		h.saveAndReload();
+		h.frames(15);
+		h.check(h.get(() -> find(PrimedBomb.class).remaining() == 3 && pending(mech()).equals("GUN")
+				&& marks() > 0 && mech().buff(DwarfMech.GunCooldown.class) != null), "蓄力、倒计时和冷却读档");
+		h.world("处理炸弹并检测护盾", () -> {
+			PrimedBomb bomb = find(PrimedBomb.class);
+			DamageInfo normal = DamageInfo.of(100, DamageType.TRUE, Dungeon.hero, Dungeon.hero);
+			DamageInfo special = DamageInfo.of(100, DamageType.TRUE, Dungeon.hero, new SoulRend());
+			h.check(bomb.finalMultiply(100, normal) == 0.8f && bomb.finalMultiply(100, special) == 1f,
+					"只有夺灵附伤能豁免炸弹限伤");
+			hit(bomb, 100);
+			h.check(bomb.HP == 20, "超过75的部分只受20%，剩余 " + bomb.HP);
+			bomb.damage(DamageInfo.of(10, DamageType.FIRE, Dungeon.hero, Dungeon.hero));
+			h.check(!bomb.isAlive(), "火伤翻倍，直接破坏不引爆");
+			hit(mech(), 50);
+			h.check(mech().shielding() == 0, "普通攻击不会触发免疫护盾");
+			hazard(10);
+			h.check(mech().HP == 940 && mech().shielding() == 50 && mech().buff(BlobImmunity.class) != null
+					&& mech().buff(PotionOfCleansing.Cleanse.class) != null, "环境伤害后护盾、净化和气体免疫");
+			hit(mech(), 250);
+			h.check(mech().exposed() && !mech().properties().contains(Char.Property.INORGANIC)
+					&& pending(mech()).equals("null") && mech().buff(DwarfMech.BombCooldown.class) == null, "跨入破损阶段打断机枪，刷新投弹");
+			int before = mech().HP;
+			DamageInfo burn = DamageInfo.of(6, DamageType.BURNING_STATUS, Dungeon.hero, new Burning());
+			mech().damage(burn.addFinalAddModifier(4, "bonus"));
+			h.check(mech().HP == before - 20 && mech().shielding() == 0, "操作员承受双倍环境伤害");
+		});
+		h.frames(5);
+		h.check(h.get(RegionBossSupport::marks) == 0, "中断后锁定区域消失");
+		h.screenshot("exposed");
+		h.saveAndReload();
+		h.frames(18);
+		h.check(h.get(() -> mech().exposed() && !mech().properties().contains(Char.Property.INORGANIC)), "读档后操作员仍在");
+		h.screenshot("exposed-loaded");
+		for (int phase = 1; phase <= 3; phase++) {
+			final int n = phase;
+			if (phase > 1) {
+				h.world("打进下一阶段", () -> {
+					hit(mech(), mech().HP + mech().shielding() - (1000 - n * 250 - 5));
+					h.check(mech().exposed() && !mech().raging(), "第" + n + "次露出");
+				});
+			}
+			advance(h, 2);
+			h.check(h.get(() -> mech().exposed() && !mech().raging() && mech().buff(DwarfMech.BombCooldown.class) == null), "三回合内不行动");
+			advance(h, 1);
+			h.world("计时到期", () -> {
+				h.check(!mech().exposed() && mech().raging() && mech().properties().contains(Char.Property.INORGANIC), "机甲恢复");
+				h.check(mech().shielding() >= 49 && mech().buff(BlobImmunity.class) != null, "无视技能冷却重启护盾");
+				h.check(mech().speed() == 1.5f && mech().attackDelay() == 0.5f && mech().attackSkill(Dungeon.hero) == 10, "狂暴属性");
+				DwarfMech.Overdrive rage = mech().buff(DwarfMech.Overdrive.class);
+				h.check(rage != null && rage.cooldown() == (n+1)*5, "狂暴持续 " + (rage == null ? "无" : rage.cooldown()));
+				mech().attackProc(Dungeon.hero, 1);
+				DwarfMech.Shredded loss = Dungeon.hero.buff(DwarfMech.Shredded.class);
+				h.require(loss != null, "闪避削减生效");
+				int amount = Math.min(3, 1+n);
+				h.check(loss.iconTextDisplay().equals("-"+amount), "阶段减闪叠层 " + loss.iconTextDisplay());
+				HitCheckEvent hit = new HitCheckEvent(mech(), Dungeon.hero, false, null, null, 10, 10);
+				EventManager.emit(hit);
+				h.check(hit.getEvasion() == 10 - amount && mech().baseCritSkill() == 20f, "真实事件减闪，暴击率提升");
+				hit = new HitCheckEvent(mech(), Dungeon.hero, false, null, null, 10, amount);
+				EventManager.emit(hit);
+				h.check(hit.getEvasion() == 0 && mech().baseCritSkill() == 100f, "闪避归零后必定暴击");
+				EventManager.emit(new HeroLevelUpEvent(Dungeon.hero, 1, 2));
+				h.check(Dungeon.hero.buff(DwarfMech.Shredded.class) == null, "升级清除");
+			});
+			if (phase == 1) h.screenshot("overdrive");
+		}
+		h.world("攻击、净化和击败", () -> {
+			mech().attack(Dungeon.hero, 1, 0, 0);
+			Blob gas = Dungeon.level.blobs.get(ToxicGas.class);
+			h.check(gas != null && gas.volume == 100 && (!Dungeon.level.solid[mech().pos] || gas.cur[mech().pos] == 0), "落空同样喷出100量毒气，避开实心王座");
+			mech().attackProc(Dungeon.hero, 0);
+			PotionOfCleansing.cleanse(Dungeon.hero);
+			h.check(Dungeon.hero.buff(DwarfMech.Shredded.class) == null, "净化解除削减");
+			Dungeon.level.drop(new Dart(), CityBossLevel.throne);
+		});
+		advance(h,1);
+		h.world("确认气体扩散和迟到的掉落", () -> {
+			h.check(Dungeon.level.blobs.get(ToxicGas.class).volume > 0, "下一回合毒气仍存在");
+			hit(mech(),5000);
+			Dungeon.level.drop(new Dart(), CityBossLevel.throne);
+			h.check(items(Dart.class) == 2 && Dungeon.level.heaps.get(CityBossLevel.throne) == null, "王座前后掉落都能拾取");
+			h.check(items(KingsCrown.class) == 1, "王冠发放一次");
+			h.check(!Dungeon.level.locked && Dungeon.level.map[bottom()] == Terrain.DOOR
+					&& Dungeon.level.map[top()] == Terrain.DOOR, "击败后上下门同时打开");
+		});
+		h.saveAndReload();
+		h.check(h.get(() -> !Dungeon.level.locked && items(KingsCrown.class) == 1 && Dungeon.level.mobs.stream().noneMatch(m ->
+				m instanceof DwarfMech || m instanceof PrimedBomb)), "重载后机甲与炸弹已清理，王冠不重复");
+	}
+}

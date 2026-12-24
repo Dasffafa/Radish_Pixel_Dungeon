@@ -21,6 +21,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SnDBGM;
 import com.shatteredpixel.shatteredpixeldungeon.Bones;
@@ -60,6 +63,30 @@ public class SewerBossLevel extends SewerLevel {
 		color2 = 0x59994a;
 	}
 	
+	public Mob sewerBoss() {
+		// 经典档仍在房间绘制时消耗原来的随机数。
+		if (Dungeon.layout == FloorLayout.CLASSIC && (Statistics.bigsnake_zikk || Random.Float() < 0.32f)) {
+			Statistics.bigsnake_zikk = true;
+			return new BigSnake_Zikk();
+		}
+		return new Goo();
+	}
+
+	public static class Serpent extends SewerBossLevel {
+		@Override
+		public Mob sewerBoss() {
+			Statistics.bigsnake_zikk = true;
+			return new BigSnake_Zikk();
+		}
+	}
+
+	public static class Crocodile extends SewerBossLevel {
+		@Override
+		public Mob sewerBoss() {
+			return new SewerCrocodile();
+		}
+	}
+
 	@Override
 	public void playLevelMusic() {
         if (SnDBGM.playLevelMusic()) return;
@@ -70,7 +97,7 @@ public class SewerBossLevel extends SewerLevel {
 
 		boolean bossAlive = false;
 		for (Mob m : mobs){
-			if (m instanceof Goo || m instanceof BigSnake_Zikk) {
+			if (m instanceof Goo || m instanceof BigSnake_Zikk || m instanceof SewerCrocodile) {
 				bossAlive = true;
 				break;
 			}

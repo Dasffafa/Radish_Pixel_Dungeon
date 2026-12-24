@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.ui.changelist.rapd;
 
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.RegionalSprite;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -19,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_22_Changes(changeInfos);
         add_v09_21_Changes(changeInfos);
         add_v09_20_Changes(changeInfos);
         add_v09_19_Changes(changeInfos);
@@ -41,6 +43,16 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_22_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.22", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+        changes = group(changeInfos, "rpd0922_boss");
+        entry(changes, new Image(Assets.Sprites.SEWER_CROCODILE, 12, 3, 16, 15), "rpd0922_croc", 1);
+        entry(changes, new Image(Assets.Sprites.CAVE_DRAGON, 16, 2, 16, 16), "rpd0922_dragon", 1);
+        entry(changes, new Image(Assets.Sprites.DWARF_MECH, 6, 1, 16, 16), "rpd0922_mech", 2);
     }
 
     public static void add_v09_21_Changes(ArrayList<ChangeInfo> changeInfos) {

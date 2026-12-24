@@ -21,6 +21,11 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.journal;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.PrimedBomb;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.CaveDragon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.HellFiend;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.FireCrystalFlower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Phoenix;
@@ -265,10 +270,10 @@ public enum MobBestiary {
                 Deminion.class, Gorgon.class, Deviloon.class, DemonLord.class, FireCrystalFlower.class, HellFiend.class
                 );
 
-        BOSSES.addEntities(Goo.class, BigSnake_Zikk.class,
+        BOSSES.addEntities(Goo.class, BigSnake_Zikk.class, SewerCrocodile.class,
                 Tengu.class,
-                Pylon.class, DM300.class,
-                DwarfKing.class,
+                Pylon.class, DM300.class, DragonCore.class, CaveDragon.class,
+                DwarfKing.class, PrimedBomb.class, DwarfMech.class,
                 YogDzewa.Larva.class, YogFist.BurningFist.class, YogFist.SoiledFist.class, YogFist.RottingFist.class, YogFist.RustedFist.class,YogFist.BrightFist.class, YogFist.DarkFist.class, YogDzewa.class);
 
         UNIVERSAL.addEntities(Wraith.class, Piranha.class, Mimic.class, GoldenMimic.class, EbonyMimic.class, Statue.class, GuardianTrap.Guardian.class, SentryRoom.Sentry.class);

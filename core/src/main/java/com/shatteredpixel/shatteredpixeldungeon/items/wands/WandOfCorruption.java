@@ -135,7 +135,7 @@ public class WandOfCorruption extends Wand {
 
 			Mob enemy = (Mob) ch;
 
-			if (enemy instanceof DwarfKing){
+			if (DwarfKing.throneBoss(enemy)){
 				Statistics.qualifiedForBossChallengeBadge = false;
 			}
 

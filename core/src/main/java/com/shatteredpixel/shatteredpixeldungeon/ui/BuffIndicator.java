@@ -65,6 +65,7 @@ public class BuffIndicator extends Component {
 	public static final String INVISIBLE = "invisible";
 	public static final String SHADOWS = "shadows";
 	public static final String WEAKNESS = "weakness";
+	public static final String MECH_SHRED = "mech_shred";
 	public static final String FROST = "frost";
 	public static final String BLINDNESS = "blindness";
 	public static final String COMBO = "combo";

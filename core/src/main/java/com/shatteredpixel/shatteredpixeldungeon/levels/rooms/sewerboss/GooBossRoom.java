@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.sewerboss;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
@@ -56,6 +58,12 @@ public abstract class GooBossRoom extends StandardRoom {
 		}
 	}
 	
+	protected void placeBoss(Level level) {
+		Mob boss = ((SewerBossLevel) level).sewerBoss();
+		boss.pos = level.pointToCell(center());
+		level.mobs.add(boss);
+	}
+
 	protected void setupGooNest( Level level ){
 		GooNest nest = new GooNest();
 		nest.setRect(left + width()/2 - 2, top + height()/2 - 2, 4 + width()%2, 4 + height()%2);

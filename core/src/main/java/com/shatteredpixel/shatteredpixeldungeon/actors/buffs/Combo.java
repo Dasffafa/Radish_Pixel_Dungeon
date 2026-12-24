@@ -458,8 +458,8 @@ public class Combo extends Buff implements ActionIndicator.Action {
 								&& PathFinder.distance[ch.pos] < Integer.MAX_VALUE) {
 							int aoeHit = Math.round(target.damageRoll() * 0.15f * count);
 							if (ch.buff(Vulnerable.class) != null) aoeHit *= 1.33f;
-							if (ch instanceof DwarfKing){
-								//change damage type for DK so that crush AOE doesn't count for DK's challenge badge
+							if (DwarfKing.throneBoss(ch)){
+								// 重击溅射不属于王座挑战的直接攻击。
 								ch.damage(DamageInfo.of(aoeHit, DamageType.PHYSICAL, target, this));
 							} else {
 								ch.damage(DamageInfo.of(aoeHit, DamageType.PHYSICAL, target, target));

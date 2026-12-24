@@ -22,6 +22,9 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -449,19 +452,28 @@ public class DwarfKing extends Mob {
 		return phase == 2 && effect != KingDamager.class;
 	}
 
+	public static boolean throneBoss(Char ch) {
+		return ch instanceof DwarfKing || ch instanceof DwarfMech;
+	}
+
+	// 只有直接使用武器、武力戒指或法杖才使王座挑战失格。闪电链只在主目标处判定。
+	public static void checkThroneChallenge(DamageInfo info) {
+		Object source = info.getSource();
+		boolean armed = source == Dungeon.hero && (info.getSourceItem() instanceof KindOfWeapon
+				|| Dungeon.hero.buff(RingOfForce.Force.class) != null);
+		// 千本等独立投射物直接以自身为伤害源，不能把法书反伤等间接来源也统计进去。
+		boolean projectile = info.getAttacker() == Dungeon.hero && source == info.getSourceItem()
+				&& source instanceof MissileWeapon;
+		if (armed || projectile || source instanceof Wand && !(source instanceof WandOfLightning)) {
+			Statistics.qualifiedForBossChallengeBadge = false;
+		}
+	}
+
 	@Override
 	public void damage(DamageInfo info) {
 		int dmg = info.getDamage();
 		Object src = info.getSource();
-		//hero counts as unarmed if they aren't attacking with a weapon and aren't benefiting from force
-		if (src == Dungeon.hero || Dungeon.hero.buff(RingOfForce.Force.class) != null){
-			Statistics.qualifiedForBossChallengeBadge = false;
-		//Corrosion, corruption, and regrowth do no direct damage and so have their own custom logic
-		//Transfusion damages DK and so doesn't need custom logic
-		//Lightning has custom logic so that chaining it doesn't DQ for the badge
-		} else if (src instanceof Wand && !(src instanceof WandOfLightning)){
-			Statistics.qualifiedForBossChallengeBadge = false;
-		}
+		checkThroneChallenge(info);
 
 		if (isInvulnerable(src.getClass())){
 			super.damage(info);

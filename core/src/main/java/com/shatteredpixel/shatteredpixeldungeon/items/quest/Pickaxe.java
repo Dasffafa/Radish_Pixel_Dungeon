@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.quest;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -79,15 +80,20 @@ public class Pickaxe extends MeleeWeapon {
 	
 	public boolean bloodStained = false;
 
+	public static boolean inMine() {
+		return Dungeon.level instanceof MiningLevel || Dungeon.level instanceof DragonBossLevel;
+	}
+
 	/** 交还前不能把任务唯一的镐子消耗为其他物品，领回后恢复正常用途。 */
 	public static boolean neededForQuest(Item item) {
-		return item instanceof Pickaxe && (Dungeon.level instanceof MiningLevel
+		return item instanceof Pickaxe && (inMine()
 				|| Blacksmith.Quest.given() && !Blacksmith.Quest.completed());
 	}
 
 	/** 旧档中镐子可能已被收录或嬗变。只为本次开凿提供基础数值，不生成背包物品。 */
 	public static Pickaxe miningTool(Hero hero) {
 		Pickaxe pick = hero.belongings.getItem(Pickaxe.class);
+		if (pick == null && Dungeon.level instanceof DragonBossLevel) return new Pickaxe();
 		if (pick == null && Dungeon.level instanceof MiningLevel && Blacksmith.Quest.started()
 				&& !Blacksmith.Quest.completed()) return new Pickaxe();
 		return pick;
@@ -108,7 +114,7 @@ public class Pickaxe extends MeleeWeapon {
 			actions.remove(AC_CONVERT_TO_JUTTE);
 			actions.remove(AC_READY_THROW);
 		}
-		if (Dungeon.level instanceof MiningLevel) {
+		if (inMine()) {
 			actions.remove(AC_DROP);
 			actions.remove(AC_THROW);
 		}
@@ -121,7 +127,7 @@ public class Pickaxe extends MeleeWeapon {
 		// 快捷栏可能在下矿前就绑定了这些操作。
 		if (neededForQuest(this) && (AC_CONVERT_TO_JUTTE.equals(action)
 				|| AC_SHARPENING_EDGE.equals(action) || AC_READY_THROW.equals(action))) return;
-		if (Dungeon.level instanceof MiningLevel && (AC_DROP.equals(action) || AC_THROW.equals(action))) return;
+		if (inMine() && (AC_DROP.equals(action) || AC_THROW.equals(action))) return;
 		super.execute( hero, action );
 		
 		if (action.equals(AC_MINE)) {
@@ -197,7 +203,7 @@ public class Pickaxe extends MeleeWeapon {
 	@Override
 	public boolean keptThroughLostInventory() {
 		//pickaxe is always kept when it's needed for the mining level
-		return super.keptThroughLostInventory() || Dungeon.level instanceof MiningLevel;
+		return super.keptThroughLostInventory() || inMine();
 	}
 
 	@Override

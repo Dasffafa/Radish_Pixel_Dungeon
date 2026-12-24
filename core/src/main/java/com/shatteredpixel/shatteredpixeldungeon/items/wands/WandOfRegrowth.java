@@ -116,7 +116,7 @@ public class WandOfRegrowth extends Wand {
 				}
 				Char ch = Actor.findChar(cell);
 				if (ch != null){
-					if (ch instanceof DwarfKing){
+					if (DwarfKing.throneBoss(ch)){
 						Statistics.qualifiedForBossChallengeBadge = false;
 					}
 					wandProc(ch, chargesPerCast());

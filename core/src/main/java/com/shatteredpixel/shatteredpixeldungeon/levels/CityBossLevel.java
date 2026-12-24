@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SnDBGM;
 import com.shatteredpixel.shatteredpixeldungeon.Bones;
@@ -224,6 +225,7 @@ public class CityBossLevel extends Level {
 	//returns a random pedestal that doesn't already have a summon inbound on it
 	public int getSummoningPos(){
 		Mob king = getKing();
+		if (king == null) return -1;
 		HashSet<DwarfKing.Summoning> summons = king.buffs(DwarfKing.Summoning.class);
 		ArrayList<Integer> positions = new ArrayList<>();
 		for (int pedestal : pedestals) {
@@ -305,6 +307,24 @@ public class CityBossLevel extends Level {
 		super.occupyCell( ch );
 	}
 
+	protected Mob throneBoss() {
+		return new DwarfKing();
+	}
+
+	public static class Mech extends CityBossLevel {
+		@Override
+		public Heap drop(Item item, int cell) {
+			// 机甲可能在王座上阵亡，致命一击的投掷物甚至晚于王冠落地。
+			if (cell == throne && solid[throne]) cell += width();
+			return super.drop(item, cell);
+		}
+
+		@Override
+		protected Mob throneBoss() {
+			return new DwarfMech();
+		}
+	}
+
 	@Override
 	public void seal() {
 		super.seal();
@@ -315,7 +335,7 @@ public class CityBossLevel extends Level {
 		Mob.holdAllies(this, doorPos);
 		Mob.restoreAllies(this, Dungeon.hero.pos, doorPos);
 
-		DwarfKing boss = new DwarfKing();
+		Mob boss = throneBoss();
 		boss.state = boss.WANDERING;
 		boss.pos = pointToCell(arena.center());
 		GameScene.add( boss );
@@ -594,9 +614,9 @@ public class CityBossLevel extends Level {
 			//DK arena tiles
 			} else {
 				if (Dungeon.level.map[cell] == Terrain.CUSTOM_DECO){
-					return Messages.get(CityBossLevel.class, "throne_desc");
+					return Messages.get(Dungeon.level, "throne_desc");
 				} else if (Dungeon.level.map[cell] == Terrain.PEDESTAL){
-					return Messages.get(CityBossLevel.class, "summoning_desc");
+					return Messages.get(Dungeon.level, "summoning_desc");
 				}
 			}
 

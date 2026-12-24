@@ -1,0 +1,127 @@
+package com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite;
+
+import com.watabou.utils.PointF;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
+import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
+import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.CaveDragon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.PrimedBomb;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.MobSprite;
+import com.watabou.noosa.TextureFilm;
+
+public abstract class BossSprite extends MobSprite {
+
+	// 0–3 待机，4–7 移动，8–11 攻击，12–15 死亡。龙与机甲的 16–19 为沉睡、驾驶舱打开。
+	// 龙核只用前八帧。炸弹前三行按列表示四档倒计时，最后一行为熄灭。
+	protected final TextureFilm film;
+
+	private BossSprite(String sheet, int width, int height, int death) {
+		texture(sheet);
+		film = new TextureFilm(texture, width, height);
+		idle = new Animation(5, true).frames(film, 0, 1, 2, 3);
+		run = death > 4 ? new Animation(10, true).frames(film, 4, 5, 6, 7) : idle.clone();
+		attack = death > 4 ? new Animation(12, false).frames(film, 8, 9, 10, 11) : new Animation(10, false).frames(film, 0, 1, 2, 3);
+		zap = attack.clone();
+		die = new Animation(10, false).frames(film, death, death + 1, death + 2, death + 3);
+		play(idle);
+	}
+
+	protected Animation rest(Char unit) {
+		return idle;
+	}
+
+	@Override
+	public void idle() {
+		play(rest(ch));
+	}
+
+	@Override
+	public void linkVisuals(Char unit) {
+		super.linkVisuals(unit);
+		play(rest(unit));
+	}
+
+	public static class Crocodile extends BossSprite {
+		public Crocodile() {
+			super(Assets.Sprites.SEWER_CROCODILE, 28, 18, 12);
+		}
+	}
+
+	public static class Core extends BossSprite {
+		public Core() {
+			super(Assets.Sprites.DRAGON_CORE, 16, 16, 4);
+		}
+	}
+
+	public static void rainEffects(CharSprite sprite, int[] points, boolean fire) {
+		if (sprite == null || sprite.parent == null) return;
+		boolean visible = false;
+		for (int cell : points) {
+			if (!Dungeon.level.heroFOV[cell]) continue;
+			visible = true;
+			if (fire) {
+				PointF end = DungeonTilemap.raisedTileCenterToWorld(cell);
+				PointF start = new PointF(end.x - 16, end.y - 64);
+				((MagicMissile) sprite.parent.recycle(MagicMissile.class)).reset(MagicMissile.FIRE,
+						start, end, () -> CellEmitter.center(cell).burst(FlameParticle.FACTORY, 12));
+			} else {
+				CellEmitter.get(cell).start(Speck.factory(Speck.ROCK), 0.07f, 10);
+			}
+		}
+		if (visible) PixelScene.shake(3, 0.45f);
+	}
+
+	public static class Dragon extends BossSprite {
+		private final Animation sleeping;
+
+		public Dragon() {
+			super(Assets.Sprites.CAVE_DRAGON, 32, 32, 12);
+			sleeping = new Animation(3, true).frames(film, 16, 17, 18, 19);
+		}
+
+		@Override
+		protected Animation rest(Char unit) {
+			return unit instanceof CaveDragon && ((CaveDragon) unit).isDormant() ? sleeping : idle;
+		}
+	}
+
+	public static class Mech extends BossSprite {
+		private final Animation opened;
+
+		public Mech() {
+			super(Assets.Sprites.DWARF_MECH, 26, 26, 12);
+			opened = new Animation(5, true).frames(film, 16, 17, 18, 19);
+		}
+
+		@Override
+		protected Animation rest(Char unit) {
+			return unit instanceof DwarfMech && ((DwarfMech) unit).exposed() ? opened : idle;
+		}
+	}
+
+	public static class Bomb extends BossSprite {
+		private final Animation[] stages = new Animation[4];
+
+		public Bomb() {
+			super(Assets.Sprites.PRIMED_BOMB, 16, 16, 12);
+			for (int i = 0; i < stages.length; i++) {
+				stages[i] = new Animation(4 + i, true).frames(film, i, i+4, i+8, i+4);
+			}
+			play(stages[0]);
+		}
+
+		@Override
+		protected Animation rest(Char unit) {
+			int fuse = unit instanceof PrimedBomb ? ((PrimedBomb) unit).remaining() : 4;
+			return stages[Math.max(0, Math.min(3, 4 - fuse))];
+		}
+	}
+}

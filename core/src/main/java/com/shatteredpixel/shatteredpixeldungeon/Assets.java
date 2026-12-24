@@ -476,6 +476,11 @@ public class Assets {
 
 		// Radish new Enemy
 		// Zone 1
+		public static final String SEWER_CROCODILE = "sprites/RadishEnemySprite/Boss/sewer_crocodile.png";
+		public static final String CAVE_DRAGON = "sprites/RadishEnemySprite/Boss/cave_dragon.png";
+		public static final String DRAGON_CORE = "sprites/RadishEnemySprite/Boss/dragon_core.png";
+		public static final String DWARF_MECH = "sprites/RadishEnemySprite/Boss/dwarf_mech.png";
+		public static final String PRIMED_BOMB = "sprites/RadishEnemySprite/Boss/primed_bomb.png";
 		public static final String SEWER_RABBIT = "sprites/RadishEnemySprite/ZoneOne/sewer_rabbit.png";
 		public static final String ROTTING_CORPSE = "sprites/RadishEnemySprite/ZoneOne/rotting_corpse.png";
 		public static final String GIANT_WORM="sprites/RadishEnemySprite/ZoneOne/giant_worm.png";

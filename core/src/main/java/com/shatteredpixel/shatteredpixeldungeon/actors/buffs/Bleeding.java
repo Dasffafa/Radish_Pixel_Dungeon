@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -148,7 +149,8 @@ public class Bleeding extends DamageOverTime {
                                                 Badges.validateDeathFromFriendlyMagic();
                                         }
                                         Dungeon.fail( this );
-                                        GLog.n( Messages.get(this, "ondeath") );
+                                        GLog.n(source == SewerCrocodile.class
+                                                ? Messages.get(SewerCrocodile.class, "roll_kill") : Messages.get(this, "ondeath"));
                                 }
 
                                 if (source == Sickle.HarvestBleedTracker.class && !target.isAlive()){

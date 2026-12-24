@@ -21,6 +21,11 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GnollKingBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
@@ -757,6 +762,15 @@ public class InterlevelScene extends PixelScene {
 		if (Dungeon.level.locked) {
 			ArrayList<Item> preservedItems = Dungeon.level.getItemsToPreserveFromSealedResurrect();
 
+			// 失去镐子或存档中的强制首领标志变化，都不应在复活时替换已经开战的首领。
+			if (Dungeon.layout == FloorLayout.EXPANDED && Branches.MAIN.equals(Dungeon.branchId)
+					&& (Dungeon.level instanceof DragonBossLevel || Dungeon.level instanceof SewerBossLevel
+					|| Dungeon.level instanceof CityBossLevel || Dungeon.level instanceof CavesBossLevel
+					|| Dungeon.level instanceof GnollKingBossLevel)) {
+				// 早期扩层档用同一个房间类保存粘咕和大蛇。
+				Dungeon.forcedLevelClass = Dungeon.level.getClass() == SewerBossLevel.class && Statistics.bigsnake_zikk
+						? SewerBossLevel.Serpent.class : Dungeon.level.getClass();
+			}
 			Dungeon.hero.resurrect();
 			level = Dungeon.newLevel();
 			Dungeon.levelJustGenerated = false;

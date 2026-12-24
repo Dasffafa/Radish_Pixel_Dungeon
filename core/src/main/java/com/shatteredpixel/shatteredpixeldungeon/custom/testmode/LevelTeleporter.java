@@ -1,5 +1,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.custom.testmode;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
+import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.depth;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -334,11 +337,15 @@ public class LevelTeleporter extends TestItem {
 
     private static final BossEntry[] BOSSES = {
             new BossEntry(5,  SewerBossLevel.class,     "boss_sewer"),
+            new BossEntry(5,  SewerBossLevel.Serpent.class,   "boss_serpent"),
+            new BossEntry(5,  SewerBossLevel.Crocodile.class, "boss_crocodile"),
             new BossEntry(10, PrisonBossLevel.class,    "boss_tengu"),
             new BossEntry(10, WardenBossLevel.class,    "boss_warden"),
             new BossEntry(15, CavesBossLevel.class,     "boss_dm300"),
             new BossEntry(15, GnollKingBossLevel.class, "boss_gnollking"),
+            new BossEntry(15, DragonBossLevel.class,    "boss_dragon"),
             new BossEntry(20, CityBossLevel.class,      "boss_dwarfking"),
+            new BossEntry(20, CityBossLevel.Mech.class, "boss_mech"),
             new BossEntry(25, HallsBossLevel.class,     "boss_yog"),
     };
 
@@ -505,12 +512,18 @@ public class LevelTeleporter extends TestItem {
 
             float ypos = 0;
             for (final BossEntry be : BOSSES) {
+                if (Dungeon.layout == FloorLayout.CLASSIC && (be.levelClass == SewerBossLevel.Crocodile.class
+                        || be.levelClass == CityBossLevel.Mech.class || be.levelClass == DragonBossLevel.class)) continue;
                 StyledButton btn = new StyledButton(Chrome.Type.RED_BUTTON,
                         M.L(LevelTeleporter.class, "interlevel_teleport_boss_entry",
                                 Dungeon.layout.at(be.depth), M.L(LevelTeleporter.class, be.nameKey))) {
                     @Override
                     protected void onClick() {
                         super.onClick();
+                        if (be.levelClass == DragonBossLevel.class && Dungeon.hero.belongings.getItem(Pickaxe.class) == null) {
+                            GLog.w(Messages.get(LevelTeleporter.class, "need_pickaxe"));
+                            return;
+                        }
                         jumpTo(Dungeon.layout.at(be.depth), Branches.MAIN, be.levelClass);
                     }
                 };
