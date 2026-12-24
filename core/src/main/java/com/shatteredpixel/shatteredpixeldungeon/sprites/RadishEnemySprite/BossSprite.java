@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
 import com.watabou.utils.PointF;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -19,7 +20,7 @@ import com.watabou.noosa.TextureFilm;
 
 public abstract class BossSprite extends MobSprite {
 
-	// 0–3 待机，4–7 移动，8–11 攻击，12–15 死亡。龙与机甲的 16–19 为沉睡、驾驶舱打开。
+	// 0–3 待机，4–7 移动，8–11 攻击，12–15 死亡。鳄鱼、龙和机甲的 16–19 为翻滚、沉睡和驾驶舱打开。
 	// 龙核只用前八帧。炸弹前三行按列表示四档倒计时，最后一行为熄灭。
 	protected final TextureFilm film;
 
@@ -50,8 +51,17 @@ public abstract class BossSprite extends MobSprite {
 	}
 
 	public static class Crocodile extends BossSprite {
+		private final Animation bite = attack;
+		private final Animation roll = new Animation(16, false).frames(film, 8, 16, 17, 18, 19, 11);
+
 		public Crocodile() {
-			super(Assets.Sprites.SEWER_CROCODILE, 28, 18, 12);
+			super(Assets.Sprites.SEWER_CROCODILE, 16, 16, 12);
+		}
+
+		@Override
+		public void attack(int cell) {
+			attack = ch instanceof SewerCrocodile && ((SewerCrocodile) ch).readyToRoll() ? roll : bite;
+			super.attack(cell);
 		}
 	}
 
@@ -97,7 +107,7 @@ public abstract class BossSprite extends MobSprite {
 		private final Animation opened;
 
 		public Mech() {
-			super(Assets.Sprites.DWARF_MECH, 26, 26, 12);
+			super(Assets.Sprites.DWARF_MECH, 20, 20, 12);
 			opened = new Animation(5, true).frames(film, 16, 17, 18, 19);
 		}
 

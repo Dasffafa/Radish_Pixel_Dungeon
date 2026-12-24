@@ -79,11 +79,11 @@ public class RegionalTraits implements Scenario {
 			Level.set(Arena.c(11, 10), Terrain.EMPTY);
 			spirit.HP = 80;
 			trample(Arena.c(5, 5), Terrain.HIGH_GRASS);
-			h.check(spirit.HP == 90 && spirit.baseStats()[0].equals("5-13"), "木灵看到踩草，回复并成长");
+			h.check(spirit.HP == 90 && spirit.baseStats()[0].equals("8-18"), "木灵看到踩草，回复并成长");
 			Level.set(Arena.c(5, 5), Terrain.WALL);
 			trample(Arena.c(6, 5), Terrain.HIGH_GRASS);
 			trample(Arena.c(3, 5), Terrain.FURROWED_GRASS);
-			h.check(spirit.HP == 90 && spirit.baseStats()[0].equals("5-13"), "隔墙与矮草不触发");
+			h.check(spirit.HP == 90 && spirit.baseStats()[0].equals("8-18"), "隔墙与矮草不触发");
 		});
 		h.saveAndReload();
 		h.world("位置重查，继续跨档累计", () -> {
@@ -98,7 +98,7 @@ public class RegionalTraits implements Scenario {
 					&& victim.buff(Vulnerable.class).cooldown() == 2f, "读档后累计到 15，斜角受伤易伤两回合");
 			h.check(Actor.findChar(far.pos).HP == 500, "两格外不受影响");
 			WoodSpirit tree = (WoodSpirit) Actor.findChar(spirit.pos);
-			h.check(tree.HP == 90 && tree.baseStats()[0].equals("5-13"), "读档保留成长");
+			h.check(tree.HP == 90 && tree.baseStats()[0].equals("8-18"), "读档保留成长");
 			HellFiend demon = (HellFiend) Actor.findChar(fiend.pos);
 			for (int i = 0; i < 2; i++) demon.damage(DamageInfo.trueDamage(50));
 			h.check(demon.HP == 20 && guards(demon) == 0, "剩下两次抵挡");

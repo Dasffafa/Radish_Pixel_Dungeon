@@ -159,6 +159,7 @@ public abstract class SecondaryArmor extends EquipableItem {
 	public String desc() {
 		StringBuilder sb = new StringBuilder();
 		sb.append(Messages.get(this, "base_desc", tier, DRMin(), DRMax(), STRReq()));
+		sb.append(" ").append(Messages.get(this, "growth_desc"));
 		// 力量不足那段只在真的不满足力量需求时显示
 		if (Dungeon.hero != null && Dungeon.hero.STR() < STRReq()) {
 			sb.append("\n\n").append(Messages.get(this, "strength_penalty"));

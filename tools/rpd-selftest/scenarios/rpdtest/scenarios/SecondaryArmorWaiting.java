@@ -1,5 +1,7 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoItem;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -50,5 +52,27 @@ public class SecondaryArmorWaiting implements Scenario {
 		h.world("恢复敌对", () -> third.alignment = Char.Alignment.ENEMY);
 		h.rest(1);
 		h.check(remaining(h) == 30, "再次达到三敌时恢复预警");
+		h.world("护甲格挡与力量不足", () -> {
+			Andromeda gloves = (Andromeda) Dungeon.hero.belongings.secondaryArmor();
+			gloves.level(1);
+			h.check(gloves.DRMin() == 2 && gloves.DRMax() == 2 && gloves.desc().contains("+3")
+					&& gloves.desc().contains("+8") && gloves.desc().contains("30"), "显示格挡门槛与冷却");
+			gloves.level(3);
+			h.check(gloves.DRMin() == 3 && gloves.DRMax() == 3, "三级增加一点");
+			gloves.level(8);
+			h.check(gloves.DRMin() == 4 && gloves.DRMax() == 4, "八级再增加一点");
+			gloves.level(1);
+			Dungeon.hero.STR = 10;
+		});
+		h.rest(1);
+		h.check(h.get(() -> Reflect.<Integer>get(Dungeon.hero, "andromedaSeenFoes") == 0), "失效期间不保留旧敌人数");
+		h.rest(29);
+		h.world("恢复力量", () -> Dungeon.hero.STR = 14);
+		h.rest(1);
+		h.check(remaining(h) == 30, "恢复力量后按当前视野预警");
+		h.world("查看仙女座", () -> GameScene.show(new WndInfoItem(Dungeon.hero.belongings.secondaryArmor())));
+		h.frames(12);
+		h.screenshot("andromeda");
+		h.closeWindows();
 	}
 }

@@ -9,11 +9,14 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.Region
 import com.watabou.utils.Bundle;
 
 public class WoodSpirit extends RegionalMob implements AttackBundle.WeaponRoller {
+	private static final int BASE_MIN = 7;
+	private static final int BASE_MAX = 17;
+
 	{
 		spriteClass = RegionalSprite.Spirit.class;
 		HP = HT = 120;
-		minDamage = 4;
-		maxDamage = 12;
+		minDamage = BASE_MIN;
+		maxDamage = BASE_MAX;
 		maxArmor = 4;
 		defenseSkill = 10;
 		accuracy = 18;
@@ -38,20 +41,20 @@ public class WoodSpirit extends RegionalMob implements AttackBundle.WeaponRoller
 
 	@Override
 	public int rollEquippedDamage(KindOfWeapon weapon) {
-		return weapon.damageRoll(this) + (minDamage - 4);
+		return weapon.damageRoll(this) + (minDamage - BASE_MIN);
 	}
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
-		bundle.put("growth", minDamage - 4);
+		bundle.put("growth", minDamage - BASE_MIN);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 		int growth = bundle.getInt("growth");
-		minDamage = 4 + growth;
-		maxDamage = 12 + growth;
+		minDamage = BASE_MIN + growth;
+		maxDamage = BASE_MAX + growth;
 	}
 }

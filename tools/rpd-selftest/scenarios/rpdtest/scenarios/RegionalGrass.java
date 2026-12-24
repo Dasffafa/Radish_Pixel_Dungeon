@@ -33,7 +33,7 @@ public class RegionalGrass implements Scenario {
 					h.require(Dungeon.level.heaps.get(pos) != null && Dungeon.level.map[pos] == Terrain.FURROWED_GRASS,
 							"掉落与女猎手留草均生效");
 					h.check(root.count() == 1, "同格掉落不再触发竹头木屑");
-					h.check(tree.HP == 70 && tree.baseStats()[0].equals((4+i) + "-" + (12+i)),
+					h.check(tree.HP == 70 && tree.baseStats()[0].equals((7+i) + "-" + (17+i)),
 							"第 " + i + " 次踩踏仅成长一次，生命 " + tree.HP + "，攻击 " + tree.baseStats()[0]);
 					return;
 				}

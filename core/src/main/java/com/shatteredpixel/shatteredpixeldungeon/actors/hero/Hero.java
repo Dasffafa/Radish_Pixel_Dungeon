@@ -1363,20 +1363,6 @@ public class Hero extends Char {
 			}
 		}
 
-		// 仙女座：视野内敌人从少于 3 个变成 3 个或以上时，预警一次
-		if (belongings.secondaryArmor() instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.Andromeda
-				&& STR() >= belongings.secondaryArmor().STRReq()) {
-			int androFoes = 0;
-			for (Mob am : Dungeon.level.mobs.toArray(new Mob[0])) {
-				if (am.alignment == Alignment.ENEMY && Dungeon.level.heroFOV[am.pos]) androFoes++;
-			}
-			if (androFoes >= 3 && andromedaSeenFoes < 3 && turnTime >= andromedaReadyAt) {
-				GLog.w( Messages.get( com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.Andromeda.class, "warning" ) );
-				andromedaReadyAt = turnTime + 30;
-			}
-			andromedaSeenFoes = androFoes;
-		}
-
 		int mobcount = 0;
 		if (hero.hasTalent(Talent.HIDE_IN_CROWD)){
 			for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])){
@@ -1415,6 +1401,18 @@ public class Hero extends Char {
 		}
 
 		checkVisibleMobs();
+		// 使用本回合更新后的视野。卸下或力量不足时清掉旧计数，保留冷却。
+		if (belongings.secondaryArmor() instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.Andromeda
+				&& STR() >= belongings.secondaryArmor().STRReq()) {
+			if (visibleEnemies() >= 3 && andromedaSeenFoes < 3 && turnTime >= andromedaReadyAt) {
+				GLog.w(Messages.get(com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.Andromeda.class, "warning"));
+				andromedaReadyAt = turnTime + 30;
+			}
+			andromedaSeenFoes = visibleEnemies();
+		} else {
+			andromedaSeenFoes = 0;
+		}
+
 		BuffIndicator.refreshHero();
 		BuffIndicator.refreshAllBosses();
 

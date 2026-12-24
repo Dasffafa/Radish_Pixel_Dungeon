@@ -122,20 +122,37 @@ public class MagicWarrior extends HeroSubClass {
 			announced = false;
 		}
 
-		private int hits = 0;
+		private static final int REQUIRED = 5;
+		private static final float WINDOW = 10f;
+		// 记录相对最近一次攻防的剩余时间，避免切层和存档调整 Actor 的全局时间。
+		private final float[] remaining = new float[REQUIRED];
+
+		// 浮点调度可能让冷却略大于窗口，负的经过时间会把空槽误算成命中。
+		private float elapsed() {
+			return Math.max(0f, WINDOW - cooldown());
+		}
 
 		public int hits() {
-			return hits;
+			float elapsed = elapsed();
+			int count = 0;
+			for (float time : remaining) {
+				if (time > elapsed) count++;
+			}
+			return count;
 		}
 
 		public void onHit() {
-			hits++;
+			float elapsed = elapsed();
+			for (int i = 0; i < REQUIRED - 1; i++) {
+				remaining[i] = Math.max(0, remaining[i + 1] - elapsed);
+			}
+			remaining[REQUIRED - 1] = WINDOW;
+			spend(elapsed);
 		}
 
 		@Override
 		public boolean act() {
-			hits = Math.max( 0, hits - 1 );
-			spend( TICK );
+			detach();
 			return true;
 		}
 
@@ -144,18 +161,24 @@ public class MagicWarrior extends HeroSubClass {
 			return BuffIndicator.NONE;
 		}
 
-		private static final String HITS = "hits";
-
 		@Override
-		public void storeInBundle( Bundle bundle ) {
-			super.storeInBundle( bundle );
-			bundle.put( HITS, hits );
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put("remaining", remaining);
 		}
 
 		@Override
-		public void restoreFromBundle( Bundle bundle ) {
-			super.restoreFromBundle( bundle );
-			hits = bundle.getInt( HITS );
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			if (bundle.contains("remaining")) {
+				float[] saved = bundle.getFloatArray("remaining");
+				System.arraycopy(saved, 0, remaining, 0, Math.min(saved.length, REQUIRED));
+			} else {
+				// 旧档只有未衰减的次数，无法还原每次攻击时间，沿用原先的逐回合衰减。
+				int hits = Math.min(REQUIRED, bundle.getInt("hits"));
+				for (int i = 0; i < hits; i++) remaining[REQUIRED - 1 - i] = WINDOW - i;
+				if (hits > 0) spend(hits - 1);
+			}
 		}
 	}
 

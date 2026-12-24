@@ -2,16 +2,12 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.SkeletonKey;
-import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.BossSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
@@ -26,7 +22,9 @@ public class SewerCrocodile extends RegionBoss {
 		maxLvl = 15;
 	}
 
-	private boolean frenzy;
+	private static final int ROLL_DAMAGE = 30;
+	private int lostHealth;
+	private int rollStacks;
 	private boolean rolling;
 
 	private boolean inWater() {
@@ -40,7 +38,7 @@ public class SewerCrocodile extends RegionBoss {
 
 	@Override
 	public float speed() {
-		return super.speed() * (inWater() ? 1.25f : 1f);
+		return super.speed() * (1f + (inWater() ? 0.25f : 0f) + 0.25f * rollStacks);
 	}
 
 	@Override
@@ -60,78 +58,45 @@ public class SewerCrocodile extends RegionBoss {
 
 	@Override
 	public void damage(DamageInfo info) {
+		int before = HP;
 		super.damage(info);
-		if (!frenzy && isAlive() && HP * 2 <= HT) {
-			frenzy = true;
-			GLog.w(Messages.get(this, "frenzy"));
+		if (!isAlive() || HP >= before) return;
+		lostHealth += before - HP;
+		if (lostHealth >= ROLL_DAMAGE) {
+			rollStacks += lostHealth / ROLL_DAMAGE;
+			lostHealth %= ROLL_DAMAGE;
+			if (sprite != null && sprite.visible) GLog.w(Messages.get(this, "frenzy", rollStacks));
 		}
 	}
 
-	// 用真实行走地形再过滤一次弹道，避免穿过深渊、地形障碍或其他单位。
-	private int landing(Char victim) {
-		if (victim == null || pos == victim.pos || !victim.isAlive()) return -1;
-		if (Dungeon.level.adjacent(pos, victim.pos)) return pos;
-		if (rooted) return -1;
-		Ballistica path = new Ballistica(pos, victim.pos, Ballistica.PROJECTILE);
-		if (path.collisionPos != victim.pos || path.dist < 2) return -1;
-		for (int i = 1; i < path.dist; i++) {
-			int cell = path.path.get(i);
-			if (!Dungeon.level.passable[cell] || Dungeon.level.solid[cell]
-					|| Dungeon.level.pit[cell] || Actor.findChar(cell) != null) return -1;
-		}
-		return path.path.get(path.dist - 1);
+	public boolean readyToRoll() {
+		return rollStacks > 0;
 	}
 
 	@Override
-	protected boolean canAttack(Char victim) {
-		return frenzy ? landing(victim) != -1 : super.canAttack(victim);
+	public String description() {
+		String text = super.description();
+		return readyToRoll() ? text + "\n\n" + Messages.get(this, "ready", rollStacks, 2 * rollStacks) : text;
 	}
 
 	@Override
-	protected boolean doAttack(Char victim) {
-		if (!frenzy) return super.doAttack(victim);
-		final int to = landing(victim);
-		if (to < 0) {
-			spendConstant(TICK);
-			return true;
+	public boolean attack(Char victim, float dmgMulti, float dmgBonus, float accMulti) {
+		// 击杀提示在命中结算之后才读取，保留本次攻击的类型。
+		rolling = readyToRoll();
+		try {
+			return super.attack(victim, dmgMulti, dmgBonus, accMulti);
+		} finally {
+			rolling = false;
 		}
-		if (sprite != null && sprite.parent != null && (sprite.visible || Dungeon.level.heroFOV[to])) {
-			final CharSprite view = sprite;
-			float duration = Math.min(0.35f, 0.18f + 0.03f * distance(victim));
-			view.visible = true;
-			view.angularSpeed = (victim.pos % Dungeon.level.width() < pos % Dungeon.level.width() ? -360f : 360f) / duration;
-			view.jump(pos, to, 3f, duration, () -> {
-				view.angularSpeed = view.angle = 0;
-				finishRoll(victim, to);
-				next();
-			});
-			return false;
-		}
-		finishRoll(victim, to);
-		return true;
-	}
-
-	private void finishRoll(Char victim, int to) {
-		if (isAlive() && to != pos && landing(victim) == to) move(to, false);
-		if (sprite != null && isAlive()) sprite.place(pos);
-		if (isAlive() && victim.isAlive() && Dungeon.level.adjacent(pos, victim.pos)
-				&& Actor.findChar(victim.pos) == victim && !isCharmedBy(victim)) {
-			rolling = true;
-			try {
-				attack(victim);
-			} finally {
-				rolling = false;
-			}
-			Invisibility.dispel(this);
-		}
-		spendConstant(TICK);
 	}
 
 	@Override
 	public int attackProc(Char victim, int damage) {
-		if (rolling) {
+		if (rolling && readyToRoll()) {
+			int strength = 2 * rollStacks;
+			rollStacks = 0;
 			Bleeding bleed = Buff.affect(victim, Bleeding.class);
-			if (bleed != null) bleed.inflict(2, SewerCrocodile.class, this);
+			if (bleed != null) bleed.inflict(bleed.level() + strength, SewerCrocodile.class, this);
 			if (victim == Dungeon.hero) Statistics.qualifiedForBossChallengeBadge = false;
 		}
 		return super.attackProc(victim, damage);
@@ -156,12 +121,16 @@ public class SewerCrocodile extends RegionBoss {
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
-		bundle.put("frenzy", frenzy);
+		bundle.put("roll_stacks", rollStacks);
+		bundle.put("roll_progress", lostHealth);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
-		frenzy = bundle.getBoolean("frenzy") || HP * 2 <= HT;
+		// 旧档只记半血狂暴，按已失生命补算一次，之后只读剩余层数和进度。
+		int lost = Math.max(0, HT - HP);
+		rollStacks = bundle.contains("roll_stacks") ? bundle.getInt("roll_stacks") : lost / ROLL_DAMAGE;
+		lostHealth = bundle.contains("roll_progress") ? bundle.getInt("roll_progress") : lost % ROLL_DAMAGE;
 	}
 }
