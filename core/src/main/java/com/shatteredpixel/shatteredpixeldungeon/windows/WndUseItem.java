@@ -22,6 +22,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.MagicWarrior;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
@@ -128,10 +130,24 @@ public class WndUseItem extends WndInfoItem {
 				}
 
 			}
+			if (MagicWarrior.canPurgeCurse(Dungeon.hero, item)) {
+				RedButton convert = new RedButton(Messages.get(HeroSubClass.class, "magicwarrior_curse_convert"), 8) {
+					@Override
+					protected void onClick() {
+						if (!MagicWarrior.purgeCurseOnEquip(Dungeon.hero, item)) return;
+						Item.updateQuickslot();
+						WndUseItem.this.hide();
+						GameScene.show(new WndUseItem(owner, item));
+					}
+				};
+				convert.setSize(convert.reqWidth(), BUTTON_HEIGHT);
+				buttons.add(convert);
+				add(convert);
+			}
 			y = layoutButtons(buttons, width, y);
 		}
 		
-		resize( width, (int)(y) );
+		fitActions((int)Math.ceil(y));
 	}
 
 	private static float layoutButtons(ArrayList<RedButton> buttons, float width, float y){

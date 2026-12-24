@@ -22,22 +22,19 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.MagicWarrior;
-import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.DiceMageUI;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RoundedFrame;
 import com.shatteredpixel.shatteredpixeldungeon.ui.UITheme;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.watabou.noosa.Gizmo;
+import com.watabou.noosa.ui.Component;
 
 public class WndInfoItem extends Window {
 	
@@ -50,6 +47,10 @@ public class WndInfoItem extends Window {
 
 	//only one WndInfoItem can appear at a time
 	private static WndInfoItem INSTANCE;
+
+	private RenderedTextBlock description;
+	private RoundedFrame descriptionFrame;
+	private ScrollPane scroll;
 
 	public WndInfoItem( Heap heap ) {
 
@@ -105,7 +106,6 @@ public class WndInfoItem extends Window {
 	private void fillFields( Item item ) {
 		if (UITheme.isDiceMage()) {
 			layoutDiceItem(item);
-			maybeAddCurseButton(item);
 			return;
 		}
 		
@@ -122,36 +122,11 @@ public class WndInfoItem extends Window {
 		RenderedTextBlock txtInfo = PixelScene.renderTextBlock( item.displayInfo(), 6 );
 		
 		layoutFields(titlebar, txtInfo);
-		maybeAddCurseButton( item );
 	}
 
-	/** 魔武士：在物品详情下方提供手动转化诅咒按钮。 */
-	private void maybeAddCurseButton( Item item ) {
-		if (!(item instanceof EquipableItem) || Dungeon.hero == null) {
-			return;
-		}
-		EquipableItem eq = (EquipableItem) item;
-		if (!Dungeon.hero.hasSubClass(HeroSubClasses.MAGIC_WARRIOR)) {
-			return;
-		}
-		if (!eq.cursed || Dungeon.hero.buff( MagicWarrior.CursePurgeCooldown.class ) != null) {
-			return;
-		}
-
-		RedButton btn = new RedButton( Messages.get( HeroSubClass.class, "magicwarrior_curse_convert" ) ) {
-			@Override
-			protected void onClick() {
-				MagicWarrior.purgeCurseOnEquip( Dungeon.hero, item );
-				hide();
-				GameScene.show( new WndInfoItem( item ) );
-			}
-		};
-		btn.setRect( 0, height + GAP, width, 16 );
-		add( btn );
-		resize( (int) width, (int) (btn.bottom() + 2) );
-	}
-
-	private void layoutFields(IconTitle title, RenderedTextBlock info){		int width = WIDTH_MIN;
+	private void layoutFields(IconTitle title, RenderedTextBlock info) {
+		description = info;
+		int width = WIDTH_MIN;
 
 		info.maxWidth(width);
 
@@ -184,7 +159,7 @@ public class WndInfoItem extends Window {
 	private void layoutDiceItem(Item item) {
 		int width = PixelScene.landscape() ? 150 : 132;
 		chrome.hardlight(DiceMageUI.DARK);
-		int lineColor = DiceMageUI.itemLineColor(item, item.isEquipped(com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero));
+		int lineColor = DiceMageUI.itemLineColor(item, item.isEquipped(Dungeon.hero));
 		ItemSlot icon = new ItemSlot(item);
 		icon.setRect(DICE_PAD, DICE_PAD, DICE_ICON, DICE_ICON);
 		RoundedFrame iconFrame = UITheme.roundedFrame(DiceMageUI.BLACK, lineColor);
@@ -230,12 +205,52 @@ public class WndInfoItem extends Window {
 		info.maxWidth((int)(width - DICE_PAD * 4));
 		info.setPos(DICE_PAD * 2, top + DICE_PAD * 2);
 
-		RoundedFrame bodyFrame = UITheme.roundedFrame(DiceMageUI.PANEL, lineColor);
-		bodyFrame.setRect(0, top + DICE_PAD, width, info.height() + DICE_PAD * 4);
-		add(bodyFrame);
+		description = info;
+		descriptionFrame = UITheme.roundedFrame(DiceMageUI.PANEL, lineColor);
+		descriptionFrame.setRect(0, top + DICE_PAD, width, info.height() + DICE_PAD * 4);
+		add(descriptionFrame);
 		add(info);
 
-		resize(width, (int)(bodyFrame.bottom() + DICE_PAD));
+		resize(width, (int)(descriptionFrame.bottom() + DICE_PAD));
+	}
+
+	// 操作行数由物品和语言决定。按钮排好后只压缩正文，标题和操作区始终留在屏内。
+	protected final void fitActions(int bottom) {
+		int excess = bottom + chrome.marginVer() + 4 - PixelScene.uiCamera.height;
+		if (excess <= 0) {
+			resize(width, bottom);
+			return;
+		}
+		int shift = Math.min(excess, Math.max(0, (int)description.height() - 16));
+		float left = description.left();
+		float top = description.top();
+		int viewWidth = (int)(width - 2 * left);
+		int viewHeight = (int)description.height() - shift;
+		for (Gizmo child : members) {
+			if (child instanceof RedButton) {
+				RedButton button = (RedButton)child;
+				button.setPos(button.left(), button.top() - shift);
+			}
+		}
+		if (descriptionFrame != null) {
+			descriptionFrame.setSize(width, descriptionFrame.height() - shift);
+		}
+		resize(width, bottom - shift);
+		remove(description);
+		description.maxWidth(viewWidth - 2);
+		description.setPos(0, 0);
+		Component body = new Component();
+		body.add(description);
+		body.setSize(viewWidth, (int)Math.ceil(description.height()));
+		scroll = new ScrollPane(body);
+		add(scroll);
+		scroll.setRect(left, top, viewWidth, viewHeight);
+	}
+
+	@Override
+	public void offset(int xOffset, int yOffset) {
+		super.offset(xOffset, yOffset);
+		if (scroll != null) scroll.setPos(scroll.left(), scroll.top());
 	}
 
 	private String itemTags(Item item) {

@@ -114,7 +114,7 @@ public class WndTradeItem extends WndInfoItem {
 
 		}
 
-		resize( width, (int)pos );
+		fitActions((int)Math.ceil(pos));
 	}
 
 	//buying
@@ -202,7 +202,7 @@ public class WndTradeItem extends WndInfoItem {
 
 		}
 
-		resize(width, (int) pos);
+		fitActions((int)Math.ceil(pos));
 	}
 	
 	@Override

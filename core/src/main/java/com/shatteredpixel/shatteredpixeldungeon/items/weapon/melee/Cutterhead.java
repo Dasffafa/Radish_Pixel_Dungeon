@@ -1,42 +1,51 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
-import com.watabou.utils.Random;
+import com.watabou.utils.PathFinder;
 
 public class Cutterhead extends MeleeWeapon {
-    //private static ItemSprite.Glowing RED = new ItemSprite.Glowing( 0x660022 );
-    {
-        image = ItemSpriteSheet.CUTTERHEAD;
-        hitSound = Assets.Sounds.HIT_SLASH;
-        hitSoundPitch = 1f;
 
-        tier = 5;
-    }
+	{
+		image = ItemSpriteSheet.CUTTERHEAD;
+		hitSound = Assets.Sounds.HIT_SLASH;
+		tier = 5;
+	}
 
-    //Basically this weapon only does half damage
-    @Override
-    public int min(int lvl){
-        return Math.round(super.min(lvl) * 0.5f);
-    }
+	@Override
+	public int min(int lvl) {
+		return Math.round(super.min(lvl) * 0.5f);
+	}
 
-    @Override
-    public int max(int lvl) {
-        return Math.round(4 * (tier + 1) +    //24 base, down from 30
-                lvl * (tier) * 0.5f);         //scaling down
-    }
+	@Override
+	public int max(int lvl) {
+		return Math.round(4 * (tier + 1) + lvl * tier * 0.5f);
+	}
 
-    @Override
-    public int proc(Char attacker, Char defender, int damage) {
-        if (!(defender.properties().contains(Char.Property.INORGANIC))) {
-            Bleeding.finishAllBleedingDamage(defender);
-            Buff.affect(defender, Bleeding.class).inflict(damage, this.getClass(), attacker);
-        }
-        return super.proc(attacker, defender, damage);
-    }
+	private boolean bleed(Char attacker, Char target, int strength) {
+		if (!target.isActive() || target.isInvulnerable(getClass()) || target.isImmune(Bleeding.class)) return false;
+		Bleeding wound = Buff.affect(target, Bleeding.class);
+		if (target.buff(Bleeding.class) != wound) return false;
+		wound.inflict(strength, getClass(), attacker);
+		return true;
+	}
+
+	@Override
+	public int proc(Char attacker, Char defender, int damage) {
+		// 在本次攻击扣血前溅出，致命一击也能触发。只施加流血，不再发动攻击或结清旧伤。
+		if (damage > 0 && bleed(attacker, defender, damage)) {
+			int splash = Math.max(1, Math.round(damage / 4f));
+			for (int step : PathFinder.NEIGHBOURS8) {
+				Char other = Actor.findChar(defender.pos + step);
+				if (other == null || other == attacker || other.alignment == Char.Alignment.NEUTRAL
+						|| other.alignment == attacker.alignment) continue;
+				bleed(attacker, other, splash);
+			}
+		}
+		return super.proc(attacker, defender, damage);
+	}
 }

@@ -10,17 +10,17 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import java.util.HashMap;
 
 public enum WeaponFamily {
-	SWORD(Form.SLASH, Aberforth.class, Sword.class, Greatsword.class, Shortsword.class, Longsword.class, WornShortsword.class, CircleSword.class, Bloodblade.class, DarkShadowSword.class, Darksword.class, FogSword.class, GiantKiller.class, Glasssword.class, KnightGS.class, RunicBlade.class, SilentPriceBlade.class, WhiteKingGodSword.class, WingSword.class, NamelessSword.class),
-	BLADE(Form.SLASH, KillBoatSword.class, Glaive.class, AntiqueKatana.class, Masamune.class, Muramasa.class, Scimitar.class, Katana.class, Yamato.class, RuneSlade.class, MultiTool.class, PaperCutter.class, SpaceFragment.class, Cutterhead.class),
-	AXE(Form.SLASH, Axe_D.class, BattleAxe.class, Greataxe.class, HandAxe.class, HeadCleaver.class, RavenousHydra.class, Tomahawk.class),
+	SWORD(Form.SLASH, Aberforth.class, Sword.class, Greatsword.class, Shortsword.class, Longsword.class, WornShortsword.class, Bloodblade.class, DarkShadowSword.class, Darksword.class, FogSword.class, GiantKiller.class, Glasssword.class, KnightGS.class, RunicBlade.class, WhiteKingGodSword.class, WingSword.class, NamelessSword.class),
+	BLADE(Form.SLASH, KillBoatSword.class, Glaive.class, AntiqueKatana.class, Masamune.class, Muramasa.class, Scimitar.class, Katana.class, Yamato.class, RuneSlade.class, MultiTool.class, PaperCutter.class, SpaceFragment.class, Cutterhead.class, CircleSword.class, HeadCleaver.class),
+	AXE(Form.SLASH, Axe_D.class, BattleAxe.class, Greataxe.class, HandAxe.class, RavenousHydra.class, Tomahawk.class),
 	ODACHI(Form.STRIKE, Taijutsu.class),
 	CHAIN_SCYTHE(Form.STRIKE, LockChain.class),
-	SCYTHE(Form.SLASH, Scythe.class, Sickle.class, WarScythe.class),
+	SCYTHE(Form.SLASH, Scythe.class, Sickle.class, WarScythe.class, SilentPriceBlade.class),
 	CLAW(Form.SLASH, BoneClaw.class),
 	SPEAR(Form.PIERCE, Chibayari.class, BoneSpear.class, RottenLance.class, Seekingspear.class, SnakeSpear.class, Spear.class, FishingSpear.class, Javelin.class, ThrowingSpear.class, Trident.class),
-	DAGGER(Form.PIERCE, AssassinsBlade.class, Dagger.class, Dirk.class, DirkOfB.class, Grimtooth.class, Katar.class, Sai.class, SilverSting.class, SufferingDagger.class, Kunai.class, ThrowingKnife.class),
+	DAGGER(Form.PIERCE, AssassinsBlade.class, Dagger.class, Dirk.class, DirkOfB.class, Grimtooth.class, Sai.class, SilverSting.class, SufferingDagger.class, Kunai.class, ThrowingKnife.class),
 	THRUSTING_SWORD(Form.PIERCE, Rapier.class, DualDuelDaggers.class),
-	SPIKE(Form.PIERCE, Pickaxe.class, ReplacePoint.class, Senbon.class, ThrowingSpike.class, GrapplingHook.class),
+	SPIKE(Form.PIERCE, Katar.class, Pickaxe.class, ReplacePoint.class, Senbon.class, ThrowingSpike.class, GrapplingHook.class),
 	ARROW(Form.PIERCE, Dart.class, SpiritBow.SpiritArrow.class, SpiritBow.ALTSpiritArrow.class, CompositeCrossbow.CrossbowArrow.class),
 	BOW(Form.PIERCE, SpiritBow.class),
 	BLUNT(Form.STRIKE, Crowbar.class, Spanner.class, Waterwheel.class),
@@ -33,7 +33,7 @@ public enum WeaponFamily {
 	RELIC(Form.STRIKE, Beecomb.class, CelestialSphere.class, Holyankh.class, MetalCross.class, Morello.class, Rlyeh.class, ShadowBooks.class),
 	HEAVY(Form.STRIKE, BreakBall.class, ForceCube.class, HeavyBoomerang.class, TheGreatDead.class, ThrowingStone.class),
 	THROWING_BLADE(Form.SLASH, Shuriken.class),
-	CANNON(Form.STRIKE, HeavyCannon.class);
+	CANNON(Form.STRIKE, HeavyCannon.class, HolyDecree.class);
 
 	public enum Form {
 		STRIKE, PIERCE, SLASH;

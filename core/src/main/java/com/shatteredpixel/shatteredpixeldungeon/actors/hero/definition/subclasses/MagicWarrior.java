@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
@@ -15,19 +16,20 @@ import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfMight;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
-import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sword;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.HeroIcon;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
 
 /**
  * 魔武士：战士的第三转职。
  *
  * 物理攻击会附加一段与手持武器附魔相关的魔法伤害（剑类翻倍）；
- * 使用法杖/法力结晶会强化下一次攻击的附魔强度（最多叠 10 层）；
+ * 使用法杖/法力结晶会强化下一次命中的额外魔伤（最多叠 10 层）；
  * 可自由穿脱带诅咒的装备，并能把诅咒转化为随机附魔（1000 回合冷却）。
  */
 public class MagicWarrior extends HeroSubClass {
@@ -63,12 +65,13 @@ public class MagicWarrior extends HeroSubClass {
 
 		// 徒手（含武力之戒）同样追加，不要求手里有武器对象
 		int bonus = Math.round( damage * 0.2f * power * mult );
-		if (w instanceof Sword) {
+		WeaponFamily family = WeaponFamily.of(w);
+		if (family != null && family.category() == WeaponFamily.Category.SWORD) {
 			bonus *= 2;
 		}
 
 		if (bonus > 0) {
-			enemy.damage( new DamageInfo( bonus, DamageType.MAGICAL, hero, w, this ) );
+			AttackBundle.enqueue( enemy, new DamageInfo( bonus, DamageType.MAGICAL, hero, w, this ) );
 		}
 
 		// 消耗叠加
@@ -194,7 +197,7 @@ public class MagicWarrior extends HeroSubClass {
         Buff.affect( hero, MagicWarriorCharge.class ).addStack();
     }
 
-	// 使用法力结晶时：叠加附魔强化（伤害由 Talent.onScrollUsed 触发，避免重复结算）
+	// 使用法力结晶时：叠加魔伤强化（伤害由 Talent.onScrollUsed 触发，避免重复结算）
 	public static void onMagicCrystalUsed( Hero hero ) {
 		gainCharge( hero );
 	}
@@ -203,24 +206,31 @@ public class MagicWarrior extends HeroSubClass {
         return hero != null
                 && hero.hasSubClass(com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses.MAGIC_WARRIOR);
     }
-	public static void purgeCurseOnEquip( Hero hero, Item item ) {
-		if (!canHandleCursed( hero ) || !(item instanceof EquipableItem)) {
-			return;
+
+	public static boolean canPurgeCurse( Hero hero, Item item ) {
+		if (!canHandleCursed(hero) || !hero.isAlive() || !(item instanceof EquipableItem)
+				|| !item.cursedKnown || hero.buff(CursePurgeCooldown.class) != null
+				|| !hero.belongings.contains(item)) return false;
+		// 升级可能已经解除穿脱限制，但留下诅咒附魔或刻印。
+		return item.cursed || (item instanceof Weapon && ((Weapon) item).hasCurseEnchant())
+				|| (item instanceof Armor && ((Armor) item).hasCurseGlyph());
+	}
+
+	public static boolean purgeCurseOnEquip( Hero hero, Item item ) {
+		if (!canPurgeCurse(hero, item)) return false;
+		if (item instanceof Weapon) {
+			Weapon weapon = (Weapon) item;
+			weapon.enchant();
+			if (!weapon.hasGoodEnchant()) return false;
+		} else if (item instanceof Armor) {
+			((Armor) item).inscribe();
 		}
-		EquipableItem eq = (EquipableItem) item;
-		if (!eq.cursed || hero.buff( CursePurgeCooldown.class ) != null) {
-			return;
-		}
-		eq.cursed = false;
-		eq.cursedKnown = true;
+		item.cursed = false;
+		if (item instanceof RingOfMight && item.isEquipped(hero)) hero.updateHT(false);
 		hero.sprite.emitter().burst( ShadowParticle.UP, 8 );
-		if (eq instanceof Weapon) {
-			((Weapon) eq).enchant();
-		} else if (eq instanceof Armor) {
-			((Armor) eq).inscribe();
-		}
 		Buff.affect( hero, CursePurgeCooldown.class, 1000f );
 		GLog.p( Messages.get( HeroSubClass.class, "magicwarrior_curse_purged" ) );
+		return true;
 	}
 
 	public static class CursePurgeCooldown extends com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff {

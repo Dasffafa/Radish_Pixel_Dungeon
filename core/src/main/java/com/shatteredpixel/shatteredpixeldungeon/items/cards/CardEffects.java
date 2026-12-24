@@ -177,12 +177,6 @@ public final class CardEffects {
 						protected void onSelect(int index) {
 							playIdentify(hero, card, index == 0);
 						}
-
-						@Override
-						public void onBackPressed() {
-							hide();
-							playIdentify(hero, card, false);
-						}
 					});
 				} else {
 					playIdentify(hero, card, false);

@@ -64,16 +64,18 @@ public class WeaponMatchups implements Scenario {
 			h.check(WeaponFamily.of(new ThrowingSpear()) == WeaponFamily.SPEAR, "投矛按枪矛处理");
 			checkCategory(h, Category.HAMMER, Form.STRIKE, new ThrowingHammer(), new Mace(),
 					new WarHammer(), new EchoplexHammer(), new Bolas(), new ThrowingClub());
-			checkCategory(h, Category.SCYTHE, Form.SLASH, new Scythe(), new Sickle(), new WarScythe());
+			checkCategory(h, Category.SCYTHE, Form.SLASH, new Scythe(), new Sickle(), new WarScythe(), new SilentPriceBlade());
 			checkCategory(h, Category.SCYTHE, Form.STRIKE, new LockChain());
-			checkCategory(h, Category.BLADE, Form.SLASH, new Glaive(), new KillBoatSword());
+			checkCategory(h, Category.BLADE, Form.SLASH, new Glaive(), new KillBoatSword(), new CircleSword(), new HeadCleaver());
 			checkCategory(h, Category.BLADE, Form.STRIKE, new Taijutsu());
 			checkCategory(h, Category.SWORD, Form.PIERCE, new DualDuelDaggers());
 			checkCategory(h, Category.OTHER, Form.STRIKE, new Spanner(), new Waterwheel());
 			h.check(WeaponFamily.of(new DimensionalRipper()) == WeaponFamily.BLADE, "继承弯刀类别");
 			h.check(WeaponFamily.of(new SpiritBow().new SpiritArrow()) == WeaponFamily.ARROW, "灵能弓箭矢");
 			h.check(WeaponFamily.SPEAR.category() != WeaponFamily.CROSSBOW.category(), "长枪与火枪分开");
-			h.check(WeaponFamily.of(new HolyDecree()).category() == WeaponFamily.Category.WHIP, "圣宣归鞭");
+			checkCategory(h, Category.FIREARM, Form.STRIKE, new HolyDecree(), new HeavyCannon());
+			checkCategory(h, Category.WHIP, Form.STRIKE, new Whip(), new Flail());
+			checkCategory(h, Category.OTHER, Form.PIERCE, new Katar());
 			h.check(WeaponFamily.THRUSTING_SWORD.category() == WeaponFamily.Category.SWORD
 					&& WeaponFamily.THRUSTING_SWORD.form == WeaponFamily.Form.PIERCE, "刺剑归剑仍突刺");
 			for (WeaponFamily.Category category : WeaponFamily.Category.values()) {

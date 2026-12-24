@@ -65,8 +65,13 @@ public class CardSupplies implements Scenario {
 		h.waitReady();
 		h.frames(6);
 		h.world("检查出牌", () -> {
-			h.check(hero.ready && hero.cardDeck.held != card && hero.cardDeck.drawPile.contains(card) == (option != 0),
-					card.type + " 不堵手，保留或销毁只结算一次");
+			if (card.power >= 2 && option < 0) {
+				h.check(hero.ready && hero.cardDeck.held == card && !hero.cardDeck.drawPile.contains(card),
+						"取消时仍然持有原牌");
+			} else {
+				h.check(hero.ready && hero.cardDeck.held != card && hero.cardDeck.drawPile.contains(card) == (option != 0),
+						card.type + " 不堵手，保留或销毁只结算一次");
+			}
 			h.check(Math.abs(Statistics.duration + Actor.now() - start - time) < 0.001f, card.type + " 耗时 " + time);
 		});
 	}
@@ -112,10 +117,14 @@ public class CardSupplies implements Scenario {
 			h.world("耗尽被动计时", () -> hero.buff(LockedFloor.class).removeTime(100));
 			play(h, new Card(CardType.RATION), -1, 3);
 			h.check(hunger.hunger() == 240 && Statistics.foodEaten == meals, "大口粮同样受限且没有进食事件");
-			play(h, new Card(CardType.IDENTIFY, 2), -1, 1);
+			Card enhanced = new Card(CardType.IDENTIFY, 2);
+			play(h, enhanced, -1, 0);
+			h.check(logs.stream().noneMatch(line -> line.endsWith(Messages.get(CardEffects.class, "identify_locked"))),
+					"取消不会尝试执行鉴定");
+			play(h, enhanced, 1, 1);
 			message(h, "identify_locked");
 			play(h, new Card(CardType.IDENTIFY, 2), 0, 1);
-			h.check(!ring.isIdentified(), "强化鉴定卡返回或销毁均不绕过限制");
+			h.check(!ring.isIdentified(), "强化鉴定卡取消、保留和销毁均不绕过限制");
 			h.screenshot("locked");
 			h.world("高级口粮", () -> {
 				hero.talents.get(1).put(Talent.ADVANCED_FOOD, 2);
