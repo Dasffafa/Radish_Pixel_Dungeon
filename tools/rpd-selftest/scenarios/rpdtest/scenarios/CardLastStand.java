@@ -26,7 +26,8 @@ public class CardLastStand implements Scenario {
 		@Override public void damage(DamageInfo info) {
 			if (info.getSource() instanceof Card) {
 				hits++;
-				amount = info.getDamage();
+				// 追击按主目标暴击前伤害折算，每个目标独立判定暴击。
+				amount = info.getBaseDamage();
 			}
 			super.damage(info);
 			if (linked != null && linked.isAlive() && info.getSource() instanceof Card) {

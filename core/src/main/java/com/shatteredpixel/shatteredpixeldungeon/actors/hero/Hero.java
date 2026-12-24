@@ -548,11 +548,11 @@ public class Hero extends Char {
 		if (buff(RingOfTenacity.Tenacity.class)!=null) {return 0;}
 		float critbonus=0;
 
-		if(hero.belongings.weapon() instanceof Taijutsu && critDamage()>=3f){
+		if(!belongings.attackingWithCard && belongings.weapon() instanceof Taijutsu && critDamage()>=3f){
 			return 100f;
 		}
 
-		if(hero.belongings.weapon() instanceof LongStick){
+		if(!belongings.attackingWithCard && belongings.weapon() instanceof LongStick){
 			float Boost = 0;
 			if(Dungeon.hero!=null){
 				Boost += Dungeon.hero.defenseSkill(new Rat());
@@ -581,7 +581,7 @@ public class Hero extends Char {
 		cdbouns += RingOfConcentration.critDamgeBonus(this);
 
 		float calm_bouns = 0;
-		if(buff(Calm.class)!=null){
+		if(!belongings.attackingWithCard && buff(Calm.class)!=null){
 			calm_bouns = 0.02f;
 		}
 
@@ -863,15 +863,17 @@ public class Hero extends Char {
 		boolean hit = wep.resolveShot(this, enemy, 1f);
 		Invisibility.dispel();
 
-		Talent.HoldBreathTracker hb=buff(Talent.HoldBreathTracker.class);
-		if (hb!=null){
-			if (hit && enemy.alignment==Alignment.ENEMY){
-				hb.clear_cb();
-			}
-			hb.reduce();
-		}
-
+		resolveThrownFocus(hit && enemy.alignment == Alignment.ENEMY);
 		return hit;
+	}
+
+	// 投牌和投武共用屏息的消耗规则。未命中只抵消本次出手期间的自然积累。
+	public void resolveThrownFocus(boolean hitEnemy) {
+		Talent.HoldBreathTracker focus = buff(Talent.HoldBreathTracker.class);
+		if (focus != null) {
+			if (hitEnemy) focus.clear_cb();
+			focus.reduce();
+		}
 	}
 
 	@Override
@@ -2370,31 +2372,10 @@ public class Hero extends Char {
 		if (hasSubClass(HeroSubClasses.SNIPER)
 				&& !StormAttackArrow.isFollowUp()) {
 
-			if (!(sniperSpecial) && wep instanceof MissileWeapon && !(wep instanceof SpiritBow.SpiritArrow ||wep instanceof SpiritBow.ALTSpiritArrow) && enemy != this) {
-
-					Actor.add(new Actor() {
-
-						{
-							actPriority = VFX_PRIO;
-						}
-
-						@Override
-						protected boolean act() {
-							if (enemy.isAlive()) {
-								int bonusTurns = hasTalent(Talent.SHARED_UPGRADES) ? wep.buffedLvl() : 0;
-								if( !hero.hasTalent(Talent.BOW_DULES) ){
-									Buff.prolong(Hero.this, SnipersMark.class, SnipersMark.DURATION + bonusTurns).set(enemy.id(), bonusTurns);
-								} else if(hero.buff(SnipersMark.class)!=null){
-									Buff.prolong(Hero.this, SnipersMark.class, SnipersMark.DURATION + bonusTurns).setSec(enemy.id(), bonusTurns);
-								}else{
-									Buff.prolong(Hero.this, SnipersMark.class, SnipersMark.DURATION + bonusTurns).set(enemy.id(), bonusTurns);
-								}
-							}
-							Actor.remove(this);
-							return true;
-						}
-					});
-				}else if(!(sniperSpecial) && (wep instanceof SpiritBow.SpiritArrow ||wep instanceof SpiritBow.ALTSpiritArrow)  && enemy != this){
+			if (!sniperSpecial && wep instanceof MissileWeapon && enemy != this
+					&& !(wep instanceof SpiritBow.SpiritArrow || wep instanceof SpiritBow.ALTSpiritArrow)) {
+				queueThrownMark(enemy, wep);
+			} else if(!(sniperSpecial) && (wep instanceof SpiritBow.SpiritArrow ||wep instanceof SpiritBow.ALTSpiritArrow)  && enemy != this){
 					if(hasTalent(Talent.BOW_DULES) && pointsInTalent(Talent.BOW_DULES)>=2) {
 						boolean ranged = enemy instanceof Tengu || enemy instanceof YogDzewa || enemy instanceof Mayfly || enemy instanceof DM100 || enemy instanceof Shaman || enemy instanceof GnollZealot || enemy instanceof Warlock || enemy instanceof Elemental.FireElemental || enemy instanceof Elemental.ChaosElemental || enemy instanceof Elemental.FrostElemental || enemy instanceof Elemental.ShockElemental || enemy instanceof Artillerist || enemy instanceof Scorpio || enemy instanceof Eye;
 
@@ -2438,6 +2419,27 @@ public class Hero extends Char {
 		return damage;
 	}
 
+
+	// 投牌没有武器等级，不能把主手的等级算给狙击标记。
+	public void queueThrownMark(Char enemy, KindOfWeapon source) {
+		if (!hasSubClass(HeroSubClasses.SNIPER) || sniperSpecial || StormAttackArrow.isFollowUp()) return;
+		Actor.add(new Actor() {
+			{ actPriority = VFX_PRIO; }
+
+			@Override
+			protected boolean act() {
+				if (enemy.isAlive()) {
+					int bonus = source != null && hasTalent(Talent.SHARED_UPGRADES) ? source.buffedLvl() : 0;
+					boolean second = hasTalent(Talent.BOW_DULES) && buff(SnipersMark.class) != null;
+					SnipersMark mark = Buff.prolong(Hero.this, SnipersMark.class, SnipersMark.DURATION + bonus);
+					if (second) mark.setSec(enemy.id(), bonus);
+					else mark.set(enemy.id(), bonus);
+				}
+				Actor.remove(this);
+				return true;
+			}
+		});
+	}
 
 	public void SlowHealDamage(int damage){
 		if(hero.buff(Talent.SlowHealingDeadCooldown.class) == null){

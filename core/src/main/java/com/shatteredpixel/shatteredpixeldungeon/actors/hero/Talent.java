@@ -1696,6 +1696,16 @@ public class Talent {
 		//currently no talents that trigger here, it wasn't a very popular trigger =(
 	}
 
+	public static void markThrownHit(Hero hero, Char enemy, boolean spiritArrow) {
+		if (enemy.alignment != Char.Alignment.ENEMY) return;
+		if (hero.hasTalent(FOLLOWUP_STRIKE) && enemy.isAlive()) {
+			Buff.prolong(hero, FollowupStrikeTracker.class, 5f).object = enemy.id();
+		}
+		if (hero.hasTalent(DEADLY_FOLLOWUP) && !spiritArrow) {
+			Buff.prolong(hero, DeadlyFollowupTracker.class, 5f).object = enemy.id();
+		}
+	}
+
 	public static int onAttackProc( Hero hero, Char enemy, int dmg ){
 		if (hero.hasTalent(Talent.SUCKER_PUNCH)
 				&& enemy instanceof Mob && ((Mob) enemy).surprisedBy(hero)
@@ -1730,14 +1740,14 @@ public class Talent {
 			hero.buff(ProvokedAngerTracker.class).detach();
 		}
 
-		if (hero.hasTalent(Talent.FOLLOWUP_STRIKE) && enemy.isAlive() && enemy.alignment == Char.Alignment.ENEMY) {
-			if (hero.belongings.attackingWeapon() instanceof MissileWeapon) {
-				Buff.prolong(hero, FollowupStrikeTracker.class, 5f).object = enemy.id();
-			} else if (hero.buff(FollowupStrikeTracker.class) != null
-					&& hero.buff(FollowupStrikeTracker.class).object == enemy.id()){
-				dmg += 1 + hero.pointsInTalent(FOLLOWUP_STRIKE);
-				hero.buff(FollowupStrikeTracker.class).detach();
-			}
+		boolean thrown = hero.belongings.attackingWeapon() instanceof MissileWeapon;
+		if (thrown) {
+			markThrownHit(hero, enemy, hero.belongings.attackingWeapon() instanceof SpiritBow.SpiritArrow);
+		} else if (hero.hasTalent(FOLLOWUP_STRIKE) && enemy.isAlive() && enemy.alignment == Char.Alignment.ENEMY
+				&& hero.buff(FollowupStrikeTracker.class) != null
+				&& hero.buff(FollowupStrikeTracker.class).object == enemy.id()) {
+			dmg += 1 + hero.pointsInTalent(FOLLOWUP_STRIKE);
+			hero.buff(FollowupStrikeTracker.class).detach();
 		}
 
 		if (hero.buff(Talent.SpiritBladesTracker.class) != null
@@ -1755,15 +1765,10 @@ public class Talent {
 			}
 		}
 
-		if (hero.hasTalent(DEADLY_FOLLOWUP) && enemy.alignment == Char.Alignment.ENEMY) {
-			if (hero.belongings.attackingWeapon() instanceof MissileWeapon) {
-				if (!(hero.belongings.attackingWeapon() instanceof SpiritBow.SpiritArrow)) {
-					Buff.prolong(hero, DeadlyFollowupTracker.class, 5f).object = enemy.id();
-				}
-			} else if (hero.buff(DeadlyFollowupTracker.class) != null
-					&& hero.buff(DeadlyFollowupTracker.class).object == enemy.id()){
-				dmg = Math.round(dmg * (1.0f + .08f*hero.pointsInTalent(DEADLY_FOLLOWUP)));
-			}
+		if (!thrown && hero.hasTalent(DEADLY_FOLLOWUP) && enemy.alignment == Char.Alignment.ENEMY
+				&& hero.buff(DeadlyFollowupTracker.class) != null
+				&& hero.buff(DeadlyFollowupTracker.class).object == enemy.id()) {
+			dmg = Math.round(dmg * (1.0f + .08f*hero.pointsInTalent(DEADLY_FOLLOWUP)));
 		}
 
 		// 狙击4-3 通识射击：近战攻击有概率给予狙击标记

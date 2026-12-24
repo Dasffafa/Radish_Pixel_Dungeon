@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -633,6 +634,7 @@ public final class CardEffects {
 		// 伤害型卡片等效投掷武器：相邻命中下降、远距离命中加成；不享受神射戒指。
 		float acc = Dungeon.level.adjacent(hero.pos, ch.pos) ? 0.5f : 1.5f;
 		if (!Char.hit(hero, ch, acc, false)) {
+			if (CardTargeter.isProjectileCard(card)) hero.resolveThrownFocus(false);
 			ch.sprite.showStatus(CharSprite.NEUTRAL, ch.defenseVerb());
 			return dmg;
 		}
@@ -656,11 +658,23 @@ public final class CardEffects {
 
 		boolean prepared = surprise && hero.buff(Preparation.class) != null;
 		// 花式切牌追击没有实体牌，沿用洗牌伤害的来源以识别击杀。
-		ch.damage(new DamageInfo(dmg, DamageType.PHYSICAL, hero, null, card == null ? hero.cardDeck : card));
+		DamageInfo info = new DamageInfo(dmg, DamageType.PHYSICAL, hero, null, card == null ? hero.cardDeck : card);
+		if (CardTargeter.isProjectileCard(card)) {
+			AttackBundle.CriticalRoll roll = AttackBundle.rollCardCritical(hero, ch, dmg);
+			info.setBaseDamage(Math.round(roll.damage));
+			info.setCritical(roll.critical, roll.multiplier);
+			hero.resolveThrownFocus(ch.alignment == Char.Alignment.ENEMY);
+			Talent.markThrownHit(hero, ch, false);
+			if (ch.alignment == Char.Alignment.ENEMY) {
+				hero.queueThrownMark(ch, null);
+			}
+		}
+		int hitDamage = info.getDamage();
+		ch.damage(info);
 
 		// 让目标走一次受击反应（蝇群分裂等逻辑挂在 defenseProc 里）
 		if (ch.isAlive()) {
-			ch.defenseProc(hero, dmg);
+			ch.defenseProc(hero, hitDamage);
 		} else if (surprise) {
 			// 击杀跳过受击反应，只补伏击标识，避免触发分裂等效果。
 			if (prepared) Wound.hit(ch.pos);

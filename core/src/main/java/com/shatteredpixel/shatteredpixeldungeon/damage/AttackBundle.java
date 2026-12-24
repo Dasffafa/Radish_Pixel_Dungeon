@@ -18,7 +18,6 @@ import com.shatteredpixel.shatteredpixeldungeon.custom.buffs.AttributeModifier;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity;
-import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Radish;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Insight;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
@@ -287,13 +286,22 @@ public final class AttackBundle {
 	}
 
 	public static CriticalRoll rollCritical(Char attacker, Char defender, float baseDamage) {
+		return rollCritical(attacker, defender, baseDamage, false);
+	}
+
+	public static CriticalRoll rollCardCritical(Hero attacker, Char defender, float baseDamage) {
+		return rollCritical(attacker, defender, baseDamage, true);
+	}
+
+	private static CriticalRoll rollCritical(Char attacker, Char defender, float baseDamage, boolean thrownCard) {
 		boolean critical = false;
 		boolean surprise = defender instanceof Mob && ((Mob) defender).surprisedBy(attacker);
 		float chance = attacker.baseCritSkill();
 		float multiplier = attacker.baseCritDamage();
 		float damage = baseDamage;
 
-		Item weapon = attacker instanceof Hero
+		// 投出的牌能获得屏息加成，但不能借用手中武器的必暴、附魔或心眼层数。
+		Item weapon = thrownCard ? null : attacker instanceof Hero
 				? ((Hero) attacker).belongings.weapon()
 				: attacker.attackingWeapon();
 		if (weapon instanceof KindOfWeapon) {
@@ -304,7 +312,7 @@ public final class AttackBundle {
 				critical = true;
 			}
 		}
-		if (weapon instanceof MissileWeapon) {
+		if (thrownCard || weapon instanceof MissileWeapon) {
 			Talent.HoldBreathTracker hb = attacker.buff(Talent.HoldBreathTracker.class);
 			if (hb != null) {
 				chance += hb.crit_b;
@@ -312,15 +320,9 @@ public final class AttackBundle {
 			}
 		}
 
-		if (attacker == hero) {
-			Radish.GlobalCritChance globalCritChance = hero.buff(Radish.GlobalCritChance.class);
-
-			if (hero.hasTalent(Talent.DEATHBLOW)) {
-				chance += 15f;
-			}
-			if (globalCritChance != null) {
-				chance += globalCritChance.critChance;
-			}
+		// 全局暴击率已计入 Hero.critSkill()。
+		if (attacker == hero && surprise && hero.hasTalent(Talent.DEATHBLOW)) {
+			chance += 15f;
 		}
 
 		// 心眼附魔：未暴击积累暴击率/暴击伤害，暴击后清空
@@ -331,14 +333,14 @@ public final class AttackBundle {
 			multiplier += insight.critDamage;
 		}
 
-		if (!(attacker.buff(Calm.class) != null || attacker.buff(CriticalAttack.class) != null)) {
+		if (thrownCard || (attacker.buff(Calm.class) == null && attacker.buff(CriticalAttack.class) == null)) {
 			multiplier = Math.min(multiplier, attacker.critDamageCap());
 		}
 		if (attacker.buff(Scythe.scytheSac.class) != null) {
 			chance += 10f;
 			multiplier += 0.1f;
 		}
-		if (attacker instanceof Hero && hero.hasTalent(Talent.DEATHBLOW) && surprise
+		if (attacker == hero && hero.hasTalent(Talent.DEATHBLOW) && surprise
 				&& hero.pointsInTalent(Talent.DEATHBLOW) >= 2) {
 			multiplier += 0.25f;
 			if (hero.pointsInTalent(Talent.DEATHBLOW) == 3) {
@@ -351,7 +353,8 @@ public final class AttackBundle {
 		}
 
 		if (Random.Float() * 100 < chance || critical
-				|| (attacker.rawCritDamage() >= 3 && attacker instanceof Hero && hero.buff(CriticalAttack.class) != null)) {
+				|| (!thrownCard && attacker instanceof Hero && attacker.rawCritDamage() >= 3
+						&& attacker.buff(CriticalAttack.class) != null)) {
 			critical = true;
 		}
 

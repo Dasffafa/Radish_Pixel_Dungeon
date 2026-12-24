@@ -13,6 +13,12 @@
 3. **多阶段 Modifier 系统** — 支持多层伤害修正（加算、叠加乘区、乘算），便于天赋/Buff 扩展。
 4. **调试友好** — 可追踪从基础伤害到最终伤害的完整计算过程。
 
+### 投牌暴击
+
+空白卡、攻击卡和华丽收场命中后通过 AttackBundle.rollCardCritical 判定暴击。保留 Card 作为来源及 PHYSICAL 类型，通过 DamageInfo.setCritical 传入倍率。手中武器的专属暴击、附魔与心眼不参与。命中敌人可以触发追加打击和狙击标记。牌没有投武等级，不借用主手等级延长标记。屏息与投武共用消耗规则，一刀毙命仅在伏击时生效。全局暴击率已由 Hero.critSkill 计入。
+
+追击从主目标暴击前的牌面伤害折算，每个目标独立判定。花式切牌的无牌追击与循环伤害不走投牌暴击。用 CardCritical、CardLastStand、CardVendetta 和 Feedback_CardCombat 检查。
+
 ## 二、核心架构
 
 ### 2.1 DamageInfo = 伤害计算单元
