@@ -89,7 +89,7 @@ public class WndTradeItem extends WndInfoItem {
 		} else {
 
 			int priceAll = Shopkeeper.buybackPrice(item);
-			RedButton btnSell1 = new RedButton( Messages.get(this, "sell_1", priceAll / item.quantity()) ) {
+			RedButton btnSell1 = new RedButton( Messages.get(this, "sell_1", Shopkeeper.singleBuybackPrice(item)) ) {
 				@Override
 				protected void onClick() {
 					sellOne( item, finalShop );

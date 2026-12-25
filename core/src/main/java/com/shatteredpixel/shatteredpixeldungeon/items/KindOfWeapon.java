@@ -369,17 +369,52 @@ abstract public class KindOfWeapon extends EquipableItem {
 		return roll;
 	}
 
-	// 潜行准备会选多次攻击中最高的一次，伤害相同仍取第一次。箭头要跟随被选中的那次掷点。
+	// 准备取最高值，玻璃取最低值。两者可嵌套，箭头和一次性效果只跟随最终选中的掷点。
+	private boolean selectingRoll;
+	private Runnable rollEffect;
+
+	protected final void onRollSelected(Runnable effect) {
+		if (selectingRoll) rollEffect = effect;
+		else effect.run();
+	}
+
+	private int selectRoll(Char owner, int attempts, boolean best) {
+		if (attempts <= 1) return best ? owner.damageRoll() : damageRoll(owner);
+		boolean nested = selectingRoll;
+		Runnable previous = rollEffect;
+		Runnable selected = null;
+		int result = 0;
+		int edge = 0;
+		selectingRoll = true;
+		try {
+			for (int i = 0; i < attempts; i++) {
+				rollEffect = null;
+				rollEdge = 0;
+				int next = best ? owner.damageRoll() : damageRoll(owner);
+				if (i == 0 || (best ? next > result : next < result)) {
+					result = next;
+					edge = rollEdge;
+					selected = rollEffect;
+				}
+			}
+		} finally {
+			selectingRoll = nested;
+			rollEffect = previous;
+		}
+		rollEdge = edge;
+		if (selected != null) onRollSelected(selected);
+		return result;
+	}
+
+	public final int lowestDamageRoll(Char owner, int attempts) {
+		return selectRoll(owner, attempts, false);
+	}
+
 	public static int bestDamageRoll(Char owner, int attempts) {
 		Item item = owner.attackingWeapon();
-		KindOfWeapon weapon = item instanceof KindOfWeapon ? (KindOfWeapon) item : null;
+		if (item instanceof KindOfWeapon) return ((KindOfWeapon) item).selectRoll(owner, attempts, true);
 		int best = owner.damageRoll();
-		for (int i = 1; i < attempts; i++) {
-			int edge = weapon == null ? 0 : weapon.takeRollEdge();
-			int next = owner.damageRoll();
-			if (next > best) best = next;
-			else if (weapon != null) weapon.rollEdge = edge;
-		}
+		for (int i = 1; i < attempts; i++) best = Math.max(best, owner.damageRoll());
 		return best;
 	}
 

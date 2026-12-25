@@ -899,13 +899,7 @@ public class Hero extends Char {
 		}
 
 		int spirit = LittleKnight.spiritAccuracy( this );
-		if (hero.buff(RingOfForce.Force.class) == null) {
-			if(wep != null)
-				return (int)(attackSkill * accuracy * wep.accuracyFactor( this, target )) + spirit;
-		} else {
-			return (int)(attackSkill * accuracy) + spirit;
-		}
-
+		if (wep != null) accuracy *= wep.accuracyFactor(this, target);
 		return (int)(attackSkill * accuracy) + spirit;
 	}
 
@@ -993,24 +987,15 @@ public class Hero extends Char {
 		if(hero.belongings.weapon() instanceof CircleSword){
 			dr = 0;
 		} else if (belongings.armor() != null) {
-			int armDr = Char.combatRoll( belongings.armor().DRMin(), belongings.armor().DRMax());
-
-			RiverCrystal riverGlass = hero.belongings.getItem(RiverCrystal.class);
-			if(riverGlass != null){
-				int finalArmorDr = Integer.MAX_VALUE;
-				for (int i = 0; i < riverGlass.judgeTimes(); i++){
-					finalArmorDr = Math.min(finalArmorDr, Char.combatRoll(belongings.armor().DRMin(), belongings.armor().DRMax()));
-				}
-				if (STR() < belongings.armor().STRReq()){
-					finalArmorDr -= 2*(belongings.armor().STRReq() - STR());
-				}
-
-				armDr = finalArmorDr;
-            } else {
-				if (STR() < belongings.armor().STRReq()){
-					armDr -= 2*(belongings.armor().STRReq() - STR());
-				}
-            }
+			RiverCrystal glass = belongings.getItem(RiverCrystal.class);
+			int rolls = glass == null ? 1 : glass.judgeTimes();
+			int armDr = Integer.MAX_VALUE;
+			for (int i = 0; i < rolls; i++) {
+				armDr = Math.min(armDr, Char.combatRoll(belongings.armor().DRMin(), belongings.armor().DRMax()));
+			}
+			if (STR() < belongings.armor().STRReq()) {
+				armDr -= 2 * (belongings.armor().STRReq() - STR());
+			}
             if (armDr > 0) dr += armDr;
 
             if (com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Resonance.isResonanceActive(this)) {
@@ -1048,17 +1033,24 @@ public class Hero extends Char {
 
 	@Override
 	public int damageRoll() {
-		KindOfWeapon wep = isGamblerSkin() ? belongings.attackingWeapon() : belongings.weapon();
+		RiverCrystal glass = belongings.getItem(RiverCrystal.class);
+		KindOfWeapon wep = isGamblerSkin() || glass != null ? belongings.attackingWeapon() : belongings.weapon();
 		int dmg;
 		if (!(wep instanceof MissileWeapon) && CardDrawer.limitsMelee(this)) {
 			dmg = Random.NormalIntRange(1, Math.max(STR() - 8, 1));
 		} else if (wep!=null){
+			// 塑形玻璃只筛选基础掷点，不能在命中后覆盖暴击、攻防特效和天赋加成。
+			int rolls = glass == null ? 1 : glass.judgeTimes();
 			if (isGamblerSkin()) {
-				int roll = Random.Int(10);
 				int max = wep instanceof MissileWeapon ? ((MissileWeapon)wep).maxForRoll(this) : wep.max();
-				dmg = wep.recordWeaponRoll(1, max, roll < 2 ? 1 : roll < 6 ? max / 2 : max);
+				dmg = Integer.MAX_VALUE;
+				for (int i = 0; i < rolls; i++) {
+					int roll = Random.Int(10);
+					dmg = Math.min(dmg, roll < 2 ? 1 : roll < 6 ? max / 2 : max);
+				}
+				wep.recordWeaponRoll(1, max, dmg);
 			} else {
-				dmg = wep.damageRoll( this );
+				dmg = wep.lowestDamageRoll(this, rolls);
 			}
 			if (!(wep instanceof MissileWeapon)) {
 				dmg += RingOfForce.armedDamageBonus(this);
@@ -2325,34 +2317,6 @@ public class Hero extends Char {
 			jumbleFirst.onAttackProc(this, enemy, damage, true, subWasEnemy);
 			jumbleSecond.onAttackProc(this, enemy, damage, true, subWasEnemy);
 		}
-
-		RiverCrystal riverGlass = hero.belongings.getItem(RiverCrystal.class);
-		if (riverGlass != null) {
-			// 收藏家按徒手结算的攻击不能在命中后再换回武器掷值。
-			if (wep != null && (wep instanceof MissileWeapon || !CardDrawer.limitsMelee(this))) {
-				int dmgRoll = Integer.MAX_VALUE;
-				for (int i = 0; i < riverGlass.judgeTimes(); i++){
-					int roll = wep.damageRoll(this);
-					dmgRoll = Math.min(dmgRoll, roll);
-				}
-				int dmg = dmgRoll;
-
-				if (!(wep instanceof MissileWeapon)) {
-					dmg += RingOfForce.armedDamageBonus(this);
-					if (hasTalent(Talent.DEVASTATE)){
-						if (buff(Combo.class)!=null){
-							int c=Math.min(buff(Combo.class).getComboCount(),10);
-							dmg+=Random.NormalIntRange(0,pointsInTalent(Talent.DEVASTATE)*c);
-						}
-					}
-				}
-
-				damage = dmg;
-			}
-		}
-
-
-
 
 		if (wep instanceof MeleeWeapon || wep == null) {
 			switch (hero.pointsInTalent(Talent.PHARCIS_BLESS)){

@@ -20,21 +20,17 @@ public class ReplacePoint extends MeleeWeapon {
     @Override
     public int damageRoll(Char owner) {
         int baseDamage = super.damageRoll(owner);
-        int totalDamage;
         PhysicalHitsTracker tracker = owner.buff(PhysicalHitsTracker.class);
-        if(tracker != null){
-            int physicalHits = tracker.getHits();
-            int bonusDamage = physicalHits * damagePerHit(level());
-            totalDamage = baseDamage + bonusDamage;
-            tracker.updateNextDamage(baseDamage, physicalHits, bonusDamage, totalDamage);
-        } else {
-            PhysicalHitsTracker trackers = Buff.affect(owner, PhysicalHitsTracker.class,1f);
-            int physicalHits = trackers.getHits();
-            int bonusDamage = physicalHits * damagePerHit(level());
-            totalDamage = baseDamage + bonusDamage;
-            trackers.updateNextDamage(baseDamage, physicalHits, bonusDamage, totalDamage);
-        }
-
+        int hits = tracker == null ? 0 : tracker.hits;
+        int bonusDamage = hits * damagePerHit(level());
+        int totalDamage = baseDamage + bonusDamage;
+        onRollSelected(() -> {
+            PhysicalHitsTracker record = tracker != null ? tracker : Buff.affect(owner, PhysicalHitsTracker.class, 1f);
+            if (record != null) {
+                record.hits++;
+                record.updateNextDamage(baseDamage, hits, bonusDamage, totalDamage);
+            }
+        });
         return totalDamage;
     }
 
@@ -69,10 +65,6 @@ public class ReplacePoint extends MeleeWeapon {
         }
 
         private int hits = 0;
-
-        public int getHits() {
-            return hits++;
-        }
 
         public void reset() {
             hits = 0;

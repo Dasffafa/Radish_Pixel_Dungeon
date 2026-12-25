@@ -81,11 +81,15 @@ public class ScrollOfTeleportation extends Scroll {
 		return true;
 	}
 
-	public static boolean teleportToLocation(Char ch, int pos){
+	// 返回晶柱需要在挪动占位者之前检查地形和连通性。
+	public static boolean canReachLocation(Char ch, int pos) {
 		PathFinder.buildDistanceMap(pos, BArray.or(Dungeon.level.passable, Dungeon.level.avoid, null));
-		if (PathFinder.distance[ch.pos] == Integer.MAX_VALUE
-				|| (!Dungeon.level.passable[pos] && !Dungeon.level.avoid[pos])
-				|| Actor.findChar(pos) != null){
+		return PathFinder.distance[ch.pos] != Integer.MAX_VALUE
+				&& (Dungeon.level.passable[pos] || Dungeon.level.avoid[pos]);
+	}
+
+	public static boolean teleportToLocation(Char ch, int pos){
+		if (!canReachLocation(ch, pos) || Actor.findChar(pos) != null){
 			if (ch == Dungeon.hero){
 				GLog.w( Messages.get(ScrollOfTeleportation.class, "cant_reach") );
 			}

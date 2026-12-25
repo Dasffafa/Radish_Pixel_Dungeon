@@ -37,6 +37,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
@@ -96,14 +97,20 @@ public class WarpBeacon extends ArmorAbility {
 				protected void onSelect(int index) {
 					if (index == 0){
 
-						if (tracker.depth != Dungeon.depth && !hero.hasTalent(Talent.LONGRANGE_WARP)){
+						boolean sameFloor = tracker.onCurrentFloor();
+						if (!sameFloor && !hero.hasTalent(Talent.LONGRANGE_WARP)){
 							GLog.w( Messages.get(WarpBeacon.class, "depths") );
 							return;
 						}
 
 						float chargeNeeded = chargeUse(hero);
 
-						if (tracker.depth != Dungeon.depth){
+						if (!sameFloor){
+							// 分支使用局部层号。与返回晶柱一样，先确认能离层且不能传回矿洞。
+							if (!Dungeon.interfloorTeleportAllowed() || Branches.MINING.equals(tracker.branchId)){
+								GLog.w(Messages.get(ScrollOfTeleportation.class, "no_tele"));
+								return;
+							}
 							chargeNeeded *= 1.833f - 0.333f*Dungeon.hero.pointsInTalent(Talent.LONGRANGE_WARP);
 						}
 
@@ -115,7 +122,7 @@ public class WarpBeacon extends ArmorAbility {
 						armor.charge -= chargeNeeded;
 						armor.updateQuickslot();
 
-						if (tracker.depth == Dungeon.depth && tracker.branchId.equals(Dungeon.branchId)){
+						if (sameFloor){
 							Char existing = Actor.findChar(tracker.pos);
 
 							if (existing != null && existing != hero){
@@ -139,6 +146,7 @@ public class WarpBeacon extends ArmorAbility {
 									ArrayList<Integer> candidates = new ArrayList<>();
 									for (int n : PathFinder.NEIGHBOURS8) {
 										int cell = tracker.pos + n;
+										if (toPush == hero && !hero.flying && Dungeon.level.pit[cell]) continue;
 										if (!Dungeon.level.solid[cell] && Actor.findChar( cell ) == null
 												&& (!Char.hasProp(toPush, Char.Property.LARGE) || Dungeon.level.openSpace[cell])) {
 											candidates.add( cell );
@@ -155,6 +163,12 @@ public class WarpBeacon extends ArmorAbility {
 										hero.next();
 									} else {
 										GLog.w( Messages.get(ScrollOfTeleportation.class, "no_tele") );
+										// 已经触发传送挤压时照常付费，单纯无处落脚则撤销本次消耗。
+										if (!hero.hasTalent(Talent.TELEFRAG)) {
+											armor.charge += chargeNeeded;
+											armor.updateQuickslot();
+											return;
+										}
 									}
 								} else {
 									ScrollOfTeleportation.appear(hero, tracker.pos);
@@ -170,11 +184,6 @@ public class WarpBeacon extends ArmorAbility {
 							AttackIndicator.updateState();
 
 						} else {
-
-							if (!Dungeon.interfloorTeleportAllowed()){
-								GLog.w( Messages.get(ScrollOfTeleportation.class, "no_tele") );
-								return;
-							}
 
 							//transition before dispel, to cancel out trap effects
 							Level.beforeTransition();
@@ -236,9 +245,13 @@ public class WarpBeacon extends ArmorAbility {
 
 		Emitter e;
 
+		private boolean onCurrentFloor() {
+			return depth == Dungeon.depth && Dungeon.branchId.equals(branchId);
+		}
+
 		@Override
 		public void fx(boolean on) {
-			if (on && depth == Dungeon.depth) {
+			if (on && onCurrentFloor()) {
 				e = CellEmitter.center(pos);
 				e.pour(MagicMissile.WardParticle.UP, 0.05f);
 			}
@@ -262,7 +275,7 @@ public class WarpBeacon extends ArmorAbility {
 			super.restoreFromBundle(bundle);
 			pos = bundle.getInt(POS);
 			depth = bundle.getInt(DEPTH);
-			branchId = bundle.getString(BRANCH);
+			branchId = bundle.contains(BRANCH) ? bundle.getString(BRANCH) : Branches.MAIN;
 		}
 	}
 

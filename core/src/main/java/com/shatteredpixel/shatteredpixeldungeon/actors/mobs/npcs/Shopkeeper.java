@@ -191,6 +191,13 @@ public class Shopkeeper extends NPC {
 		return item instanceof SilverScaleArmor ? item.value() : item.value() * 2;
 	}
 
+	// 按拆出的一件估价。部分菱晶会先按整叠折算取整，直接除件数会高报。
+	public static int singleBuybackPrice(Item item) {
+		if (item.quantity() <= 1) return buybackPrice(item);
+		Item unit = item.duplicate();
+		return unit == null ? buybackPrice(item) / item.quantity() : buybackPrice(unit.quantity(1));
+	}
+
 	public static int sellPrice(Item item){
 		if (item instanceof SilverScaleArmor) return item.value();
 		int ax= 5 * (Dungeon.ruleDepth() / 5 + 1);

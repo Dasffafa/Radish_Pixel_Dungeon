@@ -54,13 +54,17 @@ public class Flail extends MeleeWeapon {
 				lvl*Math.round(1.6f*(tier+1));  //+8 per level, up from +5
 	}
 
-	private static int spinBoost = 0;
+	private int spinBoost = 0;
 
 	@Override
 	public int damageRoll(Char owner) {
 		int dmg = super.damageRoll(owner) + spinBoost;
-		if (spinBoost > 0) Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG);
-		spinBoost = 0;
+		if (spinBoost > 0) {
+			onRollSelected(() -> {
+				spinBoost = 0;
+				Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG);
+			});
+		}
 		return dmg;
 	}
 

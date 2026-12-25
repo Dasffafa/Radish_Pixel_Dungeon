@@ -157,7 +157,7 @@ public class Alchemize extends Spell {
 			if (Shopkeeper.canSell(item)) {
 				if (item.quantity() == 1) {
 
-					RedButton btnSell = new RedButton(Messages.get(this, "sell", item.value())) {
+					RedButton btnSell = new RedButton(Messages.get(this, "sell", Shopkeeper.buybackPrice(item))) {
 						@Override
 						protected void onClick() {
 							WndTradeItem.sell(item,finalShop);
@@ -173,11 +173,11 @@ public class Alchemize extends Spell {
 
 				} else {
 
-					int priceAll = item.value();
-					RedButton btnSell1 = new RedButton(Messages.get(this, "sell_1", priceAll / item.quantity())) {
+					int priceAll = Shopkeeper.buybackPrice(item);
+					RedButton btnSell1 = new RedButton(Messages.get(this, "sell_1", Shopkeeper.singleBuybackPrice(item))) {
 						@Override
 						protected void onClick() {
-							WndTradeItem.sellOne(item);
+							WndTradeItem.sellOne(item, finalShop);
 							hide();
 							consumeAlchemize();
 						}

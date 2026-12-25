@@ -118,13 +118,15 @@ public class BeaconOfReturning extends Spell {
 		
 		if (returnDepth == Dungeon.depth && returnBranchId.equals(Dungeon.branchId)) {
 
+			int destination = returnPos;
 			Char existing = Actor.findChar(returnPos);
 			if (existing != null && existing != hero){
-				Char toPush = !Char.hasProp(existing, Char.Property.IMMOVABLE) ? hero : existing;
+				Char toPush = Char.hasProp(existing, Char.Property.IMMOVABLE) ? hero : existing;
 
 				ArrayList<Integer> candidates = new ArrayList<>();
 				for (int n : PathFinder.NEIGHBOURS8) {
 					int cell = returnPos + n;
+					if (toPush == hero && !hero.flying && Dungeon.level.pit[cell]) continue;
 					if (!Dungeon.level.solid[cell] && Actor.findChar( cell ) == null
 							&& (!Char.hasProp(toPush, Char.Property.LARGE) || Dungeon.level.openSpace[cell])) {
 						candidates.add( cell );
@@ -134,8 +136,12 @@ public class BeaconOfReturning extends Spell {
 
 				if (!candidates.isEmpty()){
 					if (toPush == hero){
-						returnPos = candidates.get(0);
+						destination = candidates.get(0);
 					} else {
+						if (!ScrollOfTeleportation.canReachLocation(hero, returnPos)) {
+							GLog.w(Messages.get(ScrollOfTeleportation.class, "cant_reach"));
+							return;
+						}
 						Actor.add( new Pushing( toPush, toPush.pos, candidates.get(0) ) );
 						toPush.pos = candidates.get(0);
 						Dungeon.level.occupyCell(toPush);
@@ -146,7 +152,7 @@ public class BeaconOfReturning extends Spell {
 				}
 			}
 
-			if (ScrollOfTeleportation.teleportToLocation(hero, returnPos)){
+			if (ScrollOfTeleportation.teleportToLocation(hero, destination)){
 				hero.spendAndNext( 1f );
 			} else {
 				return;
@@ -215,7 +221,7 @@ public class BeaconOfReturning extends Spell {
 		super.restoreFromBundle(bundle);
 		returnDepth	= bundle.getInt( DEPTH );
 		returnPos	= bundle.getInt( POS );
-		returnBranchId = bundle.getString(BRANCH_ID);
+		returnBranchId = bundle.contains(BRANCH_ID) ? bundle.getString(BRANCH_ID) : Branches.MAIN;
 	}
 	
 	@Override

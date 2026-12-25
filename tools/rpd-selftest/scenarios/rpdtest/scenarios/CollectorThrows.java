@@ -71,7 +71,8 @@ public class CollectorThrows implements Scenario {
 			h.check(hero.attackProc(target, 3) == 3, "塑形玻璃不能把徒手伤害重掷为巨剑伤害");
 			CardDrawer drawer = hero.belongings.getItem(CardDrawer.class);
 			drawer.detachAll(hero.belongings.backpack);
-			h.check(hero.attackProc(target, 3) > 4, "放下抽卡器后巨剑恢复重掷");
+			h.check(hero.damageRoll() > 4, "放下抽卡器后恢复巨剑基础伤害");
+			h.check(hero.attackProc(target, 3) == 3, "塑形玻璃不再覆盖后续结算");
 			h.check(Arrays.equals(crystalThrows, throwSpears(h, target, 12)), "放下抽卡器不改变塑形玻璃投掷结果");
 		});
 	}
