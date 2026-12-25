@@ -40,6 +40,8 @@ public class CaveDragon extends ChargingBoss {
 	private int lost;
 	private boolean awake;
 	private boolean wakeQueued;
+	private int coreAlert = -1;
+	private int blockedAim = -1;
 
 	{
 		spriteClass = BossSprite.Dragon.class;
@@ -268,11 +270,32 @@ public class CaveDragon extends ChargingBoss {
 
 	public static class Recovery extends Timer {}
 
+	void alertCore(int cell) {
+		// 龙核传来受击时的位置。隔墙也能预警落石，但不会跟踪已经离开的攻击者。
+		if (!awake) {
+			awaken();
+			wakeQueued = true;
+		}
+		if (state == WANDERING) state = HUNTING;
+		coreAlert = cell;
+	}
+
+	@Override
+	protected boolean prepareTerrainSkill() {
+		if (coreAlert < 0) return false;
+		int cell = coreAlert;
+		coreAlert = -1;
+		if (!Dungeon.level.insideMap(cell) || Dungeon.level.solid[cell]) return false;
+		rain(cell, false);
+		return true;
+	}
+
 	@Override
 	protected boolean prepare(Char victim) {
 		if (buff(Recovery.class) != null) return false;
 		int cell = victim.pos;
-		if (distance(victim) > 5 && !rooted) {
+		if (cell != blockedAim) blockedAim = -1;
+		if (distance(victim) > 5 && !rooted && blockedAim < 0) {
 			Ballistica path = new Ballistica(pos, cell, Ballistica.STOP_TARGET);
 			prime(Skill.BURROW, 1, cell, new int[0], cells(path.subPath(1, path.dist)));
 			return true;
@@ -289,17 +312,20 @@ public class CaveDragon extends ChargingBoss {
 		if (move == 1) {
 			prime(Skill.BREATH, 3, cell, new int[0], blasts(new int[]{cell}, 1));
 		} else {
-			boolean fire = move == 2;
-			int count = fire ? new int[]{3, 5, 8}[rank()] : 5 * (1 + rank());
-			ArrayList<Integer> pool = square(cell, fire ? 4 : 3);
-			pool.remove((Integer) cell);
-			Random.shuffle(pool);
-			pool.add(0, cell);
-			int[] centers = cells(pool.subList(0, Math.min(count, pool.size())));
-			prime(fire ? Skill.METEORS : Skill.ROCKS, 3, cell, centers,
-					fire ? blasts(centers, cores() >= 5 ? 2 : 1) : centers);
+			rain(cell, move == 2);
 		}
 		return true;
+	}
+
+	private void rain(int cell, boolean fire) {
+		int count = fire ? new int[]{3, 5, 8}[rank()] : 5 * (1 + rank());
+		ArrayList<Integer> pool = square(cell, fire ? 4 : 3);
+		pool.remove((Integer) cell);
+		Random.shuffle(pool);
+		pool.add(0, cell);
+		int[] centers = cells(pool.subList(0, Math.min(count, pool.size())));
+		prime(fire ? Skill.METEORS : Skill.ROCKS, 3, cell, centers,
+				fire ? blasts(centers, cores() >= 5 ? 2 : 1) : centers);
 	}
 
 	private int[] boulders(int to) {
@@ -376,6 +402,8 @@ public class CaveDragon extends ChargingBoss {
 			if (sprite != null) Actor.add(new Pushing(this, from, pos));
 		}
 		if (blocked && isActive()) {
+			// 巨型单位进不去的狭道不重复冲撞同一落点，改用远程技能。
+			blockedAim = aim;
 			GLog.i(Messages.get(this, "crash"));
 			damage(DamageInfo.of(combatRoll(10, 20), DamageType.PHYSICAL_NO_ARMOR, this, Skill.BURROW));
 		}
@@ -427,6 +455,8 @@ public class CaveDragon extends ChargingBoss {
 		bundle.put("dragon_awake", awake);
 		bundle.put("wake_queued", wakeQueued);
 		bundle.put("lost_elements", lost);
+		bundle.put("core_alert", coreAlert);
+		bundle.put("blocked_aim", blockedAim);
 	}
 
 	@Override
@@ -435,6 +465,8 @@ public class CaveDragon extends ChargingBoss {
 		super.restoreFromBundle(bundle);
 		wakeQueued = bundle.getBoolean("wake_queued");
 		lost = bundle.getInt("lost_elements");
+		if (bundle.contains("core_alert")) coreAlert = bundle.getInt("core_alert");
+		if (bundle.contains("blocked_aim")) blockedAim = bundle.getInt("blocked_aim");
 		for (int i = 0; i < ELEMENTS.length; i++) {
 			if ((lost & (1 << i)) != 0) properties.remove(ELEMENTS[i]);
 		}

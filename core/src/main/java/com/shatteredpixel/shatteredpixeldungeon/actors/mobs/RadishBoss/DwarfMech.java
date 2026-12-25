@@ -1,5 +1,10 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
+import com.watabou.noosa.audio.Sample;
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -96,7 +101,12 @@ public class DwarfMech extends ChargingBoss {
 
 	@Override
 	protected float critSkill() {
-		return guaranteedCrit ? 100f : super.critSkill() + (buff(LockOn.class) == null ? 0f : 20f);
+		return guaranteedCrit ? 100f : super.critSkill();
+	}
+
+	@Override
+	protected float critDamage() {
+		return Math.min(critDamageCap(), super.critDamage() + 0.2f * buffs(Calibration.class).size());
 	}
 
 	@Override
@@ -116,6 +126,8 @@ public class DwarfMech extends ChargingBoss {
 	public int attackProc(Char victim, int damage) {
 		if (victim.isActive()) {
 			Buff.affect(victim, Shredded.class).loss += 1 + rank();
+			// 每发命中各自计时，只保留一个可见的校准图标。
+			Buff.append(this, Calibration.class, 3f);
 			Buff.prolong(this, LockOn.class, 3f);
 		}
 		return super.attackProc(victim, damage);
@@ -231,6 +243,7 @@ public class DwarfMech extends ChargingBoss {
 		properties.remove(Property.INORGANIC);
 		Buff.prolong(this, Exposed.class, 3f);
 		if (sprite != null) sprite.idle();
+		Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
 		GLog.p(Messages.get(this, "expose"));
 	}
 
@@ -238,7 +251,8 @@ public class DwarfMech extends ChargingBoss {
 		{
 			type = buffType.NEUTRAL;
 			announced = false;
-			actPriority = HERO_PRIO + 1;
+			// 破甲的那一击已经花掉了玩家的行动。第三回合同刻先允许玩家出手，再合上驾驶舱。
+			actPriority = HERO_PRIO - 1;
 		}
 
 		@Override
@@ -278,7 +292,15 @@ public class DwarfMech extends ChargingBoss {
 		}
 	}
 
+	public static class Calibration extends Timer {}
+
 	public static class LockOn extends Timer {
+		@Override
+		public String desc() {
+			int bonus = Math.round(100 * (target.baseCritDamage() - target.rawCritDamage()));
+			return Messages.get(this, "desc", bonus, dispTurns(cooldown()));
+		}
+
 		@Override
 		public String icon() {
 			return BuffIndicator.UPGRADE;
@@ -314,7 +336,9 @@ public class DwarfMech extends ChargingBoss {
 		}
 		if (buff(ShellCooldown.class) == null) {
 			Buff.prolong(this, ShellCooldown.class, 15f);
-			prime(Skill.SHELL, 1, victim.pos, new int[0], blasts(new int[]{victim.pos}, 1));
+			// 一回合蓄力，一回合飞行，普通速度能从中心走出两格。
+			Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
+			prime(Skill.SHELL, 2, victim.pos, new int[0], blasts(new int[]{victim.pos}, 1));
 			return true;
 		}
 		return false;
@@ -323,6 +347,7 @@ public class DwarfMech extends ChargingBoss {
 	private void hook(Char victim) {
 		Buff.prolong(this, HookCooldown.class, 10f);
 		if (sprite != null && sprite.parent != null && (sprite.visible || Dungeon.level.heroFOV[victim.pos])) {
+			Sample.INSTANCE.play(Assets.Sounds.CHAINS);
 			sprite.parent.add(new Chains(pos, victim.pos, Effects.Type.CHAIN, null));
 		}
 		hooking = true;
@@ -339,7 +364,8 @@ public class DwarfMech extends ChargingBoss {
 
 	private boolean placeBombs(int center) {
 		ArrayList<Integer> places = square(center, 3);
-		places.removeIf(c -> !Dungeon.level.passable[c] || Dungeon.level.pit[c] || Actor.findChar(c) != null
+		places.removeIf(c -> (Dungeon.level instanceof CityBossLevel.Mech && !((CityBossLevel.Mech) Dungeon.level).insideArena(c))
+				|| !Dungeon.level.passable[c] || Dungeon.level.pit[c] || Actor.findChar(c) != null
 				|| Dungeon.level.getTransition(c) != null);
 		if (places.isEmpty()) return false;
 		Random.shuffle(places);
@@ -353,6 +379,7 @@ public class DwarfMech extends ChargingBoss {
 			}
 		}
 		Buff.prolong(this, BombCooldown.class, 20f);
+		Sample.INSTANCE.play(Assets.Sounds.TRAP);
 		GLog.w(Messages.get(this, "bombs", count));
 		return true;
 	}
@@ -362,6 +389,10 @@ public class DwarfMech extends ChargingBoss {
 		if (skill == Skill.GUN) {
 			shoot();
 		} else if (skill == Skill.SHELL) {
+			Sample.INSTANCE.play(Assets.Sounds.BLAST);
+			if (Dungeon.level.heroFOV[aim]) {
+				CellEmitter.center(aim).burst(BlastParticle.FACTORY, 16);
+			}
 			for (int cell : area) {
 				Char ch = Actor.findChar(cell);
 				if (ch instanceof PrimedBomb) ((PrimedBomb) ch).detonate();
@@ -370,7 +401,7 @@ public class DwarfMech extends ChargingBoss {
 			if (raging()) spray();
 			for (Char ch : victims()) {
 				hitTarget(ch, combatRoll(12, 36), skill);
-				pushAway(ch, 3);
+				pushFrom(ch.pos == aim ? pos : aim, ch, 3);
 			}
 		}
 	}
@@ -382,10 +413,14 @@ public class DwarfMech extends ChargingBoss {
 		try {
 			for (int i = 0; i < shots && isActive() && phase == stage; i++) {
 				ArrayList<Char> targets = victims();
+				for (int cell : area) {
+					Char ch = Actor.findChar(cell);
+					if (ch instanceof PrimedBomb && ch.isActive() && !targets.contains(ch)) targets.add(ch);
+				}
 				Char victim = targets.isEmpty() ? null : targets.get(i % targets.size());
-				int cell = victim == null ? aim : victim.pos;
+				int cell = victim == null ? area[i % area.length] : victim.pos;
 				if (sprite != null && sprite.parent != null && Dungeon.level.heroFOV[cell] && pos != cell) {
-					((MagicMissile) sprite.parent.recycle(MagicMissile.class)).reset(MagicMissile.SHAMAN_RED, pos, cell, null);
+					BossSprite.tracer(sprite, cell, i);
 				}
 				if (victim != null) attack(victim);
 				else if (raging()) spray();

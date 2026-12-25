@@ -260,7 +260,6 @@ public class Drake extends Mob {
             // 排行榜需要亚龙的类名，不能传入动画回调的匿名类。
             throwChar(ch, trajectory, 2, false, true, Drake.class);
             ch.damage(DamageInfo.of(Random.Int(10, 25), DamageType.PHYSICAL, this, source));
-            if (visible || ch == Dungeon.hero) GLog.w("\n" + Messages.get(Drake.class, "shock", ch.name()));
             if (ch == Dungeon.hero && !ch.isAlive()) {
                 Dungeon.fail(Drake.class);
                 GLog.n('\n' + Messages.get(Drake.class, "rock_punk_kill"));

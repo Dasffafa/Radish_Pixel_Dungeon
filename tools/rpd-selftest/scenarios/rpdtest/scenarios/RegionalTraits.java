@@ -72,6 +72,12 @@ public class RegionalTraits implements Scenario {
 			fiend.damage(DamageInfo.trueDamage(0));
 			for (int i = 0; i < 2; i++) fiend.damage(DamageInfo.trueDamage(50));
 			h.check(fiend.HP == 20 && guards(fiend) == 2, "零伤害不消耗抵挡，致命伤害也能挡下");
+			Wyvern.AiState oldState = wyvern.state;
+			wyvern.state = wyvern.SLEEPING;
+			h.check(wyvern.defenseSkill(Dungeon.hero) == 0, "睡眠时不闪避");
+			wyvern.state = wyvern.HUNTING;
+			h.check(wyvern.defenseSkill(Dungeon.hero) == 15, "醒来恢复警觉");
+			wyvern.state = oldState;
 			h.check(wyvern.flying && !wyvern.surprisedBy(Dungeon.hero), "飞龙警觉");
 			h.check(canReach(crab), "巨钳够到两格");
 			Level.set(Arena.c(11, 10), Terrain.WALL);

@@ -45,7 +45,7 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 		HUNTING = new Battle();
 	}
 
-	// 到期时先于玩家结算，避免操作员倒数归零后还能白打一次。
+	// 普通技能冷却在玩家行动前结算。
 	public abstract static class Timer extends FlavourBuff {
 		{
 			actPriority = HERO_PRIO + 1;
@@ -96,6 +96,10 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 
 	protected abstract void changePhase(int previous);
 	protected abstract boolean prepare(Char victim);
+
+	protected boolean prepareTerrainSkill() {
+		return false;
+	}
 
 	protected boolean firstChargeTurn() {
 		return false;
@@ -193,7 +197,7 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 				resolve(skill);
 				return true;
 			}
-			if (seen && !isCharmedBy(enemy) && prepare(enemy)) {
+			if (prepareTerrainSkill() || (seen && !isCharmedBy(enemy) && prepare(enemy))) {
 				if (pending != null) spendChargeTurn();
 				else spendConstant(TICK);
 				return true;
@@ -262,8 +266,12 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 	}
 
 	protected void pushAway(Char victim, int distance) {
-		if (!victim.isActive() || !isActive() || victim.pos == pos) return;
-		Ballistica ray = new Ballistica(pos, victim.pos, Ballistica.STOP_TARGET);
+		pushFrom(pos, victim, distance);
+	}
+
+	protected void pushFrom(int origin, Char victim, int distance) {
+		if (!victim.isActive() || !isActive() || victim.pos == origin) return;
+		Ballistica ray = new Ballistica(origin, victim.pos, Ballistica.STOP_TARGET);
 		if (ray.path.size() <= ray.dist + 1) return;
 		Ballistica line = new Ballistica(victim.pos, ray.path.get(ray.path.size() - 1), Ballistica.PROJECTILE);
 		WandOfBlastWave.throwChar(victim, line, distance, false, false, this);

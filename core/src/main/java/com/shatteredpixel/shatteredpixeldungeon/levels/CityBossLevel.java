@@ -312,6 +312,28 @@ public class CityBossLevel extends Level {
 	}
 
 	public static class Mech extends CityBossLevel {
+		public boolean awaitingEntry() {
+			return !locked && map[topDoor] == Terrain.LOCKED_DOOR;
+		}
+
+		public boolean insideArena(int cell) {
+			int y = cell / width();
+			return y > arena.top && y < arena.bottom - 1 && arena.inside(cellToPoint(cell));
+		}
+
+		@Override
+		protected boolean build() {
+			if (!super.build()) return false;
+			// 保留封门和商店的位置，拆除召唤台与王座两侧的雕像，给扫射和炮击留出侧移空间。
+			for (int cell : pedestals) map[cell] = Terrain.EMPTY_DECO;
+			for (int dx : new int[]{-4, -3, 3, 4}) map[throne + dx] = Terrain.EMPTY_DECO;
+			for (int y = -3; y <= 3; y++) {
+				map[throne + y * width() - 2] = Terrain.EMPTY_DECO;
+				map[throne + y * width() + 2] = Terrain.EMPTY_DECO;
+			}
+			return true;
+		}
+
 		@Override
 		public Heap drop(Item item, int cell) {
 			// 机甲可能在王座上阵亡，致命一击的投掷物甚至晚于王冠落地。

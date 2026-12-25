@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.BranchStairsVisual;
 import com.badlogic.gdx.Gdx;
 import com.shatteredpixel.shatteredpixeldungeon.effects.EnchantmentEffect;
@@ -634,6 +636,9 @@ public class GameScene extends PixelScene {
 //				Random.popGenerator();
 //			}
 
+			if (Dungeon.level instanceof CityBossLevel.Mech && ((CityBossLevel.Mech) Dungeon.level).awaitingEntry()) {
+				GLog.w(Messages.get(DwarfMech.class, "approach"));
+			}
 			boolean unspentTalents = false;
 			for (int i = 1; i <= Dungeon.hero.talents.size(); i++){
 				if (Dungeon.hero.talentPointsAvailable(i) > 0){

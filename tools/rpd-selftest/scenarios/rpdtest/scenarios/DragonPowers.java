@@ -152,13 +152,21 @@ public class DragonPowers implements Scenario {
 			if (dragon().pos != c) dragon().move(c,false);
 			dragon().sprite.place(c);
 		});
-		move(h,c+6);
+		h.setTerrain(c+7, Terrain.EMPTY);
+		h.setTerrain(c+8, Terrain.EMPTY);
+		move(h,c+8);
 		h.setTerrain(c+3,Terrain.WALL);
 		prime(h,"BURROW",0);
 		int hp=h.get(() -> dragon().HP);
 		advance(h,1);
 		h.check(h.get(() -> dragon().pos > c && dragon().pos < c+3 && hp-dragon().HP >=10 && hp-dragon().HP <=20),
 				"撞墙自伤并停下 " + h.get(() -> dragon().pos-c) + "/" + (hp-h.get(() -> dragon().HP)));
+		h.world("同一堵墙前不重复撞击", () -> {
+			h.require(dragon().distance(Dungeon.hero) > 5 && !dragon().rooted, "复测时仍满足遁地的距离与移动条件");
+			Buff.detach(dragon(), CaveDragon.Recovery.class);
+			Reflect.call(dragon(), "prepare", new Class[]{Char.class}, Dungeon.hero);
+			h.check(!pending(dragon()).equals("BURROW") && !pending(dragon()).equals("null"), "改用远攻");
+		});
 		h.setTerrain(c+3,Terrain.EMPTY);
 		move(h,c-5);
 		prime(h,"BURROW",0);

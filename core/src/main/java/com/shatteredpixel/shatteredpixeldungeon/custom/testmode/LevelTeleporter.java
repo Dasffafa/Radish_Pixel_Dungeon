@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.custom.testmode;
 
+import com.watabou.noosa.PointerArea;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
@@ -517,6 +518,11 @@ public class LevelTeleporter extends TestItem {
                 StyledButton btn = new StyledButton(Chrome.Type.RED_BUTTON,
                         M.L(LevelTeleporter.class, "interlevel_teleport_boss_entry",
                                 Dungeon.layout.at(be.depth), M.L(LevelTeleporter.class, be.nameKey))) {
+                    {
+                        hotArea.blockLevel = PointerArea.NEVER_BLOCK;
+                        cancelOnDrag = true;
+                    }
+
                     @Override
                     protected void onClick() {
                         super.onClick();

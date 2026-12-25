@@ -61,7 +61,10 @@ public class DrakeTurns implements Scenario {
 		h.world("双语出土说明", () -> {
 			for (Languages language : new Languages[]{Languages.ENGLISH, Languages.CHINESE}) {
 				Messages.setup(language);
-				h.check(Messages.get(Drake.class, "desc").contains("\n\n"), language + " 亚龙说明按段换行");
+				String desc = Messages.get(Drake.class, "desc");
+				boolean zh = language == Languages.CHINESE;
+				h.check(EnchantmentText.readable(desc, zh) && desc.contains(zh ? "裂缝" : "fissure")
+						&& !desc.contains("\\n"), language + " 亚龙说明与裂缝线索");
 			}
 		});
 		int start = h.heroPos();
@@ -77,6 +80,7 @@ public class DrakeTurns implements Scenario {
 					"魔弹只扣施法的一回合，实际 " + (Dungeon.hero.time - before));
 			h.check(Dungeon.hero.pos == start + 2 * Arena.W && !Pushing.pushingExistsForChar(Dungeon.hero),
 					"下一次行动前已被土石击退两格");
+			h.check(!h.gameLogContains("被地底亚龙的钻地击退了"), "钻地不逐个播报击退");
 			target.state = target.PASSIVE;
 		});
 		passive(h, true);

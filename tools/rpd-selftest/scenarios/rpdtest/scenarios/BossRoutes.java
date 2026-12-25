@@ -1,5 +1,6 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
@@ -39,7 +40,21 @@ public class BossRoutes implements Scenario {
 			int[] cells = {throne, throne + 3*w + 3};
 			String[] keys = {"throne_desc", "summoning_desc"};
 			for (int i = 0; i < cells.length; i++) {
-				String desc = ground.desc(cells[i] % w, cells[i] / w);
+				int cell = cells[i];
+				int terrain = level.map[cell];
+				if (mech && i == 1) {
+					h.check(terrain == Terrain.EMPTY_DECO && level.passable[cell], "机甲新场地拆除召唤台");
+					h.check(!Messages.get(level, "summoning_desc").equals(ground.desc(cell % w, cell / w)),
+							"新场地不显示旧基座说明");
+					// 旧档保留原有基座，只在读取说明期间模拟该地块。
+					level.map[cell] = Terrain.PEDESTAL;
+				}
+				String desc;
+				try {
+					desc = ground.desc(cell % w, cell / w);
+				} finally {
+					level.map[cell] = terrain;
+				}
 				String original = Messages.get(CityBossLevel.class, keys[i]);
 				String variant = Messages.get(CityBossLevel.Mech.class, keys[i]);
 				h.check(!original.equals(variant) && (mech ? variant : original).equals(desc),

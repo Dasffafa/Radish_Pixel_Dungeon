@@ -1,5 +1,6 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.SoulRend;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -42,6 +43,8 @@ public class MechBattle implements Scenario {
 		h.newGame(HeroClasses.WARRIOR, "MECHARENA");
 		h.setHeroHP(2000, 2000);
 		h.gotoLevel(24, CityBossLevel.Mech.class);
+		h.check(h.get(() -> ((CityBossLevel.Mech) Dungeon.level).awaitingEntry()), "门外预告机甲");
+		h.screenshot("mech-approach");
 		move(h, bottom());
 		h.world("走入王座厅", () -> {
 			Dungeon.hero.move(bottom() - Dungeon.level.width());
@@ -103,19 +106,22 @@ public class MechBattle implements Scenario {
 			final int n = phase;
 			if (phase > 1) {
 				h.world("打进下一阶段", () -> {
+					// 上一阶段结束时会立即投弹。隔离寒霜爆炸造成的额外等待，单独核对三次停机时长。
+					for (PrimedBomb bomb : Dungeon.level.mobs.stream().filter(PrimedBomb.class::isInstance)
+							.toArray(PrimedBomb[]::new)) bomb.banish();
 					hit(mech(), mech().HP + mech().shielding() - (1000 - n * 250 - 5));
 					h.check(mech().exposed() && !mech().raging(), "第" + n + "次露出");
 				});
 			}
-			advance(h, 2);
+			advance(h, 3);
 			h.check(h.get(() -> mech().exposed() && !mech().raging() && mech().buff(DwarfMech.BombCooldown.class) == null), "三回合内不行动");
-			advance(h, 1);
+			advance(h, 0.25f);
 			h.world("计时到期", () -> {
 				h.check(!mech().exposed() && mech().raging() && mech().properties().contains(Char.Property.INORGANIC), "机甲恢复");
-				h.check(mech().shielding() >= 49 && mech().buff(BlobImmunity.class) != null, "无视技能冷却重启护盾");
+				h.check(mech().shielding() >= 49 && mech().buff(BlobImmunity.class) != null, "无视技能冷却重启护盾 " + mech().shielding());
 				h.check(mech().speed() == 1.5f && mech().attackDelay() == 0.5f && mech().attackSkill(Dungeon.hero) == 10, "狂暴属性");
 				DwarfMech.Overdrive rage = mech().buff(DwarfMech.Overdrive.class);
-				h.check(rage != null && rage.cooldown() == (n+1)*5, "狂暴持续 " + (rage == null ? "无" : rage.cooldown()));
+				h.check(rage != null && rage.cooldown() == (n+1)*5 - 0.25f, "狂暴持续 " + (rage == null ? "无" : rage.cooldown()));
 				mech().attackProc(Dungeon.hero, 1);
 				DwarfMech.Shredded loss = Dungeon.hero.buff(DwarfMech.Shredded.class);
 				h.require(loss != null, "闪避削减生效");
@@ -123,7 +129,7 @@ public class MechBattle implements Scenario {
 				h.check(loss.iconTextDisplay().equals("-"+amount), "阶段减闪叠层 " + loss.iconTextDisplay());
 				HitCheckEvent hit = new HitCheckEvent(mech(), Dungeon.hero, false, null, null, 10, 10);
 				EventManager.emit(hit);
-				h.check(hit.getEvasion() == 10 - amount && mech().baseCritSkill() == 20f, "真实事件减闪，暴击率提升");
+				h.check(hit.getEvasion() == 10 - amount && mech().baseCritSkill() == 0f && mech().baseCritDamage() == 1.7f, "真实事件减闪，暴伤提高20个百分点");
 				hit = new HitCheckEvent(mech(), Dungeon.hero, false, null, null, 10, amount);
 				EventManager.emit(hit);
 				h.check(hit.getEvasion() == 0 && mech().baseCritSkill() == 100f, "闪避归零后必定暴击");
@@ -136,6 +142,9 @@ public class MechBattle implements Scenario {
 			mech().attack(Dungeon.hero, 1, 0, 0);
 			Blob gas = Dungeon.level.blobs.get(ToxicGas.class);
 			h.check(gas != null && gas.volume == 100 && (!Dungeon.level.solid[mech().pos] || gas.cur[mech().pos] == 0), "落空同样喷出100量毒气，避开实心王座");
+			mech().attackProc(Dungeon.hero, 0);
+			PotionOfHealing.cure(Dungeon.hero);
+			h.check(Dungeon.hero.buff(DwarfMech.Shredded.class) == null, "魔皇草和冻肉共用的净化清除削减");
 			mech().attackProc(Dungeon.hero, 0);
 			PotionOfCleansing.cleanse(Dungeon.hero);
 			h.check(Dungeon.hero.buff(DwarfMech.Shredded.class) == null, "净化解除削减");

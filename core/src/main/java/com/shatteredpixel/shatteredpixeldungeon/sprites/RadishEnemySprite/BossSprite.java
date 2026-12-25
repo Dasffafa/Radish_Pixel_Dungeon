@@ -1,5 +1,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite;
 
+import com.watabou.noosa.audio.Sample;
+import com.watabou.noosa.Game;
+import com.watabou.noosa.ColorBlock;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
 import com.watabou.utils.PointF;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
@@ -103,11 +106,40 @@ public abstract class BossSprite extends MobSprite {
 		}
 	}
 
+	// 弹道只负责表现，延后绘制的子弹不再结算伤害，也不持有行动回调。
+	public static void tracer(CharSprite shooter, int cell, int index) {
+		PointF start = shooter.center();
+		PointF end = DungeonTilemap.raisedTileCenterToWorld(cell);
+		float dx = end.x - start.x;
+		float dy = end.y - start.y;
+		float delay = 0.075f * index;
+		Sample.INSTANCE.playDelayed(Assets.Sounds.ATK_CROSSBOW, delay, 0.65f, 1.4f);
+		ColorBlock bullet = new ColorBlock(7, 1.5f, 0xFFFFD066) {
+			private float age = -delay;
+			@Override
+			public void update() {
+				super.update();
+				age += Game.elapsed;
+				if (age >= 0.09f) {
+					killAndErase();
+				} else if (age >= 0) {
+					visible = true;
+					x = start.x + dx * age / 0.09f;
+					y = start.y + dy * age / 0.09f;
+				}
+			}
+		};
+		bullet.visible = false;
+		bullet.angle = (float) Math.toDegrees(Math.atan2(dy, dx));
+		shooter.parent.add(bullet);
+	}
+
 	public static class Mech extends BossSprite {
 		private final Animation opened;
 
 		public Mech() {
 			super(Assets.Sprites.DWARF_MECH, 20, 20, 12);
+			scale.set(1.2f);
 			opened = new Animation(5, true).frames(film, 16, 17, 18, 19);
 		}
 

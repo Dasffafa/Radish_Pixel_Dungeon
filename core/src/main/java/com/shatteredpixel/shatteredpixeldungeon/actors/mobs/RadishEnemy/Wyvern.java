@@ -20,6 +20,11 @@ public class Wyvern extends RegionalMob {
 	}
 
 	@Override
+	public int defenseSkill(Char attacker) {
+		return state == SLEEPING ? 0 : super.defenseSkill(attacker);
+	}
+
+	@Override
 	public boolean surprisedBy(Char attacker, boolean attacking) {
 		return false;
 	}

@@ -28,7 +28,7 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 		defenseSkill = EXP = 0;
 		maxLvl = -2;
 		state = PASSIVE;
-		properties.add(Property.IMMOVABLE);
+		properties.add(Property.INORGANIC);
 		properties.add(Property.STATIC);
 	}
 

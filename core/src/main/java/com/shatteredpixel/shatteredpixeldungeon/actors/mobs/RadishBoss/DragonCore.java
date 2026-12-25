@@ -1,5 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Doom;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -23,6 +25,18 @@ public class DragonCore extends Mob {
 	protected void onAdd() {
 		super.onAdd();
 		if (buff(Doom.class) == null) Buff.affect(this, Doom.class);
+	}
+
+	@Override
+	public void damage(DamageInfo info) {
+		int before = HP;
+		super.damage(info);
+		if (HP >= before) return;
+		for (Mob mob : Dungeon.level.mobs) {
+			if (mob instanceof CaveDragon && mob.isActive()) {
+				((CaveDragon) mob).alertCore(info.getAttacker() == null ? pos : info.getAttacker().pos);
+			}
+		}
 	}
 
 	@Override

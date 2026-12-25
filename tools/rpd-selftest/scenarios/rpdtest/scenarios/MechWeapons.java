@@ -57,11 +57,14 @@ public class MechWeapons implements Scenario {
 		advance(h,1);
 		h.world("首轮双发", () -> {
 			h.check("-2".equals(Dungeon.hero.buff(DwarfMech.Shredded.class).iconTextDisplay()),"首轮两次各减一点闪避");
+			h.check(mech().buff(DwarfMech.LockOn.class).desc().contains("40"), "校准说明显示当前加成");
+			h.check(mech().baseCritDamage() == 1.9f, "两发命中叠加40个百分点暴伤");
 			h.check(marks() == 5 && (int)Reflect.get(mech(),"bursts") == 2, "保留两轮");
 			h.check(Statistics.qualifiedForBossChallengeBadge,"受到机枪攻击不影响掣君无刃");
 		});
 		h.saveAndReload();
 		h.check(h.get(() -> "-2".equals(Dungeon.hero.buff(DwarfMech.Shredded.class).iconTextDisplay())), "削减数量读档");
+		h.check(h.get(() -> mech().baseCritDamage() == 1.9f), "校准叠层读档");
 		move(h,aim+2);
 		int hp=h.get(() -> Dungeon.hero.HP);
 		advance(h,1);
@@ -80,6 +83,8 @@ public class MechWeapons implements Scenario {
 		advance(h,1);
 		h.check(h.get(() -> pending(mech()).equals("SHELL") && marks() == 9), "击退弹预警");
 		h.screenshot("shell");
+		advance(h,1);
+		h.check(h.get(() -> pending(mech()).equals("SHELL") && marks() == 9), "飞行时预警仍在");
 		advance(h,1);
 		h.check(h.get(() -> Dungeon.level.mobs.stream().noneMatch(PrimedBomb.class::isInstance)
 				&& pending(mech()).equals("null") && marks() == 0), "引信尚未到时即被击退弹引爆");
