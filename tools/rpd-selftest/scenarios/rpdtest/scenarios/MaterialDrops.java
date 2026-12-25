@@ -1,5 +1,6 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon.LimitedDrops;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -63,6 +64,22 @@ public class MaterialDrops implements Scenario {
 	public void run(H h) {
 		Arena.start(h);
 		long seed = Dungeon.seed;
+		for (boolean natural : new boolean[]{false, true}) {
+			for (Mob mob : new Mob[]{new Grudge(), new HellFiend()}) {
+				h.spawn(mob, Arena.c(5, 5));
+				h.world("缚魂丝击杀 " + mob.getClass().getSimpleName(), () -> {
+					int before = count(SoulThread.class);
+					if (natural) mob.markNaturalSpawn();
+					h.require(pending(mob) == natural, "只有自然怪可掉落");
+					roll(mob, 10, true);
+					for (int i = 0; i < 5 && mob.isAlive(); i++) mob.damage(DamageInfo.trueDamage(500));
+					h.check(!mob.isAlive() && count(SoulThread.class) == before + (natural ? 1 : 0)
+							&& LimitedDrops.MATERIAL_SOUL_THREAD.dropped() == natural, "同为命中时区分自然和手动生成");
+					LimitedDrops.MATERIAL_SOUL_THREAD.count = 0;
+					Dungeon.seed = seed;
+				});
+			}
+		}
 		h.world("全部来源与共享上限", () -> {
 			h.check(!AlchemyMaterial.hasSource(new Rat()), "非来源怪物照旧");
 			checkGroup(h, LifeDew.class, LimitedDrops.MATERIAL_LIFE_DEW, 16,

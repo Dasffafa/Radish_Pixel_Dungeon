@@ -42,6 +42,11 @@ public class MD100 extends RegionalMob {
 
 	// 射线有独立的时钟。移动、近战和睡眠既不占用射击次数，也不会改变旋转顺序。
 	public static class Sweep extends Buff {
+		{
+			// 和移动同时到期时先从原地扫射，仍按独立时钟转向。
+			actPriority = MOB_PRIO + 1;
+		}
+
 		private int direction = 1;
 
 		void start() {
@@ -75,8 +80,9 @@ public class MD100 extends RegionalMob {
 	}
 
 	private void fire(int step) {
-		int last = pos;
-		boolean visible = Dungeon.level.heroFOV[pos];
+		int from = pos;
+		int last = from;
+		boolean visible = Dungeon.level.heroFOV[from];
 		for (int i = 0; i < 3; i++) {
 			int cell = last + step;
 			if (!Dungeon.level.insideMap(cell) || Dungeon.level.solid[cell]) break;
@@ -87,8 +93,9 @@ public class MD100 extends RegionalMob {
 				strike(victim, Char.combatRoll(9, 18), DamageType.MAGICAL, new Ray());
 			}
 		}
-		if (visible && last != pos && sprite != null && sprite.parent != null) {
-			sprite.parent.add(new Beam.DeathRay(sprite.center(), DungeonTilemap.raisedTileCenterToWorld(last)));
+		if (visible && last != from && sprite != null && sprite.parent != null) {
+			sprite.parent.add(new Beam.DeathRay(DungeonTilemap.raisedTileCenterToWorld(from),
+					DungeonTilemap.raisedTileCenterToWorld(last)));
 		}
 	}
 

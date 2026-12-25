@@ -1,5 +1,14 @@
 package com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator;
 
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import java.util.List;
+import java.util.Arrays;
+import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.AlchemicalCatalyst;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.ArcaneCatalyst;
+import com.shatteredpixel.shatteredpixeldungeon.items.AlchemyMaterial;
 import com.shatteredpixel.shatteredpixeldungeon.items.talentitem.MagicRoot;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.SteelBlade;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
@@ -151,7 +160,26 @@ public class SpawnMisc extends TestItem {
 
     private static ArrayList<Class<? extends Trinket>> trList = new ArrayList<>();
 
-    private static ArrayList<Class<? extends Item>> miscList = new ArrayList<>();
+    private static final int MISC = 12;
+    private static final int ALCHEMY = 13;
+    // 旧存档只记录杂物页下标，分栏后仍须还原到原物品。
+    private static final List<Class<? extends Item>> ORIGINAL_MISC = Arrays.asList(
+            BonePile.class, DogLeg.class, FlashCrystal.class, LawFragment.class, MakeshiftSlingshot.class,
+            MechanicalFragment.class, SoulEmber.class, TrinketCatalyst.class, Torch.class, GooBlob.class,
+            MetalShard.class, Honeypot.class, Ankh.class, Waterskin.class, Stylus.class, KingsCrown.class,
+            TengusMask.class, LiquidMetal.class, ArcaneResin.class, Embers.class, CorpseDust.class,
+            CeremonialCandle.class, MagicRoot.class);
+    private static final List<Class<? extends Item>> alchemyList = Arrays.asList(
+            FlashCrystal.class, LawFragment.class, SoulEmber.class, GooBlob.class, MetalShard.class,
+            TrinketCatalyst.class, AlchemicalCatalyst.class, ArcaneCatalyst.class,
+            AlchemyMaterial.LifeDew.class, AlchemyMaterial.SoulThread.class, AlchemyMaterial.ChargedCoil.class,
+            AlchemyMaterial.StoneMarrow.class, AlchemyMaterial.DragonBlood.class, AlchemyMaterial.EmberHeart.class);
+    private static final List<Class<? extends Item>> miscList = new ArrayList<>(ORIGINAL_MISC);
+    static {
+        miscList.removeAll(alchemyList);
+        miscList.add(Pickaxe.class);
+        miscList.add(DarkGold.class);
+    }
 
     public SpawnMisc(){
         this.cateSelected = 0;
@@ -252,7 +280,6 @@ public class SpawnMisc extends TestItem {
             spellList.add(Recycle.class);
             spellList.add(WildEnergy.class);
             spellList.add(SummonElemental.class);
-            //spellList.add(ArcaneCatalyst.class);
         }
 
         if(foodList.isEmpty()) {
@@ -300,31 +327,6 @@ public class SpawnMisc extends TestItem {
         }
 
         //Misc
-        if(miscList.isEmpty()) {
-            miscList.add(BonePile.class);
-            miscList.add(DogLeg.class);
-            miscList.add(FlashCrystal.class);
-            miscList.add(LawFragment.class);
-            miscList.add(MakeshiftSlingshot.class);
-            miscList.add(MechanicalFragment.class);
-            miscList.add(SoulEmber.class);
-            miscList.add(TrinketCatalyst.class);
-            miscList.add(Torch.class);
-            miscList.add(GooBlob.class);
-            miscList.add(MetalShard.class);
-            miscList.add(Honeypot.class);
-            miscList.add(Ankh.class);
-            miscList.add(Waterskin.class);
-            miscList.add(Stylus.class);
-            miscList.add(KingsCrown.class);
-            miscList.add(TengusMask.class);
-            miscList.add(LiquidMetal.class);
-            miscList.add(ArcaneResin.class);
-            miscList.add(Embers.class);
-            miscList.add(CorpseDust.class);
-            miscList.add(CeremonialCandle.class);
-            miscList.add(MagicRoot.class);
-        }
     }
 
     public ArrayList<String> actions(Hero hero) {
@@ -367,14 +369,21 @@ public class SpawnMisc extends TestItem {
         bundle.put("item_quantity", item_quantity);
         bundle.put("selected", selected);
         bundle.put("cate_selected", cateSelected);
+        bundle.put("alchemy_tab", true);
     }
 
     @Override
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
-        item_quantity = bundle.getInt("item_quantity");
+        item_quantity = Math.max(1, Math.min(6666, bundle.getInt("item_quantity")));
         selected = bundle.getInt("selected");
-        cateSelected = bundle.getInt("cate_selected");
+        cateSelected = Math.max(0, Math.min(maxCategory(), bundle.getInt("cate_selected")));
+        if (!bundle.contains("alchemy_tab") && cateSelected == MISC && selected >= 0 && selected < ORIGINAL_MISC.size()) {
+            Class<? extends Item> item = ORIGINAL_MISC.get(selected);
+            cateSelected = alchemyList.contains(item) ? ALCHEMY : MISC;
+            selected = (cateSelected == ALCHEMY ? alchemyList : miscList).indexOf(item);
+        }
+        selected = Math.max(0, Math.min(maxIndex(cateSelected), selected));
     }
 
     private Class<? extends Item> idToItem(int id){
@@ -391,7 +400,8 @@ public class SpawnMisc extends TestItem {
             case 9: return spellList.get(id);
             case 10: return foodList.get(id);
             case 11: return trList.get(id);
-            case 12: default: return miscList.get(id);
+            case ALCHEMY: return alchemyList.get(id);
+            case MISC: default: return miscList.get(id);
         }
     }
 
@@ -409,7 +419,7 @@ public class SpawnMisc extends TestItem {
             case 9: return ItemSpriteSheet.PHASE_SHIFT;
             case 10: return ItemSpriteSheet.RATION;
             case 11: return ItemSpriteSheet.EYE_OF_NEWT;
-            case 12: default: return ItemSpriteSheet.CHEST;
+            case MISC: default: return ItemSpriteSheet.CHEST;
         }
     }
 
@@ -439,7 +449,9 @@ public class SpawnMisc extends TestItem {
                 return foodList.size() - 1;
             case 11:
                 return trList.size() - 1;
-            case 12:
+            case ALCHEMY:
+                return alchemyList.size() - 1;
+            case MISC:
                 return miscList.size() - 1;
             default:
                 return 11;
@@ -447,7 +459,7 @@ public class SpawnMisc extends TestItem {
     }
 
     private int maxCategory(){
-        return 12;
+        return ALCHEMY;
     }
 
     private class SettingsWindow extends Window {
@@ -455,7 +467,7 @@ public class SpawnMisc extends TestItem {
         private RedButton RedButton_create;
         private ArrayList<IconButton> buttonList = new ArrayList<>();
         private ArrayList<IconButton> cateButtonList = new ArrayList<>();
-        private static final int WIDTH = 170;
+        private final int panelWidth = Math.min(170, PixelScene.uiCamera.width - 16);
         private static final int BTN_SIZE = 16;
         private static final int GAP = 2;
         private static final int TITLE_BTM = 8;
@@ -507,16 +519,16 @@ public class SpawnMisc extends TestItem {
         }
 
         private void WindowLayout() {
-            RedButton_quantity.setRect(0, buttonList.get(buttonList.size() - 1).bottom() + GAP + 2 * GAP, WIDTH, 24);
-            RedButton_create.setRect(0, RedButton_quantity.bottom() + GAP, WIDTH, 16);
-            resize(WIDTH, (int) RedButton_create.bottom());
+            RedButton_quantity.setRect(0, buttonList.get(buttonList.size() - 1).bottom() + GAP + 2 * GAP, panelWidth, 24);
+            RedButton_create.setRect(0, RedButton_quantity.bottom() + GAP, panelWidth, 16);
+            resize(panelWidth, (int) RedButton_create.bottom());
         }
 
         private void createCategoryImage(){
             float left;
             float top = GAP + TITLE_BTM;
-            int length = 13;
-            int maxImageCount = 6;
+            int length = maxCategory() + 1;
+            int maxImageCount = 7;
             for (int i = 0; i < length; ++i) {
                 final int j = i;
                 IconButton btn = new IconButton() {
@@ -532,12 +544,13 @@ public class SpawnMisc extends TestItem {
                         super.onClick();
                     }
                 };
-                Image im = new ItemSprite(idToCategoryImage(i));
+                Image im = i == ALCHEMY ? Icons.ALCHEMY.get() : new ItemSprite(idToCategoryImage(i));
+                if (i == cateSelected) im.hardlight(0xffbf00);
                 im.scale.set(1.0f);
                 btn.icon(im);
 
                 int line = i / maxImageCount;
-                left = (WIDTH - BTN_SIZE * maxImageCount) / 2f;
+                left = (panelWidth - BTN_SIZE * maxImageCount) / 2f;
                 btn.setRect(left + (i - maxImageCount * line) * BTN_SIZE, top + GAP * line + BTN_SIZE * line, BTN_SIZE, BTN_SIZE);
 
                 add(btn);
@@ -549,7 +562,7 @@ public class SpawnMisc extends TestItem {
             float left;
             float top = GAP + cateButtonList.get(cateButtonList.size() - 1 ).bottom() + 2 * GAP;
             int length = maxIndex(cateSelected)+1;
-            int maxImageCount = 9;
+            int maxImageCount = Math.min(9, panelWidth / BTN_SIZE);
             for (int i = 0; i < length; ++i) {
                 final int j = i;
                 IconButton btn = new IconButton() {
@@ -628,15 +641,15 @@ public class SpawnMisc extends TestItem {
                         im.scale.set(1.0f);
                         btn.icon(im);
                     }break;
-                    case 12: default:{
-                        Image im = new ItemSprite(Objects.requireNonNull(Reflection.newInstance(miscList.get(i))).image);
+                    case MISC: case ALCHEMY: default:{
+                        Image im = new ItemSprite(Objects.requireNonNull(Reflection.newInstance(idToItem(i))).image);
                         im.scale.set(1.0f);
                         btn.icon(im);
                     }
                     break;
                 }
 
-                left = (WIDTH - BTN_SIZE * maxImageCount) / 2f;
+                left = (panelWidth - BTN_SIZE * maxImageCount) / 2f;
                 int line = i / maxImageCount;
                 btn.setRect(left + (i - maxImageCount * line) * BTN_SIZE, top + GAP * line + BTN_SIZE * line, BTN_SIZE, BTN_SIZE);
 
@@ -646,9 +659,11 @@ public class SpawnMisc extends TestItem {
         }
 
         private void clearImage() {
-            for (IconButton button : buttonList.toArray(new IconButton[0])) {
+            for (IconButton button : buttonList) {
+                remove(button);
                 button.destroy();
             }
+            buttonList.clear();
         }
 
         private void updateImage() {
