@@ -187,6 +187,7 @@ public class TestPotion extends TestGenerator {
                 int qu = item_quantity * (multiply?10:1);
                 collect = item.quantity(qu).collect();
             }
+            else if (item instanceof CorpseDust) collect = ((CorpseDust) item).collectForTest();
             else collect = item.collect();
             item.identify();
             if(collect){

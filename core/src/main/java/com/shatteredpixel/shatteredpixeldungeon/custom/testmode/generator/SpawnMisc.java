@@ -351,6 +351,7 @@ public class SpawnMisc extends TestItem {
             if(item.stackable){
                 collect = item.quantity(item_quantity).collect();
             }
+            else if (item instanceof CorpseDust) collect = ((CorpseDust) item).collectForTest();
             else collect = item.collect();
             item.identify();
             if(collect){

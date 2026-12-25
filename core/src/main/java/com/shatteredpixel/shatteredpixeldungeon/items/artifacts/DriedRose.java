@@ -461,8 +461,7 @@ public class DriedRose extends Artifact {
 				}
 
 				if (spawnPoints.size() > 0) {
-					Wraith w = Wraith.spawnAt(Random.element(spawnPoints));
-					if (w != null) w.noSoulDrop = true;
+					Wraith.spawnFromCursedRose(Random.element(spawnPoints));
 					Sample.INSTANCE.play(Assets.Sounds.CURSED);
 				}
 

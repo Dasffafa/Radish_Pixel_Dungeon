@@ -61,17 +61,20 @@ public class Wraith extends Mob {
 	}
 	
 	private static final String LEVEL = "level";
+	private static final String NO_SOUL_DROP = "no_soul_drop";
 	
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
 		bundle.put( LEVEL, level );
+		if (noSoulDrop) bundle.put(NO_SOUL_DROP, true);
 	}
 	
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
 		level = bundle.getInt( LEVEL );
+		if (bundle.contains(NO_SOUL_DROP)) noSoulDrop = bundle.getBoolean(NO_SOUL_DROP);
 		adjustStats( level );
 	}
 	
@@ -117,6 +120,14 @@ public class Wraith extends Mob {
 	}
 
 	public static Wraith spawnAt( int pos, Class<? extends Wraith> wraithClass ) {
+		return spawnAt(pos, wraithClass, false);
+	}
+
+	public static void spawnFromCursedRose(int pos) {
+		spawnAt(pos, null, true);
+	}
+
+	private static Wraith spawnAt(int pos, Class<? extends Wraith> wraithClass, boolean fromRose) {
 		if ((!Dungeon.level.solid[pos] || Dungeon.level.passable[pos]) && Actor.findChar( pos ) == null) {
 
 			Wraith w;
@@ -131,6 +142,8 @@ public class Wraith extends Mob {
 			} else {
 				w = Reflection.newInstance(wraithClass);
 			}
+			// 占格时骇入的陷阱可能立即击杀怨灵，必须在入场前标记来源。
+			if (fromRose) w.noSoulDrop = true;
 			w.adjustStats( Dungeon.scalingDepth() );
 			w.pos = pos;
 			w.state = w.HUNTING;
@@ -154,11 +167,11 @@ public class Wraith extends Mob {
 
 	@Override
 	public void die( Object cause ) {
-		// 灵魂余烬：怨灵35%、缠怨灵70%掉落1～3个；诅咒玫瑰/尸尘生成的怨灵不掉落
+		// 灵魂余烬：怨灵35%、咒缚灵70%掉落1～3个；诅咒玫瑰/尸尘生成的怨灵不掉落
 		if (!noSoulDrop && Dungeon.hero != null && Dungeon.level != null){
 			float chance = (this instanceof TormentedSpirit) ? 0.7f : 0.35f;
 			if(Random.Float() < chance){
-				Item ember = new SoulEmber().quantity(Random.Int(1, 3));
+				Item ember = new SoulEmber().quantity(Random.IntRange(1, 3));
 				Dungeon.level.drop(ember, pos).sprite.drop();
 			}
 		}

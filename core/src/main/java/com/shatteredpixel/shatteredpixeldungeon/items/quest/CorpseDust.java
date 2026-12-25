@@ -22,13 +22,16 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.quest;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Wraith;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Wandmaker;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
@@ -42,6 +45,10 @@ import com.watabou.utils.Random;
 import java.util.ArrayList;
 
 public class CorpseDust extends Item {
+
+	private static final String TEST_COPY = "test_copy";
+	private boolean testCopy;
+	private boolean legacyIdentified;
 	
 	{
 		image = ItemSpriteSheet.DUST;
@@ -54,7 +61,49 @@ public class CorpseDust extends Item {
 
 	@Override
 	public ArrayList<String> actions(Hero hero) {
-		return new ArrayList<>(); //yup, no dropping this one
+		ArrayList<String> actions = new ArrayList<>();
+		// 若先用副本交了任务，之后才捡到的原件已经没有人可收。
+		if (Dungeon.testMode() && (testCopy || Wandmaker.Quest.dustReturned())) actions.add(AC_DROP);
+		return actions;
+	}
+
+	// 交任务时优先收走原件，保留玩家主动生成的测试副本。
+	public static CorpseDust forWandmaker(Hero hero) {
+		CorpseDust copy = null;
+		for (CorpseDust dust : hero.belongings.getAllItems(CorpseDust.class)) {
+			if (!dust.testCopy) return dust;
+			copy = dust;
+		}
+		return copy;
+	}
+
+	@Override
+	public String name() {
+		return testCopy ? Messages.get(this, "test_name") : super.name();
+	}
+
+	@Override
+	public void storeInBundle(Bundle bundle) {
+		super.storeInBundle(bundle);
+		bundle.put(TEST_COPY, testCopy);
+	}
+
+	@Override
+	public void restoreFromBundle(Bundle bundle) {
+		super.restoreFromBundle(bundle);
+		testCopy = bundle.getBoolean(TEST_COPY);
+		legacyIdentified = !bundle.contains(TEST_COPY) && levelKnown;
+	}
+
+	@Override
+	public boolean collect(Bag container) {
+		// 旧测试工具直接鉴定并入包，不会启动召唤。读档装包时全局英雄尚未恢复。
+		if (legacyIdentified && container.owner instanceof Hero) {
+			testCopy = Dungeon.isChallenged(Challenges.TEST_MODE)
+					&& container.owner.buff(DustGhostSpawner.class) == null;
+			legacyIdentified = false;
+		}
+		return super.collect(container);
 	}
 
 	@Override
@@ -69,16 +118,28 @@ public class CorpseDust extends Item {
 
 	@Override
 	public boolean doPickUp(Hero hero, int pos) {
-		if (super.doPickUp(hero, pos)){
-			GLog.n( Messages.get( this, "chill") );
-			Buff.affect(hero, DustGhostSpawner.class);
-			return true;
-		}
-		return false;
+		if (!super.doPickUp(hero, pos)) return false;
+		awaken(hero);
+		return true;
+	}
+
+	// 生成器直接入包，不走地面拾取，也不应消耗拾取回合。
+	public boolean collectForTest() {
+		testCopy = true;
+		if (!collect()) return false;
+		awaken(Dungeon.hero);
+		return true;
+	}
+
+	private void awaken(Hero hero) {
+		if (hero.buff(DustGhostSpawner.class) != null) return;
+		GLog.n(Messages.get(this, "chill"));
+		Buff.affect(hero, DustGhostSpawner.class);
 	}
 
 	@Override
 	protected void onDetach() {
+		if (Dungeon.hero.belongings.getItem(CorpseDust.class) != null) return;
 		DustGhostSpawner spawner = Dungeon.hero.buff(DustGhostSpawner.class);
 		if (spawner != null){
 			spawner.dispel();
@@ -130,8 +191,7 @@ public class CorpseDust extends Item {
 					}
 				}
 				if (!candidates.isEmpty()){
-					Wraith w = Wraith.spawnAt(Random.element(candidates), DustWraith.class);
-					if (w != null) w.noSoulDrop = true;
+					Wraith.spawnAt(Random.element(candidates), DustWraith.class);
 					Sample.INSTANCE.play(Assets.Sounds.CURSED);
 					spawnPower -= powerNeeded;
 				}
@@ -178,6 +238,11 @@ public class CorpseDust extends Item {
 		}
 	}
 
-	public static class DustWraith extends Wraith{};
+	public static class DustWraith extends Wraith {
+		{
+			// 旧档没有记录掉落限制，但能根据尸尘怨灵的类型恢复。
+			noSoulDrop = true;
+		}
+	}
 
 }

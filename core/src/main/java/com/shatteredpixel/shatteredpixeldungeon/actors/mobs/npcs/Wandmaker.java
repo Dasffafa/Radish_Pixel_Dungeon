@@ -115,7 +115,7 @@ public class Wandmaker extends NPC {
 			switch (Quest.type) {
 				case 1:
 				default:
-					item = Dungeon.hero.belongings.getItem(CorpseDust.class);
+					item = CorpseDust.forWandmaker(Dungeon.hero);
 					break;
 				case 2:
 					item = Dungeon.hero.belongings.getItem(Embers.class);
@@ -433,6 +433,10 @@ public class Wandmaker extends NPC {
 			}
 		}
 		
+		public static boolean dustReturned() {
+			return spawned && given && type == 1 && wand1 == null && wand2 == null;
+		}
+
 		public static void complete() {
 			wand1 = null;
 			wand2 = null;

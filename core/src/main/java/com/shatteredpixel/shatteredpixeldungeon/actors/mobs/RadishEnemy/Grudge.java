@@ -69,9 +69,9 @@ public class Grudge extends Mob {
     public Item createLoot() {
         Dungeon.LimitedDrops.GRUDGE_WEP.count++;
         loot = Random.oneOf(Generator.Category.WEP_T3,Generator.Category.WEP_T4,Generator.Category.WEP_T5);
-        if(super.createLoot() instanceof Weapon)
-            super.createLoot().getCurse(true);
-        return super.createLoot();
+        Item item = super.createLoot();
+        if (item instanceof Weapon) item.getCurse(true);
+        return item;
     }
     @Override
     public float lootChance() {
