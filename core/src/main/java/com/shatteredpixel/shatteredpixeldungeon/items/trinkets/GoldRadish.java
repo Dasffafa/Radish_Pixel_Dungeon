@@ -19,7 +19,7 @@ public class GoldRadish extends Trinket {
         if (isIdentified()){
             return Messages.get(this, "stats_desc", fixedLevel(buffedLvl()));
         } else {
-            return Messages.get(this, "stats_desc", fixedLevel(0));
+            return Messages.get(this, "typical_stats_desc", fixedLevel(0));
         }
     }
 

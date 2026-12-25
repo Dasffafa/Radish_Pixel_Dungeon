@@ -30,7 +30,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.toys.ClumsyShoes;
 import com.shatteredpixel.shatteredpixeldungeon.items.toys.TieredToy;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.GoldRadish;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ParchmentScrap;
-import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.RiverCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ShardOfOblivion;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CircleSword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
@@ -959,42 +958,8 @@ public class Armor extends EquipableItem {
 				return goldRadish.fixedLevel(goldRadish.buffedLvl()) + curseTempLevel();
 			}
 
-			RiverCrystal riverGlass = hero.belongings.getItem(RiverCrystal.class);
-			// 塑形玻璃的虚拟等级需要与国王之戒的虚拟等级叠加
-			if(hero.buff(BlessAWP.ArmorGetReady.class)!=null && hero.belongings.armor() == this && riverGlass != null){
-				return super.buffedLvl()+1 + riverGlass.virtualLevel() + RingOfKing.updateMultiplier(Dungeon.hero);
-			} else if(hero.buff(BlessAWP.ArmorGetReady.class)!=null && hero.belongings.armor() == this) {
-				return super.buffedLvl()+1 + RingOfKing.updateMultiplier(Dungeon.hero);
-			} else if(riverGlass != null){
-				return super.buffedLvl() + riverGlass.virtualLevel() + RingOfKing.updateMultiplier(Dungeon.hero);
-			}
-
-
-			if (hero.pointsInTalent(Talent.GIFT) > 0) {
-				// 获取天赋等级（1-4）
-				int giftLevel = hero.pointsInTalent(Talent.GIFT);
-
-				// 根据天赋等级计算基础要求的最小等级（+1对应2，+2对应3，以此类推）
-				int baseRequiredLevel = giftLevel + 1;
-
-				// 计算基础值：取当前基础等级和要求的最小等级中的较大值
-				int baseValue = Math.max(super.buffedLvl(), baseRequiredLevel);
-
-				// 计算最终值：基础值加上戒指加成，如果有祝福则额外+2
-				int finalValue = baseValue + RingOfKing.updateMultiplier(Dungeon.hero);
-				if (hero.buff(Bless.class) != null) {
-					finalValue += 2;
-				}
-
-				return finalValue;
-			}
-
-
-			if(Dungeon.hero.buff( Degrade.class ) != null){
-						return super.buffedLvl();
-					} else {
-						return super.buffedLvl() + RingOfKing.updateMultiplier(Dungeon.hero);
-					}
+			boolean ready = hero.buff(BlessAWP.ArmorGetReady.class) != null && hero.belongings.armor() == this;
+			return effectiveGearLevel(hero, super.buffedLvl(), ready);
 		}
 
 		if (hero != null && (isEquipped(hero) || hero.belongings.contains(this))){

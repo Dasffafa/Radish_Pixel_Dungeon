@@ -63,6 +63,11 @@ public class Senbon extends MissileWeapon {
 	}
 
 	@Override
+	protected String throwInfo() {
+		return Messages.get(this, "throw_info", tier, STRReq());
+	}
+
+	@Override
 	public void cast(final Hero user, final int dst) {
 		final int cell = throwPos(user, dst);
 		if (throwReadyModification(user, cell)) return;

@@ -57,7 +57,7 @@ public class CircleSword extends MeleeWeapon {
         if (Dungeon.hero != null && isEquipped(Dungeon.hero)
                 && Dungeon.hero.belongings.armor() != null && !hidesArmorBonus()) {
             Armor armor = Dungeon.hero.belongings.armor();
-            return Messages.get(this, "stats_desc2", armor.displayMinBlock(armor.buffedLvl()), armor.DRMax());
+            return Messages.get(this, "stats_desc") + "\n\n" + Messages.get(this, "stats_desc2", armor.displayMinBlock(armor.buffedLvl()), armor.DRMax());
         }
         return Messages.get(this, "stats_desc");
     }

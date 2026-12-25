@@ -86,44 +86,19 @@ public abstract class DamageWand extends Wand{
     public int damageRoll(int lvl){
 		// 先按原范围掷点，塑形玻璃重掷和法杖强化结算后再统一放大。
 		int low = baseRollMin(lvl), high = baseRollMax(lvl);
-		int dmg = Char.combatRoll(low, high);
-
-		if(hero.hasTalent(Talent.FANATICISM_MAGIC)){
-			if (dmg > 0){
-				Berserk berserk = Buff.affect(hero, Berserk.class);
-				berserk.damage(dmg/2);
-			}
+		RiverCrystal glass = hero.belongings.getItem(RiverCrystal.class);
+		int rolls = glass == null ? 1 : glass.judgeTimes();
+		int dmg = Integer.MAX_VALUE;
+		for (int i = 0; i < rolls; i++) {
+			dmg = Math.min(dmg, Char.combatRoll(low, high));
 		}
 
-		RiverCrystal riverGlass = hero.belongings.getItem(RiverCrystal.class);
-		if(riverGlass != null){
-			dmg = Integer.MAX_VALUE;
-			for (int i = 0; i < riverGlass.judgeTimes(); i++){
-				dmg = Math.min(dmg, Char.combatRoll(low, high));
-			}
+		// 狂热施法只按选中的基础伤害积累一次怒气。
+		if (hero.hasTalent(Talent.FANATICISM_MAGIC) && dmg > 0) {
+			Buff.affect(hero, Berserk.class).damage(dmg / 2);
 		}
-
-
-		LightKing lightKing = hero.belongings.getItem(LightKing.class);
-		if (lightKing != null) {
-			int lkLvl = lightKing.buffedLvl();
-			float[] thresholds = {0.9f, 0.85f, 0.8f, 0.75f};
-			float[] damageModifiers = {1.25f, 1.33f, 1.41f, 1.50f};
-
-			float hpPercentage = (float) hero.HP / hero.HT;
-			int originalDamage = dmg;
-
-			if (hpPercentage >= thresholds[lkLvl]) {
-				float modifiedDamage = dmg * damageModifiers[lkLvl];
-				int bonusDamage = Math.round(modifiedDamage - dmg);
-				if (bonusDamage < 1) {
-					bonusDamage = 1;
-				}
-				dmg = dmg + bonusDamage;
-			} else {
-				dmg = Math.round(dmg / damageModifiers[lkLvl]);
-			}
-		}
+		LightKing crown = hero.belongings.getItem(LightKing.class);
+		if (crown != null) dmg = crown.modifyDamage(hero, dmg);
 
 		WandEmpower emp = hero.buff(WandEmpower.class);
 		if (emp != null){

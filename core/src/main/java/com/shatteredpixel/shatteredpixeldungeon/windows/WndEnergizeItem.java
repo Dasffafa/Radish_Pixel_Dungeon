@@ -78,6 +78,8 @@ public class WndEnergizeItem extends WndInfoItem {
 			};
 			btnEnergize1.setRect( 0, pos + GAP, width, BTN_HEIGHT );
 			btnEnergize1.icon(new ItemSprite(ItemSpriteSheet.ENERGY));
+			// 两枚炼金菱晶能提炼出一点能量，拆成单枚却没有收益。
+			btnEnergize1.enable(energyAll >= item.quantity());
 			add( btnEnergize1 );
 			RedButton btnEnergizeAll = new RedButton( Messages.get(this, "energize_all", energyAll ) ) {
 				@Override
@@ -119,6 +121,7 @@ public class WndEnergizeItem extends WndInfoItem {
 	}
 
 	public static void energizeOne( Item item ) {
+		if (item.energyVal() < item.quantity()) return;
 
 		if (item.quantity() <= 1) {
 			energizeAll( item );

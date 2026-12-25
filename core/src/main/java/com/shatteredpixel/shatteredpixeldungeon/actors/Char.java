@@ -767,27 +767,8 @@ public abstract class Char extends Actor {
         }
 
         if (getClass() == Hero.class) {
-            LightKing lightKing = hero.belongings.getItem(LightKing.class);
-            if (lightKing != null) {
-                int lvl = lightKing.level();
-                float[] thresholds = {0.9f, 0.85f, 0.8f, 0.75f};
-                float[] damageModifiers = {1.25f, 1.33f, 1.41f, 1.50f};
-
-                float hpPercentage = (float) HP / HT;
-                int originalDamage = damage;
-
-                if (hpPercentage >= thresholds[lvl]) {
-                    float modifiedDamage = damage * damageModifiers[lvl];
-                    int bonusDamage = Math.round(modifiedDamage - damage);
-                    if (bonusDamage < 1) {
-                        bonusDamage = 1;
-                    }
-                    damage = damage + bonusDamage;
-                } else {
-                    damage = Math.round(damage / damageModifiers[lvl]);
-                    int reducedDamage = originalDamage - damage;
-                }
-            }
+            LightKing crown = hero.belongings.getItem(LightKing.class);
+            if (crown != null) damage = crown.modifyDamage(hero, damage);
         }
 
         for (ChampionHero buff : buffs(ChampionHero.class)) {

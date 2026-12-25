@@ -29,10 +29,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ArtifactRecharge;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlessAWP;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Haste;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Recharging;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Regeneration;
@@ -44,10 +42,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfKing;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.GoldRadish;
-import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.RiverCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.WeaponFamily;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -271,18 +267,8 @@ public class MeleeWeapon extends Weapon {
 		if (gold != null) return gold.fixedLevel(gold.buffedLvl()) + curseTempLevel();
 
 		int base = buffedWeaponLevel(hero.belongings.weapon != this);
-		RiverCrystal crystal = hero.belongings.getItem(RiverCrystal.class);
 		boolean ready = active && hero.buff(BlessAWP.WeaponGetReady.class) != null;
-		if (ready || crystal != null) {
-			return base + (ready ? 1 : 0) + (crystal == null ? 0 : crystal.virtualLevel())
-					+ RingOfKing.updateMultiplier(hero);
-		}
-		int gift = hero.pointsInTalent(Talent.GIFT);
-		if (gift > 0) {
-			return Math.max(base, gift + 1) + RingOfKing.updateMultiplier(hero)
-					+ (hero.buff(Bless.class) == null ? 0 : 2);
-		}
-		return hero.buff(Degrade.class) == null ? base + RingOfKing.updateMultiplier(hero) : base;
+		return effectiveGearLevel(hero, base, ready);
 	}
 
 	@Override

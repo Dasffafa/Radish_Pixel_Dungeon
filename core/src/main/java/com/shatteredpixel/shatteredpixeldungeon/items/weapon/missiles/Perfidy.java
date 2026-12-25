@@ -25,6 +25,12 @@ public class Perfidy extends MissileWeapon {
     }
 
     @Override
+    public String info() {
+        // 背信弃义只借用投掷动作，消耗信仰，不作普通投武的命中、伤害和耐久判定。
+        return desc();
+    }
+
+    @Override
     public void doThrow( Hero hero ) {
         GameScene.selectCell(throwerx);
     }

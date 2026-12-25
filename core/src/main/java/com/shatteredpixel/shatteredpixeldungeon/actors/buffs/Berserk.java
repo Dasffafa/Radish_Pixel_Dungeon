@@ -277,22 +277,8 @@ public class Berserk extends Buff implements ActionIndicator.Action {
 	}
 
 	public int WandBuffedLvl(){
-		int lvl = 0;
-		if(Dungeon.hero.hasTalent(Talent.FANATICISM_MAGIC)){
-			switch (Dungeon.hero.pointsInTalent(Talent.FANATICISM_MAGIC)){
-				case 2:
-					for(float i = power;i>0.75f;i-=0.75f){
-						lvl++;
-					}
-					break;
-				case 3:
-					for(float i = power;i>0.5f;i-=0.5f){
-						lvl++;
-					}
-					break;
-			}
-		}
-		return lvl;
+		int rank = Dungeon.hero.pointsInTalent(Talent.FANATICISM_MAGIC);
+		return rank < 2 ? 0 : (int)(power / (rank == 2 ? 0.75f : 0.5f));
 	}
 
 	@Override

@@ -44,8 +44,8 @@ public class NamelessDust implements Scenario {
 				Messages.setup(lang);
 				boolean zh = lang == Languages.CHINESE;
 				String text = sword.statsInfo();
-				h.check(EnchantmentText.readable(text, zh) && text.contains(zh ? "力量不足" : "lack strength")
-						&& text.contains(zh ? "飞行" : "flight") && text.contains("5"), "剑痕说明 " + lang);
+				h.check(EnchantmentText.readable(text, zh) && text.contains(zh ? "第一次攻击" : "first attack")
+						&& text.contains(zh ? "每回合" : "each turn") && text.contains("5"), "剑痕说明 " + lang);
 				h.check(EnchantmentText.readable(new Scar().tileDesc(), zh), "地块说明 " + lang);
 				GameScene.show(new WndInfoItem(sword));
 			});

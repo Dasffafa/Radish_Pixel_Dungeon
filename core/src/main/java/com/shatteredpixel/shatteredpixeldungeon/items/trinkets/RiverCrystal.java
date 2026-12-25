@@ -29,7 +29,7 @@ public class RiverCrystal extends Trinket {
     @Override
     public String statsDesc() {
         if (isIdentified()){
-            return Messages.get(this, "stats_desc", virtualLevel());
+            return Messages.get(this, "stats_desc", virtualLevel(), judgeTimes());
         } else {
             return Messages.get(this, "typical_stats_desc", 1);
         }

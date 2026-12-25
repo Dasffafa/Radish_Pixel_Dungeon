@@ -42,6 +42,8 @@ public class ExampleSword extends MeleeWeapon {
 2. **贴图（Runtime Atlas）**：在 `core/src/main/assets/sprites/items/` 放入小写 PNG（如 `example_sword.png`），并在 `sprites/ItemSpriteSheet.java` 注册对应大写常量 `EXAMPLE_SWORD`,其值即为文件名。
 3. **本地化文本**：在 `core/src/main/assets/messages/items/items_zh.properties` 与 `items.properties` 添加 `name`、`desc`、`stats_desc`（英文缺失会显示 `Ms:...` 或 `NTF`）。
    玩家说明直接显示当前数值，使用与战斗同一计算方法。未鉴定时取基础值，不在说明里列强化公式。伤害范围、力量需求仍由通用面板显示。
+   - 对照破碎与萝卜里的同类武器。用 `desc` 写外观或来历，用 `stats_desc` 说明会改变出手选择的条件、收益和代价。普通特性由 `traitsInfo()` 补充，检查最终窗口以免重复。
+   - 例如无名写明第一次攻击的距离和留痕效果，飞行或闪避如何处理留在场景测试里。轮刃始终说明护甲与护盾的代价，只在装备且护甲数值已知时补充转化量。特殊联动若会改变用法，可在生效时简短提示。
    禅杖在命中事件的斩杀阶段之后判断度化，目标离场时保留生命值，避免触发击杀奖励。朽木长枪扎根、外部缠绕和轮椅翻车各自管理持续时间，解除时统一检查剩余来源。
 4. **武器类别和物理伤害**　先核对实装图标、武器说明和既有同类，再在 `WeaponFamily` 注册。`category()` 决定详情中的类别及魔武士的剑类加成，字段 `form` 决定物理克制。`of` 优先查具体类，未登记时沿父类查找。圣宣复用长鞭的攻击逻辑，但应单独登记为火枪并保留打击。用 `BladeStyles` 验证偷袭、负面和范围流血，用 `WeaponMatchups` 和 `MagicWarriorGear` 验证类别、克制与魔武士。
 5. **掉落注册**：在 `items/Generator.java` 对应 `WEP_Tx` 的 `classes` 与 `probs` 中等长追加（不自然生成可将概率设为 `0`）。

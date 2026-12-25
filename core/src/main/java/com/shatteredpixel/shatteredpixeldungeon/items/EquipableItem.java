@@ -24,21 +24,38 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.journal.Guidebook;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Muramasa;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfKing;
+import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.RiverCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
-
 import java.util.ArrayList;
 
 public abstract class EquipableItem extends Item {
+
+	// 主手与护甲共用。黄金萝卜在调用前锁定等级，神赐之礼则先保底再叠加临时加成。
+	protected static int effectiveGearLevel(Hero hero, int base, boolean ready) {
+		int gift = hero.pointsInTalent(Talent.GIFT);
+		RiverCrystal crystal = hero.belongings.getItem(RiverCrystal.class);
+		if (gift > 0) base = Math.max(base, gift + 1) + (hero.buff(Bless.class) == null ? 0 : 2);
+		if (ready) base++;
+		if (crystal != null) base += crystal.virtualLevel();
+		if (hero.buff(Degrade.class) == null || gift > 0 || ready || crystal != null) {
+			base += RingOfKing.updateMultiplier(hero);
+		}
+		return base;
+	}
 
 	public String customName = "";
 	public int customNoteID = -1;

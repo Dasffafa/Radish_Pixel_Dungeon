@@ -667,13 +667,10 @@ abstract public class MissileWeapon extends Weapon {
 		return true;
 	}
 	
-	@Override
-	public String info() {
-
-		String info = desc() + WeaponFamily.describe(this);
-
+	// 特殊投掷物可以单独说明命中与伤害规则，仍沿用通用的耐久和诅咒信息。
+	protected String throwInfo() {
 		// 数值
-		info += "\n\n" + Messages.get( MissileWeapon.class, "stats",
+		String info = Messages.get( MissileWeapon.class, "stats",
 				tier,
 				Math.round(augment.damageFactor(min())),
 				Math.round(augment.damageFactor(max())),
@@ -697,6 +694,13 @@ abstract public class MissileWeapon extends Weapon {
 
 		// 攻击距离
 		info += "\n\n" + Messages.get(MissileWeapon.class, "distance");
+		return info;
+	}
+
+	@Override
+	public String info() {
+
+		String info = desc() + WeaponFamily.describe(this) + "\n\n" + throwInfo();
 
 		// 耐久
 		info += "\n\n" + Messages.get(this, "durability");
