@@ -11,7 +11,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
-import com.shatteredpixel.shatteredpixeldungeon.custom.ch.ChallengeBag;
 import com.shatteredpixel.shatteredpixeldungeon.custom.dict.DictBook;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.BackpackCleaner;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.CustomPlayer;
@@ -39,7 +38,6 @@ import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.SpawnW
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.TestArmor;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.TestArtifact;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.TestMissile;
-import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.TestPotion;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.TestRing;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.TestTalentOFTerminalBook;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -159,14 +157,15 @@ public abstract class HeroDefinition {
 	 */
 	public void initHero( Hero hero ) {
 
-		//[TEST MODE]
-		if (Dungeon.isChallenged(Challenges.TEST_MODE))
+		boolean testMode = Dungeon.isChallenged(Challenges.TEST_MODE);
+		if (testMode) {
 			doChallengeSpawn();
+		} else {
+			new StoneOfCard().collect();
+			new SeedOfCard().collect();
+		}
 
 		hero.rectorDeadKngithDeadMode = false;
-
-		new StoneOfCard().collect();
-		new SeedOfCard().collect();
 
 		hero.heroClass = heroClass();
 		hero.skin = hero.heroClass.getGlobalSkin();
@@ -183,8 +182,8 @@ public abstract class HeroDefinition {
 		i = new Food();
 		if (!Challenges.isItemBlocked(i)) i.collect();
 
-		// 部分职业（牧师、月华）不初始携带绒布包，商人会售卖
-		if (grantsVelvetPouch()) {
+		// 普通模式下牧师、月华从商店购买，测试模式下各职业统一发一只。
+		if (testMode || grantsVelvetPouch()) {
 			new VelvetPouch().collect();
 			Dungeon.LimitedDrops.VELVET_POUCH.drop();
 		}
@@ -251,10 +250,6 @@ public abstract class HeroDefinition {
 	}
 
 	private static void doChallengeSpawn() {
-		new ChallengeBag().collect();
-
-		new DictBook().collect();
-
 		new SpawnMisc().collect();
 		new MobPlacer().collect();
 
@@ -274,6 +269,7 @@ public abstract class HeroDefinition {
 		// 测试模式只保留一个测试背包，避免背包按钮被无用背包占满
 		TestBag testBag = new TestBag();
 		testBag.collect();
+		new DictBook().collect( testBag );
 
 		new TrapPlacer().collect();
 
@@ -298,7 +294,6 @@ public abstract class HeroDefinition {
 		new TestMissile().collect( testBag );
 		new TestRing().collect( testBag );
 		new SnDFunctions().collect( testBag );
-		new TestPotion().collect( testBag );
 		new GateTester().collect( testBag );
 		new CycleTestPortal().collect( testBag );
 
@@ -311,11 +306,6 @@ public abstract class HeroDefinition {
 
 		new PotionBandolier().collect();
 		Dungeon.LimitedDrops.POTION_BANDOLIER.drop();
-
-		if (!Dungeon.LimitedDrops.VELVET_POUCH.dropped()) {
-			new VelvetPouch().collect();
-			Dungeon.LimitedDrops.VELVET_POUCH.drop();
-		}
 
 		new MagicalHolster().collect();
 		Dungeon.LimitedDrops.MAGICAL_HOLSTER.drop();

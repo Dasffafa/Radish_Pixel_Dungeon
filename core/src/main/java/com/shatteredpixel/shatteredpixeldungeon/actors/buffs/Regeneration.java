@@ -75,15 +75,19 @@ public class Regeneration extends Buff {
 				return true;
 			}
 
-			if (target.HP < regencap() && !((Hero)target).isStarving()) {
-				if (regenOn() && !HealingBlocked.isBlocked(target)) {
-					if (target.buff(Sprouted_Potato.Potato_Poison.class)!=null){
-						target.buff(Sprouted_Potato.Potato_Poison.class).reduce(1*Sprouted_Potato.regenerationMultiplier());
-					}
+			Sprouted_Potato.Potato_Poison toxin = target.buff(Sprouted_Potato.Potato_Poison.class);
+			if ((target.HP < regencap() || toxin != null) && !((Hero)target).isStarving()
+					&& regenOn() && !HealingBlocked.isBlocked(target)) {
+				// 满血也能代谢毒素。先恢复上限，再判断这次是否需要回血。
+				if (toxin != null) {
+					toxin.reduce(Sprouted_Potato.regenerationMultiplier());
+				}
+				if (target.HP < regencap()) {
 					target.heal(1, false);
 					if (target.HP == regencap()) {
 						((Hero) target).resting = false;
-					}				}
+					}
+				}
 			}
 
 			ChaliceOfBlood.chaliceRegen regenBuff = Dungeon.hero.buff( ChaliceOfBlood.chaliceRegen.class);

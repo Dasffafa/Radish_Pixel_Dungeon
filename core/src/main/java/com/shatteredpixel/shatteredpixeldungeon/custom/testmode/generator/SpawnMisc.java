@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.talentitem.MagicRoot;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.SteelBlade;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
@@ -322,6 +323,7 @@ public class SpawnMisc extends TestItem {
             miscList.add(Embers.class);
             miscList.add(CorpseDust.class);
             miscList.add(CeremonialCandle.class);
+            miscList.add(MagicRoot.class);
         }
     }
 

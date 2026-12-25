@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.custom.testmode;
 
+import com.shatteredpixel.shatteredpixeldungeon.custom.dict.DictBook;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.LazyTest;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.SecondaryArmorSpawner;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.SpawnMisc;
@@ -7,7 +8,6 @@ import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.SpawnW
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.TestArmor;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.TestArtifact;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.TestMissile;
-import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.TestPotion;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.TestRing;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.TestTalentOFTerminalBook;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -41,7 +41,6 @@ public class TestBag extends Bag {
         bag.items.add(new TestMissile());
         bag.items.add(new TestRing());
         bag.items.add(new SnDFunctions());
-        bag.items.add(new TestPotion());
         bag.items.add(new GateTester());
         bag.items.add(new TestTalentOFTerminalBook());
         bag.items.add(new EnemyAttributeModifier());
@@ -52,7 +51,7 @@ public class TestBag extends Bag {
 
     @Override
     public boolean canHold( Item item ) {
-        if (item instanceof TestItem){
+        if (item instanceof TestItem || item instanceof DictBook){
             return super.canHold(item);
         } else {
             return false;

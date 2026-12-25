@@ -8,7 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.LevelTeleporter;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.MobPlacer;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.TestBag;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.TestItem;
-import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.TestPotion;
+import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.SpawnMisc;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import rpdtest.H;
@@ -50,7 +50,7 @@ public class ImpVaultTools implements Scenario {
 			TestBag kit = Dungeon.hero.belongings.getItem(TestBag.class);
 			h.require(kit != null, "读档保留临时包");
 			h.check(kit.unique && kit.items.stream().allMatch(item -> item instanceof TestItem && item.unique), "工具均不能作为普通奖励带出");
-			h.check(Dungeon.hero.belongings.getItem(TestPotion.class) != null, "可生成消耗品");
+			h.check(Dungeon.hero.belongings.getItem(SpawnMisc.class) != null, "可生成消耗品");
 			h.check(Dungeon.hero.belongings.getItem(LevelTeleporter.class) == null
 					&& Dungeon.hero.belongings.getItem(FloorTester.class) == null, "没有绕过水晶的跨层工具");
 		});

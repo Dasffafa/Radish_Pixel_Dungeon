@@ -40,7 +40,6 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.DiceMageUI;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.TestBag;
-import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.TestItem;
 import com.shatteredpixel.shatteredpixeldungeon.ui.InventorySlot;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
@@ -397,7 +396,7 @@ public class WndBag extends WndTabbed {
 		};
 		slot.setRect( x, y, slotWidth, slotHeight );
 		content.add(slot);
-		if (lastBag instanceof TestBag && item instanceof TestItem && selector == null
+		if (lastBag instanceof TestBag && item != null && selector == null
 				&& Messages.isAvailable(item.getClass(), "tool_tag")) {
 			RenderedTextBlock tag = PixelScene.renderTextBlock(Messages.get(item, "tool_tag"), 6);
 			if (tag.width() <= slotWidth) {

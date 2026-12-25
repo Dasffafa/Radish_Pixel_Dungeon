@@ -1,6 +1,7 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.custom.dict.DictBook;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.*;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.SecondaryArmorSpawner;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -24,6 +25,7 @@ public class TestToolLabels implements Scenario {
 		Arena.start(h);
 		TestBag bag = h.get(TestBag::forVault);
 		h.world("补全普通测试工具", () -> {
+			bag.items.add(new DictBook());
 			bag.items.add(new LevelTeleporter());
 			bag.items.add(new CycleTestPortal());
 			bag.items.add(new FloorTester());
@@ -33,7 +35,11 @@ public class TestToolLabels implements Scenario {
 		h.world("中文", () -> Messages.setup(Languages.CHINESE));
 		inspect(h, bag);
 		h.world("查看测试包", () -> {
+			// 场景起始是普通局，避免测试包自动收进普通局自带的种子袋和符石袋。
+			Dungeon.hero.belongings.backpack.clear();
 			bag.collect();
+			h.check(bag.items.stream().noneMatch(item -> item instanceof SeedOfCard || item instanceof StoneOfCard),
+					"打开的测试包没有种子袋和符石袋");
 			GameScene.show(new WndBag(bag));
 		});
 		h.frames(5);

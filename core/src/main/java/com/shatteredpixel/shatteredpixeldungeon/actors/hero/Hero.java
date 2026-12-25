@@ -134,6 +134,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.keys.Key;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.SkeletonKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.InversionBeta;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Showdarker;
+import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.utils.LegacyItemWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
@@ -2126,6 +2127,13 @@ public class Hero extends Char {
 			return false;
 		}
 
+		// 长柄、锁链和蓄力都属于近战，在武器处理攻击动作前拦截。
+		if (fearBlocksMelee()) {
+			GLog.w( Messages.get(Hero.class, "fear_no_melee"));
+			ready();
+			return false;
+		}
+
 		// 检查武器是否可以攻击（特殊武器如斩舰刀可能在此等待）
 		// 这个方法里都用 weapon() 而不是字段：丢失背包期间没被保留的武器不生效（空手不该还能等待蓄力、甩锁链）
 		if (belongings.weapon() != null && !belongings.weapon().actAttack(hero, enemy, action)) {
@@ -2147,11 +2155,6 @@ public class Hero extends Char {
 				ready();
 				GLog.w( Messages.get(LockChain.class, "cant_attack"));
 			}
-			return false;
-		} else if (fearBlocksMelee()){
-			// 恐惧期间双手发抖，无法使用近战攻击（远程、法杖、投掷仍可用）
-			GLog.w( Messages.get(Hero.class, "fear_no_melee"));
-			ready();
 			return false;
 		}
 
@@ -2191,14 +2194,11 @@ public class Hero extends Char {
 		return enemy;
 	}
 
-	//恐惧（Terror）期间只能远程/投掷/施法，贴身近战会被打断
 	private boolean fearBlocksMelee(){
 		if (buff(Terror.class) == null) return false;
 		if (enemy == null) return false;
-		if (!Dungeon.level.adjacent(pos, enemy.pos)) return false;
 		KindOfWeapon w = belongings.attackingWeapon();
-		//空手也算近战；法杖、锁链之外的近战武器一律禁
-		return w == null || w instanceof MeleeWeapon;
+		return w == null || w instanceof MeleeWeapon || w instanceof LegacyItemWeapon;
 	}
 
  	public void rest( boolean fullRest ) {
