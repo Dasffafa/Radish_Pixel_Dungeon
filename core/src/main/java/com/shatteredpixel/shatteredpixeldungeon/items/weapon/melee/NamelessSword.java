@@ -197,7 +197,10 @@ public class NamelessSword extends MeleeWeapon {
 			Arrays.fill(tiles, -1);
 			if (scar.edges != null) {
 				for (int i = 0; i < tiles.length; i++) {
-					if (scar.edges[i] != 0) tiles[i] = scar.edges[i];
+					if (scar.edges[i] == 0) continue;
+					// 每套裂缝按八方向掩码排列。位置决定外观，不消耗战斗随机数，读档后保持一致。
+					int variant = (i * 0x9E3779B9) >>> 30;
+					tiles[i] = variant * 256 + scar.edges[i];
 				}
 			}
 			if (vis != null) vis.updateMap();

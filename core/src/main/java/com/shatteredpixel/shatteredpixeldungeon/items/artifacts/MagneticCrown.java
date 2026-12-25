@@ -14,6 +14,8 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -38,6 +40,9 @@ public class MagneticCrown extends Artifact {
         chargeCap = 3;
         defaultAction = AC_ACTIVATE;
     }
+
+    private static final int CURSE_INTERVAL = 30;
+    private int curseTurns;
 
     public static final String AC_ACTIVATE = "ACTIVATE";
 
@@ -82,7 +87,7 @@ public class MagneticCrown extends Artifact {
         String desc = Messages.get(this, "desc");
         if (isEquipped(Dungeon.hero)) {
             if (cursed) {
-                desc += "\n\n" + Messages.get(this, "desc_cursed");
+                desc += "\n\n" + Messages.get(this, "desc_cursed", CURSE_INTERVAL);
             } else {
                 desc += "\n\n" + Messages.get(this, "desc_range", (int)(3 + level * 0.5f));
             }
@@ -159,6 +164,12 @@ public class MagneticCrown extends Artifact {
             Trap trap = Dungeon.level.traps.get(newPos);
             boolean activeTrap = !nearest.flying && trap != null && trap.active && !trap.mcOnlyUpgrade;
             boolean pit = !nearest.flying && Dungeon.level.pit[newPos];
+            // 普通怪物走动时会略过暗陷阱。只揭开被拖到脚下的陷阱，交给落地流程结算一次。
+            // 英雄需要保留暗陷阱状态，供警觉天赋判断。
+            if (!(nearest instanceof Hero) && !nearest.flying && trap != null && trap.active
+                    && Dungeon.level.map[newPos] == Terrain.SECRET_TRAP) {
+                Dungeon.level.discover(newPos);
+            }
             Dungeon.level.occupyCell(nearest);
             if (activeTrap) trap.mcOnlyUpgrade = true;
             gainExperience(activeTrap ? 15 : pit ? 9 : 3);
@@ -218,10 +229,40 @@ public class MagneticCrown extends Artifact {
         updateQuickslot();
     }
 
+    private void triggerTraps(Hero hero) {
+        Level level = Dungeon.level;
+        if (level == null || level.heroFOV == null) return;
+
+        // 陷阱可能传送英雄，或在连锁反应中替换其他陷阱。只处理这一刻视野里的原陷阱。
+        ArrayList<Trap> visible = new ArrayList<>();
+        for (Trap trap : level.traps.valueList()) {
+            if (trap.active && level.insideMap(trap.pos) && level.heroFOV[trap.pos]) visible.add(trap);
+        }
+        if (visible.isEmpty()) return;
+
+        GLog.w(Messages.get(this, "pulse"));
+        for (Trap trap : visible) {
+            if (Dungeon.level != level || Dungeon.hero != hero || !hero.isAlive()) break;
+            if (!trap.active || level.traps.get(trap.pos) != trap) continue;
+            int tile = level.map[trap.pos];
+            if (tile == Terrain.TRAP || tile == Terrain.SECRET_TRAP) level.pressCell(trap.pos);
+        }
+    }
+
     public class Recharge extends ArtifactBuff {
         @Override
         public boolean act() {
-            if (target instanceof Hero) addCharge((Hero) target, 1f / (50f - level()));
+            if (target instanceof Hero) {
+                Hero hero = (Hero) target;
+                if (!cursed) {
+                    curseTurns = 0;
+                    addCharge(hero, 1f / (50f - level()));
+                } else if (isCursed() && hero == Dungeon.hero && hero.isAlive() && isEquipped(hero)
+                        && ++curseTurns >= CURSE_INTERVAL) {
+                    curseTurns = 0;
+                    triggerTraps(hero);
+                }
+            }
             spend(TICK);
             return true;
         }
@@ -256,6 +297,7 @@ public class MagneticCrown extends Artifact {
     private static final String CHARGE = "charge";
     private static final String CHARGECAP = "chargeCap";
     private static final String EXP = "exp";
+    private static final String CURSE_TURNS = "curse_turns";
 
     @Override
     public void storeInBundle(Bundle bundle) {
@@ -263,6 +305,7 @@ public class MagneticCrown extends Artifact {
         bundle.put(CHARGE, charge);
         bundle.put(CHARGECAP, chargeCap);
         bundle.put(EXP, exp);
+        bundle.put(CURSE_TURNS, curseTurns);
     }
 
     @Override
@@ -271,5 +314,6 @@ public class MagneticCrown extends Artifact {
         charge = bundle.getInt(CHARGE);
         chargeCap = bundle.getInt(CHARGECAP);
         exp = bundle.getInt(EXP);
+        curseTurns = bundle.getInt(CURSE_TURNS);
     }
 }
