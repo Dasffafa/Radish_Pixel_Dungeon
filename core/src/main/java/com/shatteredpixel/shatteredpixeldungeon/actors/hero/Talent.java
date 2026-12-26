@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardEffects;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.PulseWand;
@@ -850,7 +851,9 @@ public class Talent {
 
 	// 空转大师 T4
 	public static final Talent MINIMALISM = new Talent("MINIMALISM", 4);
-	public static final Talent FANCY_SHUFFLE = new Talent("FANCY_SHUFFLE", 4);
+	public static final Talent FANCY_SHUFFLE = new Talent("FANCY_SHUFFLE", 4) {
+		@Override public Class<? extends com.watabou.utils.Bundlable> requirement() { return com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer.class; }
+	};
 
 	// 陷阱师 T3
 	public static final Talent TRAP_CRAFT = new Talent("TRAP_CRAFT", 3);
@@ -1358,13 +1361,19 @@ public class Talent {
 	}
 
 	private static void handleCardTricksterTalent(Hero hero, Talent talent) {
-		if (suppressGain) return;
+		// 杂散重抽可以直接得到高阶天赋。专属卡由牌组记录已发额度，其他一次性奖励仍不补发。
+		boolean spinTalent = (talent == GRAND_FINALE || talent == FANCY_SHUFFLE)
+				&& hero.hasSubClass(HeroSubClasses.SPIN_MASTER);
+		if (suppressGain && !spinTalent) return;
 		int points = hero.pointsInTalent(talent);
-		if (hero.heroClass == HeroClasses.CARDTRICKSTER) {
+		if (hero.heroClass == HeroClasses.CARDTRICKSTER || spinTalent) {
 			CardDeck deck = CardDeck.getOrCreate(hero);
 			if (deck.applyTalent(talent, points)) {
 				EscapeCrystal crystal = hero.belongings.getItem(EscapeCrystal.class);
 				if (crystal != null) crystal.applyStoredCardTalent(talent, points);
+			}
+			if (!suppressGain && talent == FANCY_SHUFFLE && points == 3) {
+				CardEffects.autoFinale(hero);
 			}
 			return;
 		}

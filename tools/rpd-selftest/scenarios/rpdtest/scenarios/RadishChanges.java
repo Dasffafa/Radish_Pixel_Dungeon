@@ -45,11 +45,11 @@ public class RadishChanges implements Scenario {
 		Set<String> entries = new HashSet<>();
 		int pages = 0, peak = 0;
 		float halfWidth = 133 / 2f;
-		String[] versions = {"v0.9.37", "v0.9.36", "v0.9.35", "v0.9.34", "v0.9.33", "v0.9.32", "v0.9.31", "v0.9.30", "v0.9.29", "v0.9.28", "v0.9.27", "v0.9.26", "v0.9.25", "v0.9.24", "v0.9.23", "v0.9.22", "v0.9.21", "v0.9.20", "v0.9.19", "v0.9.18", "v0.9.17", "v0.9.16", "v0.9.15", "v0.9.14", "v0.9.13", "v0.9.12", "v0.9.11", "v0.9.10", "v0.9.9", "v0.9.8", "v0.9.7", "v0.9.6", "v0.9.5", "v0.9.4", "v0.9.3", "v0.9.2", "v0.9.1", "v0.9.0"};
+		String[] versions = {"v0.9.38", "v0.9.37", "v0.9.36", "v0.9.35", "v0.9.34", "v0.9.33", "v0.9.32", "v0.9.31", "v0.9.30", "v0.9.29", "v0.9.28", "v0.9.27", "v0.9.26", "v0.9.25", "v0.9.24", "v0.9.23", "v0.9.22", "v0.9.21", "v0.9.20", "v0.9.19", "v0.9.18", "v0.9.17", "v0.9.16", "v0.9.15", "v0.9.14", "v0.9.13", "v0.9.12", "v0.9.11", "v0.9.10", "v0.9.9", "v0.9.8", "v0.9.7", "v0.9.6", "v0.9.5", "v0.9.4", "v0.9.3", "v0.9.2", "v0.9.1", "v0.9.0"};
 		int version = 0;
-		int[] counts = {0, 3, 4, 0, 4, 0, 3, 0, 4, 0, 4, 0, 4, 0, 4, 0, 3, 0, 4, 0, 4, 0, 3, 0, 2, 0, 4, 0, 5, 0, 4, 0, 3, 0, 4, 4, 0, 3, 0, 4, 0, 2, 0, 3, 4, 0, 4, 3, 0, 4, 0, 4, 0, 4, 4, 0, 4, 0, 2, 0, 2, 0, 1, 0, 2, 0, 4, 0, 3, 0, 2, 0, 3, 3, 3, 0, 4, 0, 4, 0, 4, 1, 0, 4, 4, 4, 4, 4, 4, 4, 4};
+		int[] counts = {0, 4, 0, 3, 4, 0, 4, 0, 3, 0, 4, 0, 4, 0, 4, 0, 4, 0, 3, 0, 4, 0, 4, 0, 3, 0, 2, 0, 4, 0, 5, 0, 4, 0, 3, 0, 4, 4, 0, 3, 0, 4, 0, 2, 0, 3, 4, 0, 4, 3, 0, 4, 0, 4, 0, 4, 4, 0, 4, 0, 2, 0, 2, 0, 1, 0, 2, 0, 4, 0, 3, 0, 2, 0, 3, 3, 3, 0, 4, 0, 4, 0, 4, 1, 0, 4, 4, 4, 4, 4, 4, 4, 4};
 		h.check(versions[0].equals("v" + versionName), "公告首项对应当前构建版本");
-		h.require(groups.size() == counts.length, "三十八个版本、五十三组改动");
+		h.require(groups.size() == counts.length, "三十九个版本、五十四组改动");
 		for (int index = 0; index < groups.size(); index++) {
 			ChangeInfo group = groups.get(index);
 			group.setRect(0, 0, group.major ? 2 * halfWidth : halfWidth, 0);
@@ -94,7 +94,7 @@ public class RadishChanges implements Scenario {
 			}
 			group.destroy();
 		}
-		h.check(version == versions.length && entries.size() == 183 && pages == 246, "183个条目共246页");
+		h.check(version == versions.length && entries.size() == 187 && pages == 251, "187个条目共251页");
 		h.note(language.name() + " 最大窗口高度 " + peak + " / " + PixelScene.uiCamera.height);
 		h.require(sample != null, "追寻四个页签");
 		GameScene.show(sample);

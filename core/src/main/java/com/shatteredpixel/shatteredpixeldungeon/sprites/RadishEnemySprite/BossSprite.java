@@ -25,7 +25,7 @@ import com.watabou.noosa.TextureFilm;
 public abstract class BossSprite extends MobSprite {
 
 	// 0–3 待机，4–7 移动，8–11 攻击，12–15 死亡。鳄鱼、龙和机甲的 16–19 为翻滚、沉睡和驾驶舱打开。
-	// 龙核只用前八帧。炸弹前三行按列表示四档倒计时，最后一行为熄灭。
+	// 龙核只用前八帧。炸弹每种炉色用三行，按列表示四档倒计时，共用第四行的熄灭帧。
 	protected final TextureFilm film;
 
 	private BossSprite(String sheet, int width, int height, int death) {
@@ -185,20 +185,27 @@ public abstract class BossSprite extends MobSprite {
 	}
 
 	public static class Bomb extends BossSprite {
-		private final Animation[] stages = new Animation[4];
+		private final Animation[][] stages = new Animation[PrimedBomb.Payload.values().length][4];
 
 		public Bomb() {
 			super(Assets.Sprites.PRIMED_BOMB, 16, 16, 12);
-			for (int i = 0; i < stages.length; i++) {
-				stages[i] = new Animation(4 + i, true).frames(film, i, i+4, i+8, i+4);
+			// 前十二帧是火焰，后接四帧通用死亡动画。其余三色各占十二帧。
+			for (PrimedBomb.Payload payload : PrimedBomb.Payload.values()) {
+				int offset = payload == PrimedBomb.Payload.FIRE ? 0 : 4 + 12 * payload.ordinal();
+				for (int i = 0; i < 4; i++) {
+					int f = offset + i;
+					stages[payload.ordinal()][i] = new Animation(4 + i, true).frames(film, f, f+4, f+8, f+4);
+				}
 			}
-			play(stages[0]);
+			play(stages[0][0]);
 		}
 
 		@Override
 		protected Animation rest(Char unit) {
-			int fuse = unit instanceof PrimedBomb ? ((PrimedBomb) unit).remaining() : 4;
-			return stages[Math.max(0, Math.min(3, 4 - fuse))];
+			if (!(unit instanceof PrimedBomb)) return stages[0][0];
+			PrimedBomb bomb = (PrimedBomb) unit;
+			int kind = bomb.payload() == null ? 0 : bomb.payload().ordinal();
+			return stages[kind][Math.max(0, Math.min(3, 4 - bomb.remaining()))];
 		}
 	}
 }

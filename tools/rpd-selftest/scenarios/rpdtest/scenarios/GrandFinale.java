@@ -1,9 +1,17 @@
 package rpdtest.scenarios;
 
+import java.util.List;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndCardDrawer;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardTargeter;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardFactory;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
@@ -13,11 +21,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.cards.Card;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardEffects;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType;
-import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Chibayari;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Refined;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingKnife;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -29,13 +33,14 @@ import rpdtest.H;
 import rpdtest.Scenario;
 
 public class GrandFinale implements Scenario {
-	public String describe() { return "华丽收场的分级加成与空转大师的轮换伤害"; }
+	public String describe() { return "空转转化、整批伤害、华丽收场的攻击、天赋发牌与中英文面板"; }
 
 	public static class Target extends Rat {
-		int last;
+		int hits;
 		@Override public int defenseSkill(Char attacker) { return 0; }
+		@Override public int drRoll() { return 0; }
 		@Override public int defenseProc(Char attacker, int damage) {
-			last = damage;
+			hits++;
 			return damage;
 		}
 	}
@@ -43,17 +48,15 @@ public class GrandFinale implements Scenario {
 	private void show(H h, Languages lang) {
 		h.world("核对三级卡面", () -> {
 			Messages.setup(lang);
-			for (Talent talent : new Talent[]{Talent.SPIN_CARD, Talent.GRAND_FINALE, Talent.PREPARED}) {
-				String desc = talent.desc();
-				String grant = lang == Languages.ENGLISH ? "Gain " : "获得";
-				int count = desc.split(grant, -1).length - 1;
-				h.check(count == (talent == Talent.SPIN_CARD ? 2 : 1), "区分获得新卡和强化已有牌 " + talent.name() + " " + lang);
+			String text = new Card(CardType.GRAND_FINALE).desc();
+			h.check(HeroSubClasses.SPIN_MASTER.desc().contains("100") && !HeroSubClasses.SPIN_MASTER.desc().contains("50"),
+					"仅保留主动转化 " + lang);
+			h.check(text.contains("1-5") && !text.contains("1/3") && !text.contains(Messages.NO_TEXT_FOUND),
+					"手动打出时的说明 " + lang);
+			for (Talent talent : new Talent[]{Talent.SPIN_CARD, Talent.GRAND_FINALE, Talent.PREPARED, Talent.FANCY_SHUFFLE}) {
+				h.check(!talent.desc().contains(Messages.NO_TEXT_FOUND) && !talent.title().contains(Messages.NO_TEXT_FOUND),
+						"天赋说明 " + talent.name() + " " + lang);
 			}
-			String text = Dungeon.hero.cardDeck.held.desc();
-			h.check(HeroSubClasses.SPIN_MASTER.desc().contains(lang == Languages.ENGLISH ? "half" : "一半"),
-					"转职说明按牌数计算轮换伤害 " + lang);
-			h.check(text.contains("+12") && text.contains("1/3") && text.contains("_3_")
-					&& !text.contains(Messages.NO_TEXT_FOUND), "显示当前加成和空转数量 " + lang);
 			WndTitledMessage wnd = new WndTitledMessage(new ItemSprite(CardType.GRAND_FINALE.image),
 					CardType.GRAND_FINALE.title(), text);
 			GameScene.show(wnd);
@@ -74,112 +77,91 @@ public class GrandFinale implements Scenario {
 		h.closeWindows();
 	}
 
+	private void spin(H h, CardDeck deck) {
+		h.input("打出空转卡", () -> CardEffects.play(Dungeon.hero, deck.held, null));
+		h.waitReady();
+		h.frames(5);
+	}
+
 	public void run(H h) {
 		Arena.start(h, HeroClasses.CARDTRICKSTER);
 		Hero hero = Dungeon.hero;
-		Target target = new Target();
-		target.HP = target.HT = 500;
-		target.state = target.PASSIVE;
-		h.spawn(target, Arena.c(13, 10));
-		Greatsword sword = new Greatsword();
 		CardDeck deck = new CardDeck();
-		h.world("精制巨剑与空白卡数量", () -> {
-			Messages.setup(Languages.CHINESE);
+		Target a = new Target(), b = new Target();
+		a.HP = a.HT = b.HP = b.HT = 5000;
+		a.state = a.PASSIVE;
+		b.state = b.PASSIVE;
+		h.spawn(a, Arena.c(13, 10));
+		h.spawn(b, Arena.c(7, 10));
+		h.world("空白卡对自己转化", () -> {
 			hero.lvl = 18;
+			hero.STR = 20;
 			hero.subClass = HeroSubClasses.SPIN_MASTER;
-			hero.talents.get(2).put(Talent.GRAND_FINALE, 0);
+			hero.belongings.weapon = new Greatsword();
+			hero.belongings.weapon.identify();
 			hero.cardDeck = deck;
-			sword.level(2);
-			sword.identify();
-			sword.enchant(new Refined());
-			hero.belongings.weapon = sword;
-			h.require(sword.info().contains("11~63"), "主手精制巨剑 +2 伤害 11-63");
+			for (Talent t : new Talent[]{Talent.SPIN_CARD,Talent.GRAND_FINALE,Talent.PREPARED}) hero.talents.get(2).put(t,0);
+			hero.talents.get(3).put(Talent.FANCY_SHUFFLE,0);
+			for (int i=0; i<5; i++) deck.addToTop(CardFactory.blank());
+			deck.stored.add(CardFactory.identify());
+			deck.held = CardFactory.blank();
+			h.require(CardTargeter.isValidTarget(hero, deck.held, hero.pos), "手持空白卡可选自己");
+			Card card = deck.held;
+			float time = Statistics.duration + Actor.now();
+			CardEffects.play(hero, card, hero.pos);
+			h.check(card == deck.held && card.type == CardType.SPIN && deck.totalSize()==7 && deck.spinCooldown() == 100
+					&& hero.ready && time == Statistics.duration + Actor.now(), "原位转化不耗时间，不增加牌");
+			h.check(card.desc().contains("_2"), "无天赋空转二张 " + card.desc());
+			deck.noteCycle(5);
+			h.check(a.HP == a.HT && b.HP == b.HT, "普通轮换不触发伤害");
+			Buff.affect(hero, CardDrawer.DrawCooldown.class, 10f);
+			GameScene.show(new WndCardDrawer(hero));
 		});
-		for (int tier = 1; tier <= 3; tier++) {
-			int rank = tier;
-			h.world("正常升级华丽收场 " + rank, () -> {
+		h.frames(7);
+		h.screenshot("convert");
+		h.closeWindows();
+		show(h, Languages.ENGLISH);
+		show(h, Languages.CHINESE);
+		Card self = deck.held;
+		List<Card> original = deck.peekTop(5);
+		spin(h,deck);
+		h.world("一次翻出两张空白卡", () -> {
+			h.check(a.HT - a.HP == 7 && b.HT - b.HP == 7, "每名敌人只受一轮等同总牌数的伤害 "
+					+ (a.HT - a.HP) + " " + (b.HT - b.HP));
+			h.check(deck.drawPile.get(0)==self && deck.drawPile.get(1)==original.get(1)
+					&& deck.drawPile.get(2)==original.get(0), "保留牌序，空转卡可再次抽到");
+			Card blank = deck.held = deck.drawPile.remove(3);
+			CardEffects.play(hero, blank, hero.pos);
+			h.check(blank.type == CardType.BLANK && deck.spinCooldown() == 99, "冷却期间不能再次转化 " + deck.spinCooldown());
+			deck.playDone(blank);
+			for (int rank=1; rank<=3; rank++) {
+				hero.upgradeTalent(Talent.SPIN_CARD);
+				h.check(deck.count(CardType.SPIN)==1 && self.desc().contains("_"+(2+rank)), "仅提升空转数量 " + rank);
 				hero.upgradeTalent(Talent.GRAND_FINALE);
-				h.require(deck.totalSize() == 1 && deck.blankCount() == 0, "升级不增加卡牌数量");
-				if (deck.held == null) deck.held = deck.drawPile.remove(0);
-				h.require(deck.held.type == CardType.GRAND_FINALE && deck.held.power == rank, "手中有对应等级的牌");
-				if (rank < 3) h.check(deck.held.desc().contains(rank == 1 ? "_2_" : "_3_")
-						&& !deck.held.desc().contains("1/3"), "一二级空转数量正确且无武器加成");
-				target.last = 0;
-			});
-			if (rank == 3) {
-				show(h, Languages.ENGLISH);
-				show(h, Languages.CHINESE);
-				h.world("区分主手、副手和临时武器", () -> {
-					hero.belongings.secondWep = sword;
-					hero.belongings.weapon = null;
-					h.check(deck.held.desc().contains("+0"), "副手不提供伤害");
-					hero.belongings.secondWep = null;
-					Chibayari spear = new Chibayari();
-					spear.level(2);
-					spear.augment = Weapon.Augment.DAMAGE;
-					hero.belongings.weapon = spear;
-					spear.levelKnown = false;
-					h.check(deck.held.desc().contains("+4"), "未鉴定传承武器只读 2-20");
-					spear.identify();
-					h.check(deck.held.desc().contains("+9"), "传承武器面板计入伤害增幅 12-42");
-					hero.belongings.weapon = sword;
-					sword.levelKnown = false;
-					h.check(deck.held.desc().contains("+6"), "未鉴定主手不泄露等级或附魔");
-					sword.identify();
-					Buff.affect(hero, LostInventory.class);
-					h.check(deck.held.desc().contains("+0"), "遗失的主手不提供加成");
-					Buff.detach(hero, LostInventory.class);
-					hero.belongings.thrownWeapon = new ThrowingKnife();
-					h.check(deck.held.desc().contains("+12"), "投掷物不会覆盖主手加成");
-				});
+				h.check(deck.count(CardType.GRAND_FINALE)==(rank==3 ? 2 : 1), "一三级发牌 " + rank);
 			}
-			h.input("打出华丽收场", () -> CardEffects.play(hero, deck.held, target.pos));
-			h.waitReady();
-			int bonus = rank == 3 ? 12 : 0;
-			h.check(target.last >= 5 + bonus && target.last <= 10 + bonus, "等级 " + rank + " 的武器加成应为 " + bonus + "，实际总伤害 " + target.last);
-		}
-		h.world("空手", () -> {
-			hero.belongings.thrownWeapon = null;
-			hero.belongings.weapon = null;
-			if (deck.held == null) deck.held = deck.drawPile.remove(0);
-			target.last = 0;
+			deck.drawPile.clear();
+			deck.stored.clear();
+			deck.held = self;
+			deck.addToTop(CardFactory.grandFinale());
+			deck.addToTop(CardFactory.identify());
+			deck.addToTop(CardFactory.grandFinale());
+			a.hits = b.hits = 0;
 		});
-		h.input("空手出牌", () -> CardEffects.play(hero, deck.held, target.pos));
-		h.waitReady();
-		h.check(target.last >= 5 && target.last <= 10, "空手无额外伤害");
-		h.world("轮换伤害与当前等级无关", () -> {
-			hero.cardDeck = new CardDeck();
-			CardDeck cycle = hero.cardDeck;
-			for (int i = 0; i < 5; i++) cycle.drawPile.add(new Card(CardType.BLANK));
-			cycle.held = new Card(CardType.SPIN);
-			cycle.stored.add(new Card(CardType.DEFENSE));
-			int before = target.HP;
-			h.require(Dungeon.level.heroFOV[target.pos], "轮换目标在视野内");
-			cycle.noteCycle(4);
-			h.check(target.HP == before, "未轮换完整牌堆时不触发");
-			cycle.noteCycle(1);
-			h.check(cycle.cycles == 1 && before - target.HP == 3,
-					"18级、牌堆5张、手牌1张、存储1张，按总共7张牌折半造成3点伤害");
-			hero.cardDeck = new CardDeck();
-			hero.cardDeck.drawPile.add(new Card(CardType.BLANK));
-			before = target.HP;
-			hero.cardDeck.noteCycle(1);
-			h.check(before - target.HP == 1, "单张牌组轮换时仍造成1点伤害");
-		});
-		h.world("空转卡与有备无患的强化和发牌", () -> {
-			for (Talent talent : new Talent[]{Talent.SPIN_CARD, Talent.PREPARED}) {
-				hero.cardDeck = new CardDeck();
-				hero.talents.get(2).put(talent, 0);
-				CardType type = talent == Talent.SPIN_CARD ? CardType.SPIN : CardType.PREPARED;
-				for (int i = 1; i <= 3; i++) {
-					hero.upgradeTalent(talent);
-					int count = type == CardType.SPIN && i == 3 ? 2 : 1;
-					h.check(hero.cardDeck.count(type) == count, "发牌张数 " + type + " +" + i);
-					for (Card card : hero.cardDeck.allCards()) {
-						h.check(card.power == i, "新旧卡均已强化 " + type + " +" + i);
-					}
-				}
-			}
+		int hp = a.HP;
+		spin(h,deck);
+		h.world("短牌堆、两张华丽收场", () -> {
+			h.check(a.hits == 2 && b.hits == 2 && a.HP < hp, "对视野内每个敌人各攻击两次 " + a.hits + " " + b.hits);
+			h.check(a.buff(Blindness.class) != null && b.buff(Paralysis.class) != null, "收场附加失明与麻痹");
+			h.check(deck.totalSize()==4 && deck.count(CardType.GRAND_FINALE)==2 && deck.count(CardType.IDENTIFY)==1,
+					"空转不打出鉴定卡，每张卡只经过一次");
+			for (int i=1; i<=3; i++) hero.upgradeTalent(Talent.PREPARED);
+			h.check(deck.totalSize()==4 && deck.count(CardType.SWAP)==0, "空转奥秘不发牌");
+			for (int i=1; i<=4; i++) hero.upgradeTalent(Talent.FANCY_SHUFFLE);
+			h.check(deck.count(CardType.SWAP)==1, "花式切牌满级发一张交换卡");
+			CardDeck mirror = deck.mirrorDeck(hero);
+			h.check(mirror.count(CardType.SWAP)==1 && mirror.count(CardType.GRAND_FINALE)==2
+					&& mirror.count(CardType.SPIN)==0 && mirror.spinCooldown()==0, "镜像重建天赋，不复制转化");
 		});
 	}
 }

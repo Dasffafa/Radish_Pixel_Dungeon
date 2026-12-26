@@ -25,7 +25,7 @@ import java.util.Collections;
 import java.util.List;
 
 public class CardKillLog implements Scenario {
-	public String describe() { return "卡牌直击、追击、陷阱及洗牌击败可见目标时各记录一次"; }
+	public String describe() { return "卡牌直击、追击、陷阱及空转击败可见目标时各记录一次"; }
 
 	public static class Target extends Rat {
 		@Override public int defenseSkill(Char attacker) { return 0; }
@@ -99,12 +99,15 @@ public class CardKillLog implements Scenario {
 			h.check(!finale.isAlive() && count(finale) == 1, "收场提示 " + logs);
 			h.screenshot("finale");
 			Target cycle = target(h, 10, 7);
-			h.world("牌堆轮转", () -> {
+			h.world("空转伤害", () -> {
 				logs.clear();
 				hero.subClass = HeroSubClasses.SPIN_MASTER;
-				CardEffects.onDeckCycled(hero);
-				h.check(!cycle.isAlive() && count(cycle) == 1, "轮转击杀提示 " + logs);
+				hero.cardDeck.held = new Card(CardType.SPIN);
+				hero.cardDeck.addToTop(new Card(CardType.BLANK));
 			});
+			h.input("空转", () -> CardEffects.play(hero, hero.cardDeck.held, null));
+			h.waitReady();
+			h.check(!cycle.isAlive() && count(cycle) == 1, "空转击杀提示 " + logs);
 			Target fancy = target(h, 10, 7);
 			h.world("花式切牌", () -> {
 				logs.clear();

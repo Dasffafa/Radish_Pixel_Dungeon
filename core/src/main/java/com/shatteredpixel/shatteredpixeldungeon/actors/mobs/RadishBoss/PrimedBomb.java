@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -20,7 +21,14 @@ import com.watabou.utils.Random;
 import java.util.List;
 
 public class PrimedBomb extends Mob implements IncomingDamageModifier {
+	public enum Payload { FIRE, FROST, FLASH, REGROWTH }
+
+	private Payload payload;
 	private int fuse = 4;
+
+	public Payload payload() {
+		return payload;
+	}
 
 	{
 		spriteClass = BossSprite.Bomb.class;
@@ -30,6 +38,14 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 		state = PASSIVE;
 		properties.add(Property.INORGANIC);
 		properties.add(Property.STATIC);
+	}
+
+	@Override
+	public CharSprite sprite() {
+		// 详情和图鉴只取独立的头像，不会走场上精灵的 link。
+		CharSprite image = super.sprite();
+		if (image instanceof BossSprite.Bomb) image.linkVisuals(this);
+		return image;
 	}
 
 	public int remaining() {
@@ -57,6 +73,11 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 	@Override
 	protected void onAdd() {
 		super.onAdd();
+		// 图鉴也会构造炸弹，只有实际入场才抽取。旧档中的炸弹首次入场时补抽。
+		if (payload == null) {
+			payload = Random.element(Payload.values());
+			if (sprite != null) sprite.idle();
+		}
 		if (buff(Fuse.class) == null) Buff.affect(this, Fuse.class).start();
 	}
 
@@ -85,10 +106,10 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 		// 先离场再爆炸，否则连锁引爆会让同一枚炸弹再次吃到自己的伤害。
 		banish();
 		Bomb bomb;
-		switch (Random.Int(4)) {
-			case 0: bomb = new Firebomb(); break;
-			case 1: bomb = new FrostBomb(); break;
-			case 2: bomb = new Flashbang(); break;
+		switch (payload) {
+			case FIRE: bomb = new Firebomb(); break;
+			case FROST: bomb = new FrostBomb(); break;
+			case FLASH: bomb = new Flashbang(); break;
 			default: bomb = new RegrowthBomb(); break;
 		}
 		if (Dungeon.level.heroFOV[pos]) GLog.w(Messages.get(this, "boom", bomb.name()));
@@ -97,18 +118,22 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 
 	@Override
 	public String description() {
-		return super.description() + "\n\n" + Messages.get(this, "fuse", fuse);
+		String text = super.description() + "\n\n";
+		if (payload != null) text += Messages.get(this, "glow_" + payload.name()) + "\n";
+		return text + Messages.get(this, "fuse", fuse);
 	}
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put("bomb_fuse", fuse);
+		bundle.put("bomb_payload", payload);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
+		if (bundle.contains("bomb_payload")) payload = bundle.getEnum("bomb_payload", Payload.class);
 		if (bundle.contains("bomb_fuse")) fuse = bundle.getInt("bomb_fuse");
 	}
 }

@@ -695,6 +695,7 @@ public class Hero extends Char {
 
 		belongings.restoreFromBundle( bundle );
 		cardDeck = (CardDeck) bundle.get( CARD_DECK );
+		if (cardDeck != null) cardDeck.migrateSpin(this);
 		TalentRequirement.restore(bundle, this);
 		if (skin == 6 && heroClass != HeroClasses.JUMBLE) JumbleTalents.migrate(this);
 		if (heroClass == HeroClasses.CARDTRICKSTER) {

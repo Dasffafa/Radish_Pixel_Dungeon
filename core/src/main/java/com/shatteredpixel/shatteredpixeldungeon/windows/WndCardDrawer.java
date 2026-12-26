@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.SpinCards;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.Card;
@@ -47,7 +48,7 @@ public class WndCardDrawer extends Window {
 		float pos = title.bottom() + MARGIN;
 
 		CardDrawer.DrawCooldown cd = hero.buff(CardDrawer.DrawCooldown.class);
-		int cooldown = cd == null || cd.cooldown() <= 0 ? 0 : (int) cd.cooldown() + 1;
+		int cooldown = cd == null || cd.cooldown() <= 0 ? 0 : (int) Math.ceil(cd.cooldown());
 		String status = Messages.get(this, "counts_no_discard", deck.drawPile.size());
 		if (deck.freeDraws > 0) {
 			status += "\n" + Messages.get(this, "free_draws", deck.freeDraws);
@@ -100,6 +101,25 @@ public class WndCardDrawer extends Window {
 			empty.setPos(MARGIN, pos);
 			controls.add(empty);
 			pos = empty.bottom() + GAP;
+		}
+
+		if (hero.hasSubClass(HeroSubClasses.SPIN_MASTER)) {
+			String label = deck.spinCooldown() > 0 ? Messages.get(SpinCards.class, "cooling", deck.spinCooldown())
+					: Messages.get(SpinCards.class, "convert");
+			Card held = deck.held;
+			RedButton convert = new RedButton(label, 7) {
+				@Override
+				protected void onClick() {
+					if (SpinCards.convert(hero, held)) {
+						hide();
+						GameScene.show(new WndCardDrawer(hero));
+					}
+				}
+			};
+			convert.setRect(MARGIN, pos, inner, BUTTON_HEIGHT);
+			convert.enable(deck.spinCooldown() == 0 && held != null && held.type == CardType.BLANK);
+			controls.add(convert);
+			pos = convert.bottom() + GAP;
 		}
 
 		RedButton draw = new RedButton(Messages.get(this, "draw")) {

@@ -151,11 +151,11 @@ public class Feedback_CardCombat implements Scenario {
 		h.waitReady();
 		h.check(h.get(() -> target.hits == hits + 1 && target.HP == hpBeforeBlock), "空白卡命中但被护甲完全格挡");
 		h.check(h.get(() -> hero.invisible == 0 && hero.buff(Preparation.class) == null), "完全格挡仍解除隐身和准备");
-		h.world("被动空转", () -> {
+		h.world("单独的追击结算", () -> {
 			target.defense = 0;
 			Buff.prolong(hero, Invisibility.class, 20f);
 			CardEffects.fancySpin(hero, 1);
-			h.check(hero.invisible > 0, "自动空转不会擅自解除隐身");
+			h.check(hero.invisible > 0, "追击由出牌者在整组结算后统一破隐");
 		});
 		h.frames(75);
 		h.world("超力武器下用攻击卡伏击击杀", () -> {

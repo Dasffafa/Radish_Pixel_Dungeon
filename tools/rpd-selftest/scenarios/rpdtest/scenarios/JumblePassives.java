@@ -1,5 +1,7 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -76,26 +78,45 @@ public class JumblePassives implements Scenario {
 			hero.cardDeck = null;
 			Buff.detach(hero, CardAutoDraw.class);
 			pair(HeroSubClasses.ILLUSIONIST, HeroSubClasses.SPIN_MASTER);
-			h.check(hero.cardDeck != null && hero.buff(CardAutoDraw.class) != null, "空转大师已取得牌组和轮换计时");
+			h.check(hero.cardDeck != null && hero.buff(CardAutoDraw.class) != null, "空转大师已取得牌组和转化计时");
 			CardDeck deck = CardDeck.getOrCreate(hero);
 			CardDrawer drawer = hero.belongings.getItem(CardDrawer.class);
 			if (drawer == null) {
 				drawer = new CardDrawer();
 				h.require(drawer.collect(), "杂散取得抽卡器");
 			}
+			boolean previous = Talent.suppressGain;
+			try {
+				Talent.suppressGain = true;
+				hero.talents.get(2).put(Talent.GRAND_FINALE, 3);
+				hero.talents.get(3).put(Talent.FANCY_SHUFFLE, 4);
+				Talent.onTalentUpgraded(hero, Talent.GRAND_FINALE);
+				Talent.onTalentUpgraded(hero, Talent.FANCY_SHUFFLE);
+				h.check(deck.count(CardType.GRAND_FINALE) == 2 && deck.count(CardType.SWAP) == 1,
+						"杂散重抽直达三级收场、四级切牌各得应有的牌");
+				deck.delete(deck.peekTop(1).get(0));
+				Talent.onTalentUpgraded(hero, Talent.GRAND_FINALE);
+				Talent.onTalentUpgraded(hero, Talent.FANCY_SHUFFLE);
+				h.check(deck.count(CardType.GRAND_FINALE) == 2 && deck.count(CardType.SWAP) == 0,
+						"重复重抽不刷牌，删掉的交换卡不再补发");
+			} finally {
+				Talent.suppressGain = previous;
+				hero.talents.get(3).remove(Talent.FANCY_SHUFFLE);
+			}
 			deck.held = new Card(CardType.BLANK);
 			h.check(CardTargeter.isValidTarget(hero, deck.held, hero.pos), "收藏家可用手中的空白卡指定自己");
 			drawer.detachAll(hero.belongings.backpack);
 			h.check(!CardTargeter.isValidTarget(hero, deck.held, hero.pos) && !CardDrawer.limitsMelee(hero),
-					"放下抽卡器暂停收录，保留独立空转被动");
+					"放下抽卡器暂停收录和空转转化");
 			deck.held = null;
 			deck.drawPile.set(0, new Card(CardType.BLANK));
-			rpdtest.Reflect.set(hero.buff(CardAutoDraw.class), "spinClock", 49);
+			rpdtest.Reflect.set(deck, "spinReady", Statistics.duration + Actor.now() + 49f);
 			rpdtest.Reflect.set(hero.buff(JumbleChangeBuff.class), "turnsRemaining", 300f);
 		});
 		int draws = h.get(() -> Dungeon.hero.cardDeck.drawCountThisCycle);
 		h.rest(2);
-		h.check(h.get(() -> Dungeon.hero.cardDeck.drawCountThisCycle == draws + 1), "第五十回合自动空转一张空白卡");
+		h.check(h.get(() -> Dungeon.hero.cardDeck.drawCountThisCycle == draws
+				&& Dungeon.hero.cardDeck.spinCooldown() == 47), "放下抽卡器后继续转化倒计时，不再擅自移牌");
 		h.world("刺客与小骑士", () -> {
 			Hero hero = Dungeon.hero;
 			pair(HeroSubClasses.ASSASSIN, HeroSubClasses.LITTLE_KNIGHT);

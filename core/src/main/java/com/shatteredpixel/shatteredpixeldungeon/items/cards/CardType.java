@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
@@ -12,8 +13,8 @@ public enum CardType {
 	RIGID       (ItemSpriteSheet.CARD_RIGID,        Target.ANY,   1f),
 	HORMONE     (ItemSpriteSheet.CARD_HORMONE,      Target.NONE,  1f),
 	SPIN        (ItemSpriteSheet.CARD_SPIN,         Target.NONE,  1f),
-	GRAND_FINALE(ItemSpriteSheet.CARD_FINALE,       Target.ENEMY, 1f),
-	PREPARED    (ItemSpriteSheet.CARD_PREPARED,     Target.NONE,  1f),
+	GRAND_FINALE(ItemSpriteSheet.CARD_FINALE,       Target.ANY,   1f),
+	SWAP        (ItemSpriteSheet.CARD_PREPARED,     Target.NONE,  0f),
 	ATTACK      (ItemSpriteSheet.CARD_ATTACK,       Target.ENEMY, 1f),
 	DEFENSE     (ItemSpriteSheet.CARD_DEFENSE,      Target.NONE,  1f),
 	// 恶魔之力：凝视卡
@@ -42,6 +43,7 @@ public enum CardType {
 	}
 
 	public String desc() {
+		if (this == SPIN) return Messages.get(CardType.class, "spin.desc", SpinCards.amount(Dungeon.hero));
 		return Messages.get(CardType.class, name().toLowerCase() + ".desc");
 	}
 

@@ -1,5 +1,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
@@ -31,7 +34,37 @@ public class CardDeck implements Bundlable {
 	public int freeDraws;
 	/** 数据清洗次数（恶魔之力 T4）。 */
 	public int cleansesLeft;
-	/** 轮换计数：抽到/空转到底的牌数，达到牌堆大小时记一次轮换。 */
+	// 转化冷却和上次出牌随牌组保存，主线与宝库镜像各自计时。
+	private float spinReady;
+
+	public int spinCooldown() {
+		return (int) Math.ceil(spinLeft());
+	}
+
+	private float spinLeft() {
+		return spinReady < 0 ? -spinReady : Math.max(0, spinReady - (Statistics.duration + Actor.now()));
+	}
+
+	void startSpinCooldown() {
+		spinReady = Statistics.duration + Actor.now() + 100;
+	}
+
+	// 入库时改存剩余时间，出库时再换回绝对回合。读档和零耗时操作都不会多扣一回合。
+	public void pauseSpin() {
+		spinReady = -spinLeft();
+	}
+
+	public void resumeSpin() {
+		if (spinReady < 0) spinReady = Statistics.duration + Actor.now() - spinReady;
+	}
+
+	boolean lastPlayedSpin;
+	private boolean legacySpin;
+	// 主动删过的专属卡不会因重抽天赋或读档重新出现。
+	private int finalesGranted;
+	private boolean swapGranted;
+
+	/** 保留轮换计数，用于旧档判断是否已开始抽牌。 */
 	public int drawCountThisCycle;
 	public int cycleSize;
 	public int cycles;
@@ -116,39 +149,15 @@ public class CardDeck implements Bundlable {
 			addToDiscard(CardFactory.blank());
 		} else if (talent == Talent.STREAMLINE) {
 			deletesLeft++;
-		} else if (talent == Talent.SPIN_CARD) {
-			if (points == 1) {
-				addToDiscard(CardFactory.spin());
-			} else {
-				for (Card c : allCards()) {
-					if (c.type == CardType.SPIN) {
-						c.power = points;
-					}
-				}
-				if (points >= 3) {
-					addToDiscard(CardFactory.spin().copyPower(3));
-				}
-			}
 		} else if (talent == Talent.GRAND_FINALE) {
-			if (points == 1) {
-				addToDiscard(CardFactory.grandFinale());
-			} else {
-				for (Card c : allCards()) {
-					if (c.type == CardType.GRAND_FINALE) {
-						c.power = points;
-					}
-				}
+			int total = points >= 3 ? 2 : points >= 1 ? 1 : 0;
+			while (finalesGranted < total) {
+				addToTop(CardFactory.grandFinale());
+				finalesGranted++;
 			}
-		} else if (talent == Talent.PREPARED) {
-			if (points == 1) {
-				addToDiscard(CardFactory.prepared());
-			} else {
-				for (Card c : allCards()) {
-					if (c.type == CardType.PREPARED) {
-						c.power = points;
-					}
-				}
-			}
+		} else if (talent == Talent.FANCY_SHUFFLE && points == 4) {
+			if (!swapGranted) addToTop(CardFactory.swap());
+			swapGranted = true;
 		} else if (talent == Talent.GAZE_CARD) {
 			if (points == 1) {
 				addToTop(CardFactory.gaze());
@@ -233,7 +242,9 @@ public class CardDeck implements Bundlable {
 
 	/** 置于牌堆底。 */
 	public void addToBottom(Card card) {
-		if (card != null) drawPile.add(0, card);
+		if (card == null) return;
+		card.fromStorage = false;
+		drawPile.add(0, card);
 	}
 
 	/** 兼容旧调用：新逻辑中一律视为置于牌堆顶。 */
@@ -246,23 +257,13 @@ public class CardDeck implements Bundlable {
 		addToBottom(card);
 	}
 
-	/**
-	 * 空转 n：将牌堆顶 n 张牌中的空白卡移到牌堆底。
-	 * 被空转的空白卡会增加轮换计数，但不会被“打出”。
-	 */
-	public int spinBlank(int n) {
-		if (n <= 0 || drawPile.isEmpty()) return 0;
-		n = Math.min(n, drawPile.size());
-		ArrayList<Card> spun = new ArrayList<>();
-		for (int i = drawPile.size() - 1; i >= drawPile.size() - n; i--) {
-			if (drawPile.get(i).type == CardType.BLANK) spun.add(drawPile.get(i));
-		}
-		for (Card c : spun) {
-			drawPile.remove(c);
-			addToBottom(c);
-		}
-		noteCycle(spun.size());
-		return spun.size();
+	// 先取出整批卡，避免短牌堆重复空转同一张或把换位后的牌又算一次。
+	ArrayList<Card> spin(int amount) {
+		ArrayList<Card> cards = peekTop(amount);
+		drawPile.subList(drawPile.size() - cards.size(), drawPile.size()).clear();
+		for (Card card : cards) addToBottom(card);
+		noteCycle(cards.size());
+		return cards;
 	}
 
 	/** 检视顶 n 张（从顶到底）。 */
@@ -274,34 +275,13 @@ public class CardDeck implements Bundlable {
 		return top;
 	}
 
-	/** 将一张牌移到牌堆底，并视作一次空转（有备无患）。 */
-	public void moveToBottomAsSpin(Card c) {
-		if (c == null) return;
-		if (held == c) held = null;
-		if (drawPile.remove(c) || discardPile.remove(c)) {
-			addToBottom(c);
-		} else {
-			addToBottom(c);
-		}
-		noteCycle(1);
-	}
-
-	/** 把一张牌插入牌堆随机位置（花式切牌）。 */
-	public void insertRandom(Card c) {
-		if (c == null) return;
-		int idx = com.watabou.utils.Random.Int(drawPile.size() + 1);
-		drawPile.add(idx, c);
-	}
-
 	public void noteCycle(int amount) {
 		if (amount <= 0) return;
 		drawCountThisCycle += amount;
 		int size = Math.max(1, deckSize());
-		while (drawCountThisCycle >= size && size > 0) {
+		while (drawCountThisCycle >= size) {
 			drawCountThisCycle -= size;
 			cycles++;
-			if (Dungeon.hero != null) CardEffects.onDeckCycled(Dungeon.hero);
-			size = Math.max(1, deckSize());
 		}
 	}
 
@@ -328,6 +308,10 @@ public class CardDeck implements Bundlable {
 	private static final String DRAW_COUNT = "draw_count";
 	private static final String CYCLE_SIZE = "cycle_size";
 	private static final String CYCLES = "cycles";
+	private static final String SPIN_COOLDOWN = "spin_cooldown";
+	private static final String LAST_SPIN = "last_spin";
+	private static final String FINALES_GRANTED = "finales_granted";
+	private static final String SWAP_GRANTED = "swap_granted";
 	private static final String STORED = "stored";
 
 	@Override
@@ -343,6 +327,10 @@ public class CardDeck implements Bundlable {
 		bundle.put(DRAW_COUNT, drawCountThisCycle);
 		bundle.put(CYCLE_SIZE, cycleSize);
 		bundle.put(CYCLES, cycles);
+		if (!legacySpin) bundle.put(SPIN_COOLDOWN, spinReady);
+		bundle.put(LAST_SPIN, lastPlayedSpin);
+		bundle.put(FINALES_GRANTED, finalesGranted);
+		bundle.put(SWAP_GRANTED, swapGranted);
 	}
 
 	@Override
@@ -373,6 +361,33 @@ public class CardDeck implements Bundlable {
 		drawCountThisCycle = bundle.getInt(DRAW_COUNT);
 		cycleSize = bundle.getInt(CYCLE_SIZE);
 		cycles = bundle.getInt(CYCLES);
+		legacySpin = !bundle.contains(SPIN_COOLDOWN);
+		spinReady = bundle.getFloat(SPIN_COOLDOWN);
+		lastPlayedSpin = bundle.getBoolean(LAST_SPIN);
+		finalesGranted = bundle.getInt(FINALES_GRANTED);
+		swapGranted = bundle.getBoolean(SWAP_GRANTED);
+	}
+
+	public void migrateSpin(Hero hero) {
+		if (!legacySpin) return;
+		legacySpin = false;
+		// 旧版有备无患改作交换卡；未解锁换位时留在原位退为空白卡。
+		boolean swap = hero.pointsInTalent(Talent.FANCY_SHUFFLE) >= 4;
+		ArrayList<Card> all = allCards();
+		if (stashedCard != null) all.add(stashedCard);
+		for (Card card : all) {
+			if (card.type == CardType.SWAP) {
+				if (swap && !swapGranted) swapGranted = true;
+				else card.type = CardType.BLANK;
+			}
+		}
+		// 原戏卡者在一级发过一张（可能已删除），旧版杂散没有这份奖励。
+		int rank = hero.pointsInTalent(Talent.GRAND_FINALE);
+		finalesGranted = count(CardType.GRAND_FINALE);
+		if (stashedCard != null && stashedCard.type == CardType.GRAND_FINALE) finalesGranted++;
+		if (rank > 0 && hero.heroClass == HeroClasses.CARDTRICKSTER) finalesGranted = Math.max(1, finalesGranted);
+		applyTalent(Talent.GRAND_FINALE, rank);
+		if (swap) applyTalent(Talent.FANCY_SHUFFLE, 4);
 	}
 
 	public static boolean sealedInVault(Hero hero) {

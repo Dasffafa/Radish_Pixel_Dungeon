@@ -15,9 +15,11 @@
 
 ### 投牌暴击
 
-空白卡、攻击卡和华丽收场命中后通过 AttackBundle.rollCardCritical 判定暴击。保留 Card 作为来源及 PHYSICAL 类型，通过 DamageInfo.setCritical 传入倍率。手中武器的专属暴击、附魔与心眼不参与。命中敌人可以触发追加打击和狙击标记。牌没有投武等级，不借用主手等级延长标记。屏息与投武共用消耗规则，一刀毙命仅在伏击时生效。全局暴击率已由 Hero.critSkill 计入。
+手动投出的空白卡、攻击卡和华丽收场命中后通过 AttackBundle.rollCardCritical 判定暴击。保留 Card 作为来源及 PHYSICAL 类型，通过 DamageInfo.setCritical 传入倍率。手中武器的专属暴击、附魔与心眼不参与。命中敌人可以触发追加打击和狙击标记。牌没有投武等级，不借用主手等级延长标记。屏息与投武共用消耗规则，一刀毙命仅在伏击时生效。全局暴击率已由 Hero.critSkill 计入。
 
-追击从主目标暴击前的牌面伤害折算，每个目标独立判定。花式切牌的无牌追击与循环伤害不走投牌暴击。用 CardCritical、CardLastStand、CardVendetta 和 Feedback_CardCombat 检查。
+追击从主目标暴击前的牌面伤害折算，每个目标独立判定。花式切牌的额外追击沿用空白卡基础伤害和距离加成，不消耗投牌暴击。用 CardCritical、CardLastStand、CardVendetta 和 Feedback_CardCombat 检查。
+
+空转把牌堆顶的 2 至 5 张牌按顺序移到底部，同一张牌只计一次。只要其中有空白卡，整批对视野内的敌人各造成一次无视护甲的物理伤害，数值取含手牌、存储槽的牌组总张数。空转奥秘三级将其减半。每张华丽收场独立触发英雄的武器攻击，花式切牌三级抽到时也会触发。自动抽牌先于英雄刷新视野，出手前须按当前格重新计算。用 GrandFinale、SpinChain、SpinSight 和 PreparedDraw 检查。
 
 ## 二、核心架构
 

@@ -13,7 +13,7 @@ import com.watabou.noosa.ui.Component;
 
 import java.util.ArrayList;
 
-/** Generic card list used for pile inspection, deletion and prepared-card selection. */
+/** 检视、删卡与换位共用的牌堆列表。 */
 public class WndCardSelect extends Window {
 
 	public interface Listener {
@@ -27,6 +27,8 @@ public class WndCardSelect extends Window {
 
 	private final ArrayList<Card> selected = new ArrayList<>();
 	private final int maxSelect;
+	private final int minSelect;
+	private final RedButton confirm;
 	private final boolean multi;
 	private final Listener listener;
 	private final ArrayList<CardButton> buttons = new ArrayList<>();
@@ -37,7 +39,17 @@ public class WndCardSelect extends Window {
 
 	public WndCardSelect(String title, String desc, ArrayList<Card> cards,
 	                     int maxSelect, boolean multi, Listener listener) {
-		super();
+		this(title, desc, cards, 0, maxSelect, multi, listener);
+	}
+
+	public WndCardSelect(String title, String desc, ArrayList<Card> cards,
+	                     int minSelect, int maxSelect, Listener listener) {
+		this(title, desc, cards, minSelect, maxSelect, maxSelect > 1, listener);
+	}
+
+	private WndCardSelect(String title, String desc, ArrayList<Card> cards,
+	                      int minSelect, int maxSelect, boolean multi, Listener listener) {
+		this.minSelect = minSelect;
 		this.maxSelect = Math.max(1, maxSelect);
 		this.multi = multi;
 		this.listener = listener;
@@ -62,7 +74,7 @@ public class WndCardSelect extends Window {
 		float y = 0;
 		for (Card card : cards) {
 			if (card == null || card.type == null) continue;
-			CardButton button = new CardButton(card);
+			CardButton button = new CardButton(card, minSelect > 0 ? (buttons.size() + 1) + ". " : "");
 			button.setRect(0, y, inner, BUTTON_HEIGHT);
 			content.add(button);
 			buttons.add(button);
@@ -81,13 +93,15 @@ public class WndCardSelect extends Window {
 		add(pane);
 		pos += listHeight + MARGIN;
 
-		RedButton confirm = new RedButton(Messages.get(this, "confirm")) {
+		confirm = new RedButton(Messages.get(this, "confirm")) {
 			@Override
 			protected void onClick() {
+				if (selected.size() < minSelect) return;
 				if (listener != null) listener.onSelect(new ArrayList<>(selected));
 				hide();
 			}
 		};
+		confirm.enable(minSelect == 0);
 		confirm.setRect(MARGIN, pos, inner / 2f - 1, BUTTON_HEIGHT);
 		add(confirm);
 
@@ -116,8 +130,8 @@ public class WndCardSelect extends Window {
 	private class CardButton extends RedButton {
 		private final Card card;
 
-		CardButton(Card card) {
-			super(card.name() + (card.power > 1 ? " +" + (card.power - 1) : ""), 6);
+		CardButton(Card card, String prefix) {
+			super(prefix + card.name() + (card.power > 1 ? " +" + (card.power - 1) : ""), 6);
 			this.card = card;
 			if (card.type == CardType.TRAP) icon(CardDrawer.cardIcon(card));
 		}
@@ -125,6 +139,7 @@ public class WndCardSelect extends Window {
 		@Override
 		protected void onClick() {
 			if (selected.remove(card)) {
+				confirm.enable(selected.size() >= minSelect);
 				alpha(1f);
 				return;
 			}
@@ -137,6 +152,7 @@ public class WndCardSelect extends Window {
 				else return;
 			}
 			selected.add(card);
+			confirm.enable(selected.size() >= minSelect);
 			alpha(0.55f);
 		}
 	}

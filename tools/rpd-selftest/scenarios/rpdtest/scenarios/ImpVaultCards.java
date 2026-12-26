@@ -1,8 +1,9 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CardAutoDraw;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeldCardTracker;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
@@ -39,7 +40,10 @@ public class ImpVaultCards implements Scenario {
 		});
 		ImpVault.openEntrance(h, 23);
 		h.require(h.get(() -> ActionIndicator.action instanceof HeldCardTracker), "主线攻击卡按钮可用");
+		h.world("转化还有 49 回合", () -> Reflect.set(Dungeon.hero.cardDeck, "spinReady", Statistics.duration + Actor.now() + 49f));
 		ImpVault.confirmEntrance(h);
+		int remaining = h.get(() -> Dungeon.hero.cardDeck.spinCooldown());
+		h.require(remaining >= 47 && remaining <= 49, "实际入库封存转化冷却 " + remaining);
 		checkSealed(h, "进库");
 		h.screenshot("vault");
 		h.world("模拟旧版在宝库内补发抽卡器并保留手牌操作", () -> {
@@ -59,7 +63,6 @@ public class ImpVaultCards implements Scenario {
 		Card original = h.get(() -> Dungeon.hero.cardDeck.held);
 		h.world("模拟空手入库且抽牌冷却结束", () -> {
 			Hero hero = Dungeon.hero;
-			Reflect.set(hero.buff(CardAutoDraw.class), "spinClock", 49);
 			hero.cardDeck.held = null;
 			HeldCardTracker.clear(hero);
 			CardDrawer.cancelCooldown(hero);
@@ -69,14 +72,13 @@ public class ImpVaultCards implements Scenario {
 		h.world("自动与手动抽牌均暂停", () -> {
 			Hero hero = Dungeon.hero;
 			h.check(hero.cardDeck.held == null && hero.cardDeck.freeDraws == 2, "未自动抽牌或消耗免费次数");
-			h.check(Reflect.<Integer>get(hero.buff(CardAutoDraw.class), "spinClock") == 49, "空转大师的计时在宝库中暂停");
+			h.check(hero.cardDeck.spinCooldown() == remaining, "空转大师的计时在宝库中暂停");
 			h.check(!CardDrawer.drawCard(hero) && hero.cardDeck.held == null, "不能手动抽牌");
 			Card stored = new Card(CardType.BLANK);
 			hero.cardDeck.stored.add(stored);
 			CardEffects.playStored(hero, stored);
 			h.check(hero.cardDeck.held == null && hero.cardDeck.stored.contains(stored), "存储槽不能绕过封存出牌");
 			h.check(!CardDrawer.compress(hero) && hero.cardDeck.stored.remove(stored), "封存期间不能压缩空白卡");
-			Reflect.set(hero.buff(CardAutoDraw.class), "spinClock", 0);
 			hero.cardDeck.held = original;
 			HeldCardTracker.sync(hero);
 			h.check(!(ActionIndicator.action instanceof HeldCardTracker), "重新同步也不显示手牌");
@@ -96,6 +98,10 @@ public class ImpVaultCards implements Scenario {
 		h.screenshot("restored");
 		h.saveAndReload();
 		checkRestored(h, "主线读档");
+		int resumed = h.get(() -> Dungeon.hero.cardDeck.spinCooldown());
+		h.check(resumed > 0 && resumed <= remaining, "出库恢复原冷却");
+		h.rest(2);
+		h.check(h.get(() -> Dungeon.hero.cardDeck.spinCooldown()) == resumed - 2, "出库继续计时");
 		h.world("返程后可以继续抽牌", () -> {
 			Hero hero = Dungeon.hero;
 			hero.cardDeck.playDone(hero.cardDeck.held);

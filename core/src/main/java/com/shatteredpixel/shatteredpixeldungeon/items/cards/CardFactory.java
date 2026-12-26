@@ -37,8 +37,8 @@ public final class CardFactory {
 		return new Card(CardType.GRAND_FINALE);
 	}
 
-	public static Card prepared() {
-		return new Card(CardType.PREPARED);
+	public static Card swap() {
+		return new Card(CardType.SWAP);
 	}
 
 	public static Card gaze() {

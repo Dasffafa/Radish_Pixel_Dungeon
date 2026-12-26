@@ -199,7 +199,7 @@ public class CardDrawer extends Item {
 		boolean freeDraw = deck.freeDraws > 0;
 		// 只有手动抽卡能提前使用免冷却次数。临时存储槽里的牌不能抽，也不能空扣次数。
 		if (cd != null && cd.cooldown() > 0 && (automatic || !freeDraw)) {
-			if (!automatic) GLog.w(Messages.get(CardDrawer.class, "cooling", (int) cd.cooldown() + 1));
+			if (!automatic) GLog.w(Messages.get(CardDrawer.class, "cooling", (int) Math.ceil(cd.cooldown())));
 			return false;
 		}
 		Card card = deck.draw();
@@ -216,6 +216,7 @@ public class CardDrawer extends Item {
 		} else {
 			GLog.i(Messages.get(CardDrawer.class, "drew", card.name()));
 		}
+		CardEffects.autoFinale(hero);
 		return true;
 	}
 
@@ -239,7 +240,7 @@ public class CardDrawer extends Item {
 			GLog.w(Messages.get(CardDrawer.class, "need_blank"));
 			return;
 		}
-		CardEffects.play(hero, held, hero.pos);
+		CardEffects.collectorTransform(hero, held);
 	}
 
 	public static void confirmCompress(Hero hero, Runnable onSuccess) {
@@ -267,7 +268,7 @@ public class CardDrawer extends Item {
 		CardDeck deck = CardDeck.getOrCreate(hero);
 		CompressCooldown cd = hero.buff(CompressCooldown.class);
 		if (cd != null && cd.cooldown() > 0) {
-			GLog.w(Messages.get(CardDrawer.class, "compress_cooling", (int) cd.cooldown() + 1));
+			GLog.w(Messages.get(CardDrawer.class, "compress_cooling", (int) Math.ceil(cd.cooldown())));
 			return null;
 		}
 		ArrayList<Card> blanks = new ArrayList<>();
@@ -299,7 +300,20 @@ public class CardDrawer extends Item {
 		return true;
 	}
 
-	public static class DrawCooldown extends FlavourBuff {
+	// 抽牌、压缩在 cooldown() 为零时就能再次使用，不加普通状态的末回合偏移。
+	private abstract static class DrawerCooldown extends FlavourBuff {
+		@Override
+		protected String dispTurns() {
+			return dispTurns(cooldown());
+		}
+
+		@Override
+		public String iconTextDisplay() {
+			return Integer.toString((int) Math.ceil(cooldown()));
+		}
+	}
+
+	public static class DrawCooldown extends DrawerCooldown {
 		{
 			type = buffType.NEUTRAL;
 		}
@@ -318,7 +332,7 @@ public class CardDrawer extends Item {
 		}
 	}
 
-	public static class CompressCooldown extends FlavourBuff {
+	public static class CompressCooldown extends DrawerCooldown {
 		{
 			type = buffType.NEUTRAL;
 		}

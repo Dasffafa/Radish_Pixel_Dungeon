@@ -32,7 +32,7 @@ public final class CardTargeter {
 		if (!CardDeck.canPlay(hero, card)) {
 			return;
 		}
-		if (!hero.isAlive() || !hero.ready) return;
+		if (!hero.isAlive() || !hero.ready || CardEffects.autoFinale(hero)) return;
 
 		// 陷阱师：空白卡可以对陷阱使用，因此改用格子选择
 		if (card.type == CardType.BLANK && hero.subClass == HeroSubClasses.JOKER) {
@@ -157,8 +157,7 @@ public final class CardTargeter {
 		}
 		if (card.type == CardType.BLANK) {
 			if (ch == hero) {
-				// 空白卡指定自己：仅收藏家可用（转化为攻击/防御卡）。
-				return CardDeck.canCollect(hero, card);
+				return CardDeck.canCollect(hero, card) || SpinCards.canConvert(hero, card);
 			}
 			if (hero.subClass == HeroSubClasses.JOKER && absorbableTrap(cell)) {
 				// 陷阱师：吸收可见未触发的陷阱

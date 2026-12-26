@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.DistortionTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
 import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
@@ -67,7 +68,6 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndCardSelect;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Sample;
@@ -87,6 +87,7 @@ public final class CardEffects {
 		if (!CardDeck.canPlay(hero, card)) {
 			return;
 		}
+		if (autoFinale(hero)) return;
 		if (target != null && !CardTargeter.isValidTarget(hero, card, target)) {
 			GLog.w(Messages.get(CardTargeter.class, "bad_target"));
 			return;
@@ -99,12 +100,14 @@ public final class CardEffects {
 				? card.type.time / RingOfFuror.attackSpeedMultiplier(hero) : card.type.time;
 
 		switch (card.type) {
-			case BLANK: {
+			case BLANK:
+			case GRAND_FINALE: {
 				// 陷阱师：对未触发的陷阱使用空白卡 -> 记录该陷阱，卡片转为陷阱卡
 				Trap trap = Dungeon.level.traps.get(pos);
 				// 只吸收看得见、已发现、尚未触发的陷阱（与 CardTargeter 的判定一致）。
 				// 其余情况这一格按普通目标处理：敌人站在隐藏的或已触发的陷阱格上时照常打它
-				if (trap != null && hero.subClass == HeroSubClasses.JOKER && CardTargeter.absorbableTrap(pos)) {
+				if (card.type == CardType.BLANK && trap != null && hero.subClass == HeroSubClasses.JOKER && CardTargeter.absorbableTrap(pos)) {
+					hero.cardDeck.lastPlayedSpin = false;
 					card.type = CardType.TRAP;
 					card.trapClass = trap.getClass();
 					GLog.i(Messages.get(CardEffects.class, "trap_recorded", trap.name()));
@@ -120,8 +123,7 @@ public final class CardEffects {
 					return;
 				}
 				if (ch == hero) {
-					// 收藏家：对自己使用空白卡 -> 选择一件装备转化为攻击/防御卡
-					collectorTransform(hero, card);
+					SpinCards.selfTarget(hero, card);
 					return;
 				}
 				int hitPos = new Ballistica(hero.pos, pos, Ballistica.PROJECTILE).collisionPos;
@@ -179,72 +181,15 @@ public final class CardEffects {
 				break;
 			}
 			case SPIN: {
-				int amount = card.power >= 3 ? 5 : card.power == 2 ? 4 : 3;
-				int spun = hero.cardDeck.spinBlank(amount);
-				// 文本只有一个 %d，说的是「移到牌堆底的张数」：要传实际空转掉的 spun，不是检视的 amount
-				GLog.i(Messages.get(CardEffects.class, "spin_done", spun));
-				if (fancySpin(hero, spun)) Invisibility.dispel();
-				finish(hero, card, false, card.type.time);
+				SpinCards.spin(hero);
+				if (hero.isAlive()) finish(hero, card, false, hero.pointsInTalent(Talent.PREPARED) >= 3 ? 0f : card.type.time);
 				break;
 			}
-			case GRAND_FINALE: {
-				int hitPos = new Ballistica(hero.pos, pos, Ballistica.PROJECTILE).collisionPos;
-				int weaponBonus = card.finaleBonus(hero);
-				throwCard(hero, card, hitPos, () -> {
-					Char hitChar = Actor.findChar(hitPos);
-					boolean attacked = hitChar != null && hitChar != hero && hitChar.alignment != Char.Alignment.ALLY;
-					if (attacked) {
-						QuickSlotButton.target(hitChar);
-						int dmg = Random.NormalIntRange(5, 10);
-						for (int i = 0; i < hero.cardDeck.blankCount(); i++) {
-							dmg += Random.NormalIntRange(5, 10);
-						}
-						dealCardDamage(hero, hitChar, card, dmg + weaponBonus);
-					}
-					boolean extraAttack = fancySpin(hero, hero.cardDeck.spinBlank(card.finaleSpins()));
-					if (attacked || extraAttack) Invisibility.dispel();
-					finishThrown(hero, card, throwTime);
+			case SWAP: {
+				SpinCards.swap(hero, card, () -> {
+					CardDrawer.cancelCooldown(hero);
+					finish(hero, card, false, 0f);
 				});
-				break;
-			}
-			case PREPARED: {
-				int look = card.power >= 3 ? 4 : card.power == 2 ? 3 : 2;
-				int maxMove = card.power >= 3 ? 2 : 1;
-				ArrayList<Card> top = hero.cardDeck.peekTop(look);
-				if (top.isEmpty()) {
-					finish(hero, card, false, card.type.time);
-				} else {
-					// 检视后关闭也算打出。确认会接着关闭窗口，只结算先发生的一次。
-					WndCardSelect.Listener resolve = new WndCardSelect.Listener() {
-						private boolean resolved;
-
-						@Override
-						public void onSelect(ArrayList<Card> selected) {
-							if (resolved) return;
-							resolved = true;
-							if (hero != Dungeon.hero || !hero.isAlive() || !CardDeck.canPlay(hero, card)) return;
-							if (selected != null) {
-								for (Card c : selected) {
-									if (hero.cardDeck.drawPile.remove(c)) {
-										hero.cardDeck.addToBottom(c);
-										hero.cardDeck.noteCycle(1);
-									}
-								}
-							}
-							finish(hero, card, false, card.type.time);
-						}
-					};
-					GameScene.show(new WndCardSelect(
-							Messages.get(CardEffects.class, "prepared_title"),
-							Messages.get(CardEffects.class, "prepared_desc", maxMove),
-							top, maxMove, true, resolve) {
-						@Override
-						public void hide() {
-							super.hide();
-							resolve.onSelect(null);
-						}
-					});
-				}
 				break;
 			}
 			case ATTACK: {
@@ -434,6 +379,7 @@ public final class CardEffects {
 				if (hero.cardDeck.stashedCard != null) {
 					hero.cardDeck.held = hero.cardDeck.stashedCard;
 					hero.cardDeck.stashedCard = null;
+					autoFinale(hero);
 					HeldCardTracker.sync(hero);
 					ActionIndicator.refresh();
 				}
@@ -489,27 +435,30 @@ public final class CardEffects {
 		});
 	}
 
+	private static int blankDamage(Hero hero, Char ch) {
+		int dmg = Random.NormalIntRange(1, 5);
+		int emp = hero.pointsInTalent(Talent.BLANK_EMPOWERMENT);
+		if (emp == 1) dmg += Random.NormalIntRange(0, 2);
+		else if (emp == 2) dmg += Random.NormalIntRange(1, 3);
+		int wind = hero.pointsInTalent(Talent.BORROW_WIND_CUT);
+		if (wind > 0) {
+			int dist = Math.min(4, Math.round(Dungeon.level.trueDistance(hero.pos, ch.pos)));
+			dmg += dist * (wind == 2 ? Random.NormalIntRange(2, 3) : Random.NormalIntRange(1, 2));
+		}
+		return dmg;
+	}
+
 	private static void blankImpact(Hero hero, Card card, int pos) {
 		Char hitChar = Actor.findChar(pos);
 		if (hitChar != null && hitChar.isAlive() && hitChar != hero && hitChar.alignment != Char.Alignment.ALLY) {
 			QuickSlotButton.target(hitChar);
-			int dmg = Random.NormalIntRange(1, 5);
-			int emp = hero.pointsInTalent(Talent.BLANK_EMPOWERMENT);
-			if (emp == 1) dmg += Random.NormalIntRange(0, 2);
-			else if (emp == 2) dmg += Random.NormalIntRange(1, 3);
-
-			int wind = hero.pointsInTalent(Talent.BORROW_WIND_CUT);
-			if (wind > 0) {
-				int dist = Math.min(4, Math.round(Dungeon.level.trueDistance(hero.pos, hitChar.pos)));
-				dmg += dist * (wind == 2 ? Random.NormalIntRange(2, 3) : Random.NormalIntRange(1, 2));
-			}
-			dealCardDamage(hero, hitChar, card, dmg);
+			dealCardDamage(hero, hitChar, card, blankDamage(hero, hitChar));
 			Invisibility.dispel();
 		}
 
 		// 卡组连携 +3：空白卡使用后自动转化为随机陷阱卡
 		if (hero.pointsInTalent(Talent.DECK_COMBO) >= 3
-				&& hero.subClass == HeroSubClasses.JOKER) {
+				&& card.type == CardType.BLANK && hero.subClass == HeroSubClasses.JOKER) {
 			card.type = CardType.TRAP;
 			card.trapClass = randomTrapClass();
 			GLog.i(Messages.get(CardEffects.class, "trap_recorded", Messages.get(card.trapClass, "name")));
@@ -646,7 +595,7 @@ public final class CardEffects {
 		}
 
 		boolean prepared = surprise && hero.buff(Preparation.class) != null;
-		// 花式切牌追击没有实体牌，沿用洗牌伤害的来源以识别击杀。
+		// 花式切牌追击没有实体牌，沿用空转伤害的来源以识别击杀。
 		DamageInfo info = new DamageInfo(dmg, DamageType.PHYSICAL, hero, null, card == null ? hero.cardDeck : card);
 		if (CardTargeter.isProjectileCard(card)) {
 			AttackBundle.CriticalRoll roll = AttackBundle.rollCardCritical(hero, ch, dmg);
@@ -689,11 +638,27 @@ public final class CardEffects {
 	private static void finish(Hero hero, Card card, boolean exhaust, float time, boolean thrown) {
 		if (!CardDeck.canPlay(hero, card)) return;
 
-		if ((card.type == CardType.SPIN || card.type == CardType.PREPARED)
-				&& hero.pointsInTalent(Talent.FANCY_SHUFFLE) >= 4) {
-			CardDrawer.cancelCooldown(hero);
-		}
+		if (!thrown) hero.sprite.operate(hero.pos);
+		if (time > 0) hero.busy();
+		resolvePlay(hero, card, exhaust);
+		hero.spendAndNext(time);
+	}
 
+	// 自动打出的收场可能发生在自动抽牌的回合里。只结算牌和攻击，不再调度英雄回合。
+	public static boolean autoFinale(Hero hero) {
+		if (hero == null || hero != Dungeon.hero || hero.cardDeck == null || !hero.isAlive() || Dungeon.level == null) return false;
+		Card card = hero.cardDeck.held;
+		if (card == null || card.type != CardType.GRAND_FINALE || hero.pointsInTalent(Talent.FANCY_SHUFFLE) < 3
+				|| !CardDeck.canPlay(hero, card) || hero.buff(TimekeepersHourglass.timeStasis.class) != null) return false;
+		// 自动抽牌先于 Hero.act 刷新视野。按当前落脚处和失明状态选敌。
+		Dungeon.level.updateFieldOfView(hero, Dungeon.level.heroFOV);
+		resolvePlay(hero, card, false);
+		SpinCards.finale(hero);
+		return true;
+	}
+
+	private static void resolvePlay(Hero hero, Card card, boolean exhaust) {
+		hero.cardDeck.lastPlayedSpin = card.type == CardType.SPIN;
 		switch (card.type) {
 			case ATTACK:
 			case GRAND_FINALE:
@@ -721,32 +686,25 @@ public final class CardEffects {
 			advanceEnhanced(hero);
 		}
 
-		if (!thrown) hero.sprite.operate(hero.pos);
-		if (time > 0) hero.busy();
 		if (exhaust) {
 			hero.cardDeck.held = null;
 		} else if (card.fromStorage) {
 			card.fromStorage = false;
 			int eff = hero.pointsInTalent(Talent.EFFECTIVE_USE);
-			if (eff > 0 && Random.Float() < 0.1f * eff) {
+			CardStorage storage = hero.buff(CardStorage.class);
+			if (eff > 0 && storage != null && storage.cooldown() > 0 && Random.Float() < 0.1f * eff) {
 				hero.cardDeck.held = null;
 				hero.cardDeck.stored.add(card);
 			} else {
 				hero.cardDeck.playDone(card);
 			}
-		} else if (hero.pointsInTalent(Talent.FANCY_SHUFFLE) >= 3
-				&& (card.type == CardType.SPIN || card.type == CardType.GRAND_FINALE
-					|| card.type == CardType.PREPARED)) {
-			// 花式切牌 +3：打出后随机插入牌组
-			hero.cardDeck.held = null;
-			hero.cardDeck.insertRandom(card);
 		} else {
 			hero.cardDeck.playDone(card);
 		}
+		SpinCards.reposition(hero, card);
 		HeldCardTracker.clear(hero);
 		ActionIndicator.refresh();
 		Item.updateQuickslot();
-		hero.spendAndNext(time);
 	}
 
 	private static void advanceEnhanced(Hero hero) {
@@ -801,11 +759,16 @@ public final class CardEffects {
 	/** 存储槽到期：把存储的卡放回牌堆底（不等玩家选目标）。 */
 	public static void releaseStored(Hero hero) {
 		CardDeck deck = hero.cardDeck;
-		if (deck == null || deck.stored.isEmpty()) return;
+		if (deck == null) return;
+		// 取牌后可能取消瞄准、转化手牌或暂时换成传送卡。保留手牌，清掉过期的回存资格。
+		if (deck.held != null) deck.held.fromStorage = false;
+		if (deck.stashedCard != null) deck.stashedCard.fromStorage = false;
+		if (deck.stored.isEmpty()) return;
 		// 逐张放回牌堆底，避免手上已有卡时被阻塞
 		for (Card c : new ArrayList<>(deck.stored)) {
 			deck.stored.remove(c);
 			deck.addToBottom(c);
+			SpinCards.reposition(hero, c);
 			GLog.i(Messages.get(CardEffects.class, "storage_to_bottom", c.name()));
 		}
 		HeldCardTracker.sync(hero);
@@ -817,20 +780,11 @@ public final class CardEffects {
 		if (spunBlanks <= 0 || hero.pointsInTalent(Talent.FANCY_SHUFFLE) < 1) return false;
 		ArrayList<Char> targets = new ArrayList<>();
 		for (Char c : Actor.chars()) {
-			if (c.alignment == Char.Alignment.ENEMY && Dungeon.level.heroFOV[c.pos]) targets.add(c);
+			if (c.alignment == Char.Alignment.ENEMY && c.isActive() && c.isAlive() && Dungeon.level.heroFOV[c.pos]) targets.add(c);
 		}
 		if (targets.isEmpty()) return false;
 		Char ch = targets.get(Random.Int(targets.size()));
-		int dmg = Random.NormalIntRange(1, 5);
-		int emp = hero.pointsInTalent(Talent.BLANK_EMPOWERMENT);
-		if (emp == 1) dmg += Random.NormalIntRange(0, 2);
-		else if (emp == 2) dmg += Random.NormalIntRange(1, 3);
-		int wind = hero.pointsInTalent(Talent.BORROW_WIND_CUT);
-		if (wind > 0) {
-			int dist = Math.min(4, Math.round(Dungeon.level.trueDistance(hero.pos, ch.pos)));
-			dmg += dist * (wind == 2 ? Random.NormalIntRange(2, 3) : Random.NormalIntRange(1, 2));
-		}
-		dealCardDamage(hero, ch, null, dmg);
+		dealCardDamage(hero, ch, null, blankDamage(hero, ch));
 		GLog.i(Messages.get(CardEffects.class, "fancy_spin", ch.name()));
 		return true;
 	}
@@ -844,17 +798,6 @@ public final class CardEffects {
 		if (cd != null) {
 			cd.reduce(p);
 		}
-	}
-
-	public static void onDeckCycled(Hero hero) {
-		if (!hero.hasSubClass(HeroSubClasses.SPIN_MASTER) || hero.cardDeck == null) return;
-		int dmg = Math.max(1, hero.cardDeck.totalSize() / 2);
-		for (Char ch : Actor.chars()) {
-			if (ch.alignment == Char.Alignment.ENEMY && Dungeon.level.heroFOV[ch.pos]) {
-				ch.damage(new DamageInfo(dmg, DamageType.PHYSICAL_NO_ARMOR, hero, null, hero.cardDeck));
-			}
-		}
-		GLog.i(Messages.get(CardEffects.class, "cycle_damage", dmg));
 	}
 
 	private static void playIdentify(Hero hero, Card card, boolean destroy) {

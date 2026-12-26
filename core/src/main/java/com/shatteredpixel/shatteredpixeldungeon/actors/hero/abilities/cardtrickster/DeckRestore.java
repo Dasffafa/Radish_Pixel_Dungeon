@@ -40,6 +40,7 @@ public class DeckRestore extends ArmorAbility {
 		armor.charge -= use;
 		armor.updateQuickslot();
 
+		deck.held.fromStorage = false;
 		deck.stored.add(deck.held);
 		deck.held = null;
 		HeldCardTracker.clear(hero);

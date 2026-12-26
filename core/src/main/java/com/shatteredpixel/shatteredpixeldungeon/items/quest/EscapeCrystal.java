@@ -365,7 +365,6 @@ public class EscapeCrystal extends Item {
 	}
 
 	private static final String MIRROR_DECK = "mirror_deck";
-	private static final String MIRROR_SPIN = "mirror_spin";
 
 	public void openMirrorDeck(Hero hero) {
 		if (storedItems == null || !storedItems.contains(BELONGINGS)) return;
@@ -373,9 +372,6 @@ public class EscapeCrystal extends Item {
 			// 只在首次拾取时组牌。主线手牌、收录的装备和空转进度均留在棱晶中。
 			CardDeck original = CardDeck.getOrCreate(hero);
 			storedItems.put(MIRROR_DECK, original);
-			CardAutoDraw auto = hero.buff(CardAutoDraw.class);
-			storedItems.put(MIRROR_SPIN, auto.spinClock());
-			auto.restoreSpinClock(0);
 			hero.cardDeck = original.mirrorDeck(hero);
 		}
 		HeldCardTracker.sync(hero);
@@ -403,6 +399,11 @@ public class EscapeCrystal extends Item {
 	public void onVaultLoad(Hero hero) {
 		if (storedItems == null || storedItems.isNull()) return;
 		storeCatalystBalance(hero);
+		if (storedItems.contains(MIRROR_DECK)) {
+			CardDeck original = (CardDeck) storedItems.get(MIRROR_DECK);
+			original.migrateSpin(hero);
+			storedItems.put(MIRROR_DECK, original);
+		}
 		recoverWheelchair(hero);
 		// 旧版可能已在宝库补发抽卡器。只清理库内副本，原件与快捷键仍由棱晶保管。
 		for (CardDrawer drawer : hero.belongings.getAllItems(CardDrawer.class)) {
@@ -429,6 +430,7 @@ public class EscapeCrystal extends Item {
 		storeCatalystBalance(hero);
 
 		if (hero.buff(HeldCardTracker.class) != null) HeldCardTracker.clear(hero);
+		if (hero.cardDeck != null) hero.cardDeck.pauseSpin();
 		hero.belongings.enterVault();
 		updateQuickslot();
 		Dungeon.gold = Dungeon.energy = 0;
@@ -467,10 +469,12 @@ public class EscapeCrystal extends Item {
 
 		if (storedItems.contains(MIRROR_DECK)) {
 			hero.cardDeck = (CardDeck) storedItems.get(MIRROR_DECK);
-			Buff.affect(hero, CardAutoDraw.class).restoreSpinClock(storedItems.getInt(MIRROR_SPIN));
+			hero.cardDeck.migrateSpin(hero);
+			Buff.affect(hero, CardAutoDraw.class);
 			HeldCardTracker.clear(hero);
 		}
 		storedItems = null;
+		if (hero.cardDeck != null) hero.cardDeck.resumeSpin();
 		// 镜像使用期间已到期或旧档已丢失计时的主线存储卡，在返程时补做归底。
 		if (hero.buff(CardEffects.CardStorage.class) == null) CardEffects.releaseStored(hero);
 		// 返程落地后核对主线原件。镜像不占首次发放额度，主线满包时也要掉在正确楼层。

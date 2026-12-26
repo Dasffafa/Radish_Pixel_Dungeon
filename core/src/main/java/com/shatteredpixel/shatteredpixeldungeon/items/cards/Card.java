@@ -4,10 +4,8 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ToxicGasRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
-import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
@@ -89,25 +87,8 @@ public class Card implements Bundlable {
 		return name;
 	}
 
-	int finaleSpins() {
-		return power >= 2 ? 3 : 2;
-	}
-
-	int finaleBonus(Hero hero) {
-		if (power < 3 || hero == null) return 0;
-		// 华丽收场没有收录装备。只取实际主手面板，避开临时投掷物和武器攻击特效。
-		KindOfWeapon hand = hero.belongings.equippedWeapon();
-		if (!(hand instanceof Weapon)) return 0;
-		Weapon weapon = (Weapon) hand;
-		return Math.round((weapon.displayDamage(false) + (float) weapon.displayDamage(true)) / 6f);
-	}
-
 	public String desc() {
 		String text = type == null ? Messages.get(CardType.class, "blank.desc") : type.desc();
-		if (type == CardType.GRAND_FINALE) {
-			if (power >= 3) text += "\n" + Messages.get(this, "finale_bonus", finaleBonus(Dungeon.hero));
-			return text + "\n" + Messages.get(this, "finale_spin", finaleSpins());
-		}
 		if (type != CardType.ATTACK && type != CardType.DEFENSE) return text;
 		if (gearNameSource == null && gearTier <= 0) return text;
 
@@ -148,6 +129,7 @@ public class Card implements Bundlable {
 
 	private static final String TYPE = "type";
 	private static final String POWER = "power";
+	private static final String FROM_STORAGE = "from_storage";
 	private static final String GEAR_TIER = "gear_tier";
 	private static final String GEAR_LEVEL = "gear_level";
 	private static final String GEAR_NAME = "gear_name";
@@ -163,6 +145,7 @@ public class Card implements Bundlable {
 	public void storeInBundle(Bundle bundle) {
 		bundle.put(TYPE, type.name());
 		bundle.put(POWER, power);
+		if (fromStorage) bundle.put(FROM_STORAGE, true);
 		bundle.put(GEAR_TIER, gearTier);
 		bundle.put(GEAR_LEVEL, gearLevel);
 		if (gearNameSource != null) {
@@ -180,11 +163,14 @@ public class Card implements Bundlable {
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		try {
-			type = CardType.valueOf(bundle.getString(TYPE));
+			String saved = bundle.getString(TYPE);
+			type = "PREPARED".equals(saved) ? CardType.SWAP : CardType.valueOf(saved);
 		} catch (Exception e) {
 			type = CardType.BLANK;
 		}
 		power = bundle.getInt(POWER);
+		fromStorage = bundle.getBoolean(FROM_STORAGE);
+		if (type == CardType.SPIN || type == CardType.GRAND_FINALE || type == CardType.SWAP) power = 1;
 		gearTier = bundle.getInt(GEAR_TIER);
 		gearLevel = bundle.getInt(GEAR_LEVEL);
 		gearNameSource = bundle.contains(GEAR_NAME) ? bundle.getClass(GEAR_NAME) : null;
