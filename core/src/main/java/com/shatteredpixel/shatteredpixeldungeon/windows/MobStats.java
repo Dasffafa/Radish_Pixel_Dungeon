@@ -148,7 +148,7 @@ class MobStats extends Button {
 		entry(mob.HP + "/" + mob.HT);
 		entry(base == null ? "?" : base[0]);
 		entry(base == null ? "?" : base[1]);
-		entry(String.valueOf(evasion));
+		entry(evasionIcon(), String.valueOf(evasion));
 		entry(base == null ? "?" : base[2]);
 		// 装备的攻速诅咒会消耗随机数，迅捷刻印会改写寻路缓存，查看窗口不能触发这些结算。
 		float delay = mob.mobEquipment.weapon == null ? mob.attackDelay() : 0f;
@@ -164,6 +164,10 @@ class MobStats extends Button {
 	private void multiplier(Image icon, float factor) {
 		entry(icon, factor == 1 ? "1.0" : number(factor));
 		values[next - 1].hardlight(factor > 1 ? 0xFF6666 : factor < 1 ? 0x66FF88 : 0xBBBBBB);
+	}
+
+	static Image evasionIcon() {
+		return new Image(Assets.Effects.MOB_STATS, 3 * 7, 7, 7, 7);
 	}
 
 	private Image statIcon() {

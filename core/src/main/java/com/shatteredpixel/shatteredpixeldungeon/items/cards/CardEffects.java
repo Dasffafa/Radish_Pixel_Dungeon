@@ -619,10 +619,6 @@ public final class CardEffects {
 			else Surprise.hit(ch.pos);
 		}
 
-		if (!ch.isAlive()) {
-			BoneToGold gold = hero.buff(BoneToGold.class);
-			if (gold != null) gold.onCardKill(hero, ch.pos);
-		}
 		return cardDamage;
 	}
 
@@ -758,6 +754,15 @@ public final class CardEffects {
 
 	/** 存储槽到期：把存储的卡放回牌堆底（不等玩家选目标）。 */
 	public static void releaseStored(Hero hero) {
+		releaseStored(hero, true);
+	}
+
+	// 旧档复活后可能只剩存牌而没有计时。读档时安静归底，等英雄恢复完毕再同步按钮。
+	public static void restoreStorage(Hero hero) {
+		if (hero.buff(CardStorage.class) == null) releaseStored(hero, false);
+	}
+
+	private static void releaseStored(Hero hero, boolean announce) {
 		CardDeck deck = hero.cardDeck;
 		if (deck == null) return;
 		// 取牌后可能取消瞄准、转化手牌或暂时换成传送卡。保留手牌，清掉过期的回存资格。
@@ -769,10 +774,12 @@ public final class CardEffects {
 			deck.stored.remove(c);
 			deck.addToBottom(c);
 			SpinCards.reposition(hero, c);
-			GLog.i(Messages.get(CardEffects.class, "storage_to_bottom", c.name()));
+			if (announce) GLog.i(Messages.get(CardEffects.class, "storage_to_bottom", c.name()));
 		}
-		HeldCardTracker.sync(hero);
-		ActionIndicator.refresh();
+		if (announce) {
+			HeldCardTracker.sync(hero);
+			ActionIndicator.refresh();
+		}
 	}
 
 	/** 花式切牌 +1：空转出的空白卡中随机一张打到视野内随机敌人。 */
@@ -871,6 +878,23 @@ public final class CardEffects {
 
 	/** 临时管理：存储槽计时。 */
 	public static class CardStorage extends FlavourBuff {
+		{
+			// 存牌随牌组保留，普通复活和进出宝库也要保留它的剩余时间。
+			revivePersists = true;
+			// 到期先把牌归底，再处理同一回合的自动抽牌。
+			actPriority = HERO_PRIO + 7;
+		}
+
+		@Override
+		public float visualcooldown() {
+			return Math.max(0, cooldown());
+		}
+
+		@Override
+		public String iconTextDisplay() {
+			return Integer.toString((int) Math.ceil(visualcooldown()));
+		}
+
 		public String icon() { return BuffIndicator.TIME; }
 		public void tintIcon(Image icon) { icon.hardlight(0.45f, 0.65f, 1f); }
 
@@ -891,23 +915,32 @@ public final class CardEffects {
 		public String icon() { return BuffIndicator.UPGRADE; }
 		public void tintIcon(Image icon) { icon.hardlight(1f, 0.85f, 0.3f); }
 
-		public int wealthLevel(Hero hero) {
-			return 2 + hero.pointsInTalent(Talent.HEAVY_REWARD);
+		private Item rollReward() {
+			// 沿用无天赋时的消耗品池，每份奖励单独抽取，不推进财富之戒计数。
+			Item loot;
+			do {
+				loot = RingOfWealth.genConsumableDrop(1);
+			} while (Challenges.isItemBlocked(loot));
+			return loot;
 		}
 
 		public void onCardKill(Hero hero, int pos) {
-			// 与搜刮地皮一样，财富加成包含戒指的基础一级，额外战利品不推进戒指计数。
-			Item loot;
-			do {
-				loot = RingOfWealth.genConsumableDrop(wealthLevel(hero) - 1);
-			} while (Challenges.isItemBlocked(loot));
-			Heap heap = Dungeon.level.drop(loot, pos);
-			heap.sprite.drop();
-			RingOfWealth.showFlareForBonusDrop(heap.sprite);
+			int rank = hero.pointsInTalent(Talent.HEAVY_REWARD);
+			boolean second = rank >= 4 || (rank > 0 && Random.Int(4) < rank);
+			// 金币落地音效也使用随机数，先抽完两份再播放落地效果。
+			Item first = rollReward();
+			Item extra = second ? rollReward() : null;
+			Heap heap = Dungeon.level.drop(first, pos);
+			if (extra != null) heap = Dungeon.level.drop(extra, pos);
+			if (heap != null && heap.sprite != null && Dungeon.level.heroFOV[heap.pos]) {
+				heap.sprite.drop();
+				RingOfWealth.showFlareForBonusDrop(heap.sprite);
+			}
+			// 锦上添花按击杀次数恢复生命。
 			int heal = hero.pointsInTalent(Talent.EXTRA_BLESSING);
-			if (heal > 0) {
-				int amount = Math.round(hero.HT * (0.02f + 0.01f * heal));
-				hero.HP = Math.min(hero.HT, hero.HP + amount);
+			if (heal > 0 && hero.isAlive() && hero.HP < hero.HT) {
+				int amount = Math.min(hero.HT - hero.HP, Math.round(hero.HT * (0.02f + 0.01f * heal)));
+				hero.HP += amount;
 				hero.sprite.showStatus(CharSprite.POSITIVE, "+" + amount);
 			}
 		}

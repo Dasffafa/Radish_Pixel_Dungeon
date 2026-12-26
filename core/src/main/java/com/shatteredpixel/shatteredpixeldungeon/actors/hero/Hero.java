@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardEffects;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Wheelchair;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
@@ -70,7 +71,7 @@ import com.shatteredpixel.shatteredpixeldungeon.events.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Artillerist;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.GnollZealot;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Mayfly;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Scorpio;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Snake;
@@ -559,7 +560,7 @@ public class Hero extends Char {
 		if(!belongings.attackingWithCard && belongings.weapon() instanceof LongStick){
 			float Boost = 0;
 			if(Dungeon.hero!=null){
-				Boost += Dungeon.hero.defenseSkill(new Rat());
+				Boost += Dungeon.hero.defenseSkill(null);
 				Boost -= Dungeon.hero.lvl;
 				Boost = Math.max(Boost,0);
 				Boost = Math.min(100f,Boost);
@@ -695,7 +696,10 @@ public class Hero extends Char {
 
 		belongings.restoreFromBundle( bundle );
 		cardDeck = (CardDeck) bundle.get( CARD_DECK );
-		if (cardDeck != null) cardDeck.migrateSpin(this);
+		if (cardDeck != null) {
+			cardDeck.migrateSpin(this);
+			CardEffects.restoreStorage(this);
+		}
 		TalentRequirement.restore(bundle, this);
 		if (skin == 6 && heroClass != HeroClasses.JUMBLE) JumbleTalents.migrate(this);
 		if (heroClass == HeroClasses.CARDTRICKSTER) {
@@ -907,11 +911,17 @@ public class Hero extends Char {
 		return (int)(attackSkill * accuracy) + spirit;
 	}
 
+	// 以无特定攻击者的闪避上限为准。机械敌人等条件加成仍在命中事件里判定。
+	public float currentEvasion() {
+		float value = DwarfMech.Shredded.adjust(this, defenseSkill(null));
+		return value >= INFINITE_EVASION ? value : Math.max(0, modifiedEvasion(this, null, value));
+	}
+
 	@Override
 	public int defenseSkill( Char enemy ) {
 
 		if (buff(Combo.ParryTracker.class) != null){
-			if (canAttack(enemy) && !isCharmedBy(enemy)){
+			if (enemy != null && canAttack(enemy) && !isCharmedBy(enemy)){
 				Buff.affect(this, Combo.RiposteTracker.class).enemy = enemy;
 			}
 			return INFINITE_EVASION;

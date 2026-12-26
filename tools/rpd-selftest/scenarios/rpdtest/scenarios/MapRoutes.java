@@ -1,5 +1,9 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfClairvoyance;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.AquaBlast;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.DragonOrb;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -23,7 +27,6 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.ImpShopRoom;
-import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import rpdtest.H;
@@ -38,10 +41,10 @@ import java.util.Set;
 import static rpdtest.scenarios.RegionBossSupport.*;
 
 public class MapRoutes implements Scenario {
-	public String describe() { return "原生龙窟的巨型通路、机甲门内侧移、商店和楼梯往返"; }
+	public String describe() { return "随机龙窟的矿脉与开凿通路、机甲门内侧移、商店和楼梯往返"; }
 
-	// 不挖墙、不移核。普通门能推开，锁门不能走。巨龙还需要能容下巨型单位的转角。
-	private static boolean[] reachable(Level level, int from, boolean large) {
+	// 龙窟可以开凿矿石和岩壁，其他楼层仍按实际通路判断。
+	private static boolean[] reachable(Level level, int from, boolean mine) {
 		boolean[] seen = new boolean[level.length()];
 		ArrayDeque<Integer> queue = new ArrayDeque<>();
 		queue.add(from);
@@ -50,8 +53,10 @@ public class MapRoutes implements Scenario {
 			int cell = queue.remove();
 			for (int offset : PathFinder.NEIGHBOURS8) {
 				int next = cell + offset;
-				if (!level.insideMap(next) || seen[next] || !level.passable[next] || level.pit[next]) continue;
-				if (large && (level.solid[next] || !level.openSpace[next])) continue;
+				if (!level.insideMap(next) || seen[next] || level.pit[next]) continue;
+				int tile = level.map[next];
+				if (!level.passable[next] && !(mine && (tile == Terrain.WALL
+						|| tile == Terrain.WALL_DECO || tile == Terrain.MINE_BOULDER))) continue;
 				Mob mob = level.findMob(next);
 				if (mob instanceof DragonCore || mob instanceof ImpShopkeeper) continue;
 				seen[next] = true;
@@ -81,41 +86,23 @@ public class MapRoutes implements Scenario {
 		Level l = Dungeon.level;
 		CaveDragon dragon = find(CaveDragon.class);
 		int nest = dragon.pos;
-		h.check(dragon.isDormant() && !l.locked && l.openSpace[nest] && !l.heroFOV[nest]
+		h.check(dragon.isDormant() && !l.locked && l.passable[nest] && !l.heroFOV[nest]
 				&& l.map[l.exit()] == Terrain.LOCKED_EXIT, "入口不惊醒巨龙，出口仍封闭");
-		boolean[] path = reachable(l, nest, true);
+		int gold = 0, rocks = 0;
+		for (int i = 0; i < l.length(); i++) {
+			if (l.map[i] == Terrain.WALL_DECO) gold++;
+			if (l.map[i] == Terrain.MINE_BOULDER && l.distance(nest, i) <= 2) rocks++;
+		}
+		h.check(gold >= 21 && gold <= 23 && rocks == 24, "半份暗金和完整岩巢 " + gold + "/" + rocks);
+		h.check(items(DragonOrb.class) == 1 && items(StoneOfClairvoyance.class) == 2
+				&& items(AquaBlast.class) == 8 && items(PotionOfPurity.class) == 1, "龙窟四种补给");
+		boolean[] path = reachable(l, l.entrance(), true);
 		Set<Integer> cores = new HashSet<>();
 		for (Mob mob : l.mobs) if (mob instanceof DragonCore) cores.add(mob.pos);
-		h.check(cores.size() == 8 && dragon.cores() == 8
-				&& cores.stream().allMatch(c -> l.passable[c] && c != l.entrance() && c != nest && approach(path, c)),
-				"八核互不重叠，巨龙都能接近，种子 " + Dungeon.seed);
-		h.check(path[l.entrance()] && approach(path, l.exit()), "巨龙能从巢穴到达入口和出口旁，种子 " + Dungeon.seed);
-
-		int blocked = -1;
-		for (int cell = 0; cell < l.length(); cell++) {
-			if (l.passable[cell] && !cores.contains(cell) && !path[cell]) {
-				blocked = cell;
-				break;
-			}
-		}
-		h.check(blocked < 0, "巨龙可以走到所有非龙核地面" + (blocked < 0 ? "" : "，异常 " + h.cellStr(blocked)));
-
-		int best = 0;
-		boolean clear = true;
-		for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
-			int cell = nest + x + y * l.width();
-			clear &= path[cell];
-			if (cell == nest || !path[cell] || best >= 3) continue;
-			int shots = 0;
-			for (int rock = 0; rock < l.length(); rock++) {
-				if (l.map[rock] == Terrain.MINE_BOULDER
-						&& new Ballistica(rock, cell, Ballistica.PROJECTILE).collisionPos == cell) shots++;
-			}
-			best = Math.max(best, shots);
-		}
-		h.check(clear, "苏醒的五格见方范围没有堵点");
-		h.check(best >= 3 && Arrays.stream(l.map).noneMatch(t -> t == Terrain.WALL_DECO),
-				"巢穴附近能投出三枚飞石，矿壁不产暗金，种子 " + Dungeon.seed);
+		h.check(cores.size() == 8 && l.mobs.size() == 9 && dragon.cores() == 8
+				&& cores.stream().allMatch(c -> l.passable[c] && l.distance(l.entrance(), c) > 8
+				&& c != nest && approach(path, c)), "八核散布且能凿通，不引入支线生物 " + Dungeon.seed);
+		h.check(approach(path, nest) && approach(path, l.exit()), "可开凿至岩巢和出口 " + Dungeon.seed);
 	}
 
 	private static void roundTrip(H h, int depth) {
@@ -154,13 +141,13 @@ public class MapRoutes implements Scenario {
 			});
 			int[] saved = h.get(() -> Dungeon.level.map.clone());
 			h.saveAndReload();
-			h.world("龙核受击后读档", () -> {
+			h.world("摧毁龙核后读档", () -> {
 				Level l = Dungeon.level;
 				h.check(l.locked && find(CaveDragon.class).cores() == 7 && Arrays.equals(saved, l.map),
 						"读档保存矿区、被摧毁的龙核和封门状态");
 				hit(find(CaveDragon.class), 5000);
 				h.check(!l.locked && l.map[l.entrance()] == Terrain.ENTRANCE && l.map[l.exit()] == Terrain.EXIT
-						&& reachable(l, l.entrance(), false)[l.exit()], "巨龙战后不必再挖掘即可离开");
+						&& reachable(l, l.entrance(), true)[l.exit()], "巨龙战后出口可达");
 			});
 			roundTrip(h, 18);
 		}

@@ -1,5 +1,12 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity;
+import com.shatteredpixel.shatteredpixeldungeon.levels.builders.FigureEightBuilder;
+import com.shatteredpixel.shatteredpixeldungeon.levels.painters.MiningLevelPainter;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StandardRoom.SizeCategory;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CaveRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.DragonBreath;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -27,9 +34,29 @@ import java.util.ArrayList;
 
 public class DragonBossLevel extends Level {
 
-	private static final int SIDE = 37;
-	private static final int CENTER = SIDE / 2;
-	private static final int NEST = CENTER * SIDE + CENTER;
+	// 只复用矿洞的布局和涂绘，任务房本身会布置豺狼、矿工和支线出口。
+	private static class Cavern extends CaveRoom {
+		private final LevelTransition.Type stairs;
+
+		Cavern(SizeCategory size, LevelTransition.Type stairs) {
+			sizeCat = size;
+			this.stairs = stairs;
+		}
+
+		@Override
+		public int minWidth() { return Math.max(7, super.minWidth()); }
+
+		@Override
+		public int minHeight() { return Math.max(7, super.minHeight()); }
+
+		@Override
+		public boolean isEntrance() { return stairs == LevelTransition.Type.REGULAR_ENTRANCE; }
+
+		@Override
+		public boolean isExit() { return stairs == LevelTransition.Type.REGULAR_EXIT; }
+	}
+
+	private int nest;
 	private final int[] cores = new int[8];
 
 	@Override
@@ -44,62 +71,89 @@ public class DragonBossLevel extends Level {
 
 	@Override
 	protected boolean build() {
-		setSize(SIDE, SIDE);
-		// 内圈留出战斗空间。八条通路穿过可凿的岩柱，外圈绕通所有龙核。
-		for (int y = 1 - CENTER; y < CENTER; y++) {
-			for (int x = 1 - CENTER; x < CENTER; x++) {
-				int far = Math.max(Math.abs(x), Math.abs(y));
-				int near = Math.min(Math.abs(x), Math.abs(y));
-				boolean cavern = far <= 11 && far + near <= 17;
-				boolean spoke = near <= 1 || far - near <= 2;
-				boolean ring = far >= 9 || far + near >= 13;
-				boolean stairway = Math.abs(x) <= 2 && Math.abs(y) >= 10;
-				if (stairway || (cavern && (far <= 5 || spoke || ring))) {
-					map[NEST + x + y * SIDE] = Terrain.EMPTY;
+		Cavern entrance = new Cavern(SizeCategory.NORMAL, LevelTransition.Type.REGULAR_ENTRANCE);
+		Cavern exit = new Cavern(SizeCategory.NORMAL, LevelTransition.Type.REGULAR_EXIT);
+		ArrayList<Room> caverns = new ArrayList<>();
+		caverns.add(new Cavern(SizeCategory.GIANT, null));
+		for (int i = 0; i < 3; i++) caverns.add(new Cavern(SizeCategory.LARGE, null));
+		int small = Random.NormalIntRange(6, 8);
+		for (int i = 0; i < small; i++) caverns.add(new Cavern(SizeCategory.NORMAL, null));
+
+		ArrayList<Room> rooms = new ArrayList<>(caverns);
+		rooms.add(entrance);
+		rooms.add(exit);
+		Random.shuffle(rooms);
+		rooms = new FigureEightBuilder().setPathLength(0.8f, new float[]{1})
+				.setTunnelLength(new float[]{1}, new float[]{1}).build(rooms);
+		if (rooms == null || !new MiningLevelPainter().setWater(0.35f, 6).setGrass(0.10f, 3).paint(this, rooms)) {
+			return false;
+		}
+
+		int up = landing(entrance, Terrain.ENTRANCE);
+		landing(exit, Terrain.LOCKED_EXIT);
+		Random.shuffle(caverns);
+		int placed = 0;
+		nest = -1;
+		for (Room room : caverns) {
+			int cell = pointToCell(room.center());
+			if (distance(cell, up) <= 8) continue;
+			if (nest < 0 && room.minWidth() >= SizeCategory.LARGE.minDim && distance(cell, up) > 10) {
+				nest = cell;
+				for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+					map[cell + y * width() + x] = Terrain.MINE_BOULDER;
+				}
+				map[cell] = Terrain.EMPTY;
+			} else {
+				for (int offset : PathFinder.NEIGHBOURS9) map[cell + offset] = Terrain.EMPTY;
+				if (placed < cores.length) cores[placed++] = cell;
+				for (int offset : PathFinder.NEIGHBOURS8) {
+					int rock = cell + 2 * offset;
+					if (map[rock] == Terrain.EMPTY && Random.Int(4) == 0) map[rock] = Terrain.MINE_BOULDER;
 				}
 			}
 		}
-
-		int offset = Random.IntRange(2, 3);
-		for (int i = 0; i < 4; i++) {
-			int forward = PathFinder.CIRCLE4[i];
-			int side = PathFinder.CIRCLE4[(i + 1) % 4];
-			// 正向龙核偏离主路，给出入口和巨型单位留足转身空间。
-			cores[2 * i] = NEST + 12 * forward + (Random.Int(2) == 0 ? -3 : 3) * side;
-			cores[2 * i + 1] = NEST + 10 * (forward + side);
-			map[NEST + 6 * forward + offset * side] = Terrain.MINE_BOULDER;
-			map[NEST + 6 * forward - offset * side] = Terrain.MINE_BOULDER;
-		}
-		for (int core : cores) {
-			for (int y = -2; y <= 2; y++) {
-				for (int x = -2; x <= 2; x++) {
-					if (x * x + y * y <= 5) map[core + x + y * SIDE] = Terrain.EMPTY;
-				}
-			}
-		}
-		for (int i = 0; i < map.length; i++) {
-			if (map[i] == Terrain.EMPTY && Random.Int(5) == 0) map[i] = Terrain.EMPTY_DECO;
-		}
-
-		int up = NEST + 15 * SIDE, down = NEST - 15 * SIDE;
-		map[up] = Terrain.ENTRANCE;
-		map[down] = Terrain.LOCKED_EXIT;
-		transitions.add(new LevelTransition(this, up, LevelTransition.Type.REGULAR_ENTRANCE));
-		transitions.add(new LevelTransition(this, down, LevelTransition.Type.REGULAR_EXIT));
+		if (nest == -1 || placed < cores.length || !placeGold()) return false;
 
 		MiningLevel.BorderTopDarken top = new MiningLevel.BorderTopDarken();
-		top.setRect(0, 0, SIDE, 1);
+		top.setRect(0, 0, width(), 1);
 		customTiles.add(top);
 		MiningLevel.BorderWallsDarken walls = new MiningLevel.BorderWallsDarken();
-		walls.setRect(0, 0, SIDE, SIDE);
+		walls.setRect(0, 0, width(), height());
 		customWalls.add(walls);
+		return true;
+	}
+
+	private int landing(Cavern room, int terrain) {
+		int cell = pointToCell(room.center());
+		for (int offset : PathFinder.NEIGHBOURS9) map[cell + offset] = Terrain.EMPTY;
+		map[cell] = terrain;
+		transitions.add(new LevelTransition(this, cell, room.stairs));
+		return cell;
+	}
+
+	// 先安置岩巢和补给，再从露出的岩壁里选矿脉，避免覆盖矿石或反复抽取同一堵墙。
+	private boolean placeGold() {
+		ArrayList<Integer> walls = new ArrayList<>();
+		for (int cell = 0; cell < length(); cell++) {
+			if (map[cell] != Terrain.WALL || !insideMap(cell)) continue;
+			for (int offset : PathFinder.NEIGHBOURS4) {
+				if ((Terrain.flags[map[cell + offset]] & Terrain.PASSABLE) != 0) {
+					walls.add(cell);
+					break;
+				}
+			}
+		}
+		int amount = Random.NormalIntRange(21, 23);
+		if (walls.size() < amount) return false;
+		Random.shuffle(walls);
+		for (int i = 0; i < amount; i++) map[walls.get(i)] = Terrain.WALL_DECO;
 		return true;
 	}
 
 	@Override
 	protected void createMobs() {
 		CaveDragon dragon = new CaveDragon();
-		dragon.pos = NEST;
+		dragon.pos = nest;
 		mobs.add(dragon);
 		for (int pos : cores) {
 			DragonCore core = new DragonCore();
@@ -113,14 +167,15 @@ public class DragonBossLevel extends Level {
 		// 无祝福复活会把旧地面的物品和背包送回入口，不能再发一份补给。
 		if (InterlevelScene.mode != InterlevelScene.Mode.RESURRECT) {
 			drop(new DragonOrb(), entrance() - 1);
-			drop(new StoneOfClairvoyance(), entrance() - SIDE);
+			drop(new StoneOfClairvoyance().quantity(2), entrance() - width());
+			drop(new PotionOfPurity(), entrance() - width() + 1);
 			drop(new AquaBlast().quantity(8), entrance() + 1);
 		}
 		Random.pushGenerator(Random.Long());
 		try {
 			ArrayList<Item> remains = Bones.get();
 			if (remains != null) {
-				for (Item item : remains) drop(item, entrance() + SIDE).setHauntedIfCursed().type = Heap.Type.REMAINS;
+				for (Item item : remains) drop(item, entrance() + width()).setHauntedIfCursed().type = Heap.Type.REMAINS;
 			}
 		} finally {
 			Random.popGenerator();
@@ -129,13 +184,31 @@ public class DragonBossLevel extends Level {
 
 	@Override
 	public int randomRespawnCell(Char ch) {
+		int start = entrance();
 		ArrayList<Integer> options = new ArrayList<>();
 		for (int offset : PathFinder.NEIGHBOURS8) {
-			int c = entrance() + offset;
+			int c = start + offset;
 			if (passable[c] && findMob(c) == null && Actor.findChar(c) == null
+					&& (!(ch instanceof Hero) || traps.get(c) == null)
 					&& (!Char.hasProp(ch, Char.Property.LARGE) || openSpace[c])) options.add(c);
 		}
-		return options.isEmpty() ? -1 : Random.element(options);
+		if (!options.isEmpty()) return Random.element(options);
+		if (!(ch instanceof Hero)) return -1;
+
+		// 羊群可能占满入口八邻格。未封门时复活沿用原地图，改找最近的安全空位。
+		int best = -1;
+		int nearest = Integer.MAX_VALUE;
+		for (int i = 0; i < length(); i++) {
+			int c = (start + i) % length();
+			if (!passable[c] || pit[c] || traps.get(c) != null || distance(c, start) >= nearest) continue;
+			if (Char.hasProp(ch, Char.Property.LARGE) && !openSpace[c]) continue;
+			Char occupant = Actor.findChar(c);
+			if (findMob(c) != null || (occupant != null && occupant != ch)) continue;
+			best = c;
+			nearest = distance(c, start);
+			if (nearest == 0) break;
+		}
+		return best;
 	}
 
 	@Override
@@ -166,6 +239,68 @@ public class DragonBossLevel extends Level {
 		set(exit(), Terrain.EXIT);
 		GameScene.updateMap(entrance());
 		GameScene.updateMap(exit());
+		Dungeon.observe();
+	}
+
+	// 龙窟的岩石可凿穿。门、边框和其他楼层的承重墙不在此列。
+	public boolean rock(int cell) {
+		return insideMap(cell) && (map[cell] == Terrain.MINE_BOULDER
+				|| map[cell] == Terrain.WALL || map[cell] == Terrain.WALL_DECO);
+	}
+
+	public void excavate(int center, int radius) {
+		boolean changed = false;
+		for (int y = -radius; y <= radius; y++) for (int x = -radius; x <= radius; x++) {
+			int cell = center + y * width() + x;
+			if (distance(center, cell) <= radius && breakRock(cell)) changed = true;
+		}
+		if (changed) Dungeon.observe();
+	}
+
+	private boolean breakRock(int cell) {
+		if (!rock(cell)) return false;
+		boolean gold = map[cell] == Terrain.WALL_DECO;
+		set(cell, Terrain.EMPTY_DECO);
+		for (int offset : PathFinder.NEIGHBOURS9) discoverable[cell + offset] = true;
+		GameScene.updateMap(cell);
+		if (gold) drop(new DarkGold(), cell).sprite.drop();
+		return true;
+	}
+
+	public boolean nearStairs(int cell) {
+		return distance(cell, entrance()) <= 1 || distance(cell, exit()) <= 1;
+	}
+
+	public void rockfall(int[] cells) {
+		for (int cell : cells) {
+			if (!insideMap(cell) || nearStairs(cell)) continue;
+			if (breakRock(cell)) continue;
+			if (Actor.findChar(cell) != null || heaps.get(cell) != null || plants.get(cell) != null
+					|| traps.get(cell) != null || !passable[cell] || water[cell]) continue;
+			if (map[cell] != Terrain.EMPTY && map[cell] != Terrain.EMPTY_DECO
+					&& map[cell] != Terrain.GRASS && map[cell] != Terrain.EMBERS) continue;
+			// 避免新岩石把角色原本仅有的出口堵死。
+			boolean trapped = false;
+			for (int offset : PathFinder.NEIGHBOURS8) {
+				int neighbor = cell + offset;
+				if (Actor.findChar(neighbor) == null) continue;
+				boolean exit = false;
+				for (int side : PathFinder.NEIGHBOURS8) {
+					int next = neighbor + side;
+					if (next != cell && passable[next] && Actor.findChar(next) == null) {
+						exit = true;
+						break;
+					}
+				}
+				if (!exit) {
+					trapped = true;
+					break;
+				}
+			}
+			if (trapped) continue;
+			set(cell, Terrain.MINE_BOULDER);
+			GameScene.updateMap(cell);
+		}
 		Dungeon.observe();
 	}
 

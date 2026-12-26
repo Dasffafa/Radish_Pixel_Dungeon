@@ -183,10 +183,7 @@ public class DwarfMech extends ChargingBoss {
 	// 在护甲、属性修正之后扣闪避，同时读取本击实际闪避。绝对闪避仍交给原命中流程处理。
 	@SubscribeEvent(event = HitCheckEvent.class, priority = -100)
 	public static void applyEvasionLoss(HitCheckEvent event) {
-		Shredded debuff = event.getDefender().buff(Shredded.class);
-		if (debuff != null && event.getEvasion() < Char.INFINITE_EVASION) {
-			event.setEvasion(Math.max(0, event.getEvasion() - debuff.loss));
-		}
+		event.setEvasion(Shredded.adjust(event.getDefender(), event.getEvasion()));
 		if (event.getAttacker() instanceof DwarfMech) {
 			((DwarfMech) event.getAttacker()).guaranteedCrit = event.getEvasion() <= 0;
 		}
@@ -199,6 +196,11 @@ public class DwarfMech extends ChargingBoss {
 
 	public static class Shredded extends Buff {
 		private int loss;
+
+		public static float adjust(Char defender, float evasion) {
+			Shredded debuff = defender.buff(Shredded.class);
+			return debuff == null || evasion >= Char.INFINITE_EVASION ? evasion : Math.max(0, evasion - debuff.loss);
+		}
 
 		{
 			type = buffType.NEGATIVE;

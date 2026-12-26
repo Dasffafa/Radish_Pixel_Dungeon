@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -187,6 +188,13 @@ public class WndHero extends WndTabbed {
 			}
 		}
 
+		private String evasionValue() {
+			float evasion = Dungeon.hero.currentEvasion();
+			if (evasion >= Char.INFINITE_EVASION) return "∞";
+			if (evasion > 0 && evasion < 0.01f) return "<0.01";
+			return String.format(Locale.ROOT, "%.2f", evasion).replaceFirst("\\.?0+$", "");
+		}
+
 		private String satietyValue() {
 			Hunger hunger = Dungeon.hero.buff(Hunger.class);
 			return hunger == null ? M.L(HeroStat.class, "hunger_none")
@@ -204,6 +212,7 @@ public class WndHero extends WndTabbed {
 			if (hero.shielding() > 0)   statSlot( Messages.get(this, "health"), hero.HP + "+" + hero.shielding() + "/" + hero.HT );
 			else                        statSlot( Messages.get(this, "health"), (hero.HP) + "/" + hero.HT );
 			statSlot( Messages.get(this, "exp"), hero.exp + "/" + hero.maxExp() );
+			statSlot( Messages.get(this, "evasion"), evasionValue() );
 			float c=hero.critSkill();
 			int cd=hero.critDamage_shown();
 			statSlot(Messages.get(this,"crit"),c+"%");
@@ -249,7 +258,7 @@ public class WndHero extends WndTabbed {
 			PixelScene.align(txt);
 			add( txt );
 
-			pos += GAP + txt.height();
+			pos += (Dungeon.isChallenged(Challenges.TEST_MODE) ? 2 : 4) + txt.height();
 		}
 
 		private void statSlot( String label, int value ) {
@@ -261,10 +270,13 @@ public class WndHero extends WndTabbed {
 			Hero hero = Dungeon.hero;
 			pos -= 3;
 
-			// —— 力量（独占一行） ——
+			// 力量与闪避
 			int strBonus = hero.STR() - hero.STR;
 			String strValue = hero.STR + (strBonus != 0 ? " " + (strBonus > 0 ? "+" : "-") + Math.abs(strBonus) : "");
-			statSlot(Icons.ABILITY_STR, Messages.get(this, "str"), strValue, 0, true);
+			statSlot(Icons.ABILITY_STR, Messages.get(this, "str"), strValue, 0, false);
+			Image evasion = MobStats.evasionIcon();
+			evasion.scale.set(12f / evasion.width());
+			statSlot(evasion, Messages.get(this, "evasion"), evasionValue(), WIDTH/2f, true);
 
 			// —— 生命（独占一行） ——
 			String healthValue = hero.HP + (hero.shielding() > 0 ? "+" + hero.shielding() : "") + "/" + hero.HT;
@@ -324,17 +336,20 @@ public class WndHero extends WndTabbed {
 		 */
 		private void statSlot( Icons type, String tooltip, String value, float xStart, boolean enter ){
 
-			IconButton iconBtn = new IconButton( Icons.get( type ) ){
+			statSlot(Icons.get(type), tooltip, value, xStart, enter);
+		}
+
+		private void statSlot(Image icon, String tooltip, String value, float xStart, boolean enter) {
+			IconButton iconBtn = new IconButton(icon) {
 				@Override
 				protected String hoverText() {
 					return tooltip;
 				}
 			};
 			iconBtn.setSize( 12, 12 );
-			iconBtn.setPos( 3 + xStart, pos + (PixelScene.renderTextBlock( value, 8 ).height() - 12) / 2 );
-			add( iconBtn );
-
 			RenderedTextBlock txt = PixelScene.renderTextBlock( value, 8 );
+			iconBtn.setPos( 3 + xStart, pos + (txt.height() - 12) / 2 );
+			add( iconBtn );
 			txt.setPos( WIDTH * 0.145f + xStart, pos + (6 - txt.height()) );
 			PixelScene.align( txt );
 			add( txt );

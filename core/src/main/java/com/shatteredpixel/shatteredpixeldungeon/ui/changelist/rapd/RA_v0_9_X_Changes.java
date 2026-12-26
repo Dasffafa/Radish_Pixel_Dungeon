@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_44_Changes(changeInfos);
         add_v09_43_Changes(changeInfos);
         add_v09_42_Changes(changeInfos);
         add_v09_41_Changes(changeInfos);
@@ -64,6 +65,20 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_44_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.44", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+        changes = group(changeInfos, "rpd0944_lair");
+        entry(changes, new ItemSprite(ItemSpriteSheet.PICKAXE), "rpd0944_mine", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.STONE_CLAIRVOYANCE), "rpd0944_cores", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.AQUA_BLAST), "rpd0944_attacks", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.DRAGON_ORB), "rpd0944_orb", 1);
+        changes = group(changeInfos, "rpd0944_hero");
+        entry(changes, new ItemSprite(ItemSpriteSheet.RING_SKYLUE), "rpd0944_evasion", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.PAPER_CUTTER), "rpd0944_cards", 1);
     }
 
     public static void add_v09_43_Changes(ArrayList<ChangeInfo> changeInfos) {

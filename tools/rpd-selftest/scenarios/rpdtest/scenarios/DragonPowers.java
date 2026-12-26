@@ -1,33 +1,30 @@
 package rpdtest.scenarios;
 
+import java.util.Arrays;
+import com.watabou.utils.PathFinder;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
-import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.DragonBreath;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
-import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
-import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GeyserTrap;
 import com.watabou.utils.Random;
-import com.watabou.utils.Bundle;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
 import static rpdtest.scenarios.RegionBossSupport.*;
 
 public class DragonPowers implements Scenario {
-	public String describe() { return "巨龙的苏醒击退、石雨、飞石、吐息灭火、龙核护盾与突进"; }
+	public String describe() { return "巨龙的苏醒击退、护盾周期、落石数量、投石与近战强化"; }
 
 	private static CaveDragon dragon() { return find(CaveDragon.class); }
 
@@ -37,6 +34,9 @@ public class DragonPowers implements Scenario {
 			Reflect.set(d, "phase", phase);
 			// 定向测试指定技能，不让上一个阶段的首次追击消耗准备动作。自然追击另见 DragonRush。
 			Reflect.set(d, "pursue", false);
+			d.aggro(Dungeon.hero);
+			if (d.fieldOfView == null) d.fieldOfView = new boolean[Dungeon.level.length()];
+			Dungeon.level.updateFieldOfView(d, d.fieldOfView);
 			Buff.detach(d, CaveDragon.Recovery.class);
 			Reflect.call(d, "interruptSkill", new Class[0]);
 			Random.pushGenerator(31415);
@@ -71,131 +71,92 @@ public class DragonPowers implements Scenario {
 		h.fillTerrain(c % w - 6, c / w - 6, c % w + 6, c / w + 6, Terrain.EMPTY);
 		h.world("隔离布甲的随机减伤", () -> Dungeon.hero.belongings.armor = null);
 		move(h, c+1);
+		h.world("伤害触发苏醒", () -> hit(dragon(), 1));
 		advance(h, 1);
 		advance(h, 2);
-		h.check(h.get(() -> Dungeon.hero.HP <= 985 && Dungeon.hero.HP >= 975 && Dungeon.hero.pos == c+4), "苏醒物伤和三格击退 " + h.get(() -> Dungeon.hero.HP+"/"+(Dungeon.hero.pos-c)));
+		h.check(h.get(() -> Dungeon.hero.HP <= 985 && Dungeon.hero.HP >= 970 && Dungeon.hero.pos == c+3),
+				"苏醒造成15至30伤害并击退两格 " + h.get(() -> Dungeon.hero.HP+"/"+(Dungeon.hero.pos-c)));
 		h.world("隔离回复和护盾", () -> {
-			CaveDragon d = dragon();
-			d.HP -= 80;
-			Buff.prolong(d,CaveDragon.Stunned.class,10);
+			dragon().HP -= 80;
+			Buff.prolong(dragon(), CaveDragon.Stunned.class, 10);
+			h.check(dragon().shielding() == 0 && dragon().cores() == 8, "第3回合没有提前开盾");
 		});
-		advance(h, 4);
+		advance(h, 1);
 		h.saveAndReload();
-		advance(h, 3);
-		h.check(h.get(() -> dragon().shielding() == 30 && dragon().HP == 400), "八核满十回合获得30点护盾，实测 " + h.get(() -> dragon().shielding()));
+		advance(h, 1);
+		h.check(h.get(() -> dragon().shielding() == 30 && dragon().HP == 368),
+				"读档不重置五回合开盾和每回合回复 " + h.get(() -> dragon().shielding()+"/"+dragon().HP));
 		advance(h, 2);
 		h.check(h.get(() -> dragon().shielding() == 28), "两回合后按奥术护盾规则衰减两点");
-		h.world("拆掉首枚龙核", () -> {
-			Buff.detach(dragon(),CaveDragon.Stunned.class);
-			Buff.detach(dragon(),Barrier.class);
-			removeCore(1);
+		h.world("解除测试麻痹", () -> {
+			Buff.detach(dragon(), CaveDragon.Stunned.class);
+			Buff.detach(dragon(), Barrier.class);
 		});
-		move(h, c+2);
+		move(h,c+2);
 		for (int i = 0; i < 4; i++) {
-			prime(h,"METEORS",i);
-			int n = new int[]{3,5,8,8}[i];
-			h.check(h.get(() -> count("points") == n && count("area") >= 25), "陨石数量 " + n + " 与五核强化");
 			prime(h,"ROCKS",i);
-			int m = Math.min(i+1,3)*5;
-			h.check(h.get(() -> count("points") == m && count("area") == m), "落石数量 " + m);
+			int n = 10 + 5 * Math.min(i, 2);
+			h.world("落石数量与可避让的位置", () -> {
+				int[] targets = Reflect.get(dragon(), "points");
+				h.check(count("points") == n && count("area") == n && Arrays.stream(targets).distinct().count() == n
+						&& targets[0] == Dungeon.hero.pos, "落石 " + n + " 块，含瞄准位置");
+				h.check(Arrays.stream(PathFinder.NEIGHBOURS8).map(o -> Dungeon.hero.pos+o)
+						.anyMatch(cell -> Dungeon.level.passable[cell] && Actor.findChar(cell) == null
+								&& Arrays.stream(targets).noneMatch(p -> p == cell)), "相邻至少留一个可用安全格");
+			});
 		}
-		prime(h,"METEORS",0);
-		h.world("验证蓄力增伤", () -> {
+		prime(h,"ROCKS",0);
+		h.world("落石蓄力增伤", () -> {
 			DamageInfo info = DamageInfo.of(10, DamageType.TRUE, Dungeon.hero, Dungeon.hero).addFinalAddModifier(5, "bonus");
 			dragon().damage(info);
 			h.check(dragon().HP == 370 && info.getDamage() == 15, "含最终加数的承伤翻倍，原出伤包不变");
 		});
 		advance(h, 1);
 		h.saveAndReload();
-		h.frames(20);
-		h.screenshot("meteors");
-		h.check(h.get(() -> marks() > 0 && count("points") == 3), "蓄力中读档保留预警及落点");
-		advance(h,2);
-		h.check(h.get(() -> pending(dragon()).equals("null") && Dungeon.hero.buff(Burning.class) != null
-				&& marks() == 0), "陨石雨点燃且移除预警");
-		h.detach(Dungeon.hero, Burning.class);
-		prime(h,"ROCKS",0);
-		h.world("落石蓄力增伤", () -> {
-			int hp=dragon().HP;
-			hit(dragon(),5);
-			h.check(dragon().HP == hp-10,"落石雨蓄力受到双倍伤害");
-		});
-		advance(h,3);
+		h.frames(12);
+		h.screenshot("rockfall");
+		h.check(h.get(() -> marks() > 0 && count("points") == 10), "蓄力中读档保留预警及落点");
+		int[] targets = h.get(() -> Reflect.get(dragon(),"points"));
+		h.setTerrain(targets[1], Terrain.WALL);
+		h.setTerrain(targets[2], Terrain.MINE_BOULDER);
+		advance(h, 2);
 		h.check(h.get(() -> Dungeon.hero.buff(Paralysis.class) != null || h.gameLogContains("麻痹")), "落石施加麻痹");
+		h.check(h.get(() -> Dungeon.level.passable[targets[0]] && Dungeon.level.passable[targets[1]]
+				&& Dungeon.level.passable[targets[2]] && Arrays.stream(targets).anyMatch(p -> Dungeon.level.map[p] == Terrain.MINE_BOULDER)),
+				"落石破坏旧墙与旧岩，不埋住玩家，新岩可作为飞石");
+		h.screenshot("after-rockfall");
 		h.detach(Dungeon.hero, Paralysis.class);
-		move(h,c+2);
-		prime(h,"BREATH",0);
-		advance(h,3);
-		h.check(h.get(() -> Blob.volumeAt(c+2,DragonBreath.class) > 0 && Dungeon.hero.buff(Burning.class) != null), "吐息点燃落点");
-		h.screenshot("fire-cloud");
-		h.world("用水爆所用的间歇泉覆盖吐息", () -> {
-			GeyserTrap trap = new GeyserTrap();
-			trap.pos = c+2;
-			trap.activate();
-			h.check(Dungeon.level.water[c+2] && Blob.volumeAt(c+2,DragonBreath.class) == 0, "水覆盖后立即清除火云");
+		h.world("复位飞石场地", () -> {
+			removeCore(4);
+			if (dragon().pos != c) dragon().move(c, false);
+			dragon().sprite.place(c);
 		});
-		advance(h, 1);
-		h.check(h.get(() -> Blob.volumeAt(c+2, DragonBreath.class)==0), "相邻火云不渗入水格");
-		h.world("清理火云", () -> Dungeon.level.blobs.get(DragonBreath.class).fullyClear());
+		h.fillTerrain(c % w - 6, c / w - 6, c % w + 6, c / w + 6, Terrain.EMPTY);
 		move(h,c+2*w);
 		for (int offset : new int[]{3*w,w*2+1,w*2-1}) h.setTerrain(c+offset,Terrain.MINE_BOULDER);
-		prime(h,"THROW",2);
-		h.check(h.get(() -> count("points")==3), "三枚飞石");
+		for (int i = 0; i < 4; i++) {
+			prime(h,"THROW",i);
+			int n = 1 + Math.min(i, 2);
+			h.check(h.get(() -> count("points") == n), "可用岩石充足时投掷 " + n + " 块");
+		}
 		int[] rocks = h.get(() -> Reflect.get(dragon(),"points"));
 		advance(h,1);
 		h.world("飞石实物与混乱", () -> {
 			for (int rock:rocks) h.check(Dungeon.level.map[rock] != Terrain.MINE_BOULDER,"飞石已从地图移除");
-			h.check(Dungeon.hero.buff(Blindness.class) != null && Dungeon.hero.buff(Vertigo.class) != null, "三核以上黑暗、混乱");
-			removeCore(7);
-			Buff.detach(Dungeon.hero,Blindness.class);
-			Buff.detach(Dungeon.hero,Vertigo.class);
-			h.check(!(boolean)Reflect.call(dragon(),"canAttack", new Class[]{Char.class},Dungeon.hero), "无龙核不能攻击两格外");
+			h.check(Dungeon.hero.buff(Blindness.class) != null && Dungeon.hero.buff(Vertigo.class) != null, "四核致盲、混乱");
+			removeCore(1);
+			Buff.detach(Dungeon.hero, Blindness.class);
+			Buff.detach(Dungeon.hero, Vertigo.class);
 		});
-		h.world("排除间歇泉击退造成的位移", () -> {
-			if (dragon().pos != c) dragon().move(c,false);
-			dragon().sprite.place(c);
+		h.setTerrain(c+3*w,Terrain.MINE_BOULDER);
+		prime(h,"THROW",0);
+		advance(h, 1);
+		h.world("三核只致盲，两核延长攻击距离", () -> {
+			h.check(Dungeon.hero.buff(Blindness.class) != null && Dungeon.hero.buff(Vertigo.class) == null, "三核没有混乱");
+			removeCore(1);
+			h.check((boolean)Reflect.call(dragon(),"canAttack",new Class[]{Char.class},Dungeon.hero), "两核能攻击两格外");
+			removeCore(1);
+			h.check(!(boolean)Reflect.call(dragon(),"canAttack",new Class[]{Char.class},Dungeon.hero), "一核不能攻击两格外");
 		});
-		h.setTerrain(c+7, Terrain.EMPTY);
-		h.setTerrain(c+8, Terrain.EMPTY);
-		move(h,c+8);
-		h.setTerrain(c+3,Terrain.WALL);
-		prime(h,"BURROW",0);
-		int hp=h.get(() -> dragon().HP);
-		advance(h,1);
-		h.check(h.get(() -> dragon().pos > c && dragon().pos < c+3 && hp-dragon().HP >=10 && hp-dragon().HP <=20),
-				"撞墙自伤并停下 " + h.get(() -> dragon().pos-c) + "/" + (hp-h.get(() -> dragon().HP)));
-		h.world("旧版只记录了瞄准点", () -> {
-			Bundle stored = new Bundle();
-			dragon().storeInBundle(stored);
-			stored.remove("blocked_cell");
-			stored.remove("core_trail");
-			stored.put("blocked_aim", Dungeon.hero.pos);
-			CaveDragon restored = new CaveDragon();
-			restored.restoreFromBundle(stored);
-			h.check((int) Reflect.get(restored, "blockedCell") == dragon().pos
-					&& (int) Reflect.get(restored, "coreTrail") == -1, "旧档沿用撞停位置且不会凭空追击");
-		});
-		h.world("同一堵墙前不重复撞击", () -> {
-			h.require(dragon().distance(Dungeon.hero) > 5 && !dragon().rooted, "复测时仍满足遁地的距离与移动条件");
-			Buff.detach(dragon(), CaveDragon.Recovery.class);
-			Reflect.call(dragon(), "prepare", new Class[]{Char.class}, Dungeon.hero);
-			h.check(!pending(dragon()).equals("BURROW") && !pending(dragon()).equals("null"), "改用远攻");
-		});
-		h.saveAndReload();
-		move(h,c+8+w);
-		h.world("横移后仍是同一段岩壁", () -> {
-			Reflect.call(dragon(), "interruptSkill", new Class[0]);
-			Buff.detach(dragon(), CaveDragon.Recovery.class);
-			Reflect.call(dragon(), "prepare", new Class[]{Char.class}, Dungeon.hero);
-			h.check(!pending(dragon()).equals("BURROW") && !pending(dragon()).equals("null"),
-					"换一格引诱且读档后也不再撞同一堵墙");
-		});
-		h.setTerrain(c+3,Terrain.EMPTY);
-		prime(h,"BURROW",0);
-		h.check(h.get(() -> pending(dragon()).equals("BURROW")), "挖开岩壁后可重新遁地");
-		move(h,c-5);
-		prime(h,"BURROW",0);
-		advance(h,1);
-		h.check(h.get(() -> dragon().pos == c-4), "无阻挡时突进到单位身旁");
 	}
 }

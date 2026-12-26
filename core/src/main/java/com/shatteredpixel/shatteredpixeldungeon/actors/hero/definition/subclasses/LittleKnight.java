@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GreatCrab;
 import com.shatteredpixel.shatteredpixeldungeon.events.HitCheckEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
@@ -118,7 +119,12 @@ public class LittleKnight extends HeroSubClass {
 		Char src = spiritSource( hero );
 		if (src == null) return 0;
 		reading = true;
-		try { return Math.round( src.defenseSkill( hero ) * SPIRIT_SHARE ); } finally { reading = false; }
+		try {
+			int value = src instanceof GreatCrab ? ((GreatCrab) src).defenseSkill(hero, false) : src.defenseSkill(hero);
+			return Math.round(value * SPIRIT_SHARE);
+		} finally {
+			reading = false;
+		}
 	}
 
 	/** 被剥夺的敌人：命中、闪避只剩 75%。 */

@@ -1,5 +1,8 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import java.util.Arrays;
 import com.watabou.utils.PathFinder;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -31,8 +34,11 @@ public class DragonAlarm implements Scenario {
 		h.world("远程击碎龙核", () -> {
 			CaveDragon dragon = find(CaveDragon.class);
 			h.require(!Dungeon.level.heroFOV[dragon.pos] && dragon.isDormant(), "隔墙沉睡");
-			hit(find(DragonCore.class), 200);
-			h.check(dragon.cores() == 7 && Dungeon.level.locked && pending(dragon).equals("AWAKEN"), "一击摧毁也会苏醒封门");
+			DragonCore core = find(DragonCore.class);
+			hit(core, 49);
+			h.check(core.HP == 1 && !Dungeon.level.locked && dragon.isDormant(), "仅击伤龙核不惊动巨龙");
+			hit(core, 1);
+			h.check(dragon.cores() == 7 && Dungeon.level.locked && pending(dragon).equals("AWAKEN"), "龙核死亡才苏醒封门");
 		});
 		h.saveAndReload();
 		advance(h, 1);
@@ -44,7 +50,8 @@ public class DragonAlarm implements Scenario {
 		h.screenshot("core-rocks");
 		h.world("落石预警期间连击龙核", () -> {
 			CaveDragon dragon = find(CaveDragon.class);
-			hit(find(DragonCore.class), 1);
+			hit(find(DragonCore.class), 80);
+			h.require(dragon.cores() == 6, "落石预警期间又击碎了一枚龙核");
 			h.check((int) Reflect.get(dragon, "coreAlert") == -1
 					&& (int) Reflect.get(dragon, "aim") == origin, "同一轮连击不追加整轮石雨，也不改变已标出的落点");
 		});
@@ -81,17 +88,27 @@ public class DragonAlarm implements Scenario {
 				"落石后向受击地点追击，不追踪视野外已经折返的玩家");
 		h.check(h.get(() -> pending(find(CaveDragon.class)).equals("BURROW")
 				&& (int) Reflect.get(find(CaveDragon.class), "aim") == far),
-				"冷却结束且直路畅通时预警遁地，目标仍是之前的声源");
+				"冷却结束时预警冲刺，目标仍是之前的声源");
+		int landing = h.get(() -> {
+			Level l = Dungeon.level;
+			Ballistica path = new Ballistica(find(CaveDragon.class).pos, far, Ballistica.STOP_TARGET);
+			for (int i = 1; i < path.dist; i++) {
+				int cell = path.path.get(i);
+				if (((DragonBossLevel)l).rock(cell)) return cell;
+				if (!l.passable[cell] || Actor.findChar(cell) != null) return path.path.get(i-1);
+			}
+			return path.path.get(path.dist-1);
+		});
 		advance(h, 1);
-		h.check(h.get(() -> Dungeon.level.adjacent(find(CaveDragon.class).pos, far)
-				&& Dungeon.hero.pos == origin), "巨龙落在声源旁，英雄已在另一端");
+		h.check(h.get(() -> find(CaveDragon.class).pos == landing && Dungeon.level.passable[landing]
+				&& Dungeon.hero.pos == origin), "冲向声源时撞停在首个障碍，不追踪玩家");
 		int other = h.get(() -> Dungeon.level.mobs.stream().filter(DragonCore.class::isInstance)
 				.mapToInt(m -> m.pos).max().orElseThrow());
 		h.world("持续伤害没有直接攻击者", () -> {
 			CaveDragon dragon = find(CaveDragon.class);
 			dragon.clearEnemy();
-			Dungeon.level.findMob(other).damage(DamageInfo.of(3, DamageType.PHYSICAL_NO_ARMOR, Bleeding.class));
-			h.check((int) Reflect.get(dragon, "target") == other, "无人现身时以受损龙核为声源");
+			Dungeon.level.findMob(other).damage(DamageInfo.of(60, DamageType.PHYSICAL_NO_ARMOR, Bleeding.class));
+			h.check((int) Reflect.get(dragon, "target") == other, "无人现身时以破碎龙核为声源");
 		});
 		advance(h, 1);
 		h.check(h.get(() -> pending(find(CaveDragon.class)).equals("ROCKS")
@@ -108,7 +125,7 @@ public class DragonAlarm implements Scenario {
 			CaveDragon dragon = find(CaveDragon.class);
 			ally.alignment = Char.Alignment.ALLY;
 			Buff.prolong(dragon, CaveDragon.Recovery.class, 3f);
-			find(DragonCore.class).damage(DamageInfo.of(3, DamageType.PHYSICAL_NO_ARMOR, ally));
+			find(DragonCore.class).damage(DamageInfo.of(60, DamageType.PHYSICAL_NO_ARMOR, ally));
 			h.check(dragon.isTargeting(ally), "声源属于友军时不锁定英雄");
 		});
 		advance(h, 1);

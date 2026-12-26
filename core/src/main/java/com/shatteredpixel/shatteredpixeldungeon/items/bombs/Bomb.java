@@ -88,6 +88,8 @@ public class Bomb extends Item {
 	public Fuse fuse;
 
 	private boolean lightingFuse;
+	// 仅标记爆炸陷阱卡当场引爆的这颗炸弹，殉爆和普通陷阱不继承。
+	public boolean fromJokerCard;
 	private boolean ownBlast;
 	private boolean thrownBlast;
 	private float expiresAt;

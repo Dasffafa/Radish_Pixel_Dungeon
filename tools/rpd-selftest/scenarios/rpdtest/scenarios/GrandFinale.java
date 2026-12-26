@@ -51,7 +51,7 @@ public class GrandFinale implements Scenario {
 			String text = new Card(CardType.GRAND_FINALE).desc();
 			h.check(HeroSubClasses.SPIN_MASTER.desc().contains("100") && !HeroSubClasses.SPIN_MASTER.desc().contains("50"),
 					"仅保留主动转化 " + lang);
-			h.check(text.contains("1-5") && !text.contains("1/3") && !text.contains(Messages.NO_TEXT_FOUND),
+			h.check(text.contains(lang == Languages.CHINESE ? "1～5" : "1-5") && !text.contains("1/3") && !text.contains(Messages.NO_TEXT_FOUND),
 					"手动打出时的说明 " + lang);
 			for (Talent talent : new Talent[]{Talent.SPIN_CARD, Talent.GRAND_FINALE, Talent.PREPARED, Talent.FANCY_SHUFFLE}) {
 				h.check(!talent.desc().contains(Messages.NO_TEXT_FOUND) && !talent.title().contains(Messages.NO_TEXT_FOUND),

@@ -179,7 +179,10 @@ public class Dungeon {
 		MATERIAL_CHARGED_COIL,
 		MATERIAL_STONE_MARROW,
 		MATERIAL_DRAGON_BLOOD,
-		MATERIAL_EMBER_HEART;
+		MATERIAL_EMBER_HEART,
+
+		// 入口补给另算。封门复活会重建巨龙，龙核奖励仍按同一局计数。
+		DRAGON_ORB;
 
 		public int count = 0;
 

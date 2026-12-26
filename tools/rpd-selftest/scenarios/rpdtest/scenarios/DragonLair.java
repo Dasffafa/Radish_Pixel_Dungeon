@@ -1,5 +1,6 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
@@ -42,11 +43,11 @@ public class DragonLair implements Scenario {
 					&& l.getTransition(LevelTransition.Type.REGULAR_ENTRANCE).destDepth == 17, "上下楼层配对");
 			h.check(!l.locked && l.map[l.exit()] == Terrain.LOCKED_EXIT
 					&& !l.activateTransition(Dungeon.hero, l.getTransition(LevelTransition.Type.REGULAR_EXIT)), "挖到出口也不能绕过巨龙");
-			h.check(items(DragonOrb.class) == 1 && items(StoneOfClairvoyance.class) == 1
+			h.check(items(DragonOrb.class) == 1 && items(StoneOfClairvoyance.class) == 2 && items(PotionOfPurity.class) == 1
 					&& items(AquaBlast.class) == 8, "入口的宝珠、明示符石与8颗水爆");
-			h.require(dragon().cores() == 8 && dragon().isDormant() && l.openSpace[dragon().pos], "中心有一条休眠巨龙和八枚龙核");
+			h.require(dragon().cores() == 8 && dragon().isDormant() && !l.openSpace[dragon().pos] && dragon().viewDistance == 12, "沉睡的巨龙尚在岩巢中");
 			for (Mob mob : l.mobs) if (mob instanceof DragonCore) {
-				h.check(l.passable[mob.pos] && mob.HP == 100 && mob.buff(Doom.class) != null, "龙核位置和定命 " + mob.pos);
+				h.check(l.passable[mob.pos] && mob.HP == 50 && mob.viewDistance == 8 && mob.buff(Doom.class) == null, "龙核位置、血量和视野 " + mob.pos);
 				Buff.prolong(mob, Terror.class, 10f);
 				Buff.prolong(mob, Amok.class, 10f);
 				h.check(mob.state == mob.PASSIVE && mob.buff(Terror.class) == null && mob.buff(Amok.class) == null, "恐惧和狂乱不移动龙核");
@@ -71,16 +72,22 @@ public class DragonLair implements Scenario {
 		h.tryTap(entrance-1);
 		DragonOrb orb = h.get(() -> Dungeon.hero.belongings.getItem(DragonOrb.class));
 		h.require(orb != null, "捡起入口的宝珠");
-		h.use(orb, DragonOrb.AC_USE);
-		h.check(h.get(() -> Dungeon.hero.belongings.contains(orb) && !Dungeon.level.locked), "误用不消耗宝珠");
 		int center = h.get(() -> dragon().pos);
+		h.setTerrain(center+3, Terrain.EMPTY);
+		move(h, center+3);
+		h.tryTap(center+2);
+		h.require(h.get(() -> Dungeon.level.passable[center+2]), "能从外面挖开岩巢");
 		move(h, center+2);
+		h.tryTap(center+1);
 		h.examine(center);
 		h.screenshot("dragon-sleep");
 		h.closeWindows();
 		advance(h, 1);
+		h.check(h.get(() -> dragon().isDormant() && !Dungeon.level.locked && marks() == 0), "接近和挖掘不惊醒巨龙");
+		h.world("攻击巨龙", () -> hit(dragon(), 1));
+		h.frames(5);
 		h.check(h.get(() -> Dungeon.level.locked && BossHealthBar.isAssigned(dragon())
-				&& pending(dragon()).equals("AWAKEN")), "接近巨龙触发开战");
+				&& pending(dragon()).equals("AWAKEN")), "首次受伤苏醒封门");
 		int initial = h.get(RegionBossSupport::marks);
 		h.check(initial > 0, "苏醒预警可见 " + initial);
 		h.screenshot("dragon-wake");
@@ -92,32 +99,47 @@ public class DragonLair implements Scenario {
 		h.screenshot("dragon-loaded");
 		advance(h, 1);
 		h.check(h.get(() -> pending(dragon()).equals("AWAKEN")), "苏醒确有两回合预警");
-		h.use(h.get(() -> Dungeon.hero.belongings.getItem(DragonOrb.class)), DragonOrb.AC_USE);
+		h.throwAt(h.get(() -> Dungeon.hero.belongings.getItem(DragonOrb.class)), center);
 		h.frames(5);
-		h.check(h.get(() -> Dungeon.hero.belongings.getItem(DragonOrb.class) == null && marks() == 0 && pending(dragon()).equals("null")
-				&& dragon().baseEvasion() == 0 && dragon().buff(CaveDragon.Drained.class) != null), "宝珠打断、消耗并降低攻防闪避");
-		h.world("破坏一枚龙核并攻击巨龙", () -> {
-			hit(find(DragonCore.class), 80);
-			h.check(dragon().cores() == 7, "定命放大伤害");
-			hit(dragon(), 102);
-			h.check(dragon().HP == 298 && dragon().buff(CaveDragon.Stunned.class) != null, "首个阶段强制麻痹");
+		h.check(h.get(() -> Dungeon.hero.belongings.getItem(DragonOrb.class) == null && marks() == 0
+				&& pending(dragon()).equals("null") && dragon().baseEvasion() == 0
+				&& dragon().buff(CaveDragon.Drained.class) != null && Dungeon.level.openSpace[center]
+				&& dragon().baseStats()[0].equals("7-15") && dragon().baseStats()[1].equals("2-4")),
+				"宝珠打断并削弱，苏醒被打断也能离巢");
+		h.world("严格低于阶段阈值才增加属性和龙核", () -> {
+			CaveDragon d = dragon();
+			hit(d, d.HP - 300);
+			h.check(d.HP == 300 && d.cores() == 8 && d.properties.contains(Char.Property.FIERY)
+					&& !d.properties.contains(Char.Property.ACIDIC), "恰好四分之三仍仅有火属性");
+			hit(d, 1);
+			h.check(d.HP == 299 && d.buff(CaveDragon.Stunned.class).cooldown() == 2f
+					&& d.properties.contains(Char.Property.ACIDIC) && d.cores() == 9, "首次转阶段唤出一核并麻痹两回合");
 		});
-		int lost = h.get(() -> Reflect.get(dragon(), "lost"));
-		h.check(Integer.bitCount(lost) == 1, "失去一种元素属性");
 		h.saveAndReload();
 		h.world("重载虚弱和麻痹", () -> {
-			h.check((int)Reflect.get(dragon(), "lost") == lost && dragon().cores() == 7, "保留属性与龙核数量");
-			h.check(dragon().baseEvasion() == 0 && dragon().paralysed > 0, "保留虚弱与麻痹");
+			CaveDragon d = dragon();
+			h.check(d.properties.contains(Char.Property.ACIDIC) && d.cores() == 9 && d.paralysed > 0
+					&& d.baseEvasion() == 0, "保留属性、龙核、虚弱与麻痹，不重复召唤");
 		});
 		advance(h, 1);
-		h.check(h.get(() -> dragon().HP == 319), "七核回复21血，实测 " + h.get(() -> dragon().HP));
+		h.check(h.get(() -> dragon().HP == 326), "九颗龙核回复27点生命，实测 " + h.get(() -> dragon().HP));
+		h.world("跨阶段不重复召唤", () -> {
+			CaveDragon d = dragon();
+			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) if (m instanceof DragonCore) hit(m, 200);
+			h.check(d.cores() == 0 && items(DragonOrb.class) == 4, "九核摧毁也只掉四颗宝珠");
+			hit(d, d.HP - 100);
+			h.check(d.cores() == 2 && d.properties.contains(Char.Property.ELECTRIC)
+					&& !d.properties.contains(Char.Property.ICY), "跨回已过的阈值只增加两颗新核");
+			hit(d, 1);
+			h.check(d.cores() == 5 && d.properties.contains(Char.Property.ICY), "低于四分之一再增三核和冰霜属性");
+		});
+		h.saveAndReload();
 		h.world("击破剩余龙核", () -> {
 			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) if (m instanceof DragonCore) hit(m, 200);
-			hit(dragon(), 230);
-			h.check(dragon().cores() == 0 && Integer.bitCount((int)Reflect.get(dragon(), "lost")) == 3, "跨阶段不重复移除属性");
+			h.check(dragon().cores() == 0 && items(DragonOrb.class) == 4, "读档和再次召唤均不刷新掉落上限");
 		});
 		advance(h, 1);
-		h.check(h.get(() -> dragon().HP == 89), "没有龙核后停止回复");
+		h.check(h.get(() -> dragon().HP == 99), "没有龙核后停止回复");
 		h.world("击败巨龙", () -> {
 			hit(dragon(), 1000);
 			h.check(!Dungeon.level.locked && Dungeon.level.map[Dungeon.level.exit()] == Terrain.EXIT
@@ -126,6 +148,6 @@ public class DragonLair implements Scenario {
 		});
 		h.saveAndReload();
 		h.check(h.get(() -> !Dungeon.level.locked && Dungeon.level.map[Dungeon.level.exit()] == Terrain.EXIT
-				&& items(DragonOrb.class) == 0 && Dungeon.level.mobs.isEmpty()), "重载不重新生成首领和宝珠");
+				&& items(DragonOrb.class) == 4 && Dungeon.level.mobs.isEmpty()), "重载不重新生成首领和宝珠");
 	}
 }

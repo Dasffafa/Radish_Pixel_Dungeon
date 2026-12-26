@@ -20,6 +20,7 @@
  */
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.DragonBreath;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blizzard;
@@ -62,6 +63,7 @@ public class BlobImmunity extends FlavourBuff {
 		//all harmful blobs
 		immunities.add( Blizzard.class );
 		immunities.add( ConfusionGas.class );
+		immunities.add(DragonBreath.class);
 		immunities.add(CorrosiveGas.class); typeImmunities.add(DamageType.CORROSIVE);
 		typeImmunities.add(DamageType.LIGHTNING);
 		typeImmunities.add(DamageType.FIRE);

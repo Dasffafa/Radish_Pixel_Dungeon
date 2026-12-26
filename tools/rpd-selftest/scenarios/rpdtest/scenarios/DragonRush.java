@@ -1,5 +1,7 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots;
 import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic.Theme;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -18,7 +20,7 @@ import rpdtest.Scenario;
 import static rpdtest.scenarios.RegionBossSupport.*;
 
 public class DragonRush implements Scenario {
-	public String describe() { return "巨龙苏醒与转阶段只追击一次，阻挡、束缚与连续石雨限制"; }
+	public String describe() { return "巨龙凿岩追击、撞墙自伤、途中拦截和转阶段"; }
 
 	private static CaveDragon dragon() { return find(CaveDragon.class); }
 
@@ -46,54 +48,65 @@ public class DragonRush implements Scenario {
 		h.check(h.get(() -> DungeonMusic.current() == Theme.DRAGON), "巨龙苏醒后改用战斗曲");
 		h.saveAndReload();
 		h.check(h.get(() -> DungeonMusic.current() == Theme.DRAGON), "读档恢复巨龙战斗曲");
+		h.setTerrain(c+2, Terrain.WALL_DECO);
+		h.setTerrain(c+w+2, Terrain.MINE_BOULDER);
 		advance(h, 1);
-		h.check(h.get(() -> dragon().pos == c+4 && Dungeon.hero.HP == 1000 && pending(dragon()).equals("null")),
-				"读档后扑到相邻格，未免费攻击");
-		move(h, c);
-		advance(h, 1);
-		h.check(h.get(() -> dragon().pos != c+1 && dragon().pos != c && Dungeon.hero.HP == 1000), "后撤时不会连续扑击");
-
-		DragonPowers.prime(h, "METEORS", 0);
-		h.world("蓄力中破防", () -> {
-			Reflect.call(dragon(), "alertCore", new Class[]{Char.class, int.class}, Dungeon.hero, c);
-			h.check((int)Reflect.get(dragon(), "coreAlert") == -1, "陨石蓄力中打龙核不追加下一轮石雨");
-			hit(dragon(), 55);
-			h.check(dragon().buff(CaveDragon.Stunned.class) != null && pending(dragon()).equals("null"), "保留阶段麻痹并取消陨石雨");
+		h.check(h.get(() -> dragon().pos == c+1 && Dungeon.hero.HP == 1000 && pending(dragon()).equals("null")
+				&& Dungeon.level.passable[c+2] && Dungeon.level.passable[c+w+2] && items(DarkGold.class) == 1),
+				"近距离只走一步，开凿三格宽的通道并留下暗金");
+		h.world("布置冲刺路径", () -> {
+			dragon().move(c-3, false);
+			dragon().sprite.place(c-3);
+			Buff.detach(dragon(), CaveDragon.Recovery.class);
 		});
-		int stand = h.get(() -> dragon().pos);
-		move(h, stand-4);
-		advance(h, 3);
-		h.check(h.get(() -> dragon().pos == stand && marks() == 0), "麻痹期间不能追击");
+		h.setTerrain(c-1, Terrain.WALL);
+		h.setTerrain(c-1+2*w, Terrain.WALL_DECO);
+		h.setTerrain(c-2-w, Terrain.MINE_BOULDER);
+		h.setTerrain(c-1+3*w, Terrain.WALL);
+		DragonPowers.prime(h,"BURROW",0);
+		h.screenshot("charge-rock");
 		h.saveAndReload();
+		int hp = h.get(() -> dragon().HP);
 		advance(h, 1);
-		h.check(h.get(() -> dragon().pos == stand-3 && Dungeon.hero.HP == 1000), "脱离麻痹后追击，不额外结算伤害");
-		h.world("打断、读档、追击后下一次选择", () -> {
+		h.world("冲刺撞停", () -> {
+			int lost = hp-dragon().HP;
+			h.check(dragon().pos == c-1 && lost >= 10 && lost <= 20, "停在原岩壁位置并自伤 " + lost);
+			h.check(Dungeon.level.passable[c-1+2*w] && Dungeon.level.passable[c-2-w] && !Dungeon.level.passable[c-1+3*w]
+					&& items(DarkGold.class) == 2 && Dungeon.level.openSpace[dragon().pos], "只打穿五格见方，矿石掉在地上");
+		});
+		h.screenshot("charge-crash");
+		h.setTerrain(c+1, Terrain.MINE_BOULDER);
+		DragonPowers.prime(h, "BURROW", 0);
+		h.setTerrain(c+1, Terrain.EMPTY);
+		advance(h, 1);
+		h.check(h.get(() -> dragon().pos == c+4 && Dungeon.hero.HP == 1000), "预警后挖通时抵达目标身边，不额外攻击");
+		move(h, c-4);
+		DragonPowers.prime(h, "BURROW", 0);
+		Arena.dummy(h, c);
+		advance(h, 1);
+		h.check(h.get(() -> dragon().pos == c+1 && Dungeon.level.findMob(c) != null), "途中有单位加入时停在单位前");
+		h.world("控制和冲刺距离", () -> {
 			CaveDragon d = dragon();
-			h.check((boolean)Reflect.get(d, "lastRain"), "保留上次石雨记录");
 			Buff.detach(d, CaveDragon.Recovery.class);
 			Reflect.call(d, "prepare", new Class[]{Char.class}, Dungeon.hero);
-			h.check(pending(d).equals("THROW") || pending(d).equals("BREATH"), "不连续蓄力两次易伤石雨");
+			h.check(!"BURROW".equals(pending(d)), "恰好五格不会冲刺");
 			Reflect.call(d, "interruptSkill", new Class[0]);
+			Buff.prolong(d, Roots.class, 5f);
+			h.check(!(boolean)Reflect.call(d, "getCloser", new Class[]{int.class}, c+3) && d.pos == c+1,
+					"束缚时不凿岩移动");
+			Buff.detach(d, Roots.class);
 		});
-		int start = h.get(() -> dragon().pos);
-		move(h, start+4);
-		h.setTerrain(start+2, Terrain.WALL);
-		h.world("隔墙重新追击", () -> checkBlocked(h, start, "不能穿墙"));
-		h.setTerrain(start+2, Terrain.EMPTY);
-		h.world("束缚与失力", () -> {
-			dragon().rooted = true;
-			checkBlocked(h, start, "束缚期间不能前扑");
-			dragon().rooted = false;
-			Buff.prolong(dragon(), CaveDragon.Drained.class, 5f);
-			checkBlocked(h, start, "失力期间不能前扑");
+		DragonPowers.prime(h, "ROCKS", 0);
+		h.world("转阶段打断易伤石雨", () -> {
+			CaveDragon d = dragon();
+			hit(d, 75);
+			h.check(d.buff(CaveDragon.Stunned.class) != null && pending(d).equals("null")
+					&& d.cores() == 1 && d.buff(CaveDragon.Heartbeat.class) != null, "取消预警，新核恢复心跳");
+			h.check((boolean)Reflect.get(d, "lastRain"), "保留上次石雨记录");
+			Buff.detach(d, CaveDragon.Stunned.class);
+			Reflect.set(d, "pursue", false);
+			Reflect.call(d, "prepare", new Class[]{Char.class}, Dungeon.hero);
+			h.check(pending(d).equals("THROW") || pending(d).equals("BREATH"), "不会连续蓄力两次易伤石雨");
 		});
-	}
-
-	private static void checkBlocked(H h, int cell, String message) {
-		CaveDragon d = dragon();
-		Reflect.set(d, "pursue", true);
-		Reflect.call(d, "prepare", new Class[]{Char.class}, Dungeon.hero);
-		h.check(d.pos == cell, message);
-		Reflect.call(d, "interruptSkill", new Class[0]);
 	}
 }

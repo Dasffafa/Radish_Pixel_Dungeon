@@ -641,17 +641,7 @@ public abstract class Char extends Actor {
             acuRoll = Random.Float(acuStat);
         }
 
-        //祝福之戒
-        float bless_adj_a = 1.25f, bless_adj_d = 1.25f;
-        if (hero.buff(RingOfBenediction.Benediction.class) != null) {
-            if (attacker == hero)
-                bless_adj_a *= RingOfBenediction.periodMultiplier(attacker);
-            else if (defender == hero)
-                bless_adj_d *= RingOfBenediction.periodMultiplier(defender);
-        }
-        //祝福的命中加成只乘一次（原版那一行已经并进 bless_adj_a，不能再乘一遍 1.25）
-        if (attacker.buff(Bless.class) != null) acuRoll *= bless_adj_a;
-        //祝福之戒
+        if (attacker.buff(Bless.class) != null) acuRoll *= blessingMultiplier(attacker);
 
         // 命中修正取"加法叠加"：各效果的增减百分比直接相加，而不是连乘，
         // 避免多个减益叠乘后命中率掉得过狠。怨魂缠身等通过 FlavourBuff 的钩子参与。
@@ -676,7 +666,17 @@ public abstract class Char extends Actor {
         } else {
             defRoll = Random.Float(defStat);
         }
-        if (defender.buff(Bless.class) != null) defRoll *= bless_adj_d;
+        return (acuRoll * accMulti) >= modifiedEvasion(defender, attacker, defRoll);
+    }
+
+    private static float blessingMultiplier(Char ch) {
+        return ch == hero && ch.buff(RingOfBenediction.Benediction.class) != null
+                ? 1.25f * RingOfBenediction.periodMultiplier(ch) : 1.25f;
+    }
+
+    // 面板和实战共用闪避修正。只看属性时不掷骰，也不消耗注定一抽。
+    protected static float modifiedEvasion(Char defender, Char attacker, float defRoll) {
+        if (defender.buff(Bless.class) != null) defRoll *= attacker == defender ? 1.25f : blessingMultiplier(defender);
         // 闪避修正同样取加法叠加，规则见上。
         float defMod = 1f;
         if (defender.buff(Hex.class) != null) defMod -= 0.2f;
@@ -695,8 +695,7 @@ public abstract class Char extends Actor {
         defRoll *= AscensionChallenge.statModifier(defender);
         defRoll *= FerretTuft.evasionMultiplier();
         defRoll *= com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.ShadowDancer.stealthEvasionMultiplier(defender);
-
-        return (acuRoll * accMulti) >= defRoll;
+        return defRoll;
     }
 
     //used for damage and blocking calculations, normally just calls NormalIntRange

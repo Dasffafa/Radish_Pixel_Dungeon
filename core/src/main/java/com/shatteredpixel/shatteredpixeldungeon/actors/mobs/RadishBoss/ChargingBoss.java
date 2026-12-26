@@ -64,7 +64,7 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 		if (!isAlive()) return;
 		int previous = phase;
 		int nextPhase = phase;
-		while (nextPhase < 3 && 4L * HP <= (3L - nextPhase) * HT) nextPhase++;
+		while (nextPhase < 3 && reachedPhase(nextPhase)) nextPhase++;
 		if (previous != nextPhase) {
 			// 被打断的技能仍按原阶段结算冷却。
 			interruptSkill();
@@ -74,7 +74,7 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 	}
 
 	// 恐惧、睡眠或强制清空目标会绕开追击状态，旧预警和蓄力易伤不能留到下次追击。
-	private void checkCastState() {
+	protected void checkCastState() {
 		if (pending != null && state != HUNTING) interruptSkill();
 	}
 
@@ -97,6 +97,10 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 		boolean done = super.act();
 		checkCastState();
 		return done;
+	}
+
+	protected boolean reachedPhase(int current) {
+		return 4L * HP <= (3L - current) * HT;
 	}
 
 	protected abstract void changePhase(int previous);
@@ -243,13 +247,17 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 	}
 
 	protected static ArrayList<Integer> square(int cell, int radius) {
+		return square(cell, radius, false);
+	}
+
+	protected static ArrayList<Integer> square(int cell, int radius, boolean includeSolid) {
 		Level level = Dungeon.level;
 		ArrayList<Integer> result = new ArrayList<>();
 		int x = cell % level.width(), y = cell / level.width();
 		for (int row = Math.max(1, y - radius); row <= Math.min(level.height() - 2, y + radius); row++) {
 			for (int col = Math.max(1, x - radius); col <= Math.min(level.width() - 2, x + radius); col++) {
 				int c = row * level.width() + col;
-				if (!level.solid[c]) result.add(c);
+				if (includeSolid || !level.solid[c]) result.add(c);
 			}
 		}
 		return result;

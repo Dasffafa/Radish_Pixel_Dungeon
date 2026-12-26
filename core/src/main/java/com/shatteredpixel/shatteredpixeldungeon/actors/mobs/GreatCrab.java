@@ -91,13 +91,17 @@ public class GreatCrab extends Crab {
 
 	@Override
 	public int defenseSkill( Char enemy ) {
-		//crab blocks all melee attacks from its current target
+		return defenseSkill(enemy, true);
+	}
+
+	public int defenseSkill(Char enemy, boolean showBlock) {
+		// 骑士精神借用闪避时不应播放格挡音效、写日志或消耗随机数。
 		if (enemySeen
 				&& state != SLEEPING
 				&& paralysed == 0
-				&& enemy == this.enemy
+				&& enemy != null && enemy == this.enemy
 				&& enemy.invisible == 0){
-			if (sprite != null && sprite.visible) {
+			if (showBlock && sprite != null && sprite.visible) {
 				Sample.INSTANCE.play(Assets.Sounds.HIT_PARRY, 1, Random.Float(0.96f, 1.05f));
 				GLog.n( Messages.get(this, "noticed") );
 			}

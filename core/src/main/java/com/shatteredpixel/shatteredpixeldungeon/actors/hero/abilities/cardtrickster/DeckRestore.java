@@ -46,6 +46,9 @@ public class DeckRestore extends ArmorAbility {
 		HeldCardTracker.clear(hero);
 
 		int dur = 20 + 5 * hero.pointsInTalent(Talent.LONG_STORAGE);
+		// 全部槽位共用一次倒计时，续存刷新时限，不累加上一张牌的剩余时间。
+		CardEffects.CardStorage timer = hero.buff(CardEffects.CardStorage.class);
+		if (timer != null) timer.timeToNow();
 		Buff.affect(hero, CardEffects.CardStorage.class, dur);
 		ActionIndicator.refresh();
 		GLog.i(Messages.get(this, "stored", dur));

@@ -68,6 +68,7 @@ public class WeaponMatchups implements Scenario {
 			checkCategory(h, Category.SCYTHE, Form.STRIKE, new LockChain());
 			checkCategory(h, Category.BLADE, Form.SLASH, new Glaive(), new KillBoatSword(), new CircleSword(), new HeadCleaver());
 			checkCategory(h, Category.BLADE, Form.STRIKE, new Taijutsu());
+			checkCategory(h, Category.BLADE, Form.PIERCE, new PaperCutter(), new Dagger());
 			checkCategory(h, Category.SWORD, Form.PIERCE, new DualDuelDaggers());
 			checkCategory(h, Category.OTHER, Form.STRIKE, new Spanner(), new Waterwheel());
 			h.check(WeaponFamily.of(new DimensionalRipper()) == WeaponFamily.BLADE, "继承弯刀类别");
@@ -87,6 +88,7 @@ public class WeaponMatchups implements Scenario {
 		h.frames(5);
 		h.screenshot("weapon-30-40-50");
 		h.world("物理分量与边界", () -> {
+			hit(h, bone, packet(new PaperCutter(), DamageType.PHYSICAL_NO_ARMOR), 30);
 			hit(h, bone, packet(mace, DamageType.MAGICAL), 40);
 			hit(h, bone, packet(spear, DamageType.TRUE), 40);
 			hit(h, bone, packet(mace, DamageType.BLEEDING), 40);

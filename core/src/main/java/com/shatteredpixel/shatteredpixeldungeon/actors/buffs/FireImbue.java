@@ -72,6 +72,12 @@ public class FireImbue extends Buff {
 		this.left = duration;
 	}
 
+	public void ensureDuration(float duration) {
+		float previous = left;
+		set(duration);
+		left = Math.max(previous, left);
+	}
+
 	@Override
 	public boolean act() {
 		if (Dungeon.level.map[target.pos] == Terrain.GRASS) {

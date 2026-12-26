@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardEffects;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.LoyalServants;
@@ -1282,12 +1284,18 @@ public abstract class Mob extends Char {
 		}
 
 		if (Dungeon.hero.isAlive()) {
+			// 空转和陷阱卡不经过投牌伤害，按击杀来源统一结算一次。
+			boolean cardKill = alignment == Alignment.ENEMY && (cause instanceof Card || cause instanceof CardDeck
+					|| cause instanceof Trap && ((Trap) cause).fromJokerCard
+					|| cause instanceof Bomb && ((Bomb) cause).fromJokerCard);
 			if (!Dungeon.level.heroFOV[pos]) {
 				GLog.i(Messages.get(this, "died"));
-			} else if (alignment == Alignment.ENEMY && (cause instanceof Card || cause instanceof CardDeck
-					|| cause instanceof Trap && ((Trap) cause).fromJokerCard)) {
-				// 卡牌及其延后触发的陷阱不经过普通攻击的击杀提示。
+			} else if (cardKill) {
 				GLog.i(Messages.capitalize(Messages.get(Char.class, "defeat", name())));
+			}
+			if (cardKill) {
+				CardEffects.BoneToGold gold = Dungeon.hero.buff(CardEffects.BoneToGold.class);
+				if (gold != null) gold.onCardKill(Dungeon.hero, pos);
 			}
 		}
 

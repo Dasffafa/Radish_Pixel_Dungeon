@@ -283,12 +283,8 @@ public class EscapeCrystal extends Item {
 	}
 
 	public static void refreshHero(Hero hero) {
-		// 进出宝库会清理临时状态，但主线存储卡必须保留自己的归底时间。
-		CardEffects.CardStorage storage = hero.buff(CardEffects.CardStorage.class);
-		float remaining = storage == null ? 0 : storage.cooldown();
 		hero.live();
 		hero.HP = hero.HT;
-		if (storage != null) Buff.affect(hero, CardEffects.CardStorage.class, Math.max(0, remaining));
 	}
 
 	private void leaveVault( Item preserve, int score ){

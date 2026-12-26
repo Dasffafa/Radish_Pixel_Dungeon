@@ -1,5 +1,6 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -53,7 +54,7 @@ public class BossRoutes implements Scenario {
 					level.map[cell] = Terrain.CUSTOM_DECO;
 				}
 				if (mech && i == 1) {
-					h.check(terrain == Terrain.EMPTY_DECO && level.passable[cell], "机甲新场地拆除召唤台");
+					h.check(terrain == Terrain.EMPTY && level.passable[cell] && !level.solid[cell], "机甲的旧召唤台位置为可通行的普通地面");
 					h.check(!Messages.get(level, "summoning_desc").equals(ground.desc(cell % w, cell / w)),
 							"新场地不显示旧基座说明");
 					// 旧档保留原有基座，只在读取说明期间模拟该地块。
@@ -137,7 +138,8 @@ public class BossRoutes implements Scenario {
 		});
 		revive(h);
 		h.check(h.get(() -> Dungeon.level instanceof DragonBossLevel && items(DragonOrb.class)==1 && items(AquaBlast.class)==8
-				&& items(StoneOfClairvoyance.class)==1 && find(CaveDragon.class).isDormant()), "无镐复活保留龙窟，入口物资只发一份");
+				&& items(StoneOfClairvoyance.class)==2 && items(PotionOfPurity.class)==1
+				&& find(CaveDragon.class).isDormant()), "无镐复活保留龙窟，入口物资只发一份");
 		seed(h,24,1);
 		h.gotoLevel(24,null);
 		h.check(h.get(() -> Dungeon.level.getClass()==CityBossLevel.class),"原矮人王路线");

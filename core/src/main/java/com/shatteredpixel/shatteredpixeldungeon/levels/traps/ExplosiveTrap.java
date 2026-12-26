@@ -32,7 +32,9 @@ public class ExplosiveTrap extends Trap {
 
 	@Override
 	public void activate() {
-		new Bomb().explode(pos);
+		Bomb bomb = new Bomb();
+		bomb.fromJokerCard = fromJokerCard;
+		bomb.explode(pos);
 	}
 
 }
