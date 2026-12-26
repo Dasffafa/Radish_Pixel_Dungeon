@@ -17,6 +17,7 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.BossSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Callback;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -31,7 +32,7 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 	}
 
 	protected enum Skill {
-		AWAKEN, THROW, BURROW, BREATH, METEORS, ROCKS, GUN, SHELL
+		AWAKEN, THROW, BURROW, BREATH, METEORS, ROCKS, GUN, SHELL, HOOK
 	}
 
 	protected Skill pending;
@@ -61,11 +62,14 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 	public void damage(DamageInfo info) {
 		super.damage(info);
 		if (!isAlive()) return;
-		int old = phase;
-		while (phase < 3 && 4L * HP <= (3L - phase) * HT) phase++;
-		if (old != phase) {
+		int previous = phase;
+		int nextPhase = phase;
+		while (nextPhase < 3 && 4L * HP <= (3L - nextPhase) * HT) nextPhase++;
+		if (previous != nextPhase) {
+			// 被打断的技能仍按原阶段结算冷却。
 			interruptSkill();
-			changePhase(old);
+			phase = nextPhase;
+			changePhase(previous);
 		}
 	}
 
@@ -98,6 +102,10 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 	protected abstract void changePhase(int previous);
 	protected abstract boolean prepare(Char victim);
 
+	protected boolean deferBasicAction() {
+		return false;
+	}
+
 	protected boolean prepareTerrainSkill() {
 		return false;
 	}
@@ -120,7 +128,7 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 		area = cells;
 		windup = turns;
 		showWarning();
-		if (Dungeon.level.heroFOV[pos] || inArea(Dungeon.hero.pos)) {
+		if (Dungeon.level.heroFOV[pos] || inArea(Dungeon.hero.pos) || (skill == Skill.HOOK && cell == Dungeon.hero.pos)) {
 			GLog.w(Messages.get(this, "warn_" + skill.name().toLowerCase(java.util.Locale.ROOT)));
 			Dungeon.hero.interrupt();
 		}
@@ -133,6 +141,10 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 	}
 
 	protected void interruptSkill() {
+		clearPending();
+	}
+
+	private void clearPending() {
 		pending = null;
 		windup = 0;
 		warningId++;
@@ -174,7 +186,16 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 		return warning;
 	}
 
-	// 预警由固定的准备动作推进。即使目标在此期间隐身，技能也只落在先前标出的格子上。
+	// 有可见动画时等回调再结算，离屏或无精灵时由调用方立即结算。
+	protected boolean animateSkill(Skill skill, Callback done) {
+		if (!(sprite instanceof BossSprite) || !sprite.visible || sprite.parent == null || skill == Skill.AWAKEN) return false;
+		sprite.zap(aim, () -> {
+			if (sprite != null && isAlive()) sprite.idle();
+			done.call();
+		});
+		return true;
+	}
+
 	private class Battle extends Hunting {
 		@Override
 		public boolean act(boolean seen, boolean justAlerted) {
@@ -189,14 +210,10 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 					return true;
 				}
 				Skill skill = pending;
-				if (sprite instanceof BossSprite && sprite.visible && sprite.parent != null && skill != Skill.AWAKEN) {
-					sprite.zap(aim, () -> {
-						if (sprite != null && isAlive()) sprite.idle();
-						resolve(skill);
-						next();
-					});
-					return false;
-				}
+				if (animateSkill(skill, () -> {
+					resolve(skill);
+					next();
+				})) return false;
 				resolve(skill);
 				return true;
 			}
@@ -205,13 +222,17 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 				else spendConstant(TICK);
 				return true;
 			}
+			if (deferBasicAction()) {
+				alerted |= justAlerted;
+				return true;
+			}
 			return super.act(seen, justAlerted);
 		}
 	}
 
 	private void resolve(Skill skill) {
 		if (pending == skill && isAlive()) {
-			interruptSkill();
+			clearPending();
 			release(skill);
 		}
 		spendConstant(TICK);

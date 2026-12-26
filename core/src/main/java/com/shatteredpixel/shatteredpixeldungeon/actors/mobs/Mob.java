@@ -392,6 +392,11 @@ public abstract class Mob extends Char {
 			Buff.detach(this, HolyLand.MobSlowSpeed.class);
 		}
 
+		return actAfterTerrain();
+	}
+
+	// 需要等待同刻的其他行动时，从这里恢复，避免再次触发脚下地形的回合效果。
+	protected boolean actAfterTerrain() {
 		boolean justAlerted = alerted;
 		alerted = false;
 

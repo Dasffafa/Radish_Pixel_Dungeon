@@ -335,11 +335,12 @@ public class CityBossLevel extends Level {
 				if (row == 2 || row == 6) map[cell - 2] = map[cell + 2] = Terrain.STATUE;
 			}
 
-			// 王座、门与地图尺寸不变，只拓宽新生成的机甲场地。两道门内各留十一格供侧移。
+			// 新机甲场地铺满中央九格地毯，旧存档保留原有王座。
+			map[throne] = Terrain.EMPTY_SP;
 			for (int y = -5; y <= 5; y++) {
 				for (int x = -6; x <= 6; x++) {
 					if (Math.abs(x) <= 1 && Math.abs(y) <= 1) continue;
-					// 保留矮人王座左右的两对雕像。
+					// 保留地毯左右的两对雕像。
 					if (y == 0 && (Math.abs(x) == 3 || Math.abs(x) == 4)) continue;
 					int cell = throne + y * width() + x;
 					int distance = Math.abs(x) + Math.abs(y);
@@ -575,8 +576,15 @@ public class CityBossLevel extends Level {
 
 				//carpet tiles
 				} else if (map[i] == Terrain.EMPTY_SP) {
+					// 机甲房只换掉画有王座的两格，保留原来整张红毯和四边的金线。
+					if (map[throne] == Terrain.EMPTY_SP && (i == throne - tileW - 1 || i == throne - 1)) {
+						int row = i < throne - tileW ? 13 : 14;
+						data[i] = row * 8 + 1;
+						data[++i] = row == 13 ? 6 : 7;
+						data[++i] = row * 8 + 3;
+
 					//top row of DK's throne
-					if (map[i + 1] == Terrain.EMPTY_SP && map[i + tileW] == Terrain.EMPTY_SP) {
+					} else if (map[i + 1] == Terrain.EMPTY_SP && map[i + tileW] == Terrain.EMPTY_SP) {
 						data[i] = 13 * 8 + 1;
 						data[++i] = 13 * 8 + 2;
 						data[++i] = 13 * 8 + 3;

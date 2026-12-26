@@ -75,7 +75,10 @@ public class MechWeapons implements Scenario {
 			Reflect.set(hero, "defenseSkill", 0);
 		});
 		advance(h,1);
-		h.world("移除第一枚炸弹避免干扰扫射", () -> find(PrimedBomb.class).banish());
+		h.world("隔离首轮扫射", () -> {
+			find(PrimedBomb.class).banish();
+			Buff.detach(mech(), DwarfMech.GunCooldown.class);
+		});
 		advance(h,1);
 		h.check(h.get(() -> marks() > 5 && marks() <= 10), "标记两个十字的并集");
 		int aim = h.heroPos();
@@ -102,14 +105,16 @@ public class MechWeapons implements Scenario {
 		advance(h,1);
 		h.check(h.get(() -> "-4".equals(Dungeon.hero.buff(DwarfMech.Shredded.class).iconTextDisplay())
 				&& marks() == 0 && pending(mech()).equals("null")), "第三轮仍是双发，结束清理瞄准");
+		h.check(h.get(() -> mech().buff(DwarfMech.GunCooldown.class).cooldown() == 11f), "连射结束才进入12回合冷却，玩家再次行动已过一回合");
 		h.screenshot("burst-finished");
 		move(h, aim);
+		h.world("提前转好击退弹", () -> Buff.detach(mech(), DwarfMech.ShellCooldown.class));
 		advance(h,1);
 		h.require(h.get(() -> pending(mech()).equals("SHELL") && (int)Reflect.get(mech(),"windup") == 1), "击退弹只蓄力一回合");
 		h.world("在击退弹命中范围内放入炸弹", () -> {
 			PrimedBomb bomb = new PrimedBomb();
 			int[] cells = Reflect.get(mech(), "area");
-			bomb.pos = Arrays.stream(cells).filter(c -> c != aim && Dungeon.level.passable[c]).findFirst().getAsInt();
+			bomb.pos = Arrays.stream(cells).filter(c -> c != aim && c != mech().pos && Dungeon.level.passable[c]).findFirst().getAsInt();
 			GameScene.add(bomb, 1);
 		});
 		h.frames(5);
@@ -125,18 +130,24 @@ public class MechWeapons implements Scenario {
 			Dungeon.hero.move(bottom-Dungeon.level.width());
 			// 四格外游荡有概率先走近一格。钩爪测的是已经锁定目标时的距离判定。
 			mech().aggro(Dungeon.hero);
+			Buff.detach(mech(), DwarfMech.HookCooldown.class);
+			Buff.prolong(mech(), DwarfMech.BombCooldown.class, 20f);
 			Reflect.set(Dungeon.hero,"defenseSkill",0);
 		});
 		move(h,h.get(() -> mech().pos+4*Dungeon.level.width()));
 		advance(h,1);
+		h.check(h.get(() -> pending(mech()).equals("HOOK") && mech().distance(Dungeon.hero) == 4), "准备勾爪时尚无位移");
+		advance(h,1);
 		h.check(h.get(() -> mech().distance(Dungeon.hero) == 1 && mech().buff(DwarfMech.HookCooldown.class) != null),
 				"相隔三格触发钩爪并拉至身旁，距离 " + h.get(() -> mech().distance(Dungeon.hero)));
+		h.world("让投弹就绪", () -> Buff.detach(mech(), DwarfMech.BombCooldown.class));
 		advance(h,1);
 		int bombCell = h.get(() -> find(PrimedBomb.class).pos);
 		h.world("隔离四回合引信", () -> {
 			find(PrimedBomb.class).beckon(Dungeon.hero.pos);
 			h.check(find(PrimedBomb.class).remaining()==4, "四格亮灯");
-			Buff.prolong(mech(),Paralysis.class,10);
+			Buff.prolong(mech(), DwarfMech.ShieldCooldown.class, 20);
+			Buff.prolong(mech(), Paralysis.class, 10);
 		});
 		advance(h,3);
 		h.check(h.get(() -> find(PrimedBomb.class).pos == bombCell

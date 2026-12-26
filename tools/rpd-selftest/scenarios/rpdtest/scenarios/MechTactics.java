@@ -33,6 +33,7 @@ public class MechTactics implements Scenario {
 				}
 			}
 			Buff.prolong(mech, DwarfMech.BombCooldown.class, 20);
+			Buff.detach(mech, DwarfMech.GunCooldown.class);
 		});
 		advance(h, 1);
 		h.require(h.get(() -> pending(find(DwarfMech.class)).equals("GUN")), "锁定十字");
@@ -53,6 +54,7 @@ public class MechTactics implements Scenario {
 		h.check(h.get(() -> find(PrimedBomb.class).pos == center+2), "预热中也能被推开");
 		h.world("移除炸弹", () -> find(PrimedBomb.class).banish());
 		advance(h, 1);
+		h.world("提前转好炮弹", () -> Buff.detach(find(DwarfMech.class), DwarfMech.ShellCooldown.class));
 		advance(h, 1);
 		h.require(h.get(() -> pending(find(DwarfMech.class)).equals("SHELL")), "预警击退弹");
 		int hp = h.get(() -> Dungeon.hero.HP);

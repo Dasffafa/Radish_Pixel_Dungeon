@@ -10,6 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlobImmunity;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.*;
@@ -41,9 +42,21 @@ public class MechBattle implements Scenario {
 		mech().damage(DamageInfo.of(damage, DamageType.BURNING_STATUS, Dungeon.hero, new Burning()));
 	}
 
+	// 多次真实攻击推进阶段，保留每次护盾扣减与跨阶段回调。
+	static void strikeTo(int hp) {
+		DwarfMech boss = mech();
+		for (int i = 0; i < 8 && boss.isActive() && boss.HP > hp; i++) {
+			hit(boss, boss.HP + boss.shielding() - hp);
+		}
+	}
+
 	static void enter(H h) {
 		h.newGame(HeroClasses.WARRIOR, "MECHARENA");
 		h.setHeroHP(2000, 2000);
+		reenter(h);
+	}
+
+	static void reenter(H h) {
 		h.gotoLevel(24, CityBossLevel.Mech.class);
 		h.check(h.get(() -> ((CityBossLevel.Mech) Dungeon.level).awaitingEntry()), "门外预告机甲");
 		h.screenshot("mech-approach");
@@ -53,8 +66,12 @@ public class MechBattle implements Scenario {
 			h.check(Dungeon.level.locked && Dungeon.level.map[bottom()] == Terrain.LOCKED_DOOR
 					&& Dungeon.level.map[top()] == Terrain.LOCKED_DOOR, "两扇门关闭");
 			h.check(mech().HP == 1000 && mech().properties().contains(Char.Property.INORGANIC)
+					&& mech().properties().contains(Char.Property.HEADLESS)
 					&& BossHealthBar.isAssigned(mech()), "机甲生命、非生物与首领血条");
 		});
+		h.check(h.get(() -> mech().buff(DwarfMech.HookCooldown.class).cooldown() == 10f
+				&& mech().buff(DwarfMech.ShellCooldown.class).cooldown() == 5f
+				&& mech().buff(DwarfMech.GunCooldown.class).cooldown() == 8f), "开战勾爪、炮弹、机枪分别冷却10、5、8回合");
 		move(h, h.get(() -> mech().pos + Dungeon.level.width()*2));
 	}
 
@@ -67,6 +84,7 @@ public class MechBattle implements Scenario {
 		h.closeWindows();
 		advance(h, 1);
 		h.check(h.get(() -> find(PrimedBomb.class).remaining() == 4), "投弹当回合不减少引信");
+		h.world("提前转好机枪", () -> Buff.detach(mech(), DwarfMech.GunCooldown.class));
 		advance(h, 1);
 		h.check(h.get(() -> find(PrimedBomb.class).remaining() == 3 && pending(mech()).equals("GUN")
 				&& marks() > 0), "第二回合锁定十字");
@@ -75,7 +93,7 @@ public class MechBattle implements Scenario {
 		h.frames(15);
 		h.check(h.get(() -> DungeonMusic.current() == Theme.MECH), "读档恢复机甲战斗曲");
 		h.check(h.get(() -> find(PrimedBomb.class).remaining() == 3 && pending(mech()).equals("GUN")
-				&& marks() > 0 && mech().buff(DwarfMech.GunCooldown.class) != null), "蓄力、倒计时和冷却读档");
+				&& marks() > 0 && mech().buff(DwarfMech.GunCooldown.class) == null), "蓄力、倒计时读档，机枪尚未进入冷却");
 		h.world("处理炸弹并检测护盾", () -> {
 			PrimedBomb bomb = find(PrimedBomb.class);
 			DamageInfo normal = DamageInfo.of(100, DamageType.TRUE, Dungeon.hero, Dungeon.hero);
@@ -94,6 +112,7 @@ public class MechBattle implements Scenario {
 			hit(mech(), 250);
 			h.check(mech().exposed() && !mech().properties().contains(Char.Property.INORGANIC)
 					&& pending(mech()).equals("null") && mech().buff(DwarfMech.BombCooldown.class) == null, "跨入破损阶段打断机枪，刷新投弹");
+			h.check(mech().buff(DwarfMech.GunCooldown.class).cooldown() == 12f, "首次停机打断扫射仍按狂暴前冷却");
 			int before = mech().HP;
 			DamageInfo burn = DamageInfo.of(6, DamageType.BURNING_STATUS, Dungeon.hero, new Burning());
 			mech().damage(burn.addFinalAddModifier(4, "bonus"));
@@ -104,7 +123,8 @@ public class MechBattle implements Scenario {
 		h.screenshot("exposed");
 		h.saveAndReload();
 		h.frames(18);
-		h.check(h.get(() -> mech().exposed() && !mech().properties().contains(Char.Property.INORGANIC)), "读档后操作员仍在");
+		h.check(h.get(() -> mech().exposed() && !mech().properties().contains(Char.Property.INORGANIC)
+				&& !mech().properties().contains(Char.Property.HEADLESS)), "读档后操作员仍在，斩首判定开放");
 		h.screenshot("exposed-loaded");
 		for (int phase = 1; phase <= 3; phase++) {
 			final int n = phase;
@@ -113,7 +133,7 @@ public class MechBattle implements Scenario {
 					// 上一阶段结束时会立即投弹。隔离寒霜爆炸造成的额外等待，单独核对三次停机时长。
 					for (PrimedBomb bomb : Dungeon.level.mobs.stream().filter(PrimedBomb.class::isInstance)
 							.toArray(PrimedBomb[]::new)) bomb.banish();
-					hit(mech(), mech().HP + mech().shielding() - (1000 - n * 250 - 5));
+					strikeTo(1000 - n * 250 - 5);
 					h.check(mech().exposed() && !mech().raging(), "第" + n + "次露出");
 				});
 			}
@@ -121,7 +141,8 @@ public class MechBattle implements Scenario {
 			h.check(h.get(() -> mech().exposed() && !mech().raging() && mech().buff(DwarfMech.BombCooldown.class) == null), "三回合内不行动");
 			advance(h, 0.25f);
 			h.world("计时到期", () -> {
-				h.check(!mech().exposed() && mech().raging() && mech().properties().contains(Char.Property.INORGANIC), "机甲恢复");
+				h.check(!mech().exposed() && mech().raging() && mech().properties().contains(Char.Property.INORGANIC)
+						&& mech().properties().contains(Char.Property.HEADLESS), "机甲重启后恢复非生物和斩首免疫");
 				h.check(mech().shielding() >= 49 && mech().buff(BlobImmunity.class) != null, "无视技能冷却重启护盾 " + mech().shielding());
 				h.check(mech().speed() == 1.5f && mech().attackDelay() == 0.5f && mech().attackSkill(Dungeon.hero) == 10, "狂暴属性");
 				DwarfMech.Overdrive rage = mech().buff(DwarfMech.Overdrive.class);
@@ -157,9 +178,9 @@ public class MechBattle implements Scenario {
 		advance(h,1);
 		h.world("确认气体扩散和迟到的掉落", () -> {
 			h.check(Dungeon.level.blobs.get(ToxicGas.class).volume > 0, "下一回合毒气仍存在");
-			hit(mech(),5000);
+			strikeTo(0);
 			Dungeon.level.drop(new Dart(), CityBossLevel.throne);
-			h.check(items(Dart.class) == 2 && Dungeon.level.heaps.get(CityBossLevel.throne) == null, "王座前后掉落都能拾取");
+			h.check(items(Dart.class) == 2 && Dungeon.level.heaps.get(CityBossLevel.throne) != null, "两枚飞镖均能落在可通行的地毯上");
 			h.check(items(KingsCrown.class) == 1, "王冠发放一次");
 			h.check(!Dungeon.level.locked && Dungeon.level.map[bottom()] == Terrain.DOOR
 					&& Dungeon.level.map[top()] == Terrain.DOOR, "击败后上下门同时打开");

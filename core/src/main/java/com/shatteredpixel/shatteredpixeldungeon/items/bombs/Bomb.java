@@ -449,6 +449,18 @@ public class Bomb extends Item {
 	//used to track the death from friendly magic badge, if an explosion was conjured by magic
 	public static class ConjuredBomb extends Bomb{};
 
+	// 只提前触发已经点燃的引信，不把整堆物品当作爆炸目标。
+	public static void detonateLit(int cell) {
+		Heap heap = Dungeon.level.heaps.get(cell);
+		if (heap == null) return;
+		for (Item item : heap.items.toArray(new Item[0])) {
+			if (item instanceof Bomb && heap.items.contains(item)) {
+				Fuse fuse = ((Bomb) item).fuse;
+				if (fuse != null) fuse.detonateNow(heap);
+			}
+		}
+	}
+
 	public static class Fuse extends Actor{
 
 		{
@@ -484,6 +496,10 @@ public class Bomb extends Item {
 			bomb.fuse = null;
 			Actor.remove( this );
 			return true;
+		}
+
+		protected void detonateNow(Heap heap) {
+			trigger(heap);
 		}
 
 		protected void trigger(Heap heap){

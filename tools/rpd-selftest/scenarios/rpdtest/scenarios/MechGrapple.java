@@ -1,0 +1,121 @@
+package rpdtest.scenarios;
+
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.PrimedBomb;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Chains;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.watabou.noosa.Gizmo;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.utils.Signal;
+import java.util.ArrayList;
+import java.util.List;
+import rpdtest.H;
+import rpdtest.Reflect;
+import rpdtest.Scenario;
+
+import static rpdtest.scenarios.RegionBossSupport.*;
+
+public class MechGrapple implements Scenario {
+	public String describe() { return "勾爪读档、追踪、动画时序、闪避与抓墙"; }
+
+	private static DwarfMech mech() { return find(DwarfMech.class); }
+
+	private static boolean chain() {
+		List<Gizmo> effects = Reflect.get(Dungeon.hero.sprite.parent, "members");
+		for (Gizmo e : effects) if (e instanceof Chains && e.alive) return true;
+		return false;
+	}
+
+	private static void aim(H h, int pos, int evasion) {
+		move(h, pos);
+		h.world("准备勾爪", () -> {
+			Buff.detach(Dungeon.hero, Invisibility.class);
+			Buff.detach(Dungeon.hero, DwarfMech.Shredded.class);
+			for (Buff b : mech().buffs(DwarfMech.Calibration.class)) b.detach();
+			Reflect.set(Dungeon.hero, "defenseSkill", evasion);
+			mech().aggro(Dungeon.hero);
+			Buff.detach(mech(), DwarfMech.HookCooldown.class);
+			Buff.prolong(mech(), DwarfMech.BombCooldown.class, 20f);
+			Buff.prolong(mech(), DwarfMech.GunCooldown.class, 20f);
+			Buff.prolong(mech(), DwarfMech.ShellCooldown.class, 20f);
+		});
+		advance(h, 1);
+		h.require(h.get(() -> pending(mech()).equals("HOOK") && (int) Reflect.get(mech(), "aim") == pos
+				&& Dungeon.hero.pos == pos && !chain()), "先准备一回合，尚未拉动");
+	}
+
+	@Override
+	public void run(H h) {
+		MechBattle.enter(h);
+		h.timeScale(1f);
+		int start = h.get(() -> mech().pos);
+		int w = h.get(() -> Dungeon.level.width());
+		int old = start + 4*w;
+		aim(h, old, 0);
+		h.saveAndReload();
+		h.frames(45);
+		h.check(h.get(() -> pending(mech()).equals("HOOK") && (int) Reflect.get(mech(), "aim") == old
+				&& mech().buff(DwarfMech.HookCooldown.class).cooldown() == 9f), "重载保留瞄准和冷却");
+		move(h, old+1);
+		int hp = h.get(() -> Dungeon.hero.HP);
+		h.input("横移一格后结算", () -> Dungeon.hero.spendAndNext(1));
+		h.check(h.waitUntil(MechGrapple::chain, 80) && h.get(() -> Dungeon.hero.pos == old+1
+				&& Dungeon.hero.buff(DwarfMech.Shredded.class) == null), "铁链尚在伸出时不会先命中、减闪或位移");
+		h.frames(17);
+		h.screenshot("chain");
+		h.waitReady();
+		h.check(h.get(() -> !chain() && Dungeon.hero.pos == start+w && Dungeon.hero.HP == hp
+				&& mech().buffs(DwarfMech.Calibration.class).size() == 1
+				&& Dungeon.hero.buff(DwarfMech.Shredded.class).iconTextDisplay().equals("-1")),
+				"跟踪可见玩家，拉至身前，单次校准减闪且不造成直接伤害");
+		h.screenshot("pulled");
+
+		h.world("闪光弹致盲", () -> Buff.prolong(Dungeon.hero, Blindness.class, 4f));
+		List<String> warnings = new ArrayList<>();
+		Signal.Listener<String> listener = line -> {
+			if (line.equals(GLog.WARNING + Messages.get(DwarfMech.class, "warn_hook"))) warnings.add(line);
+			return false;
+		};
+		h.get(() -> { GLog.update.add(listener); return null; });
+		try {
+			aim(h, old, Char.INFINITE_EVASION);
+			h.check(h.get(() -> !Dungeon.level.heroFOV[start] && warnings.size() == 1 && marks() == 0),
+					"英雄致盲时仍收到一次勾爪预警，不显示错误地面标记");
+		} finally {
+			h.get(() -> { GLog.update.remove(listener); return null; });
+		}
+		advance(h, 1);
+		h.check(h.get(() -> Dungeon.hero.pos == old && mech().pos == start && mech().buff(DwarfMech.Calibration.class) == null
+				&& Dungeon.hero.buff(DwarfMech.Shredded.class) == null), "绝对闪避后双方位置和状态均不变");
+		h.screenshot("evaded");
+		h.world("清除致盲", () -> Buff.detach(Dungeon.hero, Blindness.class));
+
+		aim(h, old, 0);
+		h.world("英雄隐身，原瞄准点后方放炸弹", () -> {
+			Buff.prolong(Dungeon.hero, Invisibility.class, 3f);
+			PrimedBomb bomb = new PrimedBomb();
+			bomb.pos = old+w;
+			GameScene.add(bomb, 1);
+		});
+		move(h, old+3);
+		advance(h, 1);
+		h.check(h.get(() -> Dungeon.hero.pos == old+3 && find(PrimedBomb.class).pos == start+w
+				&& mech().buff(DwarfMech.Calibration.class) == null && find(PrimedBomb.class).buff(DwarfMech.Shredded.class) == null),
+				"失去视野后越过上次所在格，勾回炸弹但不获校准和减闪");
+		h.world("移除挡路的炸弹", () -> find(PrimedBomb.class).banish());
+
+		aim(h, old, 0);
+		h.world("隐身避开原射线", () -> Buff.prolong(Dungeon.hero, Invisibility.class, 3f));
+		move(h, old+3);
+		advance(h, 1);
+		h.check(h.get(() -> Dungeon.hero.pos == old+3 && mech().pos == old+w
+				&& Dungeon.level.solid[old+2*w] && pending(mech()).equals("null")), "勾中大门后把机甲拉到墙前，不能穿墙");
+		h.screenshot("door");
+	}
+}

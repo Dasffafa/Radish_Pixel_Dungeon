@@ -214,7 +214,7 @@ public class MapRoutes implements Scenario {
 		});
 		move(h, bottom + w);
 		h.walkTo(bottom);
-		// 钩爪能在进门的当回合拉走英雄。先隔离钩爪，再让机甲对着门口发射击退弹。
+		// 进门前隐身，单独让机甲对着门口发射击退弹。
 		h.world("进门前隐身", () -> Buff.prolong(Dungeon.hero, Invisibility.class, 4f));
 		h.walkTo(bottom - w);
 		h.world("从门口走入机甲房", () -> {
@@ -229,6 +229,7 @@ public class MapRoutes implements Scenario {
 			Buff.detach(Dungeon.hero, Invisibility.class);
 			DwarfMech mech = find(DwarfMech.class);
 			Buff.prolong(mech, DwarfMech.HookCooldown.class, 10);
+			Buff.detach(mech, DwarfMech.ShellCooldown.class);
 			Buff.prolong(mech, DwarfMech.BombCooldown.class, 10);
 			Buff.prolong(mech, DwarfMech.GunCooldown.class, 10);
 		});
@@ -259,7 +260,7 @@ public class MapRoutes implements Scenario {
 				}
 			}
 			h.check(bad < 0, "所有可走格相通且能横移两格，雕像旁可改走南北" + (bad < 0 ? "" : "，异常 " + h.cellStr(bad)));
-			h.check(seen[CityBossLevel.throne + w], "王座前的掉落点可以到达");
+			h.check(seen[CityBossLevel.throne] && seen[CityBossLevel.throne + w], "地毯中央和前方均可到达");
 			for (int edge : new int[]{left, right}) {
 				boolean placed = Reflect.call(find(DwarfMech.class), "placeBombs", new Class[]{int.class}, edge);
 				h.check(placed && l.mobs.stream().filter(PrimedBomb.class::isInstance)
@@ -272,7 +273,7 @@ public class MapRoutes implements Scenario {
 		h.world("重进战场并击败机甲", () -> {
 			Level l = Dungeon.level;
 			h.check(l.locked && !reachable(l, Dungeon.hero.pos, false)[l.exit()], "读档不能绕开封门");
-			hit(find(DwarfMech.class), 5000);
+			MechBattle.strikeTo(0);
 			h.check(!l.locked && l.map[bottom] == Terrain.DOOR && l.map[top] == Terrain.DOOR
 					&& reachable(l, l.entrance(), false)[l.exit()], "击败机甲后可以穿过商店到达楼梯");
 			checkShop(h, earned);

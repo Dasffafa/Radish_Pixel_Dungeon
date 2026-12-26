@@ -14,7 +14,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bombs.FrostBomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.RegrowthBomb;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.BossSprite;
-import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
@@ -82,6 +81,12 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 	}
 
 	public static class Fuse extends Buff {
+		static final int PRIORITY = MOB_PRIO - 1;
+
+		{
+			actPriority = PRIORITY;
+		}
+
 		private void start() {
 			spend(TICK);
 		}
@@ -110,9 +115,8 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 			case FIRE: bomb = new Firebomb(); break;
 			case FROST: bomb = new FrostBomb(); break;
 			case FLASH: bomb = new Flashbang(); break;
-			default: bomb = new RegrowthBomb(); break;
+			default: new RegrowthBomb().explode(pos, false); return;
 		}
-		if (Dungeon.level.heroFOV[pos]) GLog.w(Messages.get(this, "boom", bomb.name()));
 		bomb.explode(pos);
 	}
 

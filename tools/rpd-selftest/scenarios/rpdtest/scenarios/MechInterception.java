@@ -1,0 +1,144 @@
+package rpdtest.scenarios;
+
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.PrimedBomb;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.watabou.utils.Random;
+import java.util.Arrays;
+import rpdtest.H;
+import rpdtest.Reflect;
+import rpdtest.Scenario;
+
+import static rpdtest.scenarios.RegionBossSupport.*;
+
+public class MechInterception implements Scenario {
+	public String describe() { return "机甲出招优先级、挡枪顺序、逐发死亡、弹道封锁与追射中止"; }
+
+	private static DwarfMech mech() { return find(DwarfMech.class); }
+
+	private static MirrorImage mirror(int cell) {
+		MirrorImage image = new MirrorImage();
+		image.duplicate(Dungeon.hero);
+		image.pos = cell;
+		Reflect.set(image, "defenseSkill", 0);
+		GameScene.add(image, 20);
+		return image;
+	}
+
+	private static void ready() {
+		Buff.detach(mech(), DwarfMech.GunCooldown.class);
+		Buff.detach(mech(), DwarfMech.ShellCooldown.class);
+		Buff.detach(mech(), DwarfMech.HookCooldown.class);
+		mech().aggro(Dungeon.hero);
+	}
+
+	@Override
+	public void run(H h) {
+		MechBattle.enter(h);
+		int w = h.get(() -> Dungeon.level.width());
+		int start = h.get(() -> mech().pos);
+		int hero = start + 4*w;
+		move(h, hero);
+		h.world("四招同时就绪", () -> {
+			ready();
+			Reflect.set(Dungeon.hero, "defenseSkill", 0);
+		});
+		advance(h, 1);
+		h.world("先投弹，再放一血镜像挡在射线上", () -> {
+			h.check(pending(mech()).equals("null") && find(PrimedBomb.class).isActive(), "炸弹最优先");
+			find(PrimedBomb.class).banish();
+			mirror(start + w);
+		});
+		advance(h, 1);
+		h.require(h.get(() -> pending(mech()).equals("SHELL")), "有单位挡路也能起手，击退弹优先于机枪和勾爪");
+		h.world("隔着镜像开炮", () -> MechWeapons.shellAt(hero));
+		int hp = h.get(() -> Dungeon.hero.HP);
+		advance(h, 1);
+		h.check(h.get(() -> Dungeon.hero.HP < hp && Actor.findChar(start+w) instanceof MirrorImage), "单位不能挡炮");
+		move(h, hero);
+		advance(h, 1);
+		h.require(h.get(() -> pending(mech()).equals("GUN")), "有单位挡路仍能瞄准机枪，勾爪排最后");
+		h.world("固定中心和右下两个落点，以反序存储", () -> {
+			// 重抽只更新预警，不反复写入第一轮开火日志。
+			Reflect.set(mech(), "bursts", 2);
+			Random.pushGenerator(1017L);
+			try {
+				for (int i = 0; i < 100; i++) {
+					Reflect.call(mech(), "aimGun", new Class[]{int.class}, hero);
+					int[] points = Reflect.get(mech(), "points");
+					if (points[0] == hero && points[1] == hero + w + 1) {
+						points[0] = hero + w + 1;
+						points[1] = hero;
+						break;
+					}
+				}
+			} finally {
+				Random.popGenerator();
+				Reflect.set(mech(), "bursts", 3);
+			}
+			int[] points = Reflect.get(mech(), "points");
+			h.require(points[0] == hero + w + 1 && points[1] == hero, "读档数组顺序不等于开火顺序");
+			mirror(hero + w);
+		});
+		h.frames(6);
+		h.world("逐格核对十字并集", () -> {
+			int[] area = ((int[]) Reflect.get(mech(), "area")).clone();
+			Arrays.sort(area);
+			int[] floor = {hero-w, hero-1, hero, hero+1, hero+w, hero+w+1, hero+w+2};
+			h.check(Dungeon.level.solid[hero+2*w+1] && Arrays.equals(area, floor) && marks() == floor.length,
+					"镜像不改变预警形状，底部实心墙格除外");
+		});
+		h.screenshot("intercept");
+		int before = h.get(() -> Dungeon.hero.HP);
+		advance(h, 1);
+		h.world("先打正中，再打右下", () -> {
+			h.check(Actor.findChar(start + w) == null && Actor.findChar(hero+w) == null && Dungeon.hero.HP == before,
+					"第一发被一血镜像挡住且没有溅射，第二发穿过原格命中右下十字");
+			h.check(mech().buffs(DwarfMech.Calibration.class).size() == 2, "两枚镜像各给一层校准");
+			PrimedBomb bomb = new PrimedBomb();
+			bomb.pos = start+w;
+			GameScene.add(bomb, 1);
+		});
+		advance(h, 1);
+		h.world("预热炸弹挡住整轮", () -> {
+			PrimedBomb bomb = find(PrimedBomb.class);
+			h.check(bomb.HP < bomb.HT && bomb.buff(DwarfMech.Shredded.class) == null && Dungeon.hero.HP == before
+					&& mech().buffs(DwarfMech.Calibration.class).size() == 2, "击中预热炸弹不加校准、不减闪、无溅射");
+			bomb.banish();
+			Level.set(start+w, Terrain.STATUE);
+			GameScene.updateMap(start+w);
+			h.check((int) Reflect.call(mech(), "impact", new Class[]{int.class}, hero) == start+w, "曳光弹落在雕像本格");
+		});
+		advance(h, 1);
+		h.world("地形隔断", () -> {
+			h.check(Dungeon.hero.HP == before && pending(mech()).equals("null"), "最后一轮照射但被雕像拦截");
+			ready();
+			Buff.prolong(mech(), DwarfMech.HookCooldown.class, 10);
+			h.check(!(boolean) Reflect.call(mech(), "prepare", new Class[]{Char.class}, Dungeon.hero), "直射有地形障碍时不能新开炮或机枪");
+			Level.set(start+w, Terrain.EMPTY_SP);
+			GameScene.updateMap(start+w);
+		});
+		advance(h, 1);
+		h.require(h.get(() -> pending(mech()).equals("SHELL")), "移除障碍后炮弹重新可用");
+		h.world("装填后封锁弹道", () -> {
+			Reflect.call(mech(), "interruptSkill", new Class[0]);
+			Reflect.set(mech(), "phase", 1);
+		});
+		advance(h, 1);
+		h.require(h.get(() -> pending(mech()).equals("GUN")), "第一阶段后再次扫射");
+		h.world("瞄准后放入障碍", () -> {
+			Level.set(start+w, Terrain.STATUE);
+			GameScene.updateMap(start+w);
+		});
+		advance(h, 1);
+		h.check(h.get(() -> pending(mech()).equals("null") && marks() == 0
+				&& mech().buff(DwarfMech.GunCooldown.class).cooldown() == 8f), "阻挡后不追射，按九回合冷却");
+	}
+}

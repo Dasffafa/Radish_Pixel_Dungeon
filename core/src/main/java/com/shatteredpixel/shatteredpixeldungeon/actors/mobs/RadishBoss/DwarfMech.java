@@ -1,16 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
-import java.util.function.BooleanSupplier;
-import java.util.LinkedHashSet;
-import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
-import com.watabou.utils.PathFinder;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
-import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
-import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
-import com.watabou.noosa.audio.Sample;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -19,34 +9,63 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlobImmunity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSleep;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.TimeStasis;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.Challenge;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.Feint;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Chains;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Effects;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
+import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.LeafParticle;
 import com.shatteredpixel.shatteredpixeldungeon.events.HeroLevelUpEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.HitCheckEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Noisemaker;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCleansing;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SpaceFragment;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.BossSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Callback;
+import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.function.BooleanSupplier;
 
 public class DwarfMech extends ChargingBoss {
 
 	private int bursts;
+	private int gunTarget;
+	private HookLine hookLine;
 	private boolean firing;
 	private boolean hooking;
 	private boolean guaranteedCrit;
@@ -57,6 +76,23 @@ public class DwarfMech extends ChargingBoss {
 		EXP = 40;
 		defenseSkill = 26;
 		properties.add(Property.INORGANIC);
+		properties.add(Property.HEADLESS);
+	}
+
+	@Override
+	protected void onAdd() {
+		boolean first = firstAdded;
+		super.onAdd();
+		if (first) {
+			// 本体入场后才会把这些计时器加入行动队列。读档不重置冷却。
+			Buff.affect(this, HookCooldown.class, 10f);
+			Buff.affect(this, ShellCooldown.class, 5f);
+			Buff.affect(this, GunCooldown.class, 8f);
+		} else if (pending == Skill.GUN) {
+			// 旧版在第一次瞄准时就开始计时。
+			Buff.detach(this, GunCooldown.class);
+		}
+		syncControls();
 	}
 
 	public boolean exposed() {
@@ -128,13 +164,17 @@ public class DwarfMech extends ChargingBoss {
 
 	@Override
 	public int attackProc(Char victim, int damage) {
-		if (victim.isActive()) {
+		registerHit(victim);
+		return super.attackProc(victim, damage);
+	}
+
+	private void registerHit(Char victim) {
+		if (victim.isActive() && !(victim instanceof PrimedBomb)) {
 			Buff.affect(victim, Shredded.class).loss += 1 + rank();
 			// 每发命中各自计时，只保留一个可见的校准图标。
 			Buff.append(this, Calibration.class, 3f);
 			Buff.prolong(this, LockOn.class, 3f);
 		}
-		return super.attackProc(victim, damage);
 	}
 
 	// 在护甲、属性修正之后扣闪避，同时读取本击实际闪避。绝对闪避仍交给原命中流程处理。
@@ -230,9 +270,60 @@ public class DwarfMech extends ChargingBoss {
 		return exposed() && hazard(info) ? 2f : 1f;
 	}
 
+	@Override
+	public int onAllCalculationFinished(int damage, DamageInfo info) {
+		if (info.ignoresDamageLimits()) return damage;
+		int lost = (int) (100L * Math.max(0, HT - HP) / Math.max(1, HT));
+		return Math.min(damage, 300 - lost);
+	}
+
+	private static boolean disables(Buff effect) {
+		return effect instanceof Frost || (effect instanceof Paralysis && !(effect instanceof Exposed))
+				|| effect instanceof MagicalSleep || effect instanceof Sleep
+				|| effect instanceof Feint.AfterImage.FeintConfusion;
+	}
+
+	private boolean disabled() {
+		for (Buff effect : buffs()) if (disables(effect)) return true;
+		return false;
+	}
+
+	@Override
+	public boolean add(Buff effect) {
+		if (disables(effect) && buff(PotionOfCleansing.Cleanse.class) != null) return false;
+		boolean applied = super.add(effect);
+		if (applied && !firstAdded && (disables(effect) || effect instanceof TimeStasis)) {
+			if (effect instanceof MagicalSleep) interruptSkill();
+			syncControls();
+		}
+		return applied;
+	}
+
+	@Override
+	public boolean remove(Buff effect) {
+		boolean removed = super.remove(effect);
+		if (removed && !firstAdded && (disables(effect) || effect instanceof TimeStasis)) syncControls();
+		return removed;
+	}
+
+	private void syncControls() {
+		if (!isActive()) return;
+		boolean stopped = disabled();
+		Exposed cockpit = buff(Exposed.class);
+		if (cockpit != null) cockpit.pause(stopped || buff(TimeStasis.class) != null);
+		// 等施加者完成 attachTo（包括麻痹计数和睡眠状态）再给护盾一次行动。
+		if (stopped && buff(ShieldCooldown.class) == null) Buff.affect(this, ShieldCooldown.class);
+	}
+
 	private void shield() {
 		Buff.prolong(this, ShieldCooldown.class, 20f);
+		boolean asleep = buff(MagicalSleep.class) != null || buff(Sleep.class) != null;
 		PotionOfCleansing.cleanse(this, 5f);
+		// 睡眠与佯攻的失神并非都标记为负面状态。
+		Buff.detach(this, MagicalSleep.class);
+		Buff.detach(this, Sleep.class);
+		Buff.detach(this, Feint.AfterImage.FeintConfusion.class);
+		if (asleep && state == SLEEPING) state = HUNTING;
 		Buff.prolong(this, BlobImmunity.class, 5f);
 		Buff.affect(this, Barrier.class).incShieldAndShow(50);
 		GLog.w(Messages.get(this, "shield"));
@@ -245,13 +336,53 @@ public class DwarfMech extends ChargingBoss {
 		Buff.detach(this, BlobImmunity.class);
 		Buff.detach(this, PotionOfCleansing.Cleanse.class);
 		properties.remove(Property.INORGANIC);
-		Buff.prolong(this, Exposed.class, 3f);
+		properties.remove(Property.HEADLESS);
+		Buff.affect(this, Exposed.class).open();
+		syncControls();
 		if (sprite != null) sprite.idle();
 		Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
 		GLog.p(Messages.get(this, "expose"));
 	}
 
 	public static class Exposed extends Paralysis {
+		private float pausedLeft = -1f;
+
+		private void open() {
+			pausedLeft = -1f;
+			timeToNow();
+			spendConstant(3f);
+		}
+
+		// 按实际行动时间冻结，包括不足一回合的部分。最后一种控制解除才恢复。
+		private void pause(boolean stop) {
+			if (stop && pausedLeft < 0) {
+				pausedLeft = Math.max(0, cooldown());
+				diactivate();
+			} else if (!stop && pausedLeft >= 0) {
+				timeToNow();
+				spendConstant(pausedLeft);
+				pausedLeft = -1f;
+				resumeSprite();
+			}
+		}
+
+		@Override
+		public float visualcooldown() {
+			return pausedLeft < 0 ? super.visualcooldown() : pausedLeft + 1f;
+		}
+
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			if (pausedLeft >= 0) bundle.put("exposed_left", pausedLeft);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			pausedLeft = bundle.contains("exposed_left") ? bundle.getFloat("exposed_left") : -1f;
+		}
+
 		{
 			type = buffType.NEUTRAL;
 			announced = false;
@@ -265,7 +396,16 @@ public class DwarfMech extends ChargingBoss {
 
 		@Override
 		public void fx(boolean on) {
-			// 驾驶舱有独立动画，停机期间仍需显示操作员。
+			if (!on && target.paralysed <= 1) resumeSprite();
+		}
+
+		// 暴露本身占用一层麻痹计数，不应让已解除的冻结或麻痹继续暂停驾驶舱动画。
+		private void resumeSprite() {
+			if (target.sprite != null && target.sprite.paused && target.buff(Challenge.SpectatorFreeze.class) == null
+					&& Dungeon.hero.buff(TimekeepersHourglass.timeFreeze.class) == null
+					&& Dungeon.hero.buff(Swiftthistle.TimeBubble.class) == null) {
+				target.sprite.remove(CharSprite.State.PARALYSED);
+			}
 		}
 
 		@Override
@@ -279,6 +419,7 @@ public class DwarfMech extends ChargingBoss {
 			detach();
 			if (mech.isActive()) {
 				mech.properties.add(Property.INORGANIC);
+				mech.properties.add(Property.HEADLESS);
 				mech.shield();
 				int duration = 5 + 5 * mech.phase;
 				Buff.prolong(mech, Overdrive.class, duration);
@@ -314,44 +455,101 @@ public class DwarfMech extends ChargingBoss {
 
 	public static class GunCooldown extends Timer {}
 	public static class ShellCooldown extends Timer {}
-	public static class ShieldCooldown extends Timer {}
+	public static class ShieldCooldown extends Timer {
+		@Override
+		public boolean act() {
+			DwarfMech mech = (DwarfMech) target;
+			detach();
+			if (mech.isActive() && mech.disabled()) mech.shield();
+			return true;
+		}
+	}
 	public static class BombCooldown extends Timer {}
 	public static class HookCooldown extends Timer {}
 
+	private static final int BASIC_PRIORITY = PrimedBomb.Fuse.PRIORITY - 1;
+
+	@Override
+	protected boolean deferBasicAction() {
+		if (actPriority == BASIC_PRIORITY) return false;
+		for (Mob mob : Dungeon.level.mobs) {
+			if (!(mob instanceof PrimedBomb) || !mob.isActive()) continue;
+			PrimedBomb.Fuse fuse = mob.buff(PrimedBomb.Fuse.class);
+			if (fuse != null && fuse.cooldown() == 0) {
+				// 不花时间，把同一刻的普攻或移动留到所有引信和爆炸之后。
+				actPriority = BASIC_PRIORITY;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	@Override
+	protected boolean actAfterTerrain() {
+		if (state != HUNTING && deferBasicAction()) return true;
+		return super.actAfterTerrain();
+	}
+
+	@Override
+	protected boolean act() {
+		if (actPriority != BASIC_PRIORITY) return super.act();
+		try {
+			// 爆炸可能击杀目标、致盲或打断机甲。重新检查视野和控制，不再选技能或触发地形。
+			Dungeon.level.updateFieldOfView(this, fieldOfView);
+			return super.actAfterTerrain();
+		} finally {
+			actPriority = MOB_PRIO;
+		}
+	}
+
 	@Override
 	protected boolean prepare(Char victim) {
-		if (distance(victim) > 3 && buff(HookCooldown.class) == null && clearHook(victim)) {
-			hook(victim);
-			return true;
-		}
+		if (actPriority == BASIC_PRIORITY) return false;
 		if (buff(BombCooldown.class) == null && placeBombs(victim.pos)) return true;
-		if (buff(GunCooldown.class) == null) {
-			bursts = 3;
-			Buff.prolong(this, GunCooldown.class, 9f);
-			aimGun(victim.pos);
-			return true;
+		if (clearShot(victim.pos)) {
+			if (buff(ShellCooldown.class) == null) {
+				int cell = shellCenter(victim.pos);
+				if (cell >= 0) {
+					Buff.prolong(this, ShellCooldown.class, 15f);
+					Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
+					aimShell(cell);
+					return true;
+				}
+			}
+			if (buff(GunCooldown.class) == null) {
+				bursts = 3;
+				gunTarget = victim.id();
+				aimGun(victim.pos);
+				return true;
+			}
 		}
-		if (buff(ShellCooldown.class) == null) {
-			Buff.prolong(this, ShellCooldown.class, 15f);
-			Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
-			aimShell(shellCenter(victim.pos));
+		if (victim == Dungeon.hero && distance(victim) > 3 && buff(HookCooldown.class) == null) {
+			Buff.prolong(this, HookCooldown.class, 10f);
+			Sample.INSTANCE.play(Assets.Sounds.HIT_PARRY);
+			Sample.INSTANCE.playDelayed(Assets.Sounds.HIT_PARRY, 0.3f, 1f, 1f);
+			prime(Skill.HOOK, 1, victim.pos, new int[0], new int[0]);
 			return true;
 		}
 		return false;
 	}
 
+	private boolean clearShot(int cell) {
+		return cell != pos && !Dungeon.level.solid[cell] && connected(pos, cell);
+	}
+
 	private void aimShell(int center) {
-		// 落点可以是最外圈墙格，震波只覆盖紧邻的非实心格，无需从墙外构建弹道。
 		prime(Skill.SHELL, 1, center, new int[0], cells(square(center, 1)));
 	}
 
 	private int shellCenter(int target) {
-		return target + PathFinder.NEIGHBOURS9[Random.Int(9)];
+		ArrayList<Integer> possible = square(target, 1);
+		possible.removeIf(cell -> !clearShot(cell));
+		return possible.isEmpty() ? -1 : Random.element(possible);
 	}
 
 	// 抽取弹着点时保留墙和雕像的格子，靠墙时也不增加正中脚下的概率。
 	private int[] gunCenters(int target) {
-		int[] centers = new int[rank() + 2];
+		int[] centers = new int[2 + Math.max(0, phase - 1)];
 		ArrayList<Integer> neighbors = new ArrayList<>();
 		for (int offset : PathFinder.NEIGHBOURS8) neighbors.add(target + offset);
 		int i = 0;
@@ -397,34 +595,89 @@ public class DwarfMech extends ChargingBoss {
 		return marker;
 	}
 
-	// 钩爪把目标拉到机甲身前。闪光弹最远可波及三格，落点不安全时改用其他招式。
-	private boolean clearHook(Char victim) {
-		if (new Ballistica(pos, victim.pos, Ballistica.PROJECTILE).collisionPos != victim.pos) return false;
-		Ballistica pull = new Ballistica(victim.pos, pos, Ballistica.PROJECTILE);
-		if (pull.collisionPos != pos || pull.dist < 2) return false;
-		int landing = pull.path.get(pull.dist-1);
-		for (Mob mob : Dungeon.level.mobs) {
-			if (mob instanceof PrimedBomb && mob.isActive() && Dungeon.level.distance(mob.pos, landing) <= 3) return false;
+	// 勾爪会越过原瞄准点。动画与结算共用这一次射线，命中后才启动位移。
+	private static class HookLine {
+		int impact;
+		int landing;
+		Char caught;
+	}
+
+	private HookLine traceHook() {
+		HookLine line = new HookLine();
+		int target = canSeeEnemy(Dungeon.hero) ? Dungeon.hero.pos : aim;
+		line.impact = line.landing = pos;
+		if (target == pos) return line;
+		Ballistica ray = new Ballistica(pos, target, Ballistica.WONT_STOP);
+		for (int i = 1; i < ray.path.size(); i++) {
+			int cell = ray.path.get(i);
+			line.impact = cell;
+			Char ch = Actor.findChar(cell);
+			if (ch != null && ch.isActive()) {
+				line.caught = ch;
+				line.landing = ray.path.get(1);
+				break;
+			}
+			if (blocked(cell)) break;
+			line.landing = cell;
 		}
+		return line;
+	}
+
+	private boolean blocked(int cell) {
+		return Dungeon.level.solid[cell] || (!Dungeon.level.passable[cell] && !Dungeon.level.avoid[cell]);
+	}
+
+	@Override
+	protected boolean animateSkill(Skill skill, Callback done) {
+		if (skill != Skill.HOOK) return super.animateSkill(skill, done);
+		hookLine = traceHook();
+		if (hookLine.impact == pos || sprite == null || sprite.parent == null
+				|| (!sprite.visible && !Dungeon.level.heroFOV[hookLine.impact])) return false;
+		Sample.INSTANCE.play(Assets.Sounds.CHAINS);
+		sprite.parent.add(new Chains(pos, hookLine.impact, Effects.Type.CHAIN, done));
 		return true;
 	}
 
-	private void hook(Char victim) {
-		Buff.prolong(this, HookCooldown.class, 10f);
-		if (sprite != null && sprite.parent != null && (sprite.visible || Dungeon.level.heroFOV[victim.pos])) {
-			Sample.INSTANCE.play(Assets.Sounds.CHAINS);
-			sprite.parent.add(new Chains(pos, victim.pos, Effects.Type.CHAIN, null));
+	private void hook() {
+		HookLine line = hookLine == null ? traceHook() : hookLine;
+		hookLine = null;
+		if (line.caught == null) {
+			pull(this, line.landing);
+			return;
 		}
+		Char victim = line.caught;
+		if (!victim.isActive() || victim.pos != line.impact) return;
 		hooking = true;
 		try {
 			if (Char.hit(this, victim, false)) {
-				Ballistica ray = new Ballistica(victim.pos, pos, Ballistica.PROJECTILE);
-				WandOfBlastWave.throwChar(victim, ray, ray.dist, false, false, this);
-				if (victim == Dungeon.hero) GLog.w(Messages.get(this, "hook"));
+				registerHit(victim);
+				pull(victim, line.landing);
+			} else if (victim.sprite != null) {
+				victim.sprite.showStatus(CharSprite.NEUTRAL, Messages.get(Char.class, "def_verb"));
 			}
 		} finally {
 			hooking = guaranteedCrit = false;
 		}
+	}
+
+	private void pull(Char ch, int landing) {
+		int start = ch.pos;
+		if (landing == start || Actor.findChar(landing) != null || blocked(landing)
+				|| ch.rooted || Char.hasProp(ch, Property.IMMOVABLE) || SpaceFragment.blocksPassiveDisplacement(ch)
+				|| (Char.hasProp(ch, Property.LARGE) && !Dungeon.level.openSpace[landing])) return;
+		Actor.add(new Pushing(ch, start, landing, () -> {
+			if (!ch.isActive() || ch.pos != start || Actor.findChar(landing) != null) {
+				if (ch.sprite != null) ch.sprite.place(ch.pos);
+				return;
+			}
+			ch.pos = landing;
+			Dungeon.level.occupyCell(ch);
+			if (ch == Dungeon.hero) {
+				Dungeon.hero.interrupt();
+				Dungeon.observe();
+				GameScene.updateFog();
+			}
+		}));
 	}
 
 	private boolean placeBombs(int center) {
@@ -456,7 +709,6 @@ public class DwarfMech extends ChargingBoss {
 		if (count == 0) return false;
 		Buff.prolong(this, BombCooldown.class, 20f);
 		Sample.INSTANCE.play(Assets.Sounds.TRAP);
-		GLog.w(Messages.get(this, "bombs", count));
 		return true;
 	}
 
@@ -494,54 +746,110 @@ public class DwarfMech extends ChargingBoss {
 
 	@Override
 	protected void release(Skill skill) {
-		if (skill == Skill.GUN) {
-			shoot();
-		} else if (skill == Skill.SHELL) {
-			Sample.INSTANCE.play(Assets.Sounds.BLAST);
-			if (Dungeon.level.heroFOV[aim]) {
-				CellEmitter.center(aim).burst(BlastParticle.FACTORY, 16);
+		if (skill == Skill.GUN) shoot();
+		else if (skill == Skill.SHELL) shell();
+		else if (skill == Skill.HOOK) hook();
+	}
+
+	private void shell() {
+		Level level = Dungeon.level;
+		Sample.INSTANCE.play(Assets.Sounds.BLAST);
+		if (level.heroFOV[aim]) CellEmitter.center(aim).burst(BlastParticle.FACTORY, 16);
+		if (raging()) spray();
+		ArrayList<Char> targets = new ArrayList<>();
+		ArrayList<PrimedBomb> bombs = new ArrayList<>();
+		ArrayList<Noisemaker.Attached> attached = new ArrayList<>();
+		boolean trampled = false;
+		boolean hitSelf = false;
+		for (int cell : area) {
+			if (level.map[cell] == Terrain.HIGH_GRASS) {
+				Level.set(cell, Terrain.GRASS);
+				GameScene.updateMap(cell);
+				if (level.heroFOV[cell]) CellEmitter.get(cell).burst(LeafParticle.LEVEL_SPECIFIC, 4);
+				trampled = true;
 			}
-			for (int cell : area) {
-				Char ch = Actor.findChar(cell);
-				if (ch instanceof PrimedBomb) ((PrimedBomb) ch).detonate();
-			}
-			if (!isActive()) return;
-			if (raging()) spray();
-			for (Char ch : victims()) {
-				hitTarget(ch, combatRoll(12, 36), skill);
-				if (!ch.isActive() || !isActive()) continue;
-				if (ch.pos == aim) pushAway(ch, 3);
-				else {
-					// 从受击者所在格沿冲击方向延长，外墙落点本身不能当作弹道起点。
-					Ballistica ray = new Ballistica(ch.pos, ch.pos + (ch.pos - aim), Ballistica.MAGIC_BOLT);
-					WandOfBlastWave.throwChar(ch, ray, 3, false, false, this);
-				}
+			Char ch = Actor.findChar(cell);
+			if (ch == null || !ch.isActive()) continue;
+			attached.addAll(ch.buffs(Noisemaker.Attached.class));
+			if (ch instanceof PrimedBomb) bombs.add((PrimedBomb) ch);
+			else if (ch == this) hitSelf = true;
+			else targets.add(ch);
+		}
+		if (trampled) Dungeon.observe();
+		// 自身最后承伤，避免被自己的炮击击倒时漏掉其他目标。
+		if (hitSelf) targets.add(this);
+		for (Char ch : targets) {
+			boolean direct = ch.pos == aim;
+			hitTarget(ch, direct ? combatRoll(18, 36) : combatRoll(12, 28), Skill.SHELL);
+			if (!ch.isActive() || ch == this || !isActive()) continue;
+			if (direct) pushAway(ch, 3);
+			else {
+				// 从受击者沿径向延长，兼容旧存档瞄准外墙的预警。
+				Ballistica ray = new Ballistica(ch.pos, ch.pos + (ch.pos - aim), Ballistica.MAGIC_BOLT);
+				WandOfBlastWave.throwChar(ch, ray, 3, false, false, this);
 			}
 		}
+
+		// Pushing 会在落地回调里更新坐标。等整组位移结束，再引爆原范围内的炸弹。
+		int[] blast = area;
+		Actor.add(new Actor() {
+			{ actPriority = VFX_PRIO + 9; }
+
+			@Override
+			protected boolean act() {
+				Actor.remove(this);
+				if (Dungeon.level != level) return true;
+				for (PrimedBomb bomb : bombs) bomb.detonate();
+				for (Noisemaker.Attached firecracker : attached) firecracker.explode();
+				for (int cell : blast) Bomb.detonateLit(cell);
+				return true;
+			}
+		});
+	}
+
+	// 预警不考虑挡枪。每发重新读地图与存活角色，上一发击倒的镜像不能继续挡枪。
+	private int impact(int center) {
+		if (pos == center) return center;
+		Ballistica ray = new Ballistica(pos, center, Ballistica.WONT_STOP);
+		for (int i = 1; i < ray.path.size(); i++) {
+			int cell = ray.path.get(i);
+			if (cell == center) break;
+			Char ch = Actor.findChar(cell);
+			if (blocked(cell) || (ch != null && ch.isActive())) return cell;
+		}
+		return center;
 	}
 
 	private void shoot() {
 		int stage = phase;
-		// 旧存档只有一处预警，照原先的十字和发数结算这轮。
+		// 更早的旧档只保存了一处十字。保留其发数，新预警按从上至下、从左至右结算。
 		boolean legacy = points.length == 0;
-		int shots = legacy ? rank() + 2 : points.length;
+		int[] centers = legacy ? new int[rank() + 2] : points.clone();
+		if (legacy) Arrays.fill(centers, aim);
+		else Arrays.sort(centers);
 		firing = true;
 		try {
-			for (int i = 0; i < shots && isActive() && phase == stage; i++) {
-				int center = legacy ? aim : points[i];
-				ArrayList<Char> targets = new ArrayList<>();
-				for (int cell : area) {
-					if (!legacy && !covers(center, cell)) continue;
-					Char ch = Actor.findChar(cell);
-					if (ch != null && ch.isActive() && (ch.alignment != alignment || ch instanceof PrimedBomb)) targets.add(ch);
+			for (int i = 0; i < centers.length && isActive() && phase == stage; i++) {
+				int center = centers[i];
+				int hit = impact(center);
+				if (sprite != null && sprite.parent != null && Dungeon.level.heroFOV[hit] && pos != hit) {
+					BossSprite.tracer(sprite, hit, i);
 				}
-				if (sprite != null && sprite.parent != null && Dungeon.level.heroFOV[center] && pos != center) {
-					BossSprite.tracer(sprite, center, i);
-				}
-				if (legacy && !targets.isEmpty()) attack(targets.get(i % targets.size()));
-				else for (Char ch : targets) {
-					if (!isActive() || phase != stage) break;
-					if (ch.isActive()) attack(ch);
+				if (hit != center) {
+					Char blocker = Actor.findChar(hit);
+					if (blocker != null && blocker.isActive()) attack(blocker);
+				} else {
+					ArrayList<Char> targets = new ArrayList<>();
+					for (int cell : area) {
+						if (!legacy && !covers(center, cell)) continue;
+						Char ch = Actor.findChar(cell);
+						if (ch != null && ch.isActive() && (ch.alignment != alignment || ch instanceof PrimedBomb)) targets.add(ch);
+					}
+					if (legacy && !targets.isEmpty()) attack(targets.get(i % targets.size()));
+					else for (Char ch : targets) {
+						if (!isActive() || phase != stage) break;
+						if (ch.isActive()) attack(ch);
+					}
 				}
 				// 狂暴按弹数排气，不能因一个十字内站了多个目标重复排气。
 				if (isActive() && phase == stage && raging()) spray();
@@ -549,10 +857,25 @@ public class DwarfMech extends ChargingBoss {
 		} finally {
 			firing = false;
 		}
-		// 反伤或控制中断本轮时不追射。目标隐身时只能围绕上次看见的位置重新瞄准。
-		if (isActive() && phase == stage && state == HUNTING && --bursts > 0) {
-			aimGun(enemySeen && enemy != null && enemy.isActive() && enemy.invisible == 0 ? enemy.pos : aim);
-		}
+		// 已瞄准的一轮照常发射。追射只跟踪原目标，隐身、离开视野或被地形隔断都会停火。
+		Actor original = gunTarget == 0 ? enemy : Actor.findById(gunTarget);
+		Char target = original instanceof Char ? (Char) original : null;
+		if (isActive() && phase == stage && state == HUNTING && --bursts > 0 && target != null
+				&& target.isActive() && canSeeEnemy(target) && clearShot(target.pos)) {
+			aimGun(target.pos);
+		} else finishGun(stage);
+	}
+
+	private void finishGun(int stage) {
+		bursts = gunTarget = 0;
+		if (isActive()) Buff.prolong(this, GunCooldown.class, stage == 0 ? 12f : 9f);
+	}
+
+	@Override
+	protected void interruptSkill() {
+		if (pending == Skill.GUN) finishGun(phase);
+		hookLine = null;
+		super.interruptSkill();
 	}
 
 	@Override
@@ -572,12 +895,17 @@ public class DwarfMech extends ChargingBoss {
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put("bursts", bursts);
+		if (pending == Skill.GUN) bundle.put("gun_target", gunTarget);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 		bursts = bundle.getInt("bursts");
-		if (exposed()) properties.remove(Property.INORGANIC);
+		gunTarget = bundle.getInt("gun_target");
+		if (exposed()) {
+			properties.remove(Property.INORGANIC);
+			properties.remove(Property.HEADLESS);
+		}
 	}
 }

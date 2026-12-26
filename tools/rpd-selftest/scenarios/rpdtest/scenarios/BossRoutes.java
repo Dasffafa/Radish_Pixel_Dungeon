@@ -42,6 +42,16 @@ public class BossRoutes implements Scenario {
 			for (int i = 0; i < cells.length; i++) {
 				int cell = cells[i];
 				int terrain = level.map[cell];
+				if (mech && i == 0) {
+					boolean carpet = true;
+					for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
+						int c = throne + y*w + x;
+						carpet &= level.map[c] == Terrain.EMPTY_SP && !level.solid[c] && level.passable[c];
+					}
+					h.check(carpet && !Messages.get(level, "throne_desc").equals(ground.desc(cell % w, cell / w)),
+							"机甲新场地红毯九格完整可通行，移除王座说明");
+					level.map[cell] = Terrain.CUSTOM_DECO;
+				}
 				if (mech && i == 1) {
 					h.check(terrain == Terrain.EMPTY_DECO && level.passable[cell], "机甲新场地拆除召唤台");
 					h.check(!Messages.get(level, "summoning_desc").equals(ground.desc(cell % w, cell / w)),

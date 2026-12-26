@@ -119,7 +119,7 @@ public class Noisemaker extends Bomb {
 			return true;
 		}
 
-		private void explode() {
+		public void explode() {
 			if (bomb == null) return;
 			// 先从携带者移除，避免爆炸击杀携带者时又在原地留下同一枚鞭炮。
 			Noisemaker item = bomb;
@@ -222,6 +222,12 @@ public class Noisemaker extends Bomb {
 				Actor.remove( this );
 				return true;
 			}
+		}
+
+		@Override
+		protected void detonateNow(Heap heap) {
+			triggered = true;
+			trigger(heap);
 		}
 
 		@Override

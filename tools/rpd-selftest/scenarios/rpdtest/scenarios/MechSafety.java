@@ -3,7 +3,6 @@ package rpdtest.scenarios;
 import java.util.Arrays;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -46,7 +45,7 @@ public class MechSafety implements Scenario {
 		Random.pushGenerator(1217L);
 		try {
 			for (int trial=0; trial<9000; trial++) {
-				int rank = trial % 3;
+				int rank = trial % 4;
 				Reflect.set(mech, "phase", rank);
 				int[] points = Reflect.call(mech, "gunCenters", new Class[]{int.class}, cell);
 				HashSet<Integer> unique = new HashSet<>();
@@ -54,17 +53,22 @@ public class MechSafety implements Scenario {
 					spread &= Dungeon.level.distance(c, cell) <= 1 && unique.add(c);
 					if (c == cell) center++;
 				}
-				spread &= points.length == rank + 2;
+				spread &= points.length == (rank <= 1 ? 2 : rank + 1);
 				int target = Reflect.call(mech, "shellCenter", new Class[]{int.class}, cell);
 				for (int n=0; n<9; n++) if (target == cell + PathFinder.NEIGHBOURS9[n]) shell[n]++;
 			}
 		} finally {
 			Random.popGenerator();
 		}
-		h.check(spread, "三阶段分别有2/3/4个不重复的九格落点");
+		h.check(spread, "四阶段分别有2/2/3/4个不重复的九格落点");
 		h.check(center > 6100 && center < 6500, "门边正中脚下的轮数 " + center + "/9000");
-		h.check(Arrays.stream(shell).allMatch(n -> n >= 870 && n <= 1130)
-				&& Arrays.stream(shell).sum() == 9000, "击退弹九格含门和墙等权 " + Arrays.toString(shell));
+		int allowed = 0;
+		for (int dir : PathFinder.NEIGHBOURS9) if (!Dungeon.level.solid[cell + dir]) allowed++;
+		for (int n = 0; n < shell.length; n++) {
+			boolean wall = Dungeon.level.solid[cell + PathFinder.NEIGHBOURS9[n]];
+			h.check(wall ? shell[n] == 0 : Math.abs(shell[n] - 9000f / allowed) < 150,
+					"炮弹跳过门墙，在可达地面等权抽取 " + n + " " + Arrays.toString(shell));
+		}
 	}
 
 	public void run(H h) {
@@ -102,11 +106,7 @@ public class MechSafety implements Scenario {
 			mech.aggro(Dungeon.hero);
 			Reflect.set(Dungeon.hero, "defenseSkill", 0);
 			PrimedBomb bomb = new PrimedBomb();
-			bomb.pos = mech.pos + w + 3;
-			GameScene.add(bomb, 1);
-			h.check(!(boolean)Reflect.call(mech, "clearHook", new Class[]{Char.class}, Dungeon.hero), "钩爪落点恰在闪光弹三格边界也避让");
-			bomb.banish();
-			bomb = new PrimedBomb();
+			Buff.detach(mech, DwarfMech.HookCooldown.class);
 			bomb.pos = mech.pos + w + 1;
 			GameScene.add(bomb, 1);
 			Buff.prolong(mech, DwarfMech.BombCooldown.class, 20);
@@ -114,19 +114,25 @@ public class MechSafety implements Scenario {
 		});
 		h.frames(5);
 		advance(h, 1);
-		h.check(h.heroPos() == cell && h.get(() -> find(DwarfMech.class).buff(DwarfMech.HookCooldown.class) == null),
-				"钩爪落点处于炸弹范围时不会被拉回去，距离 " + h.get(() -> find(DwarfMech.class).distance(Dungeon.hero)));
-		h.screenshot("after");
-		h.require(h.get(() -> pending(find(DwarfMech.class)).equals("GUN")), "改用机枪");
-		h.world("隐身避开后两轮", () -> {
+		h.check(h.heroPos() == cell && h.get(() -> pending(find(DwarfMech.class)).equals("HOOK")),
+				"即使勾爪落点在炸弹范围内，也正常准备勾爪");
+		h.screenshot("hook");
+		advance(h, 1);
+		h.check(h.get(() -> find(DwarfMech.class).distance(Dungeon.hero) == 1
+				&& find(PrimedBomb.class).isActive()), "预热炸弹仍在场时勾爪生效");
+		h.world("准备测试丢失目标", () -> {
 			find(PrimedBomb.class).banish();
-			Buff.prolong(Dungeon.hero, Invisibility.class, 5f);
+			Buff.detach(find(DwarfMech.class), DwarfMech.GunCooldown.class);
 		});
+		move(h, cell);
+		advance(h, 1);
+		h.require(h.get(() -> pending(find(DwarfMech.class)).equals("GUN")), "机枪锁定");
+		h.world("隐身避开后两轮", () -> Buff.prolong(Dungeon.hero, Invisibility.class, 5f));
 		move(h, cell+4);
-		for (int i = 0; i < 2; i++) {
-			advance(h, 1);
-			h.check(h.get(() -> (int) Reflect.get(find(DwarfMech.class), "aim") == cell
-					&& pending(find(DwarfMech.class)).equals("GUN")), "隐身后围绕最后看到的位置开火");
-		}
+		advance(h, 1);
+		h.check(h.get(() -> (int) Reflect.get(find(DwarfMech.class), "aim") == cell
+				&& pending(find(DwarfMech.class)).equals("null")
+				&& find(DwarfMech.class).buff(DwarfMech.GunCooldown.class) != null && marks() == 0),
+				"隐身后只结算已瞄准的一轮，放弃其余连射并冷却");
 	}
 }

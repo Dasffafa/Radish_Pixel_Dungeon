@@ -54,6 +54,10 @@ public class RegrowthBomb extends Bomb {
 	
 	@Override
 	public void explode(int cell) {
+		explode(cell, true);
+	}
+
+	public void explode(int cell, boolean allowResourcePlants) {
 		super.explode(cell);
 		
 		if (Dungeon.level.heroFOV[cell]) {
@@ -106,7 +110,11 @@ public class RegrowthBomb extends Bomb {
 					plant = new Starflower.Seed();
 					break;
 			}
-			Dungeon.level.plant( plant, plantPos);
+			// 机甲的炸弹只生成普通植物和星陨花，玩家的再生炸弹保留原配比。
+			if (!allowResourcePlants && !(plant instanceof Starflower.Seed)) {
+				plant = (Plant.Seed) Generator.randomUsingDefaults(Generator.Category.SEED);
+			}
+			Dungeon.level.plant(plant, plantPos);
 		}
 	}
 	
