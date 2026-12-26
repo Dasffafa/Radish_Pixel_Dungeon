@@ -1,7 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.recipes;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Recipe;
@@ -9,142 +8,113 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionPack;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingChain;
-import com.watabou.utils.Reflection;
+import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 
-/**
- * 奇械师的炼金配方。
- *
- * <p>把最多 3 件投掷武器 / 药剂打包成 1 件物品：
- * 投掷武器 → 投掷武器链，药剂 → 投掷药水包。
- * 这两件物品都可以整包投出，一次性使用其中的全部内容物。</p>
- */
 public final class ArtificerRecipes {
 
 	private ArtificerRecipes() {
 	}
 
-	private static boolean isArtificer() {
-		return Dungeon.hero != null
-				&& Dungeon.hero.hasSubClass(HeroSubClasses.ARTIFICER);
-	}
+	private abstract static class Packing<T extends Item, P extends Item> extends Recipe {
+		private final Class<T> type;
 
-	private static Item copyOf(Item src) {
-		Item copy = Reflection.newInstance(src.getClass());
-		if (copy == null) return null;
-		copy.quantity(1);
-		copy.identify();
-		return copy;
-	}
+		Packing(Class<T> type) {
+			this.type = type;
+		}
 
-	/** 投掷武器 → 投掷武器链 */
-	public static class MissileCombine extends Recipe {
+		abstract P emptyPack();
+		abstract void add(P pack, T unit);
 
 		@Override
 		public boolean testIngredients(ArrayList<Item> ingredients) {
-			if (!isArtificer() || ingredients.isEmpty() || ingredients.size() > 3) return false;
-			if (ingredients.size() == 1 && ingredients.get(0).quantity() < 2) return false;
-			for (Item i : ingredients) {
-				if (!(i instanceof MissileWeapon) || !i.isIdentified()) return false;
+			if (Dungeon.hero == null || !Dungeon.hero.hasSubClass(HeroSubClasses.ARTIFICER)
+					|| ingredients.isEmpty() || ingredients.size() > 3) return false;
+			for (int i = 0; i < ingredients.size(); i++) {
+				Item item = ingredients.get(i);
+				if (!type.isInstance(item) || !item.isIdentified() || item.quantity() < 1
+						|| ingredients.indexOf(item) != i) return false;
 			}
-			return true;
+			return ingredients.size() > 1 || ingredients.get(0).quantity() >= 2;
+		}
+
+		// 炼金界面每格放一件。单独传入一叠时，才从同一叠取两到三件。
+		private int perSlot(ArrayList<Item> ingredients) {
+			return ingredients.size() == 1 ? Math.min(3, ingredients.get(0).quantity()) : 1;
 		}
 
 		@Override
 		public int cost(ArrayList<Item> ingredients) {
-			return ingredients.size() == 1
-					? Math.min(3, ingredients.get(0).quantity())
-					: ingredients.size();
-		}
-
-		private ThrowingChain packOf(ArrayList<Item> ingredients) {
-			ThrowingChain chain = new ThrowingChain();
-			int remaining = 3;
-			for (Item i : ingredients) {
-				int n = Math.min(remaining, i.quantity());
-				for (int k = 0; k < n; k++) {
-					Item copy = copyOf(i);
-					if (copy instanceof MissileWeapon) chain.add((MissileWeapon) copy);
-				}
-				remaining -= n;
-				if (remaining <= 0) break;
-			}
-			return chain;
+			return ingredients.size() * perSlot(ingredients);
 		}
 
 		@Override
 		public Item sampleOutput(ArrayList<Item> ingredients) {
 			if (!testIngredients(ingredients)) return null;
-			return packOf(ingredients);
+			P pack = emptyPack();
+			int amount = perSlot(ingredients);
+			// 破坏球等物品的构造器会随机选取属性，预览不能消耗本局的随机数。
+			Random.pushGenerator(0);
+			try {
+				for (Item item : ingredients) {
+					Item stack = item.duplicate();
+					if (stack == null) return null;
+					for (int n = 0; n < amount; n++) {
+						// 在副本上按背包规则拆分，只有这一叠的最后一件继承已有磨损。
+						Item unit = stack.quantity() == 1 ? stack : stack.split(1);
+						if (unit == null) return null;
+						add(pack, type.cast(unit));
+					}
+				}
+				return pack;
+			} finally {
+				Random.popGenerator();
+			}
 		}
 
 		@Override
 		public Item brew(ArrayList<Item> ingredients) {
-			if (!testIngredients(ingredients)) return null;
-			ThrowingChain out = packOf(ingredients);
-			consume(ingredients);
-			return out;
-		}
-	}
-
-	/** 药剂 → 投掷药水包 */
-	public static class PotionCombine extends Recipe {
-
-		@Override
-		public boolean testIngredients(ArrayList<Item> ingredients) {
-			if (!isArtificer() || ingredients.isEmpty() || ingredients.size() > 3) return false;
-			if (ingredients.size() == 1 && ingredients.get(0).quantity() < 2) return false;
-			for (Item i : ingredients) {
-				if (!(i instanceof Potion) || !i.isIdentified()) return false;
-			}
-			return true;
-		}
-
-		@Override
-		public int cost(ArrayList<Item> ingredients) {
-			return ingredients.size() == 1
-					? Math.min(3, ingredients.get(0).quantity())
-					: ingredients.size();
-		}
-
-		private PotionPack packOf(ArrayList<Item> ingredients) {
-			PotionPack pack = new PotionPack();
-			int remaining = 3;
-			for (Item i : ingredients) {
-				int n = Math.min(remaining, i.quantity());
-				for (int k = 0; k < n; k++) {
-					Item copy = copyOf(i);
-					if (copy instanceof Potion) pack.add((Potion) copy);
-				}
-				remaining -= n;
-				if (remaining <= 0) break;
+			Item pack = sampleOutput(ingredients);
+			if (pack == null) return null;
+			int amount = perSlot(ingredients);
+			for (Item item : ingredients) {
+				if (item.quantity() == amount) item.quantity(0);
+				else item.split(amount);
 			}
 			return pack;
 		}
+	}
 
-		@Override
-		public Item sampleOutput(ArrayList<Item> ingredients) {
-			if (!testIngredients(ingredients)) return null;
-			return packOf(ingredients);
+	public static class MissileCombine extends Packing<MissileWeapon, ThrowingChain> {
+		public MissileCombine() {
+			super(MissileWeapon.class);
 		}
 
 		@Override
-		public Item brew(ArrayList<Item> ingredients) {
-			if (!testIngredients(ingredients)) return null;
-			PotionPack out = packOf(ingredients);
-			consume(ingredients);
-			return out;
+		ThrowingChain emptyPack() {
+			return new ThrowingChain();
+		}
+
+		@Override
+		void add(ThrowingChain pack, MissileWeapon unit) {
+			pack.add(unit);
 		}
 	}
 
-	/** 扣除投入的材料（单堆时最多扣 3 个，多堆时每堆扣 1 个）。 */
-	private static void consume(ArrayList<Item> ingredients) {
-		if (ingredients.size() == 1) {
-			Item only = ingredients.get(0);
-			only.quantity(Math.max(0, only.quantity() - Math.min(3, only.quantity())));
-		} else {
-			for (Item i : ingredients) i.quantity(i.quantity() - 1);
+	public static class PotionCombine extends Packing<Potion, PotionPack> {
+		public PotionCombine() {
+			super(Potion.class);
+		}
+
+		@Override
+		PotionPack emptyPack() {
+			return new PotionPack();
+		}
+
+		@Override
+		void add(PotionPack pack, Potion unit) {
+			pack.add(unit);
 		}
 	}
 }

@@ -34,10 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.AlchemicalCatalyst;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.Brew;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.CrossbowAmmo;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
@@ -49,6 +46,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.utils.PathFinder;
+import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
 import java.util.Map;
@@ -110,12 +108,20 @@ public class Dart extends CrossbowAmmo<Crossbow> {
 
 	protected static final String AC_POTION = "POTION";
 
+	private static int potionLimit(Hero hero) {
+		if (hero == null) return 0;
+		int points = hero.pointsInTalent(Talent.MORE_DARTS);
+		if (points >= 2) return 6;
+		// 旧存档里的药镖专家也能用一瓶药剂涂四枚飞镖。
+		return points > 0 || hero.hasTalent(Talent.MEDART_SPECIALIST) ? 4 : 0;
+	}
+
 	@Override
 	public ArrayList<String> actions(Hero hero) {
 		ArrayList<String> actions = super.actions( hero );
 		actions.add( AC_TIP );
 
-		if (hero.pointsInTalent(Talent.MEDART_SPECIALIST) >= 1 ) {
+		if (potionLimit(hero) > 0) {
 			actions.add( AC_POTION );
 		}
 
@@ -124,13 +130,11 @@ public class Dart extends CrossbowAmmo<Crossbow> {
 
 	@Override
 	public void execute(Hero hero, String action) {
+		boolean tipping = AC_TIP.equals(action) || AC_POTION.equals(action);
+		if (tipping && (!hero.belongings.contains(this) || !actions(hero).contains(action))) return;
 		super.execute(hero, action);
-		if (action.equals(AC_TIP)){
-			GameScene.selectItem(itemSelector);
-		}
-
-		if (action.equals(AC_POTION)){
-			GameScene.selectItem(potionSelector);
+		if (tipping && curUser == hero && curItem == this) {
+			GameScene.selectItem(new TipSelector(hero, AC_POTION.equals(action)));
 		}
 	}
 
@@ -180,217 +184,102 @@ public class Dart extends CrossbowAmmo<Crossbow> {
 		return super.value()/2; //half normal value
 	}
 
-	private final WndBag.ItemSelector itemSelector = new WndBag.ItemSelector() {
+	private class TipSelector extends WndBag.ItemSelector {
+		private final Hero owner;
+		private final boolean potion;
+
+		TipSelector(Hero owner, boolean potion) {
+			this.owner = owner;
+			this.potion = potion;
+		}
 
 		@Override
 		public String textPrompt() {
-			return Messages.get(Dart.class, "prompt");
+			return Messages.get(Dart.class, potion ? "pot_prompt" : "prompt");
 		}
 
 		@Override
-		public Class<?extends Bag> preferredBag(){
-			return VelvetPouch.class;
+		public Class<? extends Bag> preferredBag() {
+			return potion ? PotionBandolier.class : VelvetPouch.class;
 		}
 
-		@Override
-		public boolean itemSelectable(Item item) {
-			return item instanceof Plant.Seed;
-		}
-
-		@Override
-		public void onSelect(final Item item) {
-
-			if (item == null) return;
-
-			final int maxToTip = Math.min(curItem.quantity(), item.quantity()*2);
-			final int maxSeedsToUse = (maxToTip+1)/2;
-
-			final int singleSeedDarts;
-
-			final String[] options;
-
-			if (curItem.quantity() == 1){
-				singleSeedDarts = 1;
-				options = new String[]{
-						Messages.get(Dart.class, "tip_one"),
-						Messages.get(Dart.class, "tip_cancel")};
-			} else {
-				singleSeedDarts = 2;
-				if (maxToTip <= 2){
-					options = new String[]{
-							Messages.get(Dart.class, "tip_two"),
-							Messages.get(Dart.class, "tip_cancel")};
-				} else {
-					options = new String[]{
-							Messages.get(Dart.class, "tip_all", maxToTip, maxSeedsToUse),
-							Messages.get(Dart.class, "tip_two"),
-							Messages.get(Dart.class, "tip_cancel")};
-				}
+		private Class<? extends TippedDart> resultType(Item item) {
+			if (!potion) {
+				return item instanceof Plant.Seed ? TippedDart.types.get(item.getClass()) : null;
 			}
-
-			TippedDart tipResult = TippedDart.getTipped((Plant.Seed) item, 1);
-
-			GameScene.show(new WndOptions( new ItemSprite(item),
-					Messages.titleCase(item.name()),
-					Messages.get(Dart.class, "tip_desc", tipResult.name()) + "\n\n" + tipResult.desc(),
-					options){
-
-				@Override
-				protected void onSelect(int index) {
-					super.onSelect(index);
-
-					if (index == 0 && options.length == 3){
-						if (item.quantity() <= maxSeedsToUse){
-							item.detachAll( curUser.belongings.backpack );
-						} else {
-							item.quantity(item.quantity() - maxSeedsToUse);
-						}
-
-						if (maxToTip < curItem.quantity()){
-							curItem.quantity(curItem.quantity() - maxToTip);
-						} else {
-							curItem.detachAll(curUser.belongings.backpack);
-						}
-
-						TippedDart newDart = TippedDart.getTipped((Plant.Seed) item, maxToTip);
-						if (!newDart.collect()) Dungeon.level.drop(newDart, curUser.pos).sprite.drop();
-
-						curUser.spend( 1f );
-						curUser.busy();
-						curUser.sprite.operate(curUser.pos);
-
-					} else if ((index == 1 && options.length == 3) || (index == 0 && options.length == 2)){
-						item.detach( curUser.belongings.backpack );
-
-						if (curItem.quantity() <= singleSeedDarts){
-							curItem.detachAll( curUser.belongings.backpack );
-						} else {
-							curItem.quantity(curItem.quantity() - singleSeedDarts);
-						}
-
-						TippedDart newDart = TippedDart.getTipped((Plant.Seed) item, singleSeedDarts);
-						if (!newDart.collect()) Dungeon.level.drop(newDart, curUser.pos).sprite.drop();
-
-						curUser.spend( 1f );
-						curUser.busy();
-						curUser.sprite.operate(curUser.pos);
-					}
-				}
-			});
-
-		}
-
-	};
-
-	private final WndBag.ItemSelector potionSelector = new WndBag.ItemSelector() {
-
-		@Override
-		public String textPrompt() {
-			return Messages.get(Dart.class, "pot_prompt");
-		}
-
-		@Override
-		public Class<?extends Bag> preferredBag(){
-			return PotionBandolier.class;
-		}
-
-		@Override
-		public boolean itemSelectable(Item item) {
-			if (!(item instanceof Potion) || item instanceof ExoticPotion || item instanceof Brew || item instanceof AlchemicalCatalyst) {
-				return false;
-			}
-			//没鉴定的药水不能选：确认窗会写出对应的种子和涂药飞镖的名字，点取消又不消耗任何东西，
-			//等于不花代价把背包里的药水全鉴定一遍
-			if (!item.isIdentified()) {
-				return false;
-			}
-			//只有能对应到种子的药水才能选。各种秘药（Elixir）、女儿红陈酿也是 Potion，却没有对应的种子，
-			//选中后拿不到涂药飞镖的种类，会直接崩溃
-			return hasSeed((Potion) item);
-		}
-
-		private boolean hasSeed(Potion potion) {
-			for (Class<? extends Potion> potionClass : types.values()) {
-				if (potionClass.isInstance(potion)) {
-					return true;
-				}
-			}
-			return false;
-		}
-
-		private Plant.Seed convertToSeed(Potion potion) {
+			// 确认窗会预览药效。只接受已鉴定且有对应涂药飞镖的普通药剂。
+			if (!(item instanceof Potion) || !item.isIdentified()) return null;
 			for (Map.Entry<Class<? extends Plant.Seed>, Class<? extends Potion>> entry : types.entrySet()) {
-				Class<? extends Potion> potionClass = entry.getValue();
-				if (potionClass.isInstance(potion)) {
-					try {
-						return entry.getKey().getDeclaredConstructor().newInstance();
-					} catch (Exception e) {
-						return null;
-					}
-				}
+				if (entry.getValue() == item.getClass()) return TippedDart.types.get(entry.getKey());
 			}
 			return null;
 		}
 
 		@Override
-		public void onSelect(final Item item) {
+		public boolean itemSelectable(Item item) {
+			return resultType(item) != null;
+		}
 
-			if (item == null) return;
+		@Override
+		public void onSelect(Item item) {
+			Class<? extends TippedDart> type = resultType(item);
+			if (type == null || !available(item, 1, 1)) return;
 
-			Plant.Seed seed = convertToSeed((Potion) item);
-			if (seed == null) return;
+			int limit = potion ? potionLimit(owner) : 2;
+			int single = Math.min(quantity(), limit);
+			int all = potion ? single : Math.min(quantity(), item.quantity() * 2);
+			String one = potion ? Messages.get(Dart.class, "tip_potion", single)
+					: Messages.get(Dart.class, single == 1 ? "tip_one" : "tip_two");
+			String cancel = Messages.get(Dart.class, "tip_cancel");
+			String[] options = all > single
+					? new String[]{Messages.get(Dart.class, "tip_all", all, (all + 1) / 2), one, cancel}
+					: new String[]{one, cancel};
 
-			final int singleSeedDarts;
-
-			final String[] options;
-
-			// 守望4-3 药水涂飞镖数量加成
-			int baseDarts = 4;
-			if (Dungeon.hero != null && Dungeon.hero.hasTalent(Talent.MORE_DARTS)) {
-				int points = Dungeon.hero.pointsInTalent(Talent.MORE_DARTS);
-				// +1: 4枚, +2: 6枚
-				baseDarts = (points >= 2) ? 6 : 4;
-			}
-			//手里的飞镖不够数时只涂现有的这些。原先固定产出 4（6）枚，
-			//只剩 1 枚飞镖也能换回 4 枚涂药飞镖，等于凭空多出飞镖
-			singleSeedDarts = Math.min(curItem.quantity(), baseDarts);
-			options = new String[]{
-					Messages.get(Dart.class, "tip_potion", singleSeedDarts),
-					Messages.get(Dart.class, "tip_cancel")};
-
-			TippedDart tipResult = TippedDart.getTipped(seed, 1);
-
-			GameScene.show(new WndOptions(new ItemSprite(seed),
-					Messages.titleCase(seed.name()),
-					Messages.get(Dart.class, "tip_pdesc", tipResult.name(), baseDarts) + "\n\n" + tipResult.desc(),
-					options) {
+			TippedDart result = Reflection.newInstance(type);
+			if (result == null) return;
+			String text = potion ? Messages.get(Dart.class, "tip_pdesc", result.name(), limit)
+					: Messages.get(Dart.class, "tip_desc", result.name());
+			GameScene.show(new WndOptions(new ItemSprite(item),
+					Messages.titleCase(item.isPainting() ? item.title() : item.name()),
+					text + "\n\n" + result.desc(), options) {
+				private boolean handled;
 
 				@Override
 				protected void onSelect(int index) {
-					super.onSelect(index);
+					if (handled) return;
+					handled = true;
+					if (index < 0 || index >= options.length - 1) return;
+					int count = index == 0 ? all : single;
+					int cost = potion ? 1 : (count + 1) / 2;
+					if (!available(item, count, cost) || resultType(item) != type) return;
 
-					if (index == 0) {
-						seed.detach(curUser.belongings.backpack);
-						item.detach(curUser.belongings.backpack);
+					take(item, cost);
+					take(Dart.this, count);
+					result.quantity(count);
+					if (!result.collect()) Dungeon.level.drop(result, owner.pos).sprite.drop();
 
-						if (curItem.quantity() <= singleSeedDarts) {
-							curItem.detachAll(curUser.belongings.backpack);
-						} else {
-							curItem.quantity(curItem.quantity() - singleSeedDarts);
-						}
-
-						TippedDart newDart = TippedDart.getTipped(seed, singleSeedDarts);
-						if (!newDart.collect()) Dungeon.level.drop(newDart, curUser.pos).sprite.drop();
-
-						curUser.spend(1f);
-						curUser.busy();
-						curUser.sprite.operate(curUser.pos);
-					}
+					owner.spend(1f);
+					owner.busy();
+					owner.sprite.operate(owner.pos);
 				}
 			});
-
 		}
 
-	};
+		// 确认前重新核对选中的两叠物品，避免其他操作改写 curItem 后扣错材料。
+		private boolean available(Item item, int count, int cost) {
+			return owner == Dungeon.hero && owner.isAlive()
+					&& (!potion || potionLimit(owner) >= count)
+					&& owner.belongings.contains(Dart.this) && quantity() >= count
+					&& owner.belongings.contains(item) && item.quantity() >= cost;
+		}
 
+		private void take(Item stack, int count) {
+			if (count == 1) stack.detach(owner.belongings.backpack);
+			else if (count == stack.quantity()) stack.detachAll(owner.belongings.backpack);
+			else {
+				stack.quantity(stack.quantity() - count);
+				Item.updateQuickslot();
+			}
+		}
+	}
 }

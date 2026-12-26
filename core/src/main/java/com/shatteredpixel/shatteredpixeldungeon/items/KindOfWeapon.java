@@ -406,6 +406,21 @@ abstract public class KindOfWeapon extends EquipableItem {
 		return result;
 	}
 
+	// 千本和破坏球只借用武器的伤害值，不结算主手命中效果，也不覆盖主手的掷点标记。
+	public final int sampleDamageRoll(Char owner, int attempts) {
+		boolean nested = selectingRoll;
+		Runnable previous = rollEffect;
+		int edge = rollEdge;
+		selectingRoll = true;
+		try {
+			return lowestDamageRoll(owner, attempts);
+		} finally {
+			selectingRoll = nested;
+			rollEffect = previous;
+			rollEdge = edge;
+		}
+	}
+
 	public final int lowestDamageRoll(Char owner, int attempts) {
 		return selectRoll(owner, attempts, false);
 	}

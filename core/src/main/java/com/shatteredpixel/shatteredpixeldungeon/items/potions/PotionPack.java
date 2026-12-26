@@ -19,7 +19,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.potions;
 
 import com.shatteredpixel.shatteredpixeldungeon.events.ItemUseEvent;
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -67,7 +66,7 @@ public class PotionPack extends Item {
 		if (!potions.isEmpty()) {
 			sb.append( "\n\n" );
 			for (Potion p : potions) {
-				sb.append( "\n• " ).append( p.name() );
+				sb.append( "\n• " ).append( p.title() );
 			}
 		}
 		return sb.toString();
@@ -75,16 +74,21 @@ public class PotionPack extends Item {
 
 	@Override
 	protected void onThrow( int cell ) {
-		if (curUser == null) {
+		if (potions.isEmpty()) return;
+		Hero user = curUser;
+		if (user == null) {
+			super.onThrow(cell);
 			return;
 		}
-		for (Potion p : potions) {
+		// 药剂或消耗事件触发后续效果时，同一包材料不能再结算一次。
+		ArrayList<Potion> contents = new ArrayList<>(potions);
+		potions.clear();
+		for (Potion p : contents) {
 			if (p != null) {
 				p.shatter( cell );
 			}
 		}
-		if (!potions.isEmpty()) ItemUseEvent.consumed(curUser, this);
-		potions.clear();
+		ItemUseEvent.consumed(user, this);
 	}
 
 	@Override

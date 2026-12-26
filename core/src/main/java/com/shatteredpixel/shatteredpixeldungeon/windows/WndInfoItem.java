@@ -62,7 +62,7 @@ public class WndInfoItem extends Window {
 		INSTANCE = this;
 
 		if (heap.type == Heap.Type.HEAP) {
-			fillFields( heap.peek() );
+			fillFields(heap.peek(), 0);
 
 		} else {
 			fillFields( heap );
@@ -71,6 +71,10 @@ public class WndInfoItem extends Window {
 	}
 	
 	public WndInfoItem( Item item ) {
+		this(item, 0);
+	}
+
+	protected WndInfoItem(Item item, int titleInset) {
 		super();
 
 		if (INSTANCE != null){
@@ -78,7 +82,7 @@ public class WndInfoItem extends Window {
 		}
 		INSTANCE = this;
 		
-		fillFields( item );
+		fillFields(item, titleInset);
 	}
 
 	@Override
@@ -100,12 +104,12 @@ public class WndInfoItem extends Window {
 		
 		RenderedTextBlock txtInfo = PixelScene.renderTextBlock( heap.info(), 6 );
 
-		layoutFields(titlebar, txtInfo);
+		layoutFields(titlebar, txtInfo, 0);
 	}
 	
-	private void fillFields( Item item ) {
+	private void fillFields(Item item, int titleInset) {
 		if (UITheme.isDiceMage()) {
-			layoutDiceItem(item);
+			layoutDiceItem(item, titleInset);
 			return;
 		}
 		
@@ -121,10 +125,10 @@ public class WndInfoItem extends Window {
 		
 		RenderedTextBlock txtInfo = PixelScene.renderTextBlock( item.displayInfo(), 6 );
 		
-		layoutFields(titlebar, txtInfo);
+		layoutFields(titlebar, txtInfo, titleInset);
 	}
 
-	private void layoutFields(IconTitle title, RenderedTextBlock info) {
+	private void layoutFields(IconTitle title, RenderedTextBlock info, int titleInset) {
 		description = info;
 		int width = WIDTH_MIN;
 
@@ -138,7 +142,7 @@ public class WndInfoItem extends Window {
 			info.maxWidth(width);
 		}
 
-		title.setRect( 0, 0, width, 0 );
+		title.setRect( 0, 0, width - titleInset, 0 );
 		add( title );
 
 		info.setPos(title.left(), title.bottom() + GAP);
@@ -156,7 +160,7 @@ public class WndInfoItem extends Window {
 		layoutDiceFields(titlebar, "[LOOT]", heap.info(), width, DiceMageUI.GREY_LINE);
 	}
 
-	private void layoutDiceItem(Item item) {
+	private void layoutDiceItem(Item item, int titleInset) {
 		int width = PixelScene.landscape() ? 150 : 132;
 		chrome.hardlight(DiceMageUI.DARK);
 		int lineColor = DiceMageUI.itemLineColor(item, item.isEquipped(Dungeon.hero));
@@ -169,13 +173,13 @@ public class WndInfoItem extends Window {
 
 		RenderedTextBlock title = PixelScene.renderTextBlock("[ITEM] " + item.name(), 8);
 		title.hardlight(lineColor);
-		title.maxWidth(width - DICE_ICON - (int)DICE_PAD * 4);
+		title.maxWidth(width - DICE_ICON - (int)DICE_PAD * 4 - titleInset);
 		title.setPos(DICE_ICON + DICE_PAD * 3, DICE_PAD);
 		add(title);
 
 		RenderedTextBlock tags = PixelScene.renderTextBlock(itemTags(item), 6);
 		tags.hardlight(DiceMageUI.CREAM);
-		tags.maxWidth(width - DICE_ICON - (int)DICE_PAD * 4);
+		tags.maxWidth(width - DICE_ICON - (int)DICE_PAD * 4 - titleInset);
 		tags.setPos(title.left(), title.bottom() + 1);
 		add(tags);
 

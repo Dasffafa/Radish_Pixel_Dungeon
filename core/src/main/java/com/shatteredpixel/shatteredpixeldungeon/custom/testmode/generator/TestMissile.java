@@ -2,12 +2,12 @@ package com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator;
 
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
-import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Bolas;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BreakBall;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.FishingSpear;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ForceCube;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.HeavyBoomerang;
@@ -21,7 +21,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingHa
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingKnife;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpear;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpike;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Senbon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingStone;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Tomahawk;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Trident;
@@ -87,7 +86,7 @@ public class TestMissile extends TestGenerator {
             }
             GLog.i(Messages.get(this, "collect_success", m.name()));
         }else{
-            m.doDrop(curUser);
+            Dungeon.level.drop(m, Dungeon.hero.pos).sprite.drop();
         }
     }
 
@@ -148,11 +147,13 @@ public class TestMissile extends TestGenerator {
                 return Senbon.class;
             case 16:
                 return ThrowingSpike.class;
+            case 17:
+                return BreakBall.class;
         }
     }
 
-    // idToMissile 里的投掷武器数。投掷尖刺是游戏里正常会掉的 1 阶投掷武器，这里以前没有它
-    private static final int MISSILE_COUNT = 17;
+    // selected 会存档，追加新投武时保留旧序号。
+    private static final int MISSILE_COUNT = 18;
 
     private void buildList() {
         if (missileList.isEmpty()) {
@@ -242,7 +243,9 @@ public class TestMissile extends TestGenerator {
                         updateText();
                     }
                 };
-                Image im = new ItemSprite(Objects.requireNonNull(Reflection.newInstance(missileList.get(i))).image);
+                // 破坏球实例会随机决定外观和重量，打开面板时只取固定图标。
+                Image im = new ItemSprite(missileList.get(i) == BreakBall.class ? ItemSpriteSheet.BREAK_BALL_1
+                        : Objects.requireNonNull(Reflection.newInstance(missileList.get(i))).image);
                 im.scale.set(1.0f);
                 btn.icon(im);
                 btn.setRect(left + placed * BTN_SIZE, top + (row - 1) * (BTN_SIZE + GAP), BTN_SIZE, BTN_SIZE);

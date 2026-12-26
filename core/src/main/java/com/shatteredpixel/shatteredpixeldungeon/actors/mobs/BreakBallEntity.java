@@ -10,8 +10,11 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BreakBall;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.BreakBallSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
+import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 
@@ -108,6 +111,10 @@ public class BreakBallEntity extends Mob {
 
 	public void collectToHero() {
 		if ( !isAlive() ) return;
+		if ( brokenAfterFlight ) {
+			shatter();
+			return;
+		}
 
 		CellEmitter.get( Dungeon.hero.pos ).burst( Speck.factory( Speck.WOOL ), 8 );
 		Sample.INSTANCE.play( Assets.Sounds.ITEM );
@@ -130,18 +137,40 @@ public class BreakBallEntity extends Mob {
 
 	@Override
 	protected boolean act() {
+		// 最后一次发射的动画中途存档，读档后不再有飞行回调负责销毁。
+		if ( brokenAfterFlight && !BreakBallFlight.isFlying() ) {
+			shatter();
+			return true;
+		}
 		spend( TICK );
 		return true;
 	}
 
-	// 英雄换位/点击交互改为收回背包
+	private boolean canChoose( Char hero ) {
+		return hero == Dungeon.hero && hero.isAlive() && isAlive() && canInteract( hero )
+				&& Dungeon.level.mobs.contains( this ) && !BreakBallFlight.isFlying();
+	}
+
+	// 最后一颗球放下后背包里已没有操作入口，直接对点中的这颗球操作。
 	@Override
 	public boolean interact( Char c ) {
-		if ( c == Dungeon.hero && !BreakBallFlight.isFlying() ) {
-			collectToHero();
-			Dungeon.hero.spendAndNext( Actor.TICK );
-			return true;
-		}
+		if ( !canChoose( c ) ) return true;
+		Game.runOnRenderThread( () -> {
+			if ( !canChoose( c ) ) return;
+			GameScene.show( new WndOptions( sprite(), Messages.titleCase( name() ), description(),
+					Messages.get( BreakBall.class, "ac_knock" ), Messages.get( BreakBall.class, "ac_recall" ) ) {
+				@Override
+				protected void onSelect( int index ) {
+					if ( !canChoose( c ) || !Dungeon.hero.ready ) return;
+					if ( index == 0 ) {
+						BreakBall.startKnock( BreakBallEntity.this );
+					} else if ( index == 1 ) {
+						collectToHero();
+						Dungeon.hero.spendAndNext( Actor.TICK );
+					}
+				}
+			} );
+		} );
 		return true;
 	}
 
@@ -193,6 +222,7 @@ public class BreakBallEntity extends Mob {
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
 		sourceItem = (BreakBall) bundle.get( SOURCE_ITEM );
+		brokenAfterFlight = sourceItem != null && sourceItem.durabilityLeft() <= 0;
 		applySpriteVariant();
 	}
 }

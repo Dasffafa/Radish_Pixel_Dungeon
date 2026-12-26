@@ -728,12 +728,7 @@ public abstract class Wand extends Item {
 		modTarget = null;
 		twinCast = false;
 
-		if (hero.hasTalent(Talent.DUEL_DANCE)) {
-			if (hero.buff(Talent.DuelDanceWandTracker.class) != null) {
-				Buff.detach(hero, Talent.DuelDanceWandTracker.class);
-				timeToZap *= (0.84f - 0.17f * hero.pointsInTalent(Talent.DUEL_DANCE));
-			}
-		}
+		timeToZap *= Talent.duelDanceMultiplier(hero, true);
 
 		if (hero.belongings.contains(this) && hero.hasTalent(Talent.MAGIC_TACTICS)) {
 			int talentLevel = curUser.pointsInTalent(Talent.MAGIC_TACTICS);
@@ -742,15 +737,11 @@ public abstract class Wand extends Item {
 				timeToZap = -hero.cooldown();
 		}
 
-		if( !(hero.buff(MagicStick.class)!=null && isMagesStaff)) {
-			curUser.spendAndNext(timeToZap);
-		}else{
+		if (hero.buff(MagicStick.class) != null && isMagesStaff) {
 			hero.buff(MagicStick.class).detach();
-			curUser.spendAndNext(0);
+			timeToZap = 0;
 		}
-
-		if (hero.hasTalent(Talent.DUEL_DANCE) && hero.cooldown() >= 0)
-			Buff.affect(hero, Talent.DuelDanceMissileTracker.class, hero.cooldown());
+		Talent.finishDuelDanceAction(curUser, timeToZap, true);
 
 		if(hero.heroClass == HeroClasses.RECTOR){
 			FaithObstruction failed = Dungeon.hero.buff(FaithObstruction.class);

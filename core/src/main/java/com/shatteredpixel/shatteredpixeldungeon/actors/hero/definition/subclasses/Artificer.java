@@ -1,19 +1,24 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses;
 
-import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.HeroIcon;
 import com.watabou.utils.Bundle;
@@ -64,6 +69,18 @@ public class Artificer extends HeroSubClass {
 		if (!hit || !wasEnemy || enemy == null) {
 			return;
 		}
+		// 上一次法杖的附加伤害是转职能力，末枚投武离开背包后仍然生效。
+		Item w = hero.belongings.attackingWeapon();
+		if (w instanceof MissileWeapon) {
+			LastWand lw = hero.buff( LastWand.class );
+			if (lw != null && lw.wandClass != null && !lw.wandClass.isEmpty()) {
+				enemy.damage( new com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo(
+						Math.max( 2, 2 + lw.wandLevel ),
+						com.shatteredpixel.shatteredpixeldungeon.damage.DamageType.MAGICAL,
+						hero, w, this ) );
+			}
+		}
+
 		int pts = hero.pointsInTalent( Talent.CIRCUIT_CHAIN );
 		if (pts <= 0) {
 			return;
@@ -73,7 +90,7 @@ public class Artificer extends HeroSubClass {
 		ArrayList<MissileWeapon> missiles = hero.belongings.getAllItems( MissileWeapon.class );
 		ArrayList<MissileWeapon> usable = new ArrayList<>();
 		for (MissileWeapon m : missiles) {
-			if (m != null && m.durabilityLeft() > 0) {
+			if (m.canSpendCircuitDurability(hero, cost)) {
 				usable.add( m );
 			}
 		}
@@ -81,19 +98,7 @@ public class Artificer extends HeroSubClass {
 			return;
 		}
 		MissileWeapon m = Random.element( usable );
-		m.repair( -Math.min( cost, m.durabilityLeft() ) );
-
-		// 投掷武器继承上一次使用法杖的特性：附加魔法伤害
-		com.shatteredpixel.shatteredpixeldungeon.items.Item w = hero.belongings.attackingWeapon();
-		if (w instanceof MissileWeapon) {
-			LastWand lw = hero.buff( LastWand.class );
-			if (lw != null && !lw.wandClass.isEmpty()) {
-				enemy.damage( new com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo(
-						Math.max( 2, 2 + lw.wandLevel ),
-						com.shatteredpixel.shatteredpixeldungeon.damage.DamageType.MAGICAL,
-						hero, w, this ) );
-			}
-		}
+		m.spendCircuitDurability(hero, cost);
 	}
 
 	// ===== 投掷武器继承上一次法杖的特性 =====
@@ -148,34 +153,27 @@ public class Artificer extends HeroSubClass {
 		}
 	}
 
- // ===== 即用改装：把武器/护甲改装给友方单位 =====
- // ===== 投掷武器链 / 药水包：先制作（5 回合），再投掷 =====
-
-	public static boolean hasMissiles( Hero hero ) {
-		return hero != null && !hero.belongings.getAllItems( MissileWeapon.class ).isEmpty();
+	private static ArrayList<MissileWeapon> usableMissiles(Hero hero) {
+		ArrayList<MissileWeapon> result = new ArrayList<>();
+		for (MissileWeapon missile : hero.belongings.getAllItems(MissileWeapon.class)) {
+			if (missile.quantity() > 0 && missile.durabilityLeft() > 0) result.add(missile);
+		}
+		return result;
 	}
 
-	public static boolean hasPotions( Hero hero ) {
-		return hero != null && !hero.belongings.getAllItems( com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion.class ).isEmpty();
-	}
-
-    public static boolean craftChain( Hero hero ) {
-        if (hero == null || !hero.hasSubClass(com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses.ARTIFICER)
-                || !hasMissiles( hero )) {
-            return false;
-        }
-		Buff.affect( hero, ChainReady.class );
-		hero.spendAndNext( 5f );
+	public static boolean craftChain(Hero hero) {
+		if (hero == null || !hero.hasSubClass(HeroSubClasses.ARTIFICER)
+				|| hero.buff(ChainReady.class) != null || usableMissiles(hero).isEmpty()) return false;
+		Buff.affect(hero, ChainReady.class);
+		hero.spendAndNext(5f);
 		return true;
 	}
 
-    public static boolean craftPack( Hero hero ) {
-        if (hero == null || !hero.hasSubClass(com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses.ARTIFICER)
-                || !hasPotions( hero )) {
-            return false;
-        }
-		Buff.affect( hero, PackReady.class );
-		hero.spendAndNext( 5f );
+	public static boolean craftPack(Hero hero) {
+		if (hero == null || !hero.hasSubClass(HeroSubClasses.ARTIFICER)
+				|| hero.buff(PackReady.class) != null || hero.belongings.getItem(Potion.class) == null) return false;
+		Buff.affect(hero, PackReady.class);
+		hero.spendAndNext(5f);
 		return true;
 	}
 
@@ -205,50 +203,52 @@ public class Artificer extends HeroSubClass {
         }
     }
 
-    public static boolean throwChain( Hero hero, int cell ) {
-        if (hero == null || !hero.hasSubClass(com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses.ARTIFICER)) {
-            return false;
-        }
-        ArrayList<MissileWeapon> missiles = new ArrayList<>( hero.belongings.getAllItems( MissileWeapon.class ) );
-        boolean any = false;
-        for (MissileWeapon m : missiles) {
-            if (m != null && m.durabilityLeft() > 0) {
-                m.cast( hero, cell );
-                if (m.durabilityLeft() > 0) {
-                    m.repair( -Math.min( 1f, m.durabilityLeft() ) );
-                }
-                any = true;
-            }
-        }
-        return any;
-    }
+	public static boolean throwChain(Hero hero, int cell) {
+		if (hero == null || !hero.hasSubClass(HeroSubClasses.ARTIFICER)
+				|| hero.buff(ChainReady.class) == null) return false;
+		ArrayList<MissileWeapon> missiles = usableMissiles(hero);
+		if (missiles.isEmpty()) return false;
 
-    public static boolean throwPotionPack( Hero hero, int cell ) {
-        if (hero == null || !hero.hasSubClass(com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses.ARTIFICER)) {
-            return false;
-        }
-        ArrayList<com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion> potions =
-                new ArrayList<>( hero.belongings.getAllItems( com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion.class ) );
-        boolean any = false;
-        for (com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion p : potions) {
-            if (p != null && p.quantity() > 0) {
-                p.shatter( cell );
-                if (p.quantity() > 1) {
-                    p.quantity( p.quantity() - 1 );
-                } else {
-                    p.detach( hero.belongings.backpack );
-                }
-                any = true;
-            }
-        }
-        return any;
-    }
+		Buff.detach(hero, ChainReady.class);
+		hero.sprite.zap(cell);
+		hero.playAnimationNoTime(null);
+		int[] pending = {missiles.size()};
+		// 各堆都走自己的落点和耐久逻辑。千本整束也只算一次回调。
+		for (MissileWeapon missile : missiles) {
+			missile.launchFromChain(hero, cell, () -> {
+				if (--pending[0] == 0) {
+					hero.animationBusy = false;
+					Talent.finishDuelDanceAction(hero, hero.applyLethalMomentum(Actor.TICK), false);
+				}
+			});
+		}
+		return true;
+	}
+
+	public static boolean throwPotionPack(Hero hero, int cell) {
+		if (hero == null || !hero.hasSubClass(HeroSubClasses.ARTIFICER)
+				|| hero.buff(PackReady.class) == null || Dungeon.level == null
+				|| cell < 0 || cell >= Dungeon.level.length()) return false;
+		int landing = new Ballistica(hero.pos, cell, Ballistica.PROJECTILE).collisionPos;
+		if (!Dungeon.level.insideMap(landing)) return false;
+		ArrayList<Potion> potions = hero.belongings.getAllItems(Potion.class);
+		if (potions.isEmpty()) return false;
+		Buff.detach(hero, PackReady.class);
+		for (Potion potion : potions) {
+			Potion single = (Potion) potion.detach(hero.belongings.backpack);
+			if (single != null) single.shatter(landing);
+		}
+		hero.spendAndNext(Actor.TICK);
+		return true;
+	}
 
 	public static boolean canReadyModify( Hero hero, Char ally, Item gear ) {
-        return hero != null && hero.hasSubClass(com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses.ARTIFICER)
+		return hero != null && hero.hasSubClass(HeroSubClasses.ARTIFICER)
 				&& hero.pointsInTalent( Talent.READY_MODIFICATION ) > 0
 				&& ally instanceof Mob && ally.isAlive() && ally.alignment == Char.Alignment.ALLY
-				&& (gear instanceof Weapon || gear instanceof Armor) && !Pickaxe.neededForQuest(gear);
+				&& (gear instanceof Weapon || gear instanceof Armor) && !Pickaxe.neededForQuest(gear)
+				// 弓弩射出的临时弹体也属于投武，但不能成为友军的装备。
+				&& (!(gear instanceof MissileWeapon) || hero.belongings.contains(gear));
 	}
 
 	public static boolean readyModify( Hero hero, Char ally, Item gear ) {
@@ -287,7 +287,7 @@ public class Artificer extends HeroSubClass {
 			mob.mobEquipment.armor = (Armor) gear;
 		}
 		if (previous != null) {
-			com.shatteredpixel.shatteredpixeldungeon.Dungeon.level.drop( previous, ally.pos ).sprite.drop();
+			Dungeon.level.drop( previous, ally.pos ).sprite.drop();
 		}
 		((EquipableItem) gear).activate( ally );
 		int points = hero.pointsInTalent( Talent.READY_MODIFICATION );

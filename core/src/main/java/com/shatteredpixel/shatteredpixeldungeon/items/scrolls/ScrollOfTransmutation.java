@@ -247,7 +247,10 @@ public class ScrollOfTransmutation extends InventoryScroll {
 		n.level(0);
 		n.quantity(1);
 		int level = w.trueLevel();
-		if (level > 0) {
+		if (n instanceof MissileWeapon) {
+			// 投武的逐级升级会与背包中的同级物品合堆，不能用来创建嬗变结果。
+			n.level(level);
+		} else if (level > 0) {
 			n.upgrade( level );
 		} else if (level < 0) {
 			n.degrade( -level );

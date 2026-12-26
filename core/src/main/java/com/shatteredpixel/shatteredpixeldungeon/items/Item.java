@@ -841,52 +841,34 @@ public class Item implements Bundlable {
 		user.sprite.zap( cell );
 		user.busy();
 
-		throwSound();
-
-		Char enemy = Actor.findChar( cell );
+		Char enemy = Actor.findChar(cell);
 		QuickSlotButton.target(enemy);
-		final boolean rapid = rapidThrow(user, enemy);
-		final MissileWeapon.SplitShot splitShot = this instanceof MissileWeapon
-				? ((MissileWeapon) this).launchSplitProjectiles(user, cell) : null;
-		
-		final float delay = castDelay(user, dst);
+		boolean rapid = rapidThrow(user, enemy);
+		float delay = castDelay(user, dst);
+		// 按格子飞行时要在落地后重查目标，视野外的敌人同样能触发投掷天赋。
+		boolean tracking = enemy != null && enemy.sprite != null && enemy.sprite.visible;
+		launchThrow(user, cell, enemy, () -> applyThrowTalents(user,
+				tracking ? enemy : Actor.findChar(cell), delay, rapid));
+	}
 
-		//目标必须是“看得见的敌人”才让飞弹追着它的精灵走；
-		//否则（没有精灵 / 精灵不可见）走按格子落点的分支，避免飞弹与卡回合
+	// 只处理飞行和落点。奇械师的武器链要等所有投武落地后再统一结算回合。
+	protected void launchThrow(Hero user, int cell, Char enemy, Callback landed) {
+		throwSound();
+		MissileWeapon.SplitShot splitShot = this instanceof MissileWeapon
+				? ((MissileWeapon) this).launchSplitProjectiles(user, cell) : null;
+		Callback impact = () -> {
+			curUser = user;
+			Item item = detach(user.belongings.backpack);
+			if (item instanceof MissileWeapon) ((MissileWeapon) item).bindSplitShot(splitShot);
+			if (item != null) item.onThrow(cell);
+			if (item instanceof MissileWeapon) ((MissileWeapon) item).finishPendingSplitShot();
+			landed.call();
+		};
+		MissileSprite missile = (MissileSprite) user.sprite.parent.recycle(MissileSprite.class);
 		if (enemy != null && enemy.sprite != null && enemy.sprite.visible) {
-			((MissileSprite) user.sprite.parent.recycle(MissileSprite.class)).
-					reset(user.sprite,
-							enemy.sprite,
-							this,
-							new Callback() {
-						@Override
-						public void call() {
-							curUser = user;
-							Item i = Item.this.detach(user.belongings.backpack);
-							if (i instanceof MissileWeapon) ((MissileWeapon) i).bindSplitShot(splitShot);
-							if (i != null) i.onThrow(cell);
-							if (i instanceof MissileWeapon) ((MissileWeapon) i).finishPendingSplitShot();
-							applyThrowTalents( user, enemy, delay, rapid );
-						}
-					});
+			missile.reset(user.sprite, enemy.sprite, this, impact);
 		} else {
-			((MissileSprite) user.sprite.parent.recycle(MissileSprite.class)).
-					reset(user.sprite,
-							cell,
-							this,
-							new Callback() {
-						@Override
-						public void call() {
-							curUser = user;
-							Item i = Item.this.detach(user.belongings.backpack);
-							if (i instanceof MissileWeapon) ((MissileWeapon) i).bindSplitShot(splitShot);
-							if (i != null) i.onThrow(cell);
-							if (i instanceof MissileWeapon) ((MissileWeapon) i).finishPendingSplitShot();
-							//落点重新取一次目标：视野外的敌人没有可见精灵，飞弹按格子落下，
-							//命中谁要以落地那一刻站在这一格上的角色为准，天赋效果也要照常结算
-							applyThrowTalents( user, Actor.findChar(cell), delay, rapid );
-						}
-					});
+			missile.reset(user.sprite, cell, this, impact);
 		}
 	}
 
@@ -917,10 +899,16 @@ public class Item implements Bundlable {
 		}
 		if (rapid) {
 			Buff.detach(user, Talent.LethalMomentumTracker.class);
-			user.next();
+			if (user.hasTalent(Talent.DUEL_DANCE)) spendThrowTime(user, 0f);
+			else user.next();
 		} else {
-			user.spendAndNext(user.applyLethalMomentum(delay));
+			spendThrowTime(user, user.applyLethalMomentum(delay));
 		}
+	}
+
+	protected final void spendThrowTime(Hero user, float delay) {
+		if (this instanceof MissileWeapon) Talent.finishDuelDanceAction(user, delay, false);
+		else user.spendAndNext(delay);
 	}
 
 	private boolean rapidThrow(Hero user, Char enemy) {
@@ -941,7 +929,7 @@ public class Item implements Bundlable {
 				.readyModify( user, ally, this )) {
 			user.sprite.zap( cell );
 			throwSound();
-			user.spendAndNext( castDelay( user, cell ) );
+			spendThrowTime(user, castDelay(user, cell));
 		}
 		return true;
 	}
@@ -966,7 +954,7 @@ public class Item implements Bundlable {
 								curUser = user;
 								Item i = Item.this.detach(user.belongings.backpack);
 								if (i != null) i.onThrow(cell);
-								user.spendAndNext(delay);
+								spendThrowTime(user, delay);
 								addBleedingEffect(cell);
 							}
 						});

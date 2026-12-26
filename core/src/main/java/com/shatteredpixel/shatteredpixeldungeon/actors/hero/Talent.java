@@ -1817,6 +1817,32 @@ public class Talent {
 		public float iconFadePercent() { return Math.max(0, 1f - (visualcooldown() / 5)); }
 	}
 
+	public static float duelDanceMultiplier(Hero hero, boolean wand) {
+		int points = hero.pointsInTalent(DUEL_DANCE);
+		if (points <= 0 || (wand ? hero.buff(DuelDanceWandTracker.class) == null
+				: hero.buff(DuelDanceMissileTracker.class) == null)) return 1f;
+		return points == 1 ? 0.67f : 0.5f;
+	}
+
+	// 预估耗时不改变标记。按实际花费的时间等到下次行动，交还回合前才切换加速方向。
+	public static void finishDuelDanceAction(Hero hero, float delay, boolean wand) {
+		if (!hero.hasTalent(DUEL_DANCE)) {
+			hero.spendAndNext(delay);
+			return;
+		}
+		hero.busy();
+		hero.spend(delay);
+		float remaining = Math.max(0f, hero.cooldown());
+		if (wand) {
+			Buff.detach(hero, DuelDanceWandTracker.class);
+			Buff.prolong(hero, DuelDanceMissileTracker.class, remaining);
+		} else {
+			Buff.detach(hero, DuelDanceMissileTracker.class);
+			Buff.prolong(hero, DuelDanceWandTracker.class, remaining);
+		}
+		hero.next();
+	}
+
 	public static class DuelDanceWandTracker extends FlavourBuff{
 		public String icon() { return BuffIndicator.DUEL_DANCE;}
 	};

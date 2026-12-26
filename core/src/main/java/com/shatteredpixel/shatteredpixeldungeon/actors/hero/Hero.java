@@ -1033,6 +1033,14 @@ public class Hero extends Char {
 
 	@Override
 	public int damageRoll() {
+		return damageRoll(false);
+	}
+
+	public int projectileDamageRoll() {
+		return damageRoll(true);
+	}
+
+	private int damageRoll(boolean sample) {
 		RiverCrystal glass = belongings.getItem(RiverCrystal.class);
 		KindOfWeapon wep = isGamblerSkin() || glass != null ? belongings.attackingWeapon() : belongings.weapon();
 		int dmg;
@@ -1048,9 +1056,9 @@ public class Hero extends Char {
 					int roll = Random.Int(10);
 					dmg = Math.min(dmg, roll < 2 ? 1 : roll < 6 ? max / 2 : max);
 				}
-				wep.recordWeaponRoll(1, max, dmg);
+				if (!sample) wep.recordWeaponRoll(1, max, dmg);
 			} else {
-				dmg = wep.lowestDamageRoll(this, rolls);
+				dmg = sample ? wep.sampleDamageRoll(this, rolls) : wep.lowestDamageRoll(this, rolls);
 			}
 			if (!(wep instanceof MissileWeapon)) {
 				dmg += RingOfForce.armedDamageBonus(this);

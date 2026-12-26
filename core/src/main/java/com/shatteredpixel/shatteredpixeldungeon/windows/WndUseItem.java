@@ -43,14 +43,24 @@ public class WndUseItem extends WndInfoItem {
 	private static final float BUTTON_HEIGHT	= 16;
 	
 	private static final float GAP	= 2;
+	private static final int RENAME_SIZE = 16;
+
+	private static boolean hasActions(Item item) {
+		return Dungeon.hero.isAlive() && (Dungeon.hero.belongings.contains(item)
+				|| item == Dungeon.hero.belongings.secondaryArmor);
+	}
+
+	private static boolean canRename(Item item) {
+		return item instanceof EquipableItem || item instanceof Wand;
+	}
 	
 	public WndUseItem( final Window owner, final Item item ) {
 		
-		super(item);
+		super(item, hasActions(item) && canRename(item) ? RENAME_SIZE + (int) GAP : 0);
 
 		float y = height;
 
-		if (Dungeon.hero.isAlive() && (Dungeon.hero.belongings.contains(item) || item == Dungeon.hero.belongings.secondaryArmor)) {
+		if (hasActions(item)) {
 			y += GAP;
 			ArrayList<RedButton> buttons = new ArrayList<>();
 			boolean renameAdded = false;
@@ -61,7 +71,7 @@ public class WndUseItem extends WndInfoItem {
 					protected void onClick() {
 						hide();
 						if (owner != null && owner.parent != null) owner.hide();
-						if (Dungeon.hero.isAlive() && (Dungeon.hero.belongings.contains(item) || item == Dungeon.hero.belongings.secondaryArmor)){
+						if (hasActions(item)){
 							item.execute( Dungeon.hero, action );
 						}
 						Item.updateQuickslot();
@@ -80,7 +90,7 @@ public class WndUseItem extends WndInfoItem {
 				}
 
 				//这段在「每个动作一次」的循环里，重命名按钮只需要加一个：否则有几个动作就在同一个位置叠几个按钮
-				boolean itemname = (item instanceof EquipableItem || item instanceof Wand) && !renameAdded;
+				boolean itemname = canRename(item) && !renameAdded;
 				if (itemname){
 					renameAdded = true;
 					Image renamebutton = Icons.get(Icons.RENAME_OFF);
@@ -125,7 +135,7 @@ public class WndUseItem extends WndInfoItem {
 							icon(Icons.get(!item.name().equals("") ? Icons.RENAME_OFF : Icons.RENAME_ON));
 						}
 					};
-					Rename.setRect((float)(super.width - 16), 0.0F, 16.0F, 16.0F);
+					Rename.setRect(super.width - RENAME_SIZE, 0, RENAME_SIZE, RENAME_SIZE);
 					this.add(Rename);
 				}
 

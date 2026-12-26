@@ -20,7 +20,7 @@ import com.watabou.utils.Random;
 /**
  * 千本：一次扇形甩出多枚细针，各针按极短间隔依次出手，每针出手时才计算自己的朝向。
  * 每枚针各自结算伤害，沿直线飞行直到撞上墙壁或敌人，撞上即消失，不会落地。
- * 物品本身留在背包里，每次投掷扣 1 点耐久，耐久耗尽后整束消失。
+ * 物品本身留在背包里，每次投掷消耗一次耐久，耐久耗尽后整束消失。
  */
 public class Senbon extends MissileWeapon {
 
@@ -45,16 +45,11 @@ public class Senbon extends MissileWeapon {
 		hitSound = Assets.Sounds.HIT;
 		hitSoundPitch = 1.2f;
 
-		tier = 1;
+		tier = 2;
 		sticky = false;
 		stackable = false;
 
 		baseUses = 10;
-	}
-
-	@Override
-	public int max(int lvl) {
-		return 3 + lvl;
 	}
 
 	@Override
@@ -75,22 +70,20 @@ public class Senbon extends MissileWeapon {
 		user.sprite.zap(cell);
 		//整轮扇形打完前阻塞英雄，避免后半程针还在出手时玩家已经行动
 		user.playAnimationNoTime(null);
+		float delay = castDelay(user, dst);
+		launchThrow(user, cell, null, () -> {
+			// 先解除动画阻塞，再按实际耗时交还回合。不能提前调用 ready()。
+			user.animationBusy = false;
+			spendThrowTime(user, user.applyLethalMomentum(delay));
+		});
+	}
+
+	@Override
+	protected void launchThrow(Hero user, int cell, Char enemy, Callback landed) {
 		throwSound();
-
-		final float delay = castDelay(user, dst);
-
-		//还没落地的针数。全部落地后才结算回合：针的伤害是在渲染线程的落地回调里结算的，
-		//提前放行的话怪物会在另一条线程上同时行动
-		final int[] pending = { SHOTS };
-		final Callback onLanded = new Callback() {
-			@Override
-			public void call() {
-				if (--pending[0] == 0) {
-					user.spendAndNext(user.applyLethalMomentum(delay));
-					//这里只清标记，不用 finishAnimationNoTime：它会立刻 ready()，让玩家在敌人行动前就能操作
-					user.animationBusy = false;
-				}
-			}
+		int[] pending = { SHOTS };
+		Callback onLanded = () -> {
+			if (--pending[0] == 0) landed.call();
 		};
 
 		for (int i = 0; i < SHOTS; i++) {
@@ -109,7 +102,13 @@ public class Senbon extends MissileWeapon {
 
 		decrementDurability();
 		if (durabilityLeft() <= 0) {
-			detach(user.belongings.backpack);
+			// 商店和整包嬗变可能一次给多束，消耗完一束后下一束从满耐久开始。
+			if (quantity() > 1) {
+				quantity(quantity() - 1);
+				durability = MAX_DURABILITY;
+			} else {
+				detach(user.belongings.backpack);
+			}
 		}
 
 		Item.updateQuickslot();
@@ -177,7 +176,7 @@ public class Senbon extends MissileWeapon {
 			public void call() {
 				//针真正扎到身上时才结算伤害
 				if (hitTarget != null && hitTarget.isAlive()) {
-					int dmg = Math.max(1, Math.round(hero.damageRoll() * DAMAGE_FACTOR));
+					int dmg = Math.max(1, Math.round(hero.projectileDamageRoll() * DAMAGE_FACTOR));
 					hitTarget.damage(DamageInfo.physical(dmg, hero, Senbon.this));
 				}
 				CellEmitter.center(impactCell).burst(

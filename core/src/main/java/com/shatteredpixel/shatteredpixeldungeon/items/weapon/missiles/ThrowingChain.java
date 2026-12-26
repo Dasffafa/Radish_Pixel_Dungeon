@@ -18,7 +18,6 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
 
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.Bundlable;
@@ -26,12 +25,6 @@ import com.watabou.utils.Bundle;
 
 import java.util.ArrayList;
 
-/**
- * 投掷武器链：奇械师炼金配方的产物。
- *
- * 把至多 3 件投掷武器串成一条链，投掷时全部砸向目标；
- * 命中后链子散开，每件投掷武器各消耗 1 点耐久。
- */
 public class ThrowingChain extends Item {
 
 	{
@@ -61,7 +54,7 @@ public class ThrowingChain extends Item {
 		if (!missiles.isEmpty()) {
 			sb.append( "\n\n" );
 			for (MissileWeapon m : missiles) {
-				sb.append( "\n• " ).append( m.name() );
+				sb.append( "\n• " ).append( m.title() );
 			}
 		}
 		return sb.toString();
@@ -69,20 +62,17 @@ public class ThrowingChain extends Item {
 
 	@Override
 	protected void onThrow( int cell ) {
-		if (!(curUser instanceof Hero)) {
+		if (missiles.isEmpty()) return;
+		if (curUser == null) {
+			super.onThrow(cell);
 			return;
 		}
-		Hero hero = (Hero) curUser;
-		for (MissileWeapon m : missiles) {
-			if (m == null) continue;
-			if (m.durabilityLeft() > 0) {
-				m.repair( -Math.min( 1f, m.durabilityLeft() ) );
-			}
-			//链子已经飞到了：每件投掷武器直接在这里落地结算。
-			//再 cast 一次的话每件都要重新飞一遍、各自再花一回合，而且是在这一回合结束之后才结算
-			m.onThrow( cell );
-		}
+		// 先解开链子再逐件处理落点。各武器自行判断命中和耐久，不重复投掷或扣费。
+		ArrayList<MissileWeapon> contents = new ArrayList<>(missiles);
 		missiles.clear();
+		for (MissileWeapon m : contents) {
+			if (m != null) m.onThrow(cell);
+		}
 	}
 
 	@Override
@@ -134,9 +124,10 @@ public class ThrowingChain extends Item {
 		}
 	}
 
-	/** 供配方使用：把一件投掷武器串进链里。 */
 	public void add( MissileWeapon m ) {
 		if (m != null && missiles.size() < 3) {
+			// 离开原叠后，命中只扣这一件的耐久。
+			m.parent = null;
 			m.quantity( 1 );
 			missiles.add( m );
 		}

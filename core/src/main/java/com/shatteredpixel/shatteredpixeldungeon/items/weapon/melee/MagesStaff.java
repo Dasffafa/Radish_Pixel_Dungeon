@@ -21,6 +21,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
+import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Artificer;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -129,6 +133,13 @@ public class MagesStaff extends MeleeWeapon {
 	}
 
 	@Override
+	public String actionName(String action, Hero hero) {
+		if (AC_CHAIN.equals(action)) return Messages.get(this, "ac_throw_chain");
+		if (AC_PACK.equals(action)) return Messages.get(this, "ac_throw_pack");
+		return super.actionName(action, hero);
+	}
+
+	@Override
 	public ArrayList<String> actions(Hero hero) {
 		ArrayList<String> actions = super.actions( hero );
 		actions.add(AC_IMBUE);
@@ -141,17 +152,14 @@ public class MagesStaff extends MeleeWeapon {
 			actions.add( AC_UPDATE );
 		}
 
-		// 奇械师：即用改装、制作 / 投掷 武器链与药水包
-		if (Dungeon.hero.hasSubClass(com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses.ARTIFICER)) {
-			actions.add( AC_READY_MOD );
-			actions.add( AC_CRAFT_CHAIN );
-			actions.add( AC_CRAFT_PACK );
-			if (hero.buff( com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Artificer.ChainReady.class ) != null) {
-				actions.add( AC_CHAIN );
+		if (hero.hasSubClass(HeroSubClasses.ARTIFICER)) {
+			if (hero.hasTalent(Talent.READY_MODIFICATION)) {
+				// 魔杖提供选装备的入口，背包里不再重复显示自身的同名操作。
+				actions.remove(AC_READY_THROW);
+				actions.add(AC_READY_MOD);
 			}
-			if (hero.buff( com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Artificer.PackReady.class ) != null) {
-				actions.add( AC_PACK );
-			}
+			actions.add(hero.buff(Artificer.ChainReady.class) == null ? AC_CRAFT_CHAIN : AC_CHAIN);
+			actions.add(hero.buff(Artificer.PackReady.class) == null ? AC_CRAFT_PACK : AC_PACK);
 		}
 
 		return actions;
@@ -209,84 +217,55 @@ public class MagesStaff extends MeleeWeapon {
 			}
 			wand.cursed = castsCursedSpells(hero);
 			wand.execute(hero, AC_ZAP);
-		} else if (action.equals(AC_CRAFT_CHAIN)) {
-			com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Artificer.craftChain(hero);
-		} else if (action.equals(AC_CRAFT_PACK)) {
-			com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Artificer.craftPack(hero);
-		} else if (action.equals(AC_CHAIN) || action.equals(AC_PACK)) {
-			curUser = hero;
-			GameScene.selectCell( new com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector.Listener() {
-				@Override
-				public void onSelect( Integer target ) {
-					if (target == null) return;
-					boolean thrown = action.equals(AC_CHAIN)
-							? com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Artificer.throwChain(hero, target)
-							: com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Artificer.throwPotionPack(hero, target);
-					if (thrown) {
-						com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Artificer.ChainReady readyChain = hero.buff(com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Artificer.ChainReady.class);
-						com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Artificer.PackReady readyPack = hero.buff(com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Artificer.PackReady.class);
-						if (action.equals(AC_CHAIN) && readyChain != null) readyChain.detach();
-						if (action.equals(AC_PACK) && readyPack != null) readyPack.detach();
-						hero.spendAndNext( Actor.TICK );
+		} else if (AC_CRAFT_CHAIN.equals(action) || AC_CRAFT_PACK.equals(action)
+				|| AC_CHAIN.equals(action) || AC_PACK.equals(action) || AC_READY_MOD.equals(action)) {
+			if (!hero.belongings.contains(this) || !actions(hero).contains(action)) return;
+			if (AC_READY_MOD.equals(action)) {
+				chooseGear(hero);
+			} else if (AC_CRAFT_CHAIN.equals(action)) {
+				if (!Artificer.craftChain(hero)) GLog.w(Messages.get(this, "no_missiles"));
+			} else if (AC_CRAFT_PACK.equals(action)) {
+				if (!Artificer.craftPack(hero)) GLog.w(Messages.get(this, "no_potions"));
+			} else {
+				boolean chain = AC_CHAIN.equals(action);
+				GameScene.selectCell(new CellSelector.Listener() {
+					@Override
+					public void onSelect(Integer target) {
+						if (target == null || !hero.belongings.contains(MagesStaff.this)) return;
+						boolean thrown = chain ? Artificer.throwChain(hero, target) : Artificer.throwPotionPack(hero, target);
+						if (!thrown) GLog.w(Messages.get(MagesStaff.class, chain ? "no_missiles" : "no_potions"));
 					}
-				}
-				@Override
-				public String prompt() {
-					return Messages.get( MagesStaff.class, action.equals(AC_CHAIN) ? "prompt_chain" : "prompt_pack" );
-				}
-			} );
+
+					@Override
+					public String prompt() {
+						return Messages.get(MagesStaff.class, chain ? "prompt_chain" : "prompt_pack");
+					}
+				});
+			}
 		}
 	}
 
-	// 即用改装：先选一件武器/护甲，再选友方单位
-	private com.shatteredpixel.shatteredpixeldungeon.items.Item pendingReadyGear = null;
-
-	private final WndBag.ItemSelector readyModItemSelector = new WndBag.ItemSelector() {
-		@Override
-		public String textPrompt() {
-			return Messages.get( MagesStaff.class, "prompt_ready_mod" );
-		}
-
-		@Override
-		public boolean itemSelectable( com.shatteredpixel.shatteredpixeldungeon.items.Item item ) {
-			return item instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon
-					|| item instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
-		}
-
-		@Override
-		public void onSelect( com.shatteredpixel.shatteredpixeldungeon.items.Item item ) {
-			if (item != null) {
-				pendingReadyGear = item;
-				curUser = Dungeon.hero;
-				GameScene.selectCell( readyModListener );
+	private void chooseGear(Hero hero) {
+		GameScene.selectItem(new WndBag.ItemSelector() {
+			@Override
+			public String textPrompt() {
+				return Messages.get(MagesStaff.class, "prompt_ready_gear");
 			}
-		}
-	};
 
-	private com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector.Listener readyModListener =
-			new com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector.Listener() {
-		@Override
-		public void onSelect( Integer target ) {
-			if (target == null) {
-				return;
+			@Override
+			public boolean itemSelectable(Item item) {
+				return (item instanceof Weapon || item instanceof Armor)
+						&& !item.isEquipped(hero) && !Pickaxe.neededForQuest(item);
 			}
-			com.shatteredpixel.shatteredpixeldungeon.actors.Char ally =
-					com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( target );
-			if (com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Artificer
-					.readyModify( Dungeon.hero, ally, pendingReadyGear )) {
-				Dungeon.hero.spendAndNext( 1f );
-				Dungeon.hero.sprite.operate( Dungeon.hero.pos );
-			} else {
-				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w( Messages.get( MagesStaff.class, "no_ally" ) );
-			}
-			pendingReadyGear = null;
-		}
 
-		@Override
-		public String prompt() {
-			return Messages.get( MagesStaff.class, "prompt_ready_mod" );
-		}
-	};
+			@Override
+			public void onSelect(Item gear) {
+				if (gear != null && hero.belongings.contains(gear) && itemSelectable(gear)) {
+					gear.execute(hero, AC_READY_THROW);
+				}
+			}
+		});
+	}
 
 	private boolean castsCursedSpells(Hero user) {
 		return (cursed || hasCurseEnchant()) && user.pointsInTalent(Talent.MAGIC_WORKMAN) < 3;

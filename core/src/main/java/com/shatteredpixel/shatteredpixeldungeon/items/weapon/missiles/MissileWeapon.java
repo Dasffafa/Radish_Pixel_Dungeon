@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
 
+import com.watabou.utils.Callback;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -276,6 +277,43 @@ abstract public class MissileWeapon extends Weapon {
 		super.doThrow(hero);
 	}
 
+	// 链上的投武在落地时才从背包取出。其他投武先命中时，串联不能提前耗尽这最后一件。
+	private transient boolean inChain;
+
+	public boolean canSpendCircuitDurability(Hero owner, float cost) {
+		if (quantity() <= 0 || durability <= 0) return false;
+		if (durability > cost) return true;
+		// 这一击还要用原堆的耐久决定飞出去的那件是否损坏，不能抢先移除整堆。
+		KindOfWeapon shot = owner.belongings.thrownWeapon;
+		if (shot instanceof MissileWeapon && ((MissileWeapon) shot).parent == this) return false;
+		return !inChain || quantity() > 1;
+	}
+
+	public void spendCircuitDurability(Hero owner, float cost) {
+		if (!canSpendCircuitDurability(owner, cost) || !owner.belongings.contains(this)) return;
+		durability -= cost;
+		if (durability <= 0) {
+			if (quantity() > 1) {
+				quantity(quantity() - 1);
+				durability = MAX_DURABILITY;
+			} else {
+				detach(owner.belongings.backpack);
+			}
+			GLog.n(Messages.get(this, "has_broken"));
+		}
+		updateQuickslot();
+	}
+
+	public final void launchFromChain(Hero user, int dst, Callback landed) {
+		parent = null;
+		int cell = throwPos(user, dst);
+		inChain = true;
+		launchThrow(user, cell, Actor.findChar(cell), () -> {
+			inChain = false;
+			landed.call();
+		});
+	}
+
 	@Override
 	protected void onThrow( int cell ) {
 		Char enemy = Actor.findChar( cell );
@@ -478,17 +516,9 @@ abstract public class MissileWeapon extends Weapon {
 
 	@Override
 	public float castDelay(Char user, int dst) {
-		if (user instanceof Hero) {
-			if (Dungeon.hero.hasTalent(Talent.DUEL_DANCE)) {
-				if (Dungeon.hero.buff(Talent.DuelDanceMissileTracker.class) != null) {
-					Buff.detach(Dungeon.hero, Talent.DuelDanceMissileTracker.class);
-					return (0.84f - 0.17f * Dungeon.hero.pointsInTalent(Talent.DUEL_DANCE)) * delayFactor(user);
-				}
-			}
-		}
-		return delayFactor( user );
+		return delayFactor(user) * (user instanceof Hero ? Talent.duelDanceMultiplier((Hero)user, false) : 1f);
 	}
-	
+
 	protected void rangedHit( Char enemy, int cell ){
 		decrementDurability();
 		if (durability > 0){
@@ -775,6 +805,11 @@ abstract public class MissileWeapon extends Weapon {
 		super.restoreFromBundle(bundle);
 		bundleRestoring = false;
 		durability = bundle.getFloat(DURABILITY);
+		// 旧版线路串联会将耗尽的第一件留在整叠投武里。
+		if (bundle.contains(DURABILITY) && durability <= 0 && quantity() > 1) {
+			quantity(quantity() - 1);
+			durability = MAX_DURABILITY;
+		}
 	}
 
 	public static class PlaceHolder extends MissileWeapon {

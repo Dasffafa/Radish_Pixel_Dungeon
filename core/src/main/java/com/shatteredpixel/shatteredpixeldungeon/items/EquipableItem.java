@@ -160,7 +160,7 @@ public abstract class EquipableItem extends Item {
 			new com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector.Listener() {
 		@Override
 		public void onSelect( Integer target ) {
-			if (target == null) {
+			if (target == null || !Dungeon.hero.belongings.contains(EquipableItem.this)) {
 				return;
 			}
 			com.shatteredpixel.shatteredpixeldungeon.actors.Char ally =

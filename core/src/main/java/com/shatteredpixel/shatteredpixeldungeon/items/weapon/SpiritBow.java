@@ -480,7 +480,7 @@ public class SpiritBow extends Weapon {
 				final Char enemy = Actor.findChar( cell );
 
 				if (enemy == null){
-					user.spendAndNext(user.applyLethalMomentum(castDelay(user, dst)));
+					spendThrowTime(user, user.applyLethalMomentum(castDelay(user, dst)));
 					sniperSpecial = false;
 					flurryCount = -1;
 
@@ -511,7 +511,7 @@ public class SpiritBow extends Weapon {
 										}
 
 										if (last) {
-											user.spendAndNext(user.applyLethalMomentum(castDelay(user, dst)));
+											spendThrowTime(user, user.applyLethalMomentum(castDelay(user, dst)));
 											sniperSpecial = false;
 											flurryCount = -1;
 										}
@@ -681,7 +681,7 @@ public class SpiritBow extends Weapon {
 				final Char enemy = Actor.findChar( cell );
 				
 				if (enemy == null){
-					user.spendAndNext(user.applyLethalMomentum(castDelay(user, dst)));
+					spendThrowTime(user, user.applyLethalMomentum(castDelay(user, dst)));
 					sniperSpecial = false;
 					flurryCount = -1;
 
@@ -743,7 +743,7 @@ public class SpiritBow extends Weapon {
 											});
 											curUser.next();
 										} else {
-											user.spendAndNext(user.applyLethalMomentum(castDelay(user, dst)));
+											spendThrowTime(user, user.applyLethalMomentum(castDelay(user, dst)));
 											sniperSpecial = false;
 											flurryCount = -1;
 										}

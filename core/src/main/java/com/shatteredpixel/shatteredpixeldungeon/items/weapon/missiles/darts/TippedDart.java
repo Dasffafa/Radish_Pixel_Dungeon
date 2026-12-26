@@ -68,6 +68,7 @@ public abstract class TippedDart extends Dart {
 	public ArrayList<String> actions(Hero hero) {
 		ArrayList<String> actions = super.actions( hero );
 		actions.remove( AC_TIP );
+		actions.remove( AC_POTION );
 		actions.add( AC_CLEAN );
 		return actions;
 	}
@@ -83,26 +84,25 @@ public abstract class TippedDart extends Dart {
 					Messages.get(this, "clean_all"),
 					Messages.get(this, "clean_one"),
 					Messages.get(this, "cancel")){
+				private boolean handled;
+
 				@Override
 				protected void onSelect(int index) {
-					if (index == 0){
-						detachAll(hero.belongings.backpack);
-						new Dart().quantity(quantity).collect();
-						
-						hero.spend( 1f );
-						hero.busy();
-						hero.sprite.operate(hero.pos);
-					} else if (index == 1){
+					if (handled) return;
+					handled = true;
+					if (index != 0 && index != 1) return;
+					if (hero != Dungeon.hero || !hero.isAlive() || !hero.belongings.contains(TippedDart.this)) return;
+					int count = index == 0 ? quantity() : 1;
+					if (index == 0) detachAll(hero.belongings.backpack);
+					else {
 						detach(hero.belongings.backpack);
-						if (!new Dart().collect()) Dungeon.level.drop(new Dart(), hero.pos).sprite.drop();
-
-						//reset durability if there are darts left in the stack
 						durability = MAX_DURABILITY;
-						
-						hero.spend( 1f );
-						hero.busy();
-						hero.sprite.operate(hero.pos);
 					}
+					Item darts = new Dart().quantity(count);
+					if (!darts.collect()) Dungeon.level.drop(darts, hero.pos).sprite.drop();
+					hero.spend(1f);
+					hero.busy();
+					hero.sprite.operate(hero.pos);
 				}
 			});
 			

@@ -2,9 +2,9 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.BreakBallEntity;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.custom.breakball.BreakBallBallistics;
 import com.shatteredpixel.shatteredpixeldungeon.custom.breakball.BreakBallChargeOverlay;
 import com.shatteredpixel.shatteredpixeldungeon.custom.breakball.BreakBallFlight;
@@ -19,7 +19,6 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.input.PointerEvent;
 import com.watabou.noosa.Camera;
 import com.watabou.utils.Bundle;
-import com.watabou.utils.DeviceCompat;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
@@ -39,7 +38,7 @@ public class BreakBall extends MissileWeapon {
 	public int baseStrReq;
 
 	{
-		tier = 1;
+		tier = 5;
 		baseUses = 10;
 		sticky = false;
 	}
@@ -128,7 +127,7 @@ public class BreakBall extends MissileWeapon {
 		BreakBall single = (BreakBall) detach( hero.belongings.backpack );
 		if ( single == null ) return;
 
-		spawnEntityAt( single, cell );
+		spawnEntityAt( single, cell, false );
 		hero.spendAndNext( TIME_TO_DROP );
 		GLog.i( Messages.get( this, "spawned" ) );
 	}
@@ -136,7 +135,7 @@ public class BreakBall extends MissileWeapon {
 	@Override
 	public ArrayList<String> actions( Hero hero ) {
 		ArrayList<String> actions = super.actions( hero );
-		if ( hero != null && findEntity() != null ) {
+		if ( hero != null && !BreakBallFlight.isFlying() && findEntity() != null ) {
 			actions.add( AC_KNOCK );
 			actions.add( AC_RECALL );
 		}
@@ -149,37 +148,35 @@ public class BreakBall extends MissileWeapon {
 
 		if ( !hero.ready ) return;
 
-		if ( AC_RECALL.equals( action ) ) {
-			BreakBallEntity entity = findEntity();
-			if ( entity == null ) {
-				GLog.w( Messages.get( this, "no_egg" ) );
-				return;
-			}
-			if ( BreakBallFlight.isFlying() ) {
-				GLog.w( Messages.get( this, "flight_active" ) );
-				return;
-			}
-			if ( recallEntity( entity ) ) {
-				Dungeon.hero.spendAndNext( 1f );
-			}
-			updateQuickslot();
+		if ( !AC_RECALL.equals( action ) && !AC_KNOCK.equals( action ) ) return;
+		if ( BreakBallFlight.isFlying() ) {
+			GLog.w( Messages.get( this, "flight_active" ) );
 			return;
 		}
-
-		if ( !AC_KNOCK.equals( action ) ) return;
-
 		BreakBallEntity entity = findEntity();
 		if ( entity == null ) {
 			GLog.w( Messages.get( this, "no_egg" ) );
 			return;
 		}
-
-		DungeonTilemap map = GameScene.tilemap();
-		if ( map == null || hero.sprite == null ) return;
-
-		new BreakBallChargeOverlay( map, entity );
-		GLog.i( Messages.get( this, "charging" ) );
+		if ( AC_KNOCK.equals( action ) ) {
+			startKnock( entity );
+		} else if ( recallEntity( entity ) ) {
+			hero.spendAndNext( 1f );
+		}
 		updateQuickslot();
+	}
+
+	private static boolean available( BreakBallEntity entity ) {
+		return entity != null && entity.isAlive() && !BreakBallFlight.isFlying()
+				&& Dungeon.level != null && Dungeon.level.mobs.contains( entity )
+				&& Dungeon.hero != null && Dungeon.hero.sprite != null && GameScene.tilemap() != null;
+	}
+
+	public static boolean startKnock( BreakBallEntity entity ) {
+		if ( !available( entity ) ) return false;
+		new BreakBallChargeOverlay( GameScene.tilemap(), entity );
+		GLog.i( Messages.get( BreakBall.class, "charging" ) );
+		return true;
 	}
 
 	/** 每次发射消耗一次耐久，返回是否已损毁 */
@@ -189,16 +186,12 @@ public class BreakBall extends MissileWeapon {
 	}
 
 	public static boolean recallEntity( BreakBallEntity entity ) {
-		DungeonTilemap map = GameScene.tilemap();
-		if ( map == null || Dungeon.hero.sprite == null ) return false;
-
-		float size = DungeonTilemap.SIZE;
-		float heroX = Dungeon.hero.pos % Dungeon.level.width();
-		float heroY = Dungeon.hero.pos / Dungeon.level.width();
-
-		PointF center = entity.sprite != null ? entity.sprite.center() : null;
-		float ex = center != null ? center.x / size - 0.5f : entity.pos % Dungeon.level.width();
-		float ey = center != null ? center.y / size - 0.5f : entity.pos / Dungeon.level.width();
+		if ( !available( entity ) ) return false;
+		int width = Dungeon.level.width();
+		float heroX = Dungeon.hero.pos % width;
+		float heroY = Dungeon.hero.pos / width;
+		float ex = entity.pos % width;
+		float ey = entity.pos / width;
 
 		BreakBallBallistics.Result result = BreakBallBallistics.computeRecall(
 				ex, ey, heroX, heroY, 0.35f, BreakBallFlight.solidTest() );
@@ -207,23 +200,28 @@ public class BreakBall extends MissileWeapon {
 			return true;
 		}
 
-		DeviceCompat.log( "BreakBall", String.format(
-				"recall roll hero=(%.2f,%.2f) entity=(%.2f,%.2f) dur=%.2fs",
-				heroX, heroY, ex, ey, result.duration ) );
 		Actor.add( new BreakBallFlight( entity, result, entity.ballRadius(), true ) );
 		return true;
 	}
 
 	public static BreakBallEntity findEntity() {
-		if ( Dungeon.level == null ) return null;
-		for ( Char c : Actor.chars() ) {
-			if ( c instanceof BreakBallEntity && c.isAlive() ) return (BreakBallEntity) c;
+		if ( Dungeon.level == null || Dungeon.hero == null ) return null;
+		BreakBallEntity nearest = null;
+		float best = Float.MAX_VALUE;
+		for ( Mob mob : Dungeon.level.mobs ) {
+			if ( !(mob instanceof BreakBallEntity) || !mob.isAlive() ) continue;
+			float distance = Dungeon.level.trueDistance( Dungeon.hero.pos, mob.pos );
+			if ( nearest == null || distance < best || (distance == best && mob.pos < nearest.pos) ) {
+				nearest = (BreakBallEntity) mob;
+				best = distance;
+			}
 		}
-		return null;
+		return nearest;
 	}
 
 	public static boolean quickFire() {
-		if ( GameScene.tilemap() == null || Dungeon.hero.sprite == null ) return false;
+		if ( BreakBallFlight.isFlying() || GameScene.tilemap() == null || Dungeon.hero == null
+				|| Dungeon.hero.sprite == null || !Dungeon.hero.ready ) return false;
 
 		Camera cam = Camera.main;
 		if ( cam == null ) return false;
@@ -240,21 +238,23 @@ public class BreakBall extends MissileWeapon {
 		BreakBall previewItem = entity != null ? entity.getSourceItem() : Dungeon.hero.belongings.getItem( BreakBall.class );
 		if ( entity == null && previewItem == null ) return false;
 
+		// 飞行中也要为新球保留合法格子，避免中途存档后和英雄重叠。
+		int cell = entity == null ? findSpawnCell( Dungeon.hero.pos ) : entity.pos;
+		if ( cell < 0 ) return false;
+		float dx = mouse.x - originWorld.x;
+		float dy = mouse.y - originWorld.y;
+		if ( Math.hypot( dx, dy ) < 1e-4f ) return false;
 		float mass = entity != null ? entity.mass() : previewItem.mass();
-		float weaponDmg = Dungeon.hero.damageRoll();
+		float weaponDmg = Dungeon.hero.projectileDamageRoll();
 		BreakBallBallistics.Result result = BreakBallBallistics.computeStraight(
-				heroX, heroY, mouse.x - originWorld.x, mouse.y - originWorld.y,
+				heroX, heroY, dx, dy,
 				1f, weaponDmg, mass, BreakBallFlight.solidTest() );
 		if ( result == null ) return false;
 
 		if ( entity == null ) {
 			BreakBall single = (BreakBall) previewItem.detach( Dungeon.hero.belongings.backpack );
 			if ( single == null ) return false;
-			entity = spawnEntityAt( single, Dungeon.hero.pos );
-		} else {
-			entity.pos = Dungeon.hero.pos;
-			ScrollOfTeleportation.appear( entity, Dungeon.hero.pos );
-			Dungeon.level.occupyCell( entity );
+			entity = spawnEntityAt( single, cell, true );
 		}
 
 		entity.consumeDurability();
@@ -275,13 +275,17 @@ public class BreakBall extends MissileWeapon {
 		return -1;
 	}
 
-	private static BreakBallEntity spawnEntityAt( BreakBall item, int cell ) {
+	private static BreakBallEntity spawnEntityAt( BreakBall item, int cell, boolean launching ) {
+		// 放到地上后独立消耗耐久，不能再记到拆出它的那一叠上。
+		item.parent = null;
 		BreakBallEntity entity = new BreakBallEntity( item );
 		entity.pos = cell;
 		entity.state = entity.PASSIVE;
 		GameScene.add( entity, 1f );
-		Dungeon.level.occupyCell( entity );
-		ScrollOfTeleportation.appear( entity, cell );
+		// 快捷发射从英雄格起飞，落地前不触发临时格的陷阱。
+		if ( !launching ) {
+			ScrollOfTeleportation.appear( entity, cell );
+		}
 		return entity;
 	}
 

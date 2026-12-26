@@ -294,6 +294,16 @@ public class JutteChampionWeapon extends MeleeWeapon {
     }
 
     @Override
+    public float castDelay(Char user, int dst) {
+        float delay = super.castDelay(user, dst);
+        if (!(user instanceof Hero) || isBroken()) return delay;
+        Hero hero = (Hero) user;
+        if (!hero.hasSubClass(HeroSubClasses.JUTTE_CHAMPION)) return delay;
+        int points = hero.pointsInTalent(Talent.ONE_JUTTE);
+        return points <= 0 ? delay : delay / (1.05f + 0.15f * points);
+    }
+
+    @Override
     protected void onThrow(int cell) {
         Char enemy = Actor.findChar(cell);
         if (enemy == null || enemy == curUser) {

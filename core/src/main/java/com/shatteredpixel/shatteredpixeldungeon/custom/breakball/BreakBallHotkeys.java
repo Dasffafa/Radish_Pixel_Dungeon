@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.BreakBallEntity;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BreakBall;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.input.KeyEvent;
 import com.watabou.noosa.Group;
@@ -15,12 +16,16 @@ public class BreakBallHotkeys extends Group {
 	private final Signal.Listener<KeyEvent> keyListener = new Signal.Listener<KeyEvent>() {
 		@Override
 		public boolean onSignal( KeyEvent event ) {
-			if ( !event.pressed ) return false;
+			if ( !event.pressed || Dungeon.hero == null || !Dungeon.hero.ready
+					|| GameScene.interfaceBlockingHero() || BreakBallChargeOverlay.isAiming() ) return false;
 			if ( event.code == Input.Keys.C ) {
+				// 没有放下的球时，C 仍是原来的拾取快捷键。
+				if ( BreakBall.findEntity() == null ) return false;
 				recall();
 				return true;
 			}
 			if ( event.code == Input.Keys.V ) {
+				if ( BreakBall.findEntity() == null && Dungeon.hero.belongings.getItem( BreakBall.class ) == null ) return false;
 				quickFire();
 				return true;
 			}
@@ -39,7 +44,6 @@ public class BreakBallHotkeys extends Group {
 	}
 
 	private void recall() {
-		if ( Dungeon.hero == null || !Dungeon.hero.ready ) return;
 		BreakBallEntity entity = BreakBall.findEntity();
 		if ( entity == null ) return;
 		if ( BreakBallFlight.isFlying() ) {
@@ -52,8 +56,6 @@ public class BreakBallHotkeys extends Group {
 	}
 
 	private void quickFire() {
-		if ( Dungeon.hero == null || !Dungeon.hero.ready ) return;
-		if ( BreakBall.findEntity() == null && Dungeon.hero.belongings.getItem( BreakBall.class ) == null ) return;
 		if ( BreakBallFlight.isFlying() ) {
 			GLog.w( Messages.get( BreakBall.class, "flight_active" ) );
 			return;

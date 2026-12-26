@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.custom.breakball;
 import com.watabou.utils.PointF;
 
 import java.util.ArrayList;
+import java.util.function.DoubleSupplier;
 
 public final class BreakBallBallistics {
 
@@ -26,6 +27,19 @@ public final class BreakBallBallistics {
 		boolean solid( int cellX, int cellY );
 	}
 
+	// 只记录跨入下一格的瞬间。画面可能一帧跨过数格，也可能连续多帧停在同一格。
+	static final class Crossing {
+		final int x, y;
+		final float time, speed;
+
+		Crossing( int x, int y, float time, float speed ) {
+			this.x = x;
+			this.y = y;
+			this.time = time;
+			this.speed = speed;
+		}
+	}
+
 	public static final class Result {
 		public final ArrayList<PointF> path;
 		public final ArrayList<Float> times;
@@ -35,9 +49,11 @@ public final class BreakBallBallistics {
 		public final float speedFactor;
 		public final float initialSpeed;
 		public final int bounces;
+		final ArrayList<Crossing> crossings;
 
 		Result( ArrayList<PointF> path, ArrayList<Float> times, ArrayList<Float> speeds,
-				float duration, float distance, float speedFactor, float initialSpeed, int bounces ) {
+				float duration, float distance, float speedFactor, float initialSpeed, int bounces,
+				ArrayList<Crossing> crossings ) {
 			this.path = path;
 			this.times = times;
 			this.speeds = speeds;
@@ -46,6 +62,7 @@ public final class BreakBallBallistics {
 			this.speedFactor = speedFactor;
 			this.initialSpeed = initialSpeed;
 			this.bounces = bounces;
+			this.crossings = crossings;
 		}
 	}
 
@@ -60,7 +77,13 @@ public final class BreakBallBallistics {
 	public static Result compute( float heroX, float heroY, float ballX, float ballY,
 			float aimX, float aimY, float charge, float ballRadius,
 			float weaponDamage, float mass, SolidTest solid ) {
+		return compute( heroX, heroY, ballX, ballY, aimX, aimY, charge, ballRadius,
+				() -> weaponDamage, mass, solid );
+	}
 
+	static Result compute( float heroX, float heroY, float ballX, float ballY,
+			float aimX, float aimY, float charge, float ballRadius,
+			DoubleSupplier weaponDamage, float mass, SolidTest solid ) {
 		float aimLen = (float) Math.hypot( aimX, aimY );
 		if ( aimLen < 1e-4f ) return null;
 
@@ -83,7 +106,8 @@ public final class BreakBallBallistics {
 		float velY = (float) Math.sin( normalAngle );
 
 		float speedFactor = (float) Math.sqrt( Math.max( 0f, 1f - (offset / ballRadius) * (offset / ballRadius) ) );
-		float v0 = computeInitialSpeed( charge, speedFactor, weaponDamage, mass );
+		// 掷点可能改变主手武器状态，打空时不能触发。
+		float v0 = computeInitialSpeed( charge, speedFactor, (float) weaponDamage.getAsDouble(), mass );
 
 		return simulateWithSpeed( ballX, ballY, velX, velY, v0, speedFactor, solid );
 	}
@@ -129,11 +153,12 @@ public final class BreakBallBallistics {
 		ArrayList<PointF> path = new ArrayList<>();
 		ArrayList<Float> times = new ArrayList<>();
 		ArrayList<Float> speeds = new ArrayList<>();
+		ArrayList<Crossing> crossings = new ArrayList<>();
 		path.add( new PointF( ballX, ballY ) );
 		times.add( 0f );
 
 		if ( speed < MIN_SPEED ) {
-			return new Result( path, times, speeds, 0f, 0f, speedFactor, 0f, 0 );
+			return new Result( path, times, speeds, 0f, 0f, speedFactor, 0f, 0, crossings );
 		}
 
 		float vx = dirX * speed;
@@ -157,6 +182,10 @@ public final class BreakBallBallistics {
 			boolean hitX = solid.solid( cellOf( nx + Math.signum( vx ) * WALL_PROBE ), cellOf( y ) );
 			float probeY = vy < 0f ? WALL_PROBE_NORTH : WALL_PROBE;
 			boolean hitY = solid.solid( cellOf( x ), cellOf( ny + Math.signum( vy ) * probeY ) );
+			if ( !hitX && !hitY && solid.solid( cellOf( nx ), cellOf( ny ) ) ) {
+				// 同一步越过横纵两条格边，两个单轴探针可能恰好都没碰到墙角。
+				hitX = hitY = true;
+			}
 
 			if ( hitX || hitY ) {
 				if ( curSpeed < MIN_BOUNCE_SPEED ) {
@@ -172,6 +201,9 @@ public final class BreakBallBallistics {
 				continue;
 			}
 
+			if ( cellOf( x ) != cellOf( nx ) || cellOf( y ) != cellOf( ny ) ) {
+				crossings.add( new Crossing( cellOf( nx ), cellOf( ny ), t + DT, curSpeed ) );
+			}
 			x = nx;
 			y = ny;
 			travelled += curSpeed * DT;
@@ -190,11 +222,12 @@ public final class BreakBallBallistics {
 		}
 
 		return new Result( path, times, speeds, t, travelled, speedFactor,
-				speed, bounces );
+				speed, bounces, crossings );
 	}
 
-	private static int cellOf( float v ) {
-		return (int) Math.floor( v );
+	static int cellOf( float v ) {
+		// 输入坐标以格心为整数，左右各半格。
+		return Math.round( v );
 	}
 
 	private static float clamp01( float v ) {

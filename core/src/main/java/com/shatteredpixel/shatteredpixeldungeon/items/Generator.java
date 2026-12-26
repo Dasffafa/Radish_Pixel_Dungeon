@@ -666,20 +666,18 @@ public class Generator {
 			MIS_T1.classes = new Class<?>[]{
 					ThrowingStone.class,
 					ThrowingKnife.class,
-					ThrowingSpike.class,
-					Senbon.class,
-					BreakBall.class
+					ThrowingSpike.class
 			};
-			// BreakBall 权重为 0：默认不参与随机掉落，想让它自然生成就把最后的 0 改成正数
-			MIS_T1.defaultProbs = new float[]{ 3, 3, 3, 3, 0 };
+			MIS_T1.defaultProbs = new float[]{ 3, 3, 3 };
 			MIS_T1.probs = MIS_T1.defaultProbs.clone();
 			
 			MIS_T2.classes = new Class<?>[]{
 					FishingSpear.class,
 					ThrowingClub.class,
-					Shuriken.class
+					Shuriken.class,
+					Senbon.class
 			};
-			MIS_T2.defaultProbs = new float[]{ 3, 3, 3 };
+			MIS_T2.defaultProbs = new float[]{ 3, 3, 3, 3 };
 			MIS_T2.probs = MIS_T2.defaultProbs.clone();
 			
 			MIS_T3.classes = new Class<?>[]{
@@ -701,9 +699,10 @@ public class Generator {
 			MIS_T5.classes = new Class<?>[]{
 					Trident.class,
 					ThrowingHammer.class,
-					ForceCube.class
+					ForceCube.class,
+					BreakBall.class
 			};
-			MIS_T5.defaultProbs = new float[]{ 3, 3, 3 };
+			MIS_T5.defaultProbs = new float[]{ 3, 3, 3, 3 };
 			MIS_T5.probs = MIS_T5.defaultProbs.clone();
 			
 			FOOD.classes = new Class<?>[]{
@@ -1361,6 +1360,10 @@ public class Generator {
 			float[] probs = bundle.getFloatArray(branchDeckKey(branchId, catName, CATEGORY_PROBS));
 			if (probs.length == cat.defaultProbs.length){
 				cd.probs = probs;
+			} else if ((cat == Category.MIS_T1 && (probs.length == 4 || probs.length == 5))
+					|| ((cat == Category.MIS_T2 || cat == Category.MIS_T5) && probs.length == 3)) {
+				// 千本和破坏球从一阶末尾移到二、五阶。各分支保留原三项的剩余次数，新项沿用初始权重。
+				System.arraycopy(probs, 0, cd.probs, 0, 3);
 			} else if (cat == Category.TRINKET && probs.length >= 21 && probs.length < cat.defaultProbs.length) {
 				// 饰品在池尾追加。旧档只补新增项，不能重抽已取走的饰品。
 				System.arraycopy(probs, 0, cd.probs, 0, probs.length);

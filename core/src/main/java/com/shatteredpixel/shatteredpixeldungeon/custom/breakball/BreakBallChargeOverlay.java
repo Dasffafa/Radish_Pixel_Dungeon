@@ -31,6 +31,11 @@ public class BreakBallChargeOverlay extends ScrollArea {
 
 	private final BreakBallEntity entity;
 	private final Group gfx;
+	private static BreakBallChargeOverlay aiming;
+
+	static boolean isAiming() {
+		return aiming != null;
+	}
 
 	private boolean charging;
 	private boolean holding;
@@ -46,6 +51,8 @@ public class BreakBallChargeOverlay extends ScrollArea {
 
 	public BreakBallChargeOverlay( DungeonTilemap map, BreakBallEntity entity ) {
 		super( map );
+		if ( aiming != null ) aiming.cleanup();
+		aiming = this;
 		this.entity = entity;
 
 		camera = map.camera();
@@ -87,7 +94,7 @@ public class BreakBallChargeOverlay extends ScrollArea {
 
 	@Override
 	protected void onPointerDown( PointerEvent event ) {
-		if ( event.button != PointerEvent.LEFT ) return;
+		if ( event != curEvent || event.button != PointerEvent.LEFT ) return;
 
 		holding = true;
 		charging = true;
@@ -105,6 +112,7 @@ public class BreakBallChargeOverlay extends ScrollArea {
 
 	@Override
 	protected void onPointerUp( PointerEvent event ) {
+		if ( event != curEvent ) return;
 		if ( !holding ) {
 			cancel();
 			return;
@@ -183,21 +191,19 @@ public class BreakBallChargeOverlay extends ScrollArea {
 	}
 
 	private void launch() {
-		PointF c = heroCenter();
+		if ( !Dungeon.hero.ready || !entity.isAlive() || !Dungeon.level.mobs.contains( entity )
+				|| BreakBallFlight.isFlying() ) {
+			cleanup();
+			return;
+		}
 		PointF d = aimDir();
-
-		float size = DungeonTilemap.SIZE;
-		float heroX = c.x / size - 0.5f;
-		float heroY = c.y / size - 0.5f;
-
-		PointF center = entity.sprite != null ? entity.sprite.center() : c;
-		float bx = center.x / size - 0.5f;
-		float by = center.y / size - 0.5f;
+		// 角色贴图有透视抬高和缩放，物理轨迹应从实际站位起算。
+		int width = Dungeon.level.width();
 
 		float radius = entity.ballRadius();
 		BreakBallBallistics.Result result = BreakBallBallistics.compute(
-				heroX, heroY, bx, by, d.x, d.y, charge, radius,
-				Dungeon.hero.damageRoll(), entity.mass(), BreakBallFlight.solidTest() );
+				Dungeon.hero.pos % width, Dungeon.hero.pos / width, entity.pos % width, entity.pos / width,
+				d.x, d.y, charge, radius, Dungeon.hero::projectileDamageRoll, entity.mass(), BreakBallFlight.solidTest() );
 
 		cleanup();
 
@@ -226,7 +232,14 @@ public class BreakBallChargeOverlay extends ScrollArea {
 			v.killAndErase();
 		}
 
-		PointerEvent.removePointerListener( this );
 		killAndErase();
+		destroy();
+	}
+
+	@Override
+	public void destroy() {
+		if ( aiming == this ) aiming = null;
+		// ScrollArea 同时注册了触摸和滚轮监听。
+		super.destroy();
 	}
 }
