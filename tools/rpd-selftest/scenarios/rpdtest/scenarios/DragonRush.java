@@ -1,5 +1,7 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic.Theme;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -26,6 +28,7 @@ public class DragonRush implements Scenario {
 		h.setHeroHP(1000, 1000);
 		h.give(new Pickaxe());
 		h.gotoLevel(18, DragonBossLevel.class);
+		h.check(h.get(() -> DungeonMusic.current() == Theme.CAVES), "巨龙沉睡时播放洞穴探索曲");
 		int c = h.get(() -> dragon().pos);
 		int w = h.get(() -> Dungeon.level.width());
 		h.fillTerrain(c % w-6, c / w-6, c % w+6, c / w+6, Terrain.EMPTY);
@@ -40,7 +43,9 @@ public class DragonRush implements Scenario {
 		h.waitReady();
 		advance(h, 2);
 		h.check(h.get(() -> dragon().pos == c && marks() == 0 && pending(dragon()).equals("null")), "苏醒当回合不立刻前扑");
+		h.check(h.get(() -> DungeonMusic.current() == Theme.DRAGON), "巨龙苏醒后改用战斗曲");
 		h.saveAndReload();
+		h.check(h.get(() -> DungeonMusic.current() == Theme.DRAGON), "读档恢复巨龙战斗曲");
 		advance(h, 1);
 		h.check(h.get(() -> dragon().pos == c+4 && Dungeon.hero.HP == 1000 && pending(dragon()).equals("null")),
 				"读档后扑到相邻格，未免费攻击");

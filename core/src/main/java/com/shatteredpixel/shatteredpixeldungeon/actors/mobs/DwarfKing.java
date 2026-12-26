@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
@@ -539,7 +540,7 @@ public class DwarfKing extends Mob {
 			Game.runOnRenderThread(new Callback() {
 				@Override
 				public void call() {
-					Music.INSTANCE.fadeOut(0.5f, new Callback() {
+					DungeonMusic.fadeOriginal(0.5f, new Callback() {
 						@Override
 						public void call() {
 							Music.INSTANCE.play(Assets.Music.CITY_BOSS_FINALE, true);

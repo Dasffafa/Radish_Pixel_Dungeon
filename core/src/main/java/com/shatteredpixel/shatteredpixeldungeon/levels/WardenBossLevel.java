@@ -7,6 +7,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import static com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.DOOR;
 import static com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.LOCKED_DOOR;
 import static com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.WALL;
@@ -215,7 +216,7 @@ public class WardenBossLevel extends Level {
 		Game.runOnRenderThread( new Callback() {
 			@Override
 			public void call() {
-				playLevelMusic();
+				DungeonMusic.refresh();
 			}
 		} );
 	}
@@ -386,7 +387,7 @@ public class WardenBossLevel extends Level {
 		Game.runOnRenderThread( new Callback() {
 			@Override
 			public void call() {
-				Music.INSTANCE.fadeOut( 5f, new Callback() {
+				DungeonMusic.fadeOriginal( 5f, new Callback() {
 					@Override
 					public void call() {
 						Music.INSTANCE.end();

@@ -410,6 +410,15 @@ public class SPDSettings extends GameSettings {
 	public static final String KEY_IGNORE_SILENT= "ignore_silent";
 	public static final String KEY_MUSIC_BG     = "music_bg";
 	
+	// 按稳定的场景名保存在设备上，不随游戏存档迁移。
+	public static int soundtrack(String scene) {
+		return getInt("soundtrack_" + scene, 0, 0, 3);
+	}
+
+	public static void soundtrack(String scene, int value) {
+		put("soundtrack_" + scene, value);
+	}
+
 	public static void music( boolean value ) {
 		Music.INSTANCE.enable( value );
 		put( KEY_MUSIC, value );

@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels.traps;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import static com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.WALL;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -58,7 +59,7 @@ public class GnollKingBossLevel extends Level {
 
     private void refreshMusic() {
         Game.runOnRenderThread(() -> {
-            if (Dungeon.level == this) playLevelMusic();
+            if (Dungeon.level == this) DungeonMusic.refresh();
         });
     }
 

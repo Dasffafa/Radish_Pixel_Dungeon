@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SnDBGM;
 import com.shatteredpixel.shatteredpixeldungeon.Bones;
@@ -450,9 +451,7 @@ public class PrisonBossLevel extends Level {
 				Game.runOnRenderThread(new Callback() {
 					@Override
 					public void call() {
-						if (!SnDBGM.playLevelMusic()) {
-							Music.INSTANCE.play(Assets.Music.PRISON_BOSS, true);
-						}
+						DungeonMusic.refresh();
 					}
 				});
 				break;
@@ -550,7 +549,7 @@ public class PrisonBossLevel extends Level {
 				Game.runOnRenderThread(new Callback() {
 					@Override
 					public void call() {
-						Music.INSTANCE.fadeOut(5f, new Callback() {
+						DungeonMusic.fadeOriginal(5f, new Callback() {
 							@Override
 							public void call() {
 								Music.INSTANCE.end();

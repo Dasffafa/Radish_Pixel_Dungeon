@@ -1093,6 +1093,7 @@ public class WndSettings extends WndTabbed {
 		ColorBlock sep3;
 		CheckBox chkIgnoreSilent;
 		CheckBox chkMusicBG;
+		RedButton soundtrack;
 
 		@Override
 		protected void createChildren() {
@@ -1154,6 +1155,16 @@ public class WndSettings extends WndTabbed {
 			};
 			chkMuteSFX.checked(!SPDSettings.soundFx());
 			add( chkMuteSFX );
+
+			if (!DeviceCompat.isiOS()) {
+				soundtrack = new RedButton(Messages.get(this, "soundtrack"), 8) {
+					@Override
+					protected void onClick() {
+						WndSoundtrack.open((WndSettings) AudioTab.this.parent);
+					}
+				};
+				add(soundtrack);
+			}
 
 			if (DeviceCompat.isiOS()){
 
@@ -1228,6 +1239,11 @@ public class WndSettings extends WndTabbed {
 
 				chkMusicBG.setRect(0, sep3.y + 1 + GAP, width, BTN_HEIGHT);
 				height = chkMusicBG.bottom();
+			}
+
+			if (soundtrack != null) {
+				soundtrack.setRect(0, height + 2*GAP, width, BTN_HEIGHT);
+				height = soundtrack.bottom();
 			}
 		}
 

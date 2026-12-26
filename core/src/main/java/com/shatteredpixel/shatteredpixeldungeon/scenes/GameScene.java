@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BreakBall;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
@@ -254,7 +255,7 @@ public class GameScene extends PixelScene {
 		// 旧档鉴定裁纸刀时图鉴还没有对应条目。
 		Catalog.recoverPaperCutter();
 
-		Dungeon.level.playLevelMusic();
+		DungeonMusic.enter();
 
 		SPDSettings.lastClass(Dungeon.hero.heroClass.ordinal());
 		
@@ -772,6 +773,7 @@ public class GameScene extends PixelScene {
 
 		Emitter.freezeEmitters = false;
 		
+		DungeonMusic.reset();
 		scene = null;
 		Badges.saveGlobal();
 		Journal.saveGlobal();
@@ -907,6 +909,9 @@ public class GameScene extends PixelScene {
 		if (notifyDelay > 0) notifyDelay -= Game.elapsed;
 
 		if (!Emitter.freezeEmitters) water.offset( 0, -5 * Game.elapsed );
+
+		// 等玩家输入时 Actor.current 仍是英雄。致命一击后无需再走一步就能恢复探索曲。
+		if (Dungeon.hero.isAlive() && (Dungeon.hero.ready || !Actor.processing())) DungeonMusic.update();
 
 		if (!Actor.processing() && Dungeon.hero.isAlive()) {
 			if (actorThread == null || !actorThread.isAlive()) {

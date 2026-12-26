@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -50,7 +51,6 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndQuest;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndSadGhost;
 import com.watabou.noosa.Game;
-import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
@@ -193,7 +193,7 @@ public class Ghost extends NPC {
 							@Override
 							public void hide() {
 								super.hide();
-								Music.INSTANCE.fadeOut(1f, new Callback() {
+								DungeonMusic.fadeOriginal(1f, new Callback() {
 									@Override
 									public void call() {
 										if (Dungeon.level != null) {
@@ -372,7 +372,7 @@ public class Ghost extends NPC {
 				Game.runOnRenderThread(new Callback() {
 					@Override
 					public void call() {
-						Music.INSTANCE.fadeOut(1f, new Callback() {
+						DungeonMusic.fadeOriginal(1f, new Callback() {
 							@Override
 							public void call() {
 								if (Dungeon.level != null) {

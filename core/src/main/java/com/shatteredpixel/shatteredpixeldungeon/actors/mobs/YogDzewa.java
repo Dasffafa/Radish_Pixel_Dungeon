@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -193,7 +194,7 @@ public class YogDzewa extends Mob {
 			Game.runOnRenderThread(new Callback() {
 				@Override
 				public void call() {
-					Music.INSTANCE.fadeOut(0.5f, new Callback() {
+					DungeonMusic.fadeOriginal(0.5f, new Callback() {
 						@Override
 						public void call() {
 							Music.INSTANCE.play(Assets.Music.HALLS_BOSS_FINALE, true);
@@ -549,7 +550,7 @@ public class YogDzewa extends Mob {
 			Game.runOnRenderThread(new Callback() {
 				@Override
 				public void call() {
-					Music.INSTANCE.play(Assets.Music.HALLS_BOSS, true);
+					DungeonMusic.refresh();
 				}
 			});
 			if (phase == 0) {

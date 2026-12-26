@@ -1,5 +1,7 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic.Theme;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -122,6 +124,10 @@ public class ConvictArena implements Scenario {
 	public void run(H h) {
 		h.newGame(HeroClasses.WARRIOR, "RPDTEST");
 		h.setHeroHP(500, 500);
+		h.world("重犯牢房的原配乐", () -> {
+			Theme.PRISON.choose(DungeonMusic.CLASSIC);
+			Theme.FELON.choose(DungeonMusic.CLASSIC);
+		});
 		h.gotoLevel(9, null);
 		h.closeWindows();
 		h.world("主线监狱不允许破墙", () -> {
@@ -232,6 +238,13 @@ public class ConvictArena implements Scenario {
 		h.check(h.get(() -> floor(at(1, 5)) && floor(at(5, 11)) && Dungeon.level.map[at(6, 12)] == Terrain.LOCKED_DOOR),
 				"破墙后的地面、通行标记和门锁读档正常");
 		h.check(h.get(() -> Assets.Music.PRISON_TENSE.equals(Reflect.get(Music.INSTANCE, "lastPlayed"))), "读档恢复战斗曲");
+		h.world("切换重犯专曲", () -> {
+			Theme.FELON.choose(DungeonMusic.SECOND);
+			DungeonMusic.refresh();
+		});
+		h.saveAndReload();
+		h.check(h.get(() -> DungeonMusic.current() == Theme.FELON
+				&& Theme.FELON.file(2).equals(Reflect.get(Music.INSTANCE, "lastPlayed"))), "读档保留指定的重犯曲");
 		h.world("击败重犯", () -> {
 			Statistics.RectorGetHP = true;
 			boss().die(Dungeon.hero);

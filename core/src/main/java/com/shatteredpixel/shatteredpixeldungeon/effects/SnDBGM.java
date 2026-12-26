@@ -6,23 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.watabou.noosa.audio.Music;
 
-/**
- * Slice&Dice-inspired BGM layer for Dice Mage.
- * <p>
- * Imported Slice&Dice assets intentionally live under dedicated asset subfolders:
- * - sounds/snd/*
- * - music/snd/*
- * so they are not mixed with Radish/Shattered's original audio files.
- * <p>
- * 以下区间按 Dungeon.ruleDepth() 列出，两种主线布局共用同一套曲目。
- * - Sewers:  depth 1-5
- * - Prison:  depth 6-10
- * - Caves:   depth 11-15
- * - City:    depth 16-20
- * - Halls:   depth 21-25
- * <p>
- * For combat sound effects, see SnDSFX.java
- */
+// 骰子法师的专属曲库。主线和支线都取实际所属区域，音效由 SnDSFX 处理。
 public class SnDBGM {
 
     // ========== SEWERS ==========
@@ -130,11 +114,6 @@ public class SnDBGM {
         SnDSFX.load();
     }
 
-    /**
-     * 根据当前层数播放对应区域的背景音乐。
-     *
-     * @return true 如果 Dice Mage 激活并播放了音乐，否则false并且什么都不做
-     */
     public static boolean playLevelMusic() {
         if (!active()) {
             // 音量是 Music 上的全局值：上一局是骰子法师的话它还停在抬高后的数上，这里还原成设置里的音量
@@ -142,28 +121,14 @@ public class SnDBGM {
             return false;
         }
 
-        int depth = Dungeon.ruleDepth();
         String[] tracks;
         float[] chances;
-
-        if (depth >= 1 && depth <= 5) {
-            tracks = SEWERS_TRACKS;
-            chances = SEWERS_CHANCES;
-        } else if (depth >= 6 && depth <= 10) {
-            tracks = PRISON_TRACKS;
-            chances = PRISON_CHANCES;
-        } else if (depth >= 11 && depth <= 15) {
-            tracks = CAVES_TRACKS;
-            chances = CAVES_CHANCES;
-        } else if (depth >= 16 && depth <= 20) {
-            tracks = CITY_TRACKS;
-            chances = CITY_CHANCES;
-        } else if (depth >= 21 && depth <= 25) {
-            tracks = HALLS_TRACKS;
-            chances = HALLS_CHANCES;
-        } else {
-            tracks = SEWERS_TRACKS;
-            chances = SEWERS_CHANCES;
+        switch (Dungeon.currentRegion()) {
+            case 2: tracks = PRISON_TRACKS; chances = PRISON_CHANCES; break;
+            case 3: tracks = CAVES_TRACKS; chances = CAVES_CHANCES; break;
+            case 4: tracks = CITY_TRACKS; chances = CITY_CHANCES; break;
+            case 5: tracks = HALLS_TRACKS; chances = HALLS_CHANCES; break;
+            default: tracks = SEWERS_TRACKS; chances = SEWERS_CHANCES; break;
         }
 
         if (tracks.length == 0) {

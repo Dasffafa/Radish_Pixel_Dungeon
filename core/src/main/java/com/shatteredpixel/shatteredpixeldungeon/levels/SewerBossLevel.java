@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -218,9 +219,7 @@ public class SewerBossLevel extends SewerLevel {
 			Game.runOnRenderThread(new Callback() {
 				@Override
 				public void call() {
-					if (!SnDBGM.playLevelMusic()) {
-						Music.INSTANCE.play(Assets.Music.SEWERS_BOSS, true);
-					}
+					DungeonMusic.refresh();
 				}
 			});
 		}
@@ -237,7 +236,7 @@ public class SewerBossLevel extends SewerLevel {
 			Game.runOnRenderThread(new Callback() {
 				@Override
 				public void call() {
-					Music.INSTANCE.fadeOut(5f, new Callback() {
+					DungeonMusic.fadeOriginal(5f, new Callback() {
 						@Override
 						public void call() {
 							Music.INSTANCE.end();

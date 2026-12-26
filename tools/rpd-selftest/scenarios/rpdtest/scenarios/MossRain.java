@@ -1,5 +1,7 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic.Theme;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
@@ -103,6 +105,13 @@ public class MossRain implements Scenario {
 		h.newGame(HeroClasses.WARRIOR, Arena.SEED);
 		h.check(h.get(() -> Reflect.get(GameScene.details(), "rainCells") == null), "主线没有雨景");
 		enter(h, Branches.MOSS, 1);
+		h.world("苔藓洞穴沿用下水道选曲", () -> {
+			String heard = Reflect.get(Music.INSTANCE, "lastPlayed");
+			h.check(DungeonMusic.current() == Theme.SEWERS && (Theme.SEWERS.file(1).equals(heard)
+					|| Theme.SEWERS.file(2).equals(heard)), "苔藓洞穴也有新探索曲");
+			Theme.SEWERS.choose(DungeonMusic.CLASSIC);
+			DungeonMusic.refresh();
+		});
 		inspect(h, "moss-1");
 		h.saveAndReload();
 		inspect(h, "moss-reload");

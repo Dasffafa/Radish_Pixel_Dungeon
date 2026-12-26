@@ -39,7 +39,7 @@ public class BossHealthBar extends Component {
 	// 每个血条的高度，用于垂直排列
 	private static final int BAR_HEIGHT = 20;
 	// 最大支持的Boss数量
-	private static final int MAX_BOSSES = 4;
+	public static final int MAX_BOSSES = 4;
 
 	// 单个血条的UI组件（数组形式）
 	private Image[] bars;

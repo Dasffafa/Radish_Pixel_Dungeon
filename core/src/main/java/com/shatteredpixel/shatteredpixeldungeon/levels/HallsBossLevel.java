@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SnDBGM;
 import com.shatteredpixel.shatteredpixeldungeon.Bones;
@@ -305,14 +306,7 @@ public class HallsBossLevel extends Level {
 		Game.runOnRenderThread(new Callback() {
 			@Override
 			public void call() {
-				Music.INSTANCE.fadeOut(5f, new Callback() {
-					@Override
-					public void call() {
-						if (!SnDBGM.playLevelMusic()) {
-							Music.INSTANCE.play(Assets.Music.THEME_FINALE, true);
-						}
-					}
-				});
+				if (Dungeon.level == HallsBossLevel.this) DungeonMusic.victory();
 			}
 		});
 	}

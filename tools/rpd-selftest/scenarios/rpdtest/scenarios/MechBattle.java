@@ -1,5 +1,7 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic.Theme;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.SoulRend;
@@ -59,6 +61,7 @@ public class MechBattle implements Scenario {
 	@Override
 	public void run(H h) {
 		enter(h);
+		h.check(h.get(() -> DungeonMusic.current() == Theme.MECH), "机甲封门改用战斗曲");
 		h.examine(h.get(() -> mech().pos));
 		h.screenshot("mech-info");
 		h.closeWindows();
@@ -70,6 +73,7 @@ public class MechBattle implements Scenario {
 		h.screenshot("gun");
 		h.saveAndReload();
 		h.frames(15);
+		h.check(h.get(() -> DungeonMusic.current() == Theme.MECH), "读档恢复机甲战斗曲");
 		h.check(h.get(() -> find(PrimedBomb.class).remaining() == 3 && pending(mech()).equals("GUN")
 				&& marks() > 0 && mech().buff(DwarfMech.GunCooldown.class) != null), "蓄力、倒计时和冷却读档");
 		h.world("处理炸弹并检测护盾", () -> {
@@ -160,6 +164,8 @@ public class MechBattle implements Scenario {
 			h.check(!Dungeon.level.locked && Dungeon.level.map[bottom()] == Terrain.DOOR
 					&& Dungeon.level.map[top()] == Terrain.DOOR, "击败后上下门同时打开");
 		});
+		h.frames(3);
+		h.check(h.get(() -> DungeonMusic.current() == Theme.CITY), "击败机甲恢复都市曲");
 		h.saveAndReload();
 		h.check(h.get(() -> !Dungeon.level.locked && items(KingsCrown.class) == 1 && Dungeon.level.mobs.stream().noneMatch(m ->
 				m instanceof DwarfMech || m instanceof PrimedBomb)), "重载后机甲与炸弹已清理，王冠不重复");

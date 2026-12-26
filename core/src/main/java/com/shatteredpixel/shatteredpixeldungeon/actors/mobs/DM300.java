@@ -20,6 +20,7 @@
  */
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 
@@ -574,7 +575,7 @@ public class DM300 extends Mob {
 			Game.runOnRenderThread(new Callback() {
 				@Override
 				public void call() {
-					Music.INSTANCE.fadeOut(0.5f, new Callback() {
+					DungeonMusic.fadeOriginal(0.5f, new Callback() {
 						@Override
 						public void call() {
 							Music.INSTANCE.play(Assets.Music.CAVES_BOSS_FINALE, true);

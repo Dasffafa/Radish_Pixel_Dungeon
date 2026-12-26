@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.watabou.noosa.audio.Music;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TrapHack;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -400,7 +401,7 @@ public abstract class Level implements Bundlable {
 	}
 
 	public void playLevelMusic(){
-		//do nothing by default
+		Music.INSTANCE.end();
 	}
 
 	@Override

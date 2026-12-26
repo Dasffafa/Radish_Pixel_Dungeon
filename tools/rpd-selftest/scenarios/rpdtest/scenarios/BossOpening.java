@@ -1,5 +1,7 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic.Theme;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -36,10 +38,24 @@ public class BossOpening implements Scenario {
 		h.gotoLevel(12, PrisonBossLevel.class);
 		h.placeHero(23 * 32 + 10);
 		enter(h, 24 * 32 + 10, 1, "天狗一阶段");
+		h.frames(3);
+		String tengu = h.get(() -> Reflect.get(Music.INSTANCE, "lastPlayed"));
+		h.check(h.get(() -> DungeonMusic.current() == Theme.TENGU)
+				&& (Theme.TENGU.file(1).equals(tengu) || Theme.TENGU.file(2).equals(tengu)), "天狗战斗曲");
 		h.saveAndReload();
 		h.world("结束一阶段", () -> ((PrisonBossLevel)Dungeon.level).progress());
+		h.frames(3);
+		h.check(h.get(() -> DungeonMusic.current() == Theme.TENGU && tengu.equals(Reflect.get(Music.INSTANCE, "lastPlayed"))),
+				"读档后天狗暂离场，战斗曲不断");
 		h.placeHero(9 * 32 + 10);
 		enter(h, 8 * 32 + 10, 1, "天狗二阶段");
+		h.frames(3);
+		h.check(h.get(() -> tengu.equals(Reflect.get(Music.INSTANCE, "lastPlayed"))), "天狗二阶段沿用同一首");
+		h.world("双王沿用原配乐", () -> {
+			Theme.CAVES.choose(DungeonMusic.CLASSIC);
+			Theme.GNOLLKING.choose(DungeonMusic.CLASSIC);
+			Theme.SHAMAN.choose(DungeonMusic.CLASSIC);
+		});
 		h.gotoLevel(18, GnollKingBossLevel.class);
 		h.check(h.get(() -> Reflect.get(Music.INSTANCE, "lastPlayed") == null), "双王战前静音");
 		h.placeHero(182);

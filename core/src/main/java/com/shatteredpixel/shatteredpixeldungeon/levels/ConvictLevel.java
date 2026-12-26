@@ -5,6 +5,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -406,7 +407,7 @@ public class ConvictLevel extends Level {
 
 	private void refreshMusic() {
 		Game.runOnRenderThread(() -> {
-			if (Dungeon.level == this) playLevelMusic();
+			if (Dungeon.level == this) DungeonMusic.refresh();
 		});
 	}
 

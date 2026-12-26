@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -43,7 +44,6 @@ import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SnDBGM;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GnollKingBossLevel;
-import com.watabou.noosa.audio.Music;
 import java.lang.ref.WeakReference;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
@@ -642,7 +642,7 @@ public class GnollKing extends Mob {
                     if (Dungeon.level != arena || !arena.locked || SnDBGM.active()) return;
                     // 音频管理器会保留上次淡出的回调，不让它持有整个旧楼层。
                     WeakReference<GnollKingBossLevel> fading = new WeakReference<>(arena);
-                    Music.INSTANCE.fadeOut(0.5f, () -> {
+                    DungeonMusic.fadeOriginal(0.5f, () -> {
                         GnollKingBossLevel current = fading.get();
                         if (current != null && Dungeon.level == current && current.locked) current.playLevelMusic();
                     });

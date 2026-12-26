@@ -58,7 +58,7 @@
 | 改战斗数值 | `Char`/`Mob`/`Hero` 的 `attackSkill/defenseSkill/damageRoll/drRoll`；**别在子类里另造一套公式** |
 | 改文本 | `assets/messages/**`（zh/en 双份），改完逐键 grep |
 | 存档 | 各类的 `storeInBundle/restoreFromBundle`；对象一律 `Bundle` 集合 |
-| 音乐/音效 | `Assets` + `core/src/main/assets/{sounds,music}` |
+| 音乐/音效 | [DungeonMusic](dungeon-music.md)、`Assets` + `core/src/main/assets/{sounds,music}` |
 
 ## 5. 已知与本仓库的差异（读上游时注意）
 
