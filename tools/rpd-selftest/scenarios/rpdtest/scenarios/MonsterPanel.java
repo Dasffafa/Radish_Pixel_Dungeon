@@ -86,7 +86,7 @@ public class MonsterPanel implements Scenario {
 		show(h, rat);
 		values = values(h);
 		h.check(values[13].text().equals("?") && values[14].text().equals("?"), "查看不触发装备结算");
-		h.closeWindows();
+		h.closeInfoWindows();
 		h.world("清除测试装备", () -> {
 			rat.mobEquipment.weapon = null;
 			rat.mobEquipment.armor = null;
@@ -99,7 +99,7 @@ public class MonsterPanel implements Scenario {
 		h.check(values[13].text().equals("0.67") && values[14].text().equals("1") && rabbit.attackDelay() == 1.5f,
 				"食人兔的速度为每回合0.67次，实际间隔不变");
 		h.screenshot("rabbit-speed");
-		h.closeWindows();
+		h.closeInfoWindows();
 
 		Jailer jailer = new Jailer();
 		jailer.pos = rat.pos;
@@ -108,7 +108,7 @@ public class MonsterPanel implements Scenario {
 		h.check(values[9].text().equals("2-8") && values[10].text().equals("1-3")
 				&& values[12].text().equals("12"), "巡警基础攻防与命中");
 		h.screenshot("jailer-stats");
-		h.closeWindows();
+		h.closeInfoWindows();
 
 		DM175 dm = h.spawn(new DM175(), Arena.c(11, 10));
 		h.world("敌法精英 DM-175", () -> {
@@ -121,7 +121,7 @@ public class MonsterPanel implements Scenario {
 				&& values[10].text().equals("1-6") && values[11].text().equals("14")
 				&& values[12].text().equals("16"), "DM-175 显示基础数值，精英减伤不计入护甲");
 		h.screenshot("dm175-stats");
-		h.closeWindows();
+		h.closeInfoWindows();
 
 		checkBase(h, new FetidRat(), "1-4", "0-3", "12");
 		checkBase(h, new GnollTrickster(), "1-6", "0-2", "16");
@@ -142,7 +142,7 @@ public class MonsterPanel implements Scenario {
 						"粘咕血量 " + hp + " 蓄力 " + charge);
 				h.check(Reflect.<Integer>get(goo, "pumpedUp") == charge, "查看不会消耗蓄力");
 				if (charge == 2 && angry) h.screenshot("goo-charged");
-				h.closeWindows();
+				h.closeInfoWindows();
 			}
 		}
 		checkBase(h, new Albino(), "1-4", "0-1", "8");
@@ -198,7 +198,7 @@ public class MonsterPanel implements Scenario {
 			h.check(coreInfo.contains(Messages.get(WndInfoMob.class, "shield", 0)) && coreInfo.contains("诛杀门槛"),
 					"龙核仍显示咒法学派的护盾与诛杀提示");
 		});
-		h.closeWindows();
+		h.closeInfoWindows();
 		h.world("高阶咒法", () -> {
 			Dungeon.hero.talents.get(2).put(Talent.SCHOOL_CONJURATION, 2);
 			Dungeon.hero.buff(MagicPoint.class).learnedSpells().remove(ExecuteSpell.class);
@@ -207,7 +207,7 @@ public class MonsterPanel implements Scenario {
 		WndInfoMob higher = h.findWindow(WndInfoMob.class);
 		String upgraded = h.get(() -> Reflect.call(higher, "info", new Class<?>[]{Mob.class}, bone));
 		h.check(upgraded.contains("护盾：_12_") && !upgraded.contains("诛杀门槛"), "遗忘诛杀后只提示护盾");
-		h.closeWindows();
+		h.closeInfoWindows();
 		int lines = h.get(() -> Math.max(80, PixelScene.uiCamera.height / 5 + 1));
 		Rat longInfo = new Rat() {
 			@Override public String info() {
@@ -247,11 +247,11 @@ public class MonsterPanel implements Scenario {
 		h.screenshot("long-bottom");
 		h.input("回到说明开头", () -> scroll.setScrollY(0));
 		h.check(h.get(() -> scroll.content().camera.scroll.y == 0), "长说明能滚回顶部");
-		h.closeWindows();
+		h.closeInfoWindows();
 		h.world("友方", () -> bone.alignment = Char.Alignment.ALLY);
 		show(h, bone);
 		h.check(values(h) == null, "友方不出现敌人面板");
-		h.closeWindows();
+		h.closeInfoWindows();
 	}
 
 	private static void checkBase(H h, Mob mob, String damage, String armor, String accuracy) {
@@ -261,7 +261,7 @@ public class MonsterPanel implements Scenario {
 		RenderedTextBlock[] stats = values(h);
 		h.check(stats[9].text().equals(damage) && stats[10].text().equals(armor)
 				&& stats[12].text().equals(accuracy), mob.name() + " 基础伤害、护甲和精准");
-		h.closeWindows();
+		h.closeInfoWindows();
 	}
 
 	private static void checkForm(H h, WndInfoMob window, Mob mob, boolean expected) {

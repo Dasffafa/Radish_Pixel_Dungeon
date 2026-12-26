@@ -57,7 +57,7 @@ final class ExamineLab {
 					String.valueOf( sameTex && frameOk ) };
 		} );
 		h.check( "true".equals( r[2] ), label + "：放大镜里的图 = 地图上这台机体的图（放大镜：" + r[0] + "；地图：" + r[1] + "）" );
-		h.closeWindows();
+		h.closeInfoWindows();
 	}
 
 	private static boolean same( RectF a, RectF b ) {

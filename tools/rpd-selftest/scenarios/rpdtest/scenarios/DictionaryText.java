@@ -85,6 +85,6 @@ public class DictionaryText implements Scenario {
 		});
 		h.frames(12);
 		h.screenshot("manual-bottom");
-		h.closeWindows();
+		h.closeInfoWindows();
 	}
 }

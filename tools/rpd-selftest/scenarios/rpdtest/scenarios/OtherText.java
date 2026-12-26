@@ -87,6 +87,6 @@ public class OtherText implements Scenario {
 		});
 		h.frames(24);
 		h.screenshot("sigil");
-		h.closeWindows();
+		h.closeInfoWindows();
 	}
 }

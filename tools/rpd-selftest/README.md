@@ -32,6 +32,12 @@ boolean passed = results.stream().allMatch(result -> result.passed);
 
 全部场景源码均纳入版本控制；仅忽略构建与运行产物。
 
+### 选择等待方式
+
+- 只读的物品、怪物、格子或职业说明可以用 `h.closeInfoWindows()`。按返回后等 3 帧，检查窗口栈。仍有窗口时补足 30 帧再检查，沿用最多 10 轮的关闭上限。
+- 可能弹出下个选择框、改变装备或触发动作的窗口使用 `h.closeWindows()`。涉及长按、动画、回合或延迟异常的检查，按实际的完成条件等待。
+- 日常核对同一改动时，在一条 `-Pscenario` 中列出相关用例即可。选择器会自动去重。Gradle 全量回归使用 `all`，无需再跑一遍 `extra`。
+
 ## 特殊门回归
 
 `GateVisuals` 验证特殊门锁头、条件解锁后及单向门允许侧的开门通行、普通门通行，并保存连续缩放和检查图标截图。门本体与门框保持原色，独立叠加锁头素材：`interfaces/special_door_locked.png` 用于当前不可开启的门，`interfaces/special_door_lock.png` 用于可开启的门；锁头颜色按门条件区分。单向门手动开启复用普通门的地形更新、视野刷新和开门音效。
@@ -54,7 +60,6 @@ gradlew.bat :e2e-tests:e2eTest -Pscenario=GateVisuals,CombatRoomChallengeGate,Co
 用 Java 写的「场景」像真实玩家一样点格子、用物品、等回合，然后对游戏状态下断言。
 每个场景一个结论（PASS / FAIL / CRASH / STUCK …），进程退出码反映结果。用来复现 bug、验证修复。
 
-- 工具目录：`tools\rpd-selftest`（在游戏仓库之外，不改任何仓库里被跟踪的文件）
 - 工具目录在仓库里的位置：`tools\rpd-selftest`。下文的命令都从仓库根目录执行。运行产生的 `runs\`、`logs\`、`out\`、`cache\` 已被 `.gitignore` 忽略。
 
 ## 1. 一分钟上手
@@ -63,21 +68,21 @@ gradlew.bat :e2e-tests:e2eTest -Pscenario=GateVisuals,CombatRoomChallengeGate,Co
 # 列出所有场景
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpd-selftest\run.ps1 -Worktree <worktree> -Scenario list
 
-# 对某个 worktree 跑全部「用户报告的 bug」场景（会先构建该 worktree，受 Gradle 信号量约束）
+# 对某个 worktree 跑常规游戏场景，不含 Extra_* （会先构建该 worktree，受 Gradle 信号量约束）
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpd-selftest\run.ps1 -Worktree <worktree> -Scenario all
 
 # 只跑一部分（名字、逗号分隔、通配符都行），每个场景重复 5 次
 # 注意："E*" 会把 Extra_* 也一起选上；只要 E 组（灵爆 / 未激活原型机）请写 "E[0-9]*"
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpd-selftest\run.ps1 -Worktree <worktree> -Scenario "E[0-9]*,F1*" -Repeat 5
 
-# 全部游戏场景（all + extra）一次跑完（"[A-G]*" 里的 E 已经包含 Extra_*）
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpd-selftest\run.ps1 -Worktree <路径> -Scenario "[A-G]*,Smoke"
+# 如果要覆盖全部游戏场景，除上面的 all 外还要单独执行 extra
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpd-selftest\run.ps1 -Worktree <worktree> -Scenario extra
 
 # 工具自测（确认卡回合检测、两条线程的崩溃捕获、超时、强杀都还好用）
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpd-selftest\run.ps1 -Worktree <路径> -Scenario selftest
 ```
 
-本机实测：一个场景一个 JVM，2～10 秒；同时最多 2 个游戏进程；`all`（37 个场景）约 85～135 秒（机器忙时更慢；全部 PASS 时也更慢，因为没有场景提前崩掉），另加构建时间（增量构建 15～50 秒）。
+每个场景单开一个 JVM。运行时间受场景数、构建状态和机器负载影响，当前场景数以本地 -Scenario list 的结果为准。
 
 ## 2. `run.ps1` 参数
 
@@ -180,7 +185,9 @@ PASS 的场景如果写了 `note`，也会有一小段（实测数值）。
 
 没有实测过的护栏：「窗口变可见 / 抢焦点」那几条 `UNSAFE` 路径——要测它就得真的把窗口显示出来，这是不允许的，所以只做了代码走查。
 
-## 5. 场景清单
+## 5. 早期基线中的场景示例
+
+下面的数量、分组和结果记录当时的基线。当前可选场景请用 `-Scenario list` 或 `:e2e-tests:listScenarios` 查询。
 
 `P/` = `core/src/main/java/com/shatteredpixel/shatteredpixeldungeon/`。「基线」= `57c1e4827`（未修复的代码）上的实测结果。
 
@@ -322,7 +329,7 @@ public class A1_BlastWaveMobIntoChasm implements Scenario {
    `get` / `world` 的 lambda 里**不能**再调 `h.*` 的实例方法（会报 ERROR：`H methods must be called from the scenario thread`）；静态的 `H.spriteOnCell` / `H.spriteCell` / `H.charSpritesIn` 则只能在 lambda 里用。
 5. 一个场景 = 一个 JVM = 一局游戏：`newGame` / `newGameInArena` 只能调一次。
 6. 辅助类（不是场景）也放在同一目录，但**源码里不能出现 `implements Scenario` 这几个字**（`run.ps1` 靠它识别场景）。现有的辅助类：`Arena`、`WardenLab`、`PsiBlastLab`、`ExamineLab`、`InactiveDeath`。
-7. 命名：`SelfTest_*` 不进 `all`（用 `selftest` 跑）；`Extra_*` 不进 `all`（用 `extra` 跑）；其余都进 `all`。
+7. 旧版 PowerShell 入口按命名分组，`SelfTest_*` 不进 `all`（用 `selftest` 跑）；`Extra_*` 不进 `all`（用 `extra` 跑）；其余都进 `all`。
    新场景一加进目录，别人用通配符（`"A*"`、`"[A-G]*"`）跑时就会自动带上它——加之前先在基线上跑通。
 8. 源码里（一般写在类注释里）可以放标记：
    - `TIMEOUT-SECONDS: 60` —— 这个场景自己的进程超时；
@@ -368,6 +375,8 @@ public class A1_BlastWaveMobIntoChasm implements Scenario {
 | `examine( cell )` | 放大镜查看某格（`GameScene.examineCell`）；之后用 `findWindow` 取窗口。 |
 | `chooseOption( index )` | 在最上层的 `WndOptions` 里点第 index 个按钮（0 起）。不等待。 |
 | `closeWindows()` | 关掉所有窗口（逐个按返回键）。 |
+| `closeInfoWindows()` | 关闭静态说明窗口，优先检查窗口栈是否已清空。 |
+| `waitForBadges()` | 物品操作可能解锁徽章时，等遮挡正文的徽章动画结束再截图。 |
 | `windowNames()` / `findWindow( Class )` | 当前打开的窗口类名 / 指定类型的窗口（返回的对象只能再交给 `get(…)` 读）。 |
 | `input( what, Runnable )` | 兜底：在渲染线程调用任意一个「和真实点击等价」的入口。这里面抛出的异常记 CRASH。 |
 
@@ -497,7 +506,7 @@ src\rpdtest\                   工具本体（14 个类）
   ScenarioRunner               场景线程：等启动 → 跑场景 → 再跑 90 帧（抓延迟爆出来的异常）→ 定结论
   H                            场景 API
   Probe / Reflect / Result / Log / Scenario / HarnessError / CheckFailed
-scenarios\rpdtest\scenarios\   场景（58 个：all 37 + extra 8 + selftest 13）与辅助类（5 个）
+scenarios\rpdtest\scenarios\   场景和辅助类
 validation\                    验证场景用的试改 overlay（不是修复方案）
 out\<worktree 名>\             每个 worktree 最近一次导出的 classpath.txt
 runs\                          每次调用一个运行目录

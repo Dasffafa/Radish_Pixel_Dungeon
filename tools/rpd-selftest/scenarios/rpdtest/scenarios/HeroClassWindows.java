@@ -69,7 +69,7 @@ public class HeroClassWindows implements Scenario {
 			});
 			h.frames(4);
 			h.screenshot(name + "-intro");
-			h.closeWindows();
+			h.closeInfoWindows();
 			for (HeroSubClass sub : cls.subClasses()) {
 				h.world("转职介绍 " + sub.name(), () -> {
 					h.check(valid(sub.title()) && valid(sub.shortDesc()) && valid(sub.desc()), "转职说明 " + sub.name());
@@ -78,13 +78,13 @@ public class HeroClassWindows implements Scenario {
 				});
 				h.frames(3);
 				h.screenshot(name + "-" + sub.name());
-				h.closeWindows();
+				h.closeInfoWindows();
 				h.world("恶魔之力 " + sub.name(), () -> {
 					GameScene.show(new WndInfoImpSuperTalent(cls, sub));
 					checkTalents(h, unique, sub.subclassT4());
 				});
 				h.frames(2);
-				h.closeWindows();
+				h.closeInfoWindows();
 			}
 			for (ArmorAbility ability : cls.armorAbilities()) {
 				h.world("护甲技能 " + ability.getClass().getSimpleName(), () -> {
@@ -95,7 +95,7 @@ public class HeroClassWindows implements Scenario {
 				});
 				h.frames(3);
 				h.screenshot(name + "-" + ability.getClass().getSimpleName());
-				h.closeWindows();
+				h.closeInfoWindows();
 			}
 		}
 		h.note("检查了 " + unique.size() + " 种不同天赋");

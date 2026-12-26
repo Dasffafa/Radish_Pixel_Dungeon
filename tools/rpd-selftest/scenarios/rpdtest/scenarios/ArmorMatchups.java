@@ -98,10 +98,10 @@ public class ArmorMatchups implements Scenario {
 		});
 		h.frames(5);
 		h.screenshot("armor-info");
-		h.closeWindows();
+		h.closeInfoWindows();
 		h.world("布甲面板", () -> GameScene.show(new WndInfoItem(new ClothArmor())));
 		h.frames(5);
 		h.screenshot("cloth-info");
-		h.closeWindows();
+		h.closeInfoWindows();
 	}
 }

@@ -160,11 +160,11 @@ public class WeaponMatchups implements Scenario {
 		h.world("怪物说明", () -> GameScene.show(new WndInfoMob(bone)));
 		h.frames(5);
 		h.screenshot("weapon-description");
-		h.closeWindows();
+		h.closeInfoWindows();
 		h.world("镰刀说明", () -> GameScene.show(new WndInfoItem(new Scythe())));
 		h.frames(5);
 		h.screenshot("scythe");
-		h.closeWindows();
+		h.closeInfoWindows();
 		h.world("锤子说明", () -> GameScene.show(new WndInfoItem(new WarHammer())));
 		h.frames(5);
 		h.screenshot("hammer");

@@ -111,7 +111,7 @@ public class H2_SpecialDoorExamineAndInteract implements Scenario {
 		h.note( "examine desc=" + desc );
 		h.check( desc.contains( "阴险" ) && desc.contains( "一决生死" ),
 				"检视战斗房间特殊门应显示埋伏机制说明（实际：" + desc + "）" );
-		h.closeWindows();
+		h.closeInfoWindows();
 
 		//1b) 未进入房间时门是打开状态（unlocked）：检视同样应说明机制，而不是"已经解锁"
 		h.world( "mark door unlocked as combat rooms do before entry", () -> {
@@ -138,7 +138,7 @@ public class H2_SpecialDoorExamineAndInteract implements Scenario {
 		h.note( "examine desc(unlocked)=" + desc2 );
 		h.check( desc2.contains( "阴险" ) && !desc2.contains( "已经解锁" ),
 				"未进入时打开的战斗房间门检视应显示埋伏机制说明而非\"已经解锁\"（实际：" + desc2 + "）" );
-		h.closeWindows();
+		h.closeInfoWindows();
 
 		//2) 走开几步后点击锁住的门：英雄先走到门前，到位后提示真实解锁条件
 		//先把门重新锁上（1b 里为模拟未进入状态把它解锁了）

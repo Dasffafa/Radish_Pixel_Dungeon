@@ -65,7 +65,7 @@ public class CardFaces implements Scenario {
 						new ItemSprite(type.image), card.name(), card.desc())));
 				h.frames(12);
 				h.screenshot(language + "-" + type);
-				h.closeWindows();
+				h.closeInfoWindows();
 			}
 		}
 	}

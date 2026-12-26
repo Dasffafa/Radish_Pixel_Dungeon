@@ -13,6 +13,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.effects.BadgeBanner;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.Spell;
@@ -853,6 +854,27 @@ public final class H {
 
 	/** 关掉所有窗口（等价于逐个按返回键）。 */
 	public void closeWindows() {
+		closeWindows( 30 );
+	}
+
+	// 道具鉴定会在下一帧显示调查员徽章，截图前等遮住正文的徽章自然退场。
+	public void waitForBadges() {
+		frames( 3 );
+		long start = System.nanoTime();
+		while (get( BadgeBanner::isShowingBadges )) {
+			if ((System.nanoTime() - start) / 1_000_000L > renderCallTimeoutMs) {
+				throw new HarnessError( "badge banner did not disappear" );
+			}
+			frames( 3 );
+		}
+	}
+
+	// 只用于没有后续操作的静态说明页。若还有窗口，仍等满原来的间隔再按下一次返回键。
+	public void closeInfoWindows() {
+		closeWindows( 3 );
+	}
+
+	private void closeWindows( int firstCheck ) {
 		for (int round = 0; round < 10; round++) {
 			boolean any = onRender( "close windows", true, () -> {
 				List<Window> ws = windowsNow();
@@ -860,8 +882,12 @@ public final class H {
 				return !ws.isEmpty();
 			} );
 			if (!any) return;
-			frames( 30 );
+			frames( firstCheck );
 			if (windowNames().isEmpty()) return;
+			if (firstCheck < 30) {
+				frames( 30 - firstCheck );
+				if (windowNames().isEmpty()) return;
+			}
 		}
 		throw new HarnessError( "windows would not close: " + windowNames() );
 	}

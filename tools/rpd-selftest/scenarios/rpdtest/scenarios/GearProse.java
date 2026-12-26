@@ -70,9 +70,10 @@ public class GearProse implements Scenario {
 						&& EnchantmentText.readable(Talent.FANATICISM_MAGIC.desc(), zh), "天赋说明");
 				GameScene.show(new WndInfoItem(wheel));
 			});
-			h.frames(150);
+			h.waitForBadges();
+			h.require(h.findWindow(WndInfoItem.class) != null, "截图前已打开装备说明");
 			h.screenshot(lang == Languages.CHINESE ? "wheel-zh" : "wheel-en");
-			h.closeWindows();
+			h.closeInfoWindows();
 		}
 	}
 }

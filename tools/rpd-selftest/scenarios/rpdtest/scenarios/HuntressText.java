@@ -73,7 +73,7 @@ public class HuntressText implements Scenario {
 		});
 		h.frames(24);
 		h.screenshot("chalk");
-		h.closeWindows();
+		h.closeInfoWindows();
 
 		h.world("核对锁链经验充能和手册", () -> {
 			EtherealChains chains = new EtherealChains();
@@ -107,6 +107,6 @@ public class HuntressText implements Scenario {
 		});
 		h.frames(24);
 		h.screenshot("mark");
-		h.closeWindows();
+		h.closeInfoWindows();
 	}
 }

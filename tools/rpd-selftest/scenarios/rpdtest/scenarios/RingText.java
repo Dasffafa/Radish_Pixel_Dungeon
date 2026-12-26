@@ -178,7 +178,8 @@ public class RingText implements Scenario {
 		Arena.start(h);
 		for (Languages lang : new Languages[]{Languages.CHINESE, Languages.ENGLISH}) {
 			h.world("戒指和负数预览", () -> checkValues(h, lang));
-			h.frames(190);
+			h.waitForBadges();
+			h.require(h.findWindow(WndUpgrade.class) != null, "截图前已打开升级预览");
 			h.screenshot(lang.name() + "-furor");
 			h.closeWindows();
 		}
