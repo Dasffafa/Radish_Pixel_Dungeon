@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import java.util.LinkedHashSet;
+import java.util.Collections;
 import com.shatteredpixel.shatteredpixeldungeon.Bones;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -229,6 +231,21 @@ public abstract class RegularLevel extends Level {
 		return Random.NormalIntRange( 2, 3 + (Dungeon.ruleDepth()/5) );
 	}
 	
+	// 卡组连携只从已经到达的大区取普通陷阱。同一种陷阱跨区出现也只算一次。
+	public static Class<?>[] unlockedTraps() {
+		if (Branches.MAIN.equals(Dungeon.branchId) && Dungeon.depth == 1) {
+			return new Class<?>[]{WornDartTrap.class};
+		}
+		int region = Dungeon.currentRegion();
+		LinkedHashSet<Class<?>> pool = new LinkedHashSet<>();
+		Collections.addAll(pool, SewerLevel.normalTraps());
+		if (region >= 2) Collections.addAll(pool, PrisonLevel.normalTraps());
+		if (region >= 3) Collections.addAll(pool, CavesLevel.normalTraps());
+		if (region >= 4) Collections.addAll(pool, CityLevel.normalTraps());
+		if (region >= 5) Collections.addAll(pool, HallsLevel.normalTraps());
+		return pool.toArray(new Class<?>[0]);
+	}
+
 	protected Class<?>[] trapClasses(){
 		return new Class<?>[]{WornDartTrap.class};
 	}

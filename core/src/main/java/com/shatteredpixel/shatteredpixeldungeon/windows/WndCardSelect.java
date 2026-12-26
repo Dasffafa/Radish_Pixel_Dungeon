@@ -1,5 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.Card;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -117,6 +119,7 @@ public class WndCardSelect extends Window {
 		CardButton(Card card) {
 			super(card.name() + (card.power > 1 ? " +" + (card.power - 1) : ""), 6);
 			this.card = card;
+			if (card.type == CardType.TRAP) icon(CardDrawer.cardIcon(card));
 		}
 
 		@Override

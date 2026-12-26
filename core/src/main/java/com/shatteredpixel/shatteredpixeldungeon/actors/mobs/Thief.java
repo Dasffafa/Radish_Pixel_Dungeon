@@ -98,9 +98,8 @@ public class Thief extends Mob {
 	@Override
 	public void rollToDropLoot() {
 		if (item != null) {
+			if (item instanceof Honeypot.ShatteredPot) ((Honeypot.ShatteredPot)item).prepareDrop(this);
 			Dungeon.level.drop( item, pos ).sprite.drop();
-			//updates position
-			if (item instanceof Honeypot.ShatteredPot) ((Honeypot.ShatteredPot)item).dropPot( this, pos );
 			item = null;
 		}
 		super.rollToDropLoot();
@@ -159,7 +158,7 @@ public class Thief extends Mob {
 			if (item instanceof Honeypot){
 				item = ((Honeypot)item).shatter(this, this.pos);
 			} else if (item instanceof Honeypot.ShatteredPot) {
-				((Honeypot.ShatteredPot)item).pickupPot(this);
+				((Honeypot.ShatteredPot)item).transferPot(hero, this);
 			}
 
 			return true;
@@ -220,6 +219,7 @@ public class Thief extends Mob {
 				}
 
 				if (item != null) GLog.n( Messages.get(Thief.class, "escapes", item.name()));
+				if (item instanceof Honeypot.ShatteredPot) ((Honeypot.ShatteredPot)item).transferPot(Thief.this, null);
 				item = null;
 				state = WANDERING;
 			} else {

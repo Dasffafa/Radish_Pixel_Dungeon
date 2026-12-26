@@ -21,6 +21,10 @@ public class CrocodileRoll implements Scenario {
 
 	private static SewerCrocodile croc() { return find(SewerCrocodile.class); }
 
+	private static boolean pose(String name) {
+		return Reflect.get(croc().sprite, "curAnim") == Reflect.get(croc().sprite, name);
+	}
+
 	@Override
 	public void run(H h) {
 		h.newGame(HeroClasses.WARRIOR, "SEWERROLL");
@@ -40,7 +44,13 @@ public class CrocodileRoll implements Scenario {
 			Dungeon.hero.lvl = 12;
 			Dungeon.hero.exp = 0;
 		});
+		h.frames(4);
+		h.check(h.get(() -> pose("idle")), "岸上伏地");
+		h.screenshot("croc-bank");
 		h.setTerrain(p, Terrain.WATER);
+		h.frames(4);
+		h.check(h.get(() -> pose("afloat")), "原地入水时收起四肢");
+		h.screenshot("croc-afloat");
 		h.world("入水与蓄力", () -> {
 			SewerCrocodile c = croc();
 			h.check(c.baseStats()[0].equals("3-9") && c.baseStats()[1].equals("2-5") && c.speed() == 1.25f, "水地攻击、护甲和速度");
@@ -65,6 +75,7 @@ public class CrocodileRoll implements Scenario {
 		h.closeWindows();
 		h.saveAndReload();
 		h.frames(18);
+		h.check(h.get(() -> pose("afloat")), "读档保留水面姿态");
 		h.check(h.get(() -> BossHealthBar.isAssigned(croc()) && croc().speed() == 1.75f), "重载后保留蓄力和血条");
 		advance(h,1);
 		h.check(h.get(() -> croc().readyToRoll() && Dungeon.hero.HP == 1000 && croc().pos != p), "先走近，不扑击");

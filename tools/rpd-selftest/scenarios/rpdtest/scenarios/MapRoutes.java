@@ -235,13 +235,14 @@ public class MapRoutes implements Scenario {
 		for (int i = 0; i < 3 && h.get(() -> pending(find(DwarfMech.class)).equals("null")); i++) advance(h, 1);
 		h.require(h.get(() -> pending(find(DwarfMech.class)).equals("SHELL") && Dungeon.hero.pos == bottom - w),
 				"进门第一格被击退弹瞄准，当前 " + h.get(() -> pending(find(DwarfMech.class))) + " " + h.cellStr(h.heroPos()));
-		if (earned) h.screenshot("mech-shell-at-gate");
 		int hp = h.get(() -> Dungeon.hero.HP);
 		int step = earned ? -1 : 1;
+		h.world("分别从左右两边躲开偏离的击退弹", () -> MechWeapons.shellAt(bottom - w - step));
+		h.frames(3);
+		if (earned) h.screenshot("mech-shell-at-gate");
 		h.walkTo(bottom - w + step);
-		h.walkTo(bottom - w + 2 * step);
-		h.check(h.get(() -> Dungeon.hero.pos == bottom - w + 2 * step && Dungeon.hero.HP == hp
-				&& pending(find(DwarfMech.class)).equals("null")), "从门内平走两步避开击退弹，方向 " + step);
+		h.check(h.get(() -> Dungeon.hero.pos == bottom - w + step && Dungeon.hero.HP == hp
+				&& pending(find(DwarfMech.class)).equals("null")), "从门内平走一步避开击退弹，方向 " + step);
 		h.world("检查侧翼和投弹", () -> {
 			CityBossLevel.Mech l = (CityBossLevel.Mech) Dungeon.level;
 			boolean[] seen = reachable(l, bottom - w, false);
@@ -250,11 +251,14 @@ public class MapRoutes implements Scenario {
 				if (!l.insideArena(cell) || !l.passable[cell] || l.pit[cell]) continue;
 				if (cell % w < left % w) left = cell;
 				if (cell % w > right % w) right = cell;
-				if (!seen[cell] || !(sidestep(l, cell, -1) || sidestep(l, cell, 1))) {
+				boolean nearStatue = cell / w == CityBossLevel.throne / w;
+				boolean vertical = nearStatue && l.passable[cell-w] && l.passable[cell-2*w]
+						&& l.passable[cell+w] && l.passable[cell+2*w];
+				if (!seen[cell] || !(vertical || sidestep(l, cell, -1) || sidestep(l, cell, 1))) {
 					bad = cell;
 				}
 			}
-			h.check(bad < 0, "所有可走格都相通且至少一侧可横移两格" + (bad < 0 ? "" : "，异常 " + h.cellStr(bad)));
+			h.check(bad < 0, "所有可走格相通且能横移两格，雕像旁可改走南北" + (bad < 0 ? "" : "，异常 " + h.cellStr(bad)));
 			h.check(seen[CityBossLevel.throne + w], "王座前的掉落点可以到达");
 			for (int edge : new int[]{left, right}) {
 				boolean placed = Reflect.call(find(DwarfMech.class), "placeBombs", new Class[]{int.class}, edge);

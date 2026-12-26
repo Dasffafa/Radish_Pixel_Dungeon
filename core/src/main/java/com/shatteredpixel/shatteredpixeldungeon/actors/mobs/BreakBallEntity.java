@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.custom.breakball.BreakBallBallistics;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -61,7 +62,11 @@ public class BreakBallEntity extends Mob {
 
 	// 按球体体积公式 V ∝ r³ 反推半径缩放：scale = (m / m0)^(1/3)
 	public float visualScale() {
-		return (float) Math.cbrt( mass() / com.shatteredpixel.shatteredpixeldungeon.custom.breakball.BreakBallBallistics.REF_MASS );
+		return visualScale(mass());
+	}
+
+	public static float visualScale(float mass) {
+		return (float)Math.cbrt(mass / BreakBallBallistics.REF_MASS);
 	}
 
 	public float ballRadius() {

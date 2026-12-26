@@ -6,7 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.cards.Card;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardTargeter;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
+import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.noosa.Visual;
@@ -76,7 +76,7 @@ public class HeldCardTracker extends Buff implements ActionIndicator.Action {
 	@Override
 	public Visual primaryVisual() {
 		Card c = card();
-		return new ItemSprite(c == null ? com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet.CARD_BLANK : c.type.image);
+		return CardDrawer.cardIcon(c);
 	}
 
 	@Override

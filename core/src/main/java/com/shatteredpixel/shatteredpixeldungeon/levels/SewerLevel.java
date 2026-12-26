@@ -153,13 +153,15 @@ public class SewerLevel extends RegularLevel {
 	
 	@Override
 	protected Class<?>[] trapClasses() {
-		return Dungeon.depth == 1 ?
-				new Class<?>[]{ WornDartTrap.class } :
-				new Class<?>[]{
-						ChillingTrap.class, ShockingTrap.class, ToxicTrap.class, WornDartTrap.class,
-						AlarmTrap.class, OozeTrap.class,
-						ConfusionTrap.class, FlockTrap.class, SummoningTrap.class, TeleportationTrap.class, GatewayTrap.class };
-}
+		return Dungeon.depth == 1 ? new Class<?>[]{ WornDartTrap.class } : normalTraps();
+	}
+
+	static Class<?>[] normalTraps() {
+		return new Class<?>[]{
+				ChillingTrap.class, ShockingTrap.class, ToxicTrap.class, WornDartTrap.class,
+				AlarmTrap.class, OozeTrap.class,
+				ConfusionTrap.class, FlockTrap.class, SummoningTrap.class, TeleportationTrap.class, GatewayTrap.class };
+	}
 
 	@Override
 	protected float[] trapChances() {

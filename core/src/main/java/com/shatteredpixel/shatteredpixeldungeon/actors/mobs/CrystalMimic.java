@@ -165,9 +165,10 @@ public class CrystalMimic extends Mimic {
 				items.add(((Honeypot)item).shatter(this, this.pos));
 				item.detach( hero.belongings.backpack );
 			} else {
-				items.add(item.detach( hero.belongings.backpack ));
-				if ( item instanceof Honeypot.ShatteredPot)
-					((Honeypot.ShatteredPot)item).pickupPot(this);
+				Item stolen = item.detach(hero.belongings.backpack);
+				items.add(stolen);
+				if (stolen instanceof Honeypot.ShatteredPot)
+					((Honeypot.ShatteredPot)stolen).transferPot(hero, this);
 			}
 
 		}
@@ -187,6 +188,9 @@ public class CrystalMimic extends Mimic {
 		protected void escaped() {
 			if (!Dungeon.level.heroFOV[pos] && Dungeon.level.distance(Dungeon.hero.pos, pos) >= 6) {
 				GLog.n(Messages.get(CrystalMimic.class, "escaped"));
+				if (items != null) for (Item item : items) {
+					if (item instanceof Honeypot.ShatteredPot) ((Honeypot.ShatteredPot)item).transferPot(CrystalMimic.this, null);
+				}
 				destroy();
 				sprite.killAndErase();
 			} else {

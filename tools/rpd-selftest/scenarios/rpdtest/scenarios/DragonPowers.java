@@ -35,6 +35,8 @@ public class DragonPowers implements Scenario {
 		h.world("指定蓄力 " + skill, () -> {
 			CaveDragon d = dragon();
 			Reflect.set(d, "phase", phase);
+			// 定向测试指定技能，不让上一个阶段的首次追击消耗准备动作。自然追击另见 DragonRush。
+			Reflect.set(d, "pursue", false);
 			Buff.detach(d, CaveDragon.Recovery.class);
 			Reflect.call(d, "interruptSkill", new Class[0]);
 			Random.pushGenerator(31415);

@@ -37,6 +37,7 @@ public class MechTactics implements Scenario {
 		advance(h, 1);
 		h.require(h.get(() -> pending(find(DwarfMech.class)).equals("GUN")), "锁定十字");
 		h.world("炸弹进入十字", () -> {
+			MechWeapons.overlap(h, center);
 			PrimedBomb bomb = new PrimedBomb();
 			bomb.pos = center+1;
 			GameScene.add(bomb, 1);
@@ -55,10 +56,10 @@ public class MechTactics implements Scenario {
 		advance(h, 1);
 		h.require(h.get(() -> pending(find(DwarfMech.class)).equals("SHELL")), "预警击退弹");
 		int hp = h.get(() -> Dungeon.hero.HP);
+		h.world("落点在英雄左边", () -> MechWeapons.shellAt(center-1));
 		h.walkTo(center+1);
-		h.walkTo(center+2);
-		h.check(h.get(() -> Dungeon.hero.pos == center+2 && Dungeon.hero.HP == hp
-				&& pending(find(DwarfMech.class)).equals("null")), "连走两步脱离击退弹");
+		h.check(h.get(() -> Dungeon.hero.pos == center+1 && Dungeon.hero.HP == hp
+				&& pending(find(DwarfMech.class)).equals("null")), "向反方向一步脱离击退弹");
 		move(h, center);
 		h.world("复测落点侧面的击退方向", () -> {
 			DwarfMech mech = find(DwarfMech.class);
@@ -66,10 +67,27 @@ public class MechTactics implements Scenario {
 			Buff.prolong(mech, DwarfMech.GunCooldown.class, 10);
 		});
 		advance(h, 1);
-		h.require(h.get(() -> pending(find(DwarfMech.class)).equals("SHELL")), "第二枚击退弹瞄准原位");
-		h.walkTo(center+1);
-		advance(h, 1);
+		h.require(h.get(() -> pending(find(DwarfMech.class)).equals("SHELL")), "第二枚击退弹");
+		h.world("瞄准脚下", () -> MechWeapons.shellAt(center));
+		h.require(h.tryTap(center+1), "只走一步，避免击退后自动走回原格");
 		h.check(h.get(() -> Dungeon.hero.pos > center+1 && Dungeon.hero.pos <= center+4
 				&& Dungeon.hero.HP < hp), "从落点横向震开，未沿机甲方向斜飞");
+
+		move(h, center-6);
+		h.world("瞄准地图最左列", () -> {
+			DwarfMech mech = find(DwarfMech.class);
+			Buff.detach(mech, DwarfMech.ShellCooldown.class);
+			Buff.prolong(mech, DwarfMech.HookCooldown.class, 10);
+			mech.aggro(Dungeon.hero);
+		});
+		advance(h, 1);
+		h.require(h.get(() -> pending(find(DwarfMech.class)).equals("SHELL")), "边墙旁击退弹蓄力");
+		h.world("落点为外墙", () -> MechWeapons.shellAt(center-7));
+		h.frames(5);
+		int before = h.get(() -> Dungeon.hero.HP);
+		h.check(h.get(() -> marks() == 3), "最外列的击退弹仍标记地图内三格");
+		h.screenshot("edge");
+		advance(h, 1);
+		h.check(h.get(() -> Dungeon.hero.pos == center-3 && Dungeon.hero.HP < before), "边墙爆炸向场内击退三格");
 	}
 }

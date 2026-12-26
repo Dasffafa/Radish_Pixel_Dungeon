@@ -1,5 +1,9 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -94,8 +98,8 @@ public class Wheelchair extends Artifact {
     @Override
     public ArrayList<String> actions(Hero hero) {
         ArrayList<String> actions = super.actions(hero);
-        if (keptInVault(hero)) {
-            actions.remove(AC_UNEQUIP);
+        if (keptInVault(hero)) actions.remove(AC_UNEQUIP);
+        if (requiredBy(hero)) {
             actions.remove(AC_DROP);
             actions.remove(AC_THROW);
         }
@@ -128,6 +132,7 @@ public class Wheelchair extends Artifact {
 
     @Override
     public void execute(Hero hero, String action) {
+        if ((AC_THROW.equals(action) || AC_DROP.equals(action)) && requiredBy(hero)) return;
         super.execute(hero, action);
 
         if (hero.buff(MagicImmune.class) != null) return;
@@ -467,6 +472,48 @@ public class Wheelchair extends Artifact {
         chargeCap = maxCharge();
         charge = carried.charge;
         partialCharge = carried.partialCharge;
+    }
+
+    public boolean requiredBy(Hero hero) {
+        return keptInVault(hero) || (hero != null && needsWheelchair(hero)
+                && hero.belongings.getItem(Wheelchair.class) == this);
+    }
+
+    @Override
+    public void cast(Hero user, int dst) {
+        if (!requiredBy(user)) super.cast(user, dst);
+    }
+
+    @Override
+    public void doDrop(Hero hero) {
+        if (!requiredBy(hero)) super.doDrop(hero);
+    }
+
+    // 旧档可能把代步轮椅扔到了身边。只允许取回原物，不移动角色，也不代捡同格物品。
+    public static Wheelchair withinReach(Hero hero, Heap heap) {
+        if (heap == null || heap.type != Heap.Type.HEAP || !Dungeon.level.adjacent(hero.pos, heap.pos)
+                || !Dungeon.level.heroFOV[heap.pos] || Dungeon.level.solid[heap.pos]
+                || !needsWheelchair(hero) || hero.belongings.lostInventory()
+                || hero.belongings.getItem(Wheelchair.class) != null) return null;
+        for (Item item : heap.items) {
+            if (item instanceof Wheelchair) return (Wheelchair)item;
+        }
+        return null;
+    }
+
+    public static boolean canLoseStrongBody(Hero hero) {
+        if (hero.heroClass != HeroClasses.MOONLIGHT || !hero.hasTalent(Talent.STRONG_BODY)) return true;
+        // 宝库镜像会在返程时消失，不能代替主线的轮椅。
+        Wheelchair chair = hero.belongings.getItem(Wheelchair.class);
+        Belongings bag = hero.belongings;
+        if (chair == null) {
+            return EscapeCrystal.hasStoredWheelchair(hero) && (bag.misc == null || bag.artifact == null);
+        }
+        if (chair instanceof Mirror && !EscapeCrystal.hasStoredWheelchair(hero)) return false;
+        if (chair.isEquipped(hero) || bag.artifact == null || bag.misc == null) return true;
+        // 两件装备都被诅咒锁住时，只在能把杂物栏的戒指挪入戒指栏时允许蜕变。
+        return !bag.artifact.boundByCurse(hero) || !bag.misc.boundByCurse(hero)
+                || (bag.misc instanceof Ring && (bag.ring == null || !bag.ring.boundByCurse(hero)));
     }
 
     public static boolean needsWheelchair(Hero hero) {

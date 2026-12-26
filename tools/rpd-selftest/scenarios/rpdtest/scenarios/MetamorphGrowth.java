@@ -25,7 +25,7 @@ public class MetamorphGrowth implements Scenario {
 		return "从蜕变秘卷的两个天赋窗口换掉强壮肉体，点数保留且生命成长恢复";
 	}
 
-	private static TalentButton find(List<?> panes, Talent expected) {
+	static TalentButton find(List<?> panes, Talent expected) {
 		for (Object obj : panes) {
 			if (!(obj instanceof TalentsPane.TalentTierPane)) continue;
 			for (TalentButton button : rpdtest.Reflect.<List<TalentButton>>get(obj, "buttons")) {

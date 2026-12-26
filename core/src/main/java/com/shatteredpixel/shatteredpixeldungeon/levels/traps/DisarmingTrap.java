@@ -33,8 +33,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
-import com.shatteredpixel.shatteredpixeldungeon.items.Honeypot;
-import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Taijutsu;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -58,12 +56,7 @@ public class DisarmingTrap extends Trap{
 
 			int cell = destination(false);
 			if (cell != -1) {
-				Item item = heap.pickUp();
-				Heap dropped = Dungeon.level.drop( item, cell );
-				dropped.seen = true;
-				if (item instanceof Honeypot.ShatteredPot){
-					((Honeypot.ShatteredPot)item).movePot(pos, cell);
-				}
+				TeleportationTrap.moveItem(heap, cell).seen = true;
 				for (int i : PathFinder.NEIGHBOURS9) Dungeon.level.visited[cell+i] = true;
 				GameScene.updateFog();
 				teleportEffect();

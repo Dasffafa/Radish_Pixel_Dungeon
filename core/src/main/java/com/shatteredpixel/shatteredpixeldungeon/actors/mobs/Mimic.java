@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.Honeypot;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -261,6 +262,7 @@ public class Mimic extends Mob {
 		
 		if (items != null) {
 			for (Item item : items) {
+				if (item instanceof Honeypot.ShatteredPot) ((Honeypot.ShatteredPot)item).prepareDrop(this);
 				Dungeon.level.drop( item, pos ).sprite.drop();
 			}
 			items = null;

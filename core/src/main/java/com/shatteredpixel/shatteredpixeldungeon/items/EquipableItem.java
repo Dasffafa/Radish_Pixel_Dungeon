@@ -214,6 +214,13 @@ public abstract class EquipableItem extends Item {
 
 	public void onLoss(com.shatteredpixel.shatteredpixeldungeon.actors.Char owner) { }
 
+	public boolean boundByCurse(Hero hero) {
+		return cursed
+				&& !com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.MagicWarrior.canHandleCursed( hero )
+				&& hero.buff(MagicImmune.class) == null
+				&& (!hero.belongings.lostInventory() || keptThroughLostInventory());
+	}
+
 	public boolean doUnequip( Hero hero, boolean collect, boolean single ) {
 
 		// func 4 Muramasa mania
@@ -225,10 +232,7 @@ public abstract class EquipableItem extends Item {
 		//
 
 
-		if (cursed
-				&& !com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.MagicWarrior.canHandleCursed( hero )
-				&& hero.buff(MagicImmune.class) == null
-				&& (!hero.belongings.lostInventory() || keptThroughLostInventory())) {
+		if (boundByCurse(hero)) {
 			GLog.w(Messages.get(EquipableItem.class, "unequip_cursed"));
 			return false;
 		}

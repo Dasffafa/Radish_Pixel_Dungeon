@@ -1,5 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+import com.watabou.noosa.Game;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -94,17 +96,19 @@ public final class CardTargeter {
 					offerSafeReturn(hero, card);
 				} else {
 					GameScene.selectCell(new CellSelector.Listener() {
-						// 弹窗时 GameScene.show 会再取消一次选格、再回调一次 null
-						private boolean cancelOffered = false;
+						// 选中、主动取消和 Hero.ready 重置选格都可能再次回调 null。
+						private final AtomicBoolean resolved = new AtomicBoolean();
 
 						@Override
 						public void onSelect(Integer cell) {
-							if (cell == null && card.type == CardType.TRAP
-									&& hero.pointsInTalent(Talent.CAREFUL_SELECTION) >= 2) {
-								if (!cancelOffered) {
-									cancelOffered = true;
-									offerTrapCancel(hero, card);
-								}
+							if (!resolved.compareAndSet(false, true)) return;
+							if (cell == null && card.type == CardType.TRAP) {
+								// 回合线程不能创建文字控件。排队期间可能切层、换牌或开始另一次选格。
+								Game.runOnRenderThread(() -> {
+									if (!Game.switchingScene() && Game.scene() instanceof GameScene
+											&& GameScene.defaultCellSelection() && !GameScene.interfaceBlockingHero()
+											&& canReturnTrap(hero, card)) offerTrapCancel(hero, card);
+								});
 								return;
 							}
 							if (cell == null || !isValidTarget(hero, card, cell)) {
@@ -250,6 +254,11 @@ public final class CardTargeter {
 		});
 	}
 
+	private static boolean canReturnTrap(Hero hero, Card card) {
+		return hero == Dungeon.hero && hero.isAlive() && hero.ready && CardDeck.canPlay(hero, card)
+				&& card.type == CardType.TRAP && hero.pointsInTalent(Talent.CAREFUL_SELECTION) >= 2;
+	}
+
 	// 精挑细选 +2：取消释放陷阱卡，放回牌堆底；+3 同时取消抽卡冷却；+4 不消耗回合
 	private static void offerTrapCancel(Hero hero, Card card) {
 		GameScene.show(new WndOptions(
@@ -259,7 +268,7 @@ public final class CardTargeter {
 				Messages.get(CardTargeter.class, "cancel")) {
 			@Override
 			protected void onSelect(int index) {
-				if (index != 0 || !CardDeck.canPlay(hero, card)) return;
+				if (index != 0 || !canReturnTrap(hero, card)) return;
 				int points = hero.pointsInTalent(Talent.CAREFUL_SELECTION);
 				hero.cardDeck.putHeldBack(card);
 				HeldCardTracker.clear(hero);

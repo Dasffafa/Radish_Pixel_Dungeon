@@ -72,7 +72,7 @@ public class ScrollOfTransmutation extends InventoryScroll {
 
 	@Override
 	protected boolean usableOnItem(Item item) {
-		if (item instanceof Wheelchair.Mirror || item instanceof Wheelchair && ((Wheelchair)item).keptInVault(Dungeon.hero)) return false;
+		if (item instanceof Wheelchair.Mirror || item instanceof Wheelchair && ((Wheelchair)item).requiredBy(Dungeon.hero)) return false;
 
 		//工程师的两件职业专属物品不能嬗变：变掉了就再也拿不回来
 		if (item instanceof MultiTool || item instanceof PulseWand){

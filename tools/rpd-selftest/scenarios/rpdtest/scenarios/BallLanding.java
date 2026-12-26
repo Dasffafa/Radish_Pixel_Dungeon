@@ -33,7 +33,7 @@ public class BallLanding implements Scenario {
 		return "破坏球的地面操作、取消、空挥、落点、召回与跨帧碰撞";
 	}
 
-	private static int scrollListeners() {
+	static int scrollListeners() {
 		return Reflect.<Signal<?>>getStatic( ScrollEvent.class, "scrollSignal" ).numListeners();
 	}
 
@@ -47,6 +47,10 @@ public class BallLanding implements Scenario {
 		int listeners = h.get( BallLanding::scrollListeners );
 		open( h, cell );
 		h.chooseOption( 0 );
+		release(h, cell, side, charge, listeners);
+	}
+
+	static void release(H h, int cell, int side, float charge, int listeners) {
 		h.input( "按下并松开打飞", () -> {
 			BreakBallChargeOverlay overlay = Reflect.getStatic( BreakBallChargeOverlay.class, "aiming" );
 			h.require( overlay != null, "进入蓄力" );

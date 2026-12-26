@@ -16,7 +16,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
+import com.watabou.noosa.Image;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeldCardTracker;
 import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.ui.Component;
@@ -69,7 +69,7 @@ public class WndCardDrawer extends Window {
 			Card card = deck.held;
 			String heldLabel = Messages.get(this, "held", card.name());
 			// 陷阱卡：显示出吸收的陷阱名称
-			if (card.type == com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType.TRAP
+			if (card.type == CardType.TRAP
 					&& card.trapClass != null) {
 				heldLabel += "\n" + Messages.get(this, "trap_content",
 						Messages.get(card.trapClass, "name"));
@@ -88,7 +88,7 @@ public class WndCardDrawer extends Window {
 				@Override
 				protected void onClick() {
 					GameScene.show(new WndTitledMessage(
-							new ItemSprite(card.type.image), card.name(), card.desc()));
+							CardDrawer.cardIcon(card), card.name(), description(card)));
 				}
 			};
 			cardInfo.setRect(play.right() + GAP, pos + (play.height() - BUTTON_HEIGHT) / 2, BUTTON_HEIGHT, BUTTON_HEIGHT);
@@ -256,8 +256,16 @@ public class WndCardDrawer extends Window {
 		resize(width, (int) pos);
 	}
 
+	private static String description(Card card) {
+		String desc = card.desc();
+		if (card.type == CardType.TRAP && card.trapClass != null) {
+			desc += "\n\n" + Messages.get(WndCardDrawer.class, "trap_content", Messages.get(card.trapClass, "name"));
+		}
+		return desc;
+	}
+
 	private void layoutCardButton(RedButton button, Card card, float y, int width) {
-		button.icon(new ItemSprite(card.type.image));
+		button.icon(CardDrawer.cardIcon(card));
 		button.leftJustify = true;
 		button.multiline = true;
 		button.setRect(MARGIN, y, width, BUTTON_HEIGHT);
@@ -280,8 +288,7 @@ public class WndCardDrawer extends Window {
 
 		for (Card c : preview) {
 			if (c == null || c.type == null) continue;
-			com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite sprite =
-					new com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite(c.type.image);
+			Image sprite = CardDrawer.cardIcon(c);
 			sprite.scale.set(scale);
 			sprite.x = x;
 			sprite.y = top;
@@ -349,17 +356,12 @@ public class WndCardDrawer extends Window {
 				float cx = xOffset + col * CELL;
 				float cy = row * CELL;
 
-				IconButton btn = new IconButton(new ItemSprite(card.type.image)) {
+				IconButton btn = new IconButton(CardDrawer.cardIcon(card)) {
 					@Override
 					protected void onClick() {
 						String name = card.name() + (card.power > 1 ? " +" + (card.power - 1) : "");
-						String desc = card.desc();
-						if (card.type == CardType.TRAP && card.trapClass != null) {
-							desc += "\n\n" + Messages.get(WndCardDrawer.class, "trap_content",
-									Messages.get(card.trapClass, "name"));
-						}
 						GameScene.show(new WndTitledMessage(
-								new ItemSprite(card.type.image), name, desc));
+								CardDrawer.cardIcon(card), name, description(card)));
 					}
 				};
 				btn.setRect(cx, cy, CELL, CELL);

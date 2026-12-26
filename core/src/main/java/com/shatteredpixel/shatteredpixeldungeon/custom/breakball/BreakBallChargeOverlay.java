@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.custom.breakball;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.BreakBallEntity;
@@ -30,6 +31,8 @@ public class BreakBallChargeOverlay extends ScrollArea {
 	private static final float ARROW_MAX = 42f;
 
 	private final BreakBallEntity entity;
+	private final Heap heap;
+	private final BreakBall ball;
 	private final Group gfx;
 	private static BreakBallChargeOverlay aiming;
 
@@ -49,11 +52,21 @@ public class BreakBallChargeOverlay extends ScrollArea {
 	private final ColorBlock headA;
 	private final ColorBlock headB;
 
-	public BreakBallChargeOverlay( DungeonTilemap map, BreakBallEntity entity ) {
+	public BreakBallChargeOverlay(DungeonTilemap map, BreakBallEntity entity) {
+		this(map, entity, null, null);
+	}
+
+	public BreakBallChargeOverlay(DungeonTilemap map, Heap heap, BreakBall ball) {
+		this(map, null, heap, ball);
+	}
+
+	private BreakBallChargeOverlay(DungeonTilemap map, BreakBallEntity entity, Heap heap, BreakBall ball) {
 		super( map );
 		if ( aiming != null ) aiming.cleanup();
 		aiming = this;
 		this.entity = entity;
+		this.heap = heap;
+		this.ball = ball;
 
 		camera = map.camera();
 		blockLevel = ALWAYS_BLOCK;
@@ -191,8 +204,9 @@ public class BreakBallChargeOverlay extends ScrollArea {
 	}
 
 	private void launch() {
-		if ( !Dungeon.hero.ready || !entity.isAlive() || !Dungeon.level.mobs.contains( entity )
-				|| BreakBallFlight.isFlying() ) {
+		boolean valid = entity != null ? entity.isAlive() && Dungeon.level.mobs.contains(entity)
+				: ball != null && ball.canLaunchFrom(heap);
+		if (!Dungeon.hero.ready || !valid || BreakBallFlight.isFlying()) {
 			cleanup();
 			return;
 		}
@@ -200,10 +214,12 @@ public class BreakBallChargeOverlay extends ScrollArea {
 		// 角色贴图有透视抬高和缩放，物理轨迹应从实际站位起算。
 		int width = Dungeon.level.width();
 
-		float radius = entity.ballRadius();
+		int pos = entity != null ? entity.pos : heap.pos;
+		float mass = entity != null ? entity.mass() : ball.mass();
+		float radius = BALL_RADIUS * BreakBallEntity.visualScale(mass);
 		BreakBallBallistics.Result result = BreakBallBallistics.compute(
-				Dungeon.hero.pos % width, Dungeon.hero.pos / width, entity.pos % width, entity.pos / width,
-				d.x, d.y, charge, radius, Dungeon.hero::projectileDamageRoll, entity.mass(), BreakBallFlight.solidTest() );
+				Dungeon.hero.pos % width, Dungeon.hero.pos / width, pos % width, pos / width,
+				d.x, d.y, charge, radius, Dungeon.hero::projectileDamageRoll, mass, BreakBallFlight.solidTest() );
 
 		cleanup();
 
@@ -213,8 +229,13 @@ public class BreakBallChargeOverlay extends ScrollArea {
 			return;
 		}
 
-		entity.consumeDurability();
-		Actor.add( new BreakBallFlight( entity, result, radius ) );
+		BreakBallEntity launched = entity != null ? entity : ball.launchFrom(heap);
+		if (launched == null) {
+			GameScene.ready();
+			return;
+		}
+		launched.consumeDurability();
+		Actor.add(new BreakBallFlight(launched, result, radius));
 		Dungeon.hero.spendAndNext( 1f );
 	}
 

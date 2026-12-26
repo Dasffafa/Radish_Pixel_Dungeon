@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite;
 
+import com.shatteredpixel.shatteredpixeldungeon.effects.DragonEffects;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.ColorBlock;
@@ -54,11 +55,35 @@ public abstract class BossSprite extends MobSprite {
 	}
 
 	public static class Crocodile extends BossSprite {
+		private final Animation crawl = run;
+		private final Animation afloat = new Animation(5, true).frames(film, 20, 21, 20, 22, 20, 21, 23, 22);
+		private final Animation swim = new Animation(12, true).frames(film, 20, 21, 22, 23);
 		private final Animation bite = attack;
 		private final Animation roll = new Animation(16, false).frames(film, 8, 16, 17, 18, 19, 11);
 
 		public Crocodile() {
-			super(Assets.Sprites.SEWER_CROCODILE, 16, 16, 12);
+			super(Assets.Sprites.SEWER_CROCODILE, 20, 16, 12);
+		}
+
+		@Override
+		protected Animation rest(Char unit) {
+			return unit instanceof SewerCrocodile && ((SewerCrocodile)unit).inWater() ? afloat : idle;
+		}
+
+		@Override
+		public void move(int from, int to) {
+			run = Dungeon.level.water[to] ? swim : crawl;
+			super.move(from, to);
+		}
+
+		@Override
+		public void update() {
+			// 水位可以在原地改变。只切换循环动作，不打断撕咬、翻滚和死亡回调。
+			if (ch != null && !isMoving && (curAnim == idle || curAnim == afloat || curAnim == run)) {
+				Animation pose = rest(ch);
+				if (pose != curAnim) play(pose);
+			}
+			super.update();
 		}
 
 		@Override
@@ -80,6 +105,7 @@ public abstract class BossSprite extends MobSprite {
 		for (int cell : points) {
 			if (!Dungeon.level.heroFOV[cell]) continue;
 			visible = true;
+			DragonEffects.impact(sprite, cell, fire, fire ? 0.26f : 0.08f);
 			if (fire) {
 				PointF end = DungeonTilemap.raisedTileCenterToWorld(cell);
 				PointF start = new PointF(end.x - 16, end.y - 64);
@@ -89,7 +115,10 @@ public abstract class BossSprite extends MobSprite {
 				CellEmitter.get(cell).start(Speck.factory(Speck.ROCK), 0.07f, 10);
 			}
 		}
-		if (visible) PixelScene.shake(3, 0.45f);
+		if (visible) {
+			Sample.INSTANCE.play(fire ? Assets.Sounds.BLAST : Assets.Sounds.ROCKS, 0.64f, 0.86f);
+			PixelScene.shake(3, 0.45f);
+		}
 	}
 
 	public static class Dragon extends BossSprite {
@@ -98,6 +127,12 @@ public abstract class BossSprite extends MobSprite {
 		public Dragon() {
 			super(Assets.Sprites.CAVE_DRAGON, 32, 32, 12);
 			sleeping = new Animation(3, true).frames(film, 16, 17, 18, 19);
+		}
+
+		@Override
+		public void attack(int cell) {
+			if (ch != null && visible) DragonEffects.swipe(this, ch.pos, cell);
+			super.attack(cell);
 		}
 
 		@Override

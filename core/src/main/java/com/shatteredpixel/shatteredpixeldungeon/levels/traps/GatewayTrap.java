@@ -29,8 +29,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
-import com.shatteredpixel.shatteredpixeldungeon.items.Honeypot;
-import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
@@ -51,9 +49,21 @@ public class GatewayTrap extends Trap {
 
 	private int telePos = -1;
 
+	// 物品落地会踩中下一处陷阱。两个虫洞互指时，同一条传送链只能通过本处一次。
+	private boolean transferring;
+
 	@Override
 	public void activate() {
+		if (transferring) return;
+		transferring = true;
+		try {
+			transfer();
+		} finally {
+			transferring = false;
+		}
+	}
 
+	private void transfer() {
 		if (telePos == -1){
 			for (int i : PathFinder.NEIGHBOURS9){
 				Char ch = Actor.findChar(pos + i);
@@ -70,10 +80,8 @@ public class GatewayTrap extends Trap {
 				if (heap != null && heap.type == Heap.Type.HEAP){
 					int cell = Dungeon.level.randomRespawnCell( null );
 
-					Item item = heap.pickUp();
-
 					if (cell != -1) {
-						Dungeon.level.drop( item, cell );
+						TeleportationTrap.moveItem(heap, cell);
 						telePos = cell;
 						break;
 					}
@@ -133,11 +141,7 @@ public class GatewayTrap extends Trap {
 
 				Heap heap = Dungeon.level.heaps.get(pos + i);
 				if (heap != null && heap.type == Heap.Type.HEAP){
-					Item item = heap.pickUp();
-					Dungeon.level.drop( item, telePos );
-					if (item instanceof Honeypot.ShatteredPot){
-						((Honeypot.ShatteredPot)item).movePot(pos, telePos);
-					}
+					TeleportationTrap.moveItem(heap, telePos);
 					Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
 					CellEmitter.get(pos).burst(Speck.factory(Speck.LIGHT), 4);
 				}

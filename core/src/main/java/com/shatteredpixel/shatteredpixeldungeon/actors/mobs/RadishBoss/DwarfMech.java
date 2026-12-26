@@ -1,5 +1,9 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
+import java.util.function.BooleanSupplier;
+import java.util.LinkedHashSet;
+import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
+import com.watabou.utils.PathFinder;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
@@ -115,7 +119,7 @@ public class DwarfMech extends ChargingBoss {
 		boolean vent = raging();
 		try {
 			boolean hit = super.attack(victim, dmgMulti, dmgBonus, accMulti);
-			if (vent && isActive()) spray();
+			if (vent && !firing && isActive()) spray();
 			return hit;
 		} finally {
 			guaranteedCrit = false;
@@ -316,33 +320,93 @@ public class DwarfMech extends ChargingBoss {
 
 	@Override
 	protected boolean prepare(Char victim) {
-		if (distance(victim) > 3 && buff(HookCooldown.class) == null
-				&& new Ballistica(pos, victim.pos, Ballistica.PROJECTILE).collisionPos == victim.pos) {
+		if (distance(victim) > 3 && buff(HookCooldown.class) == null && clearHook(victim)) {
 			hook(victim);
 			return true;
 		}
 		if (buff(BombCooldown.class) == null && placeBombs(victim.pos)) return true;
 		if (buff(GunCooldown.class) == null) {
-			ArrayList<Integer> cross = new ArrayList<>();
-			cross.add(victim.pos);
-			int w = Dungeon.level.width();
-			for (int offset : new int[]{-w, -1, 1, w}) {
-				int c = victim.pos + offset;
-				if (Dungeon.level.insideMap(c) && !Dungeon.level.solid[c]) cross.add(c);
-			}
 			bursts = 3;
 			Buff.prolong(this, GunCooldown.class, 9f);
-			prime(Skill.GUN, 1, victim.pos, new int[0], cells(cross));
+			aimGun(victim.pos);
 			return true;
 		}
 		if (buff(ShellCooldown.class) == null) {
 			Buff.prolong(this, ShellCooldown.class, 15f);
-			// 一回合蓄力，一回合飞行，普通速度能从中心走出两格。
 			Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
-			prime(Skill.SHELL, 2, victim.pos, new int[0], blasts(new int[]{victim.pos}, 1));
+			aimShell(shellCenter(victim.pos));
 			return true;
 		}
 		return false;
+	}
+
+	private void aimShell(int center) {
+		// 落点可以是最外圈墙格，震波只覆盖紧邻的非实心格，无需从墙外构建弹道。
+		prime(Skill.SHELL, 1, center, new int[0], cells(square(center, 1)));
+	}
+
+	private int shellCenter(int target) {
+		return target + PathFinder.NEIGHBOURS9[Random.Int(9)];
+	}
+
+	// 抽取弹着点时保留墙和雕像的格子，靠墙时也不增加正中脚下的概率。
+	private int[] gunCenters(int target) {
+		int[] centers = new int[rank() + 2];
+		ArrayList<Integer> neighbors = new ArrayList<>();
+		for (int offset : PathFinder.NEIGHBOURS8) neighbors.add(target + offset);
+		int i = 0;
+		if (Random.Float() < 0.7f) centers[i++] = target;
+		while (i < centers.length) centers[i++] = neighbors.remove(Random.Int(neighbors.size()));
+		return centers;
+	}
+
+	private void aimGun(int target) {
+		aim = target;
+		points = gunCenters(target);
+		LinkedHashSet<Integer> cells = new LinkedHashSet<>();
+		for (int center : points) {
+			if (!Dungeon.level.solid[center]) cells.add(center);
+			for (int offset : PathFinder.NEIGHBOURS4) {
+				int cell = center + offset;
+				if (Dungeon.level.insideMap(cell) && !Dungeon.level.solid[cell]) cells.add(cell);
+			}
+		}
+		area = cells(cells);
+		if (bursts == 3) prime(Skill.GUN, 1, aim, points, area);
+		else {
+			repeat(Skill.GUN);
+			if (inArea(Dungeon.hero.pos)) Dungeon.hero.interrupt();
+		}
+	}
+
+	private boolean covers(int center, int cell) {
+		return center == cell || Math.abs(cell - center) == 1 || Math.abs(cell - center) == Dungeon.level.width();
+	}
+
+	@Override
+	protected TargetedCell warning(int cell, BooleanSupplier valid) {
+		TargetedCell marker = super.warning(cell, valid);
+		if (pending == Skill.GUN) {
+			int hits = 0;
+			for (int center : points) if (covers(center, cell)) hits++;
+			if (hits > 1) {
+				marker.hardlight(0xFF2020);
+				marker.alpha(1f);
+			}
+		}
+		return marker;
+	}
+
+	// 钩爪把目标拉到机甲身前。闪光弹最远可波及三格，落点不安全时改用其他招式。
+	private boolean clearHook(Char victim) {
+		if (new Ballistica(pos, victim.pos, Ballistica.PROJECTILE).collisionPos != victim.pos) return false;
+		Ballistica pull = new Ballistica(victim.pos, pos, Ballistica.PROJECTILE);
+		if (pull.collisionPos != pos || pull.dist < 2) return false;
+		int landing = pull.path.get(pull.dist-1);
+		for (Mob mob : Dungeon.level.mobs) {
+			if (mob instanceof PrimedBomb && mob.isActive() && Dungeon.level.distance(mob.pos, landing) <= 3) return false;
+		}
+		return true;
 	}
 
 	private void hook(Char victim) {
@@ -370,19 +434,62 @@ public class DwarfMech extends ChargingBoss {
 				|| Dungeon.level.getTransition(c) != null);
 		if (places.isEmpty()) return false;
 		Random.shuffle(places);
-		int count = Math.min(places.size(), 1 + rank());
-		for (int i = 0; i < count; i++) {
+		ArrayList<Integer> blasts = new ArrayList<>();
+		for (Mob mob : Dungeon.level.mobs) {
+			if (mob instanceof PrimedBomb && mob.isActive()) blasts.add(mob.pos);
+		}
+		int count = 0;
+		for (int cell : places) {
+			blasts.add(cell);
+			if (!canEscape(center, blasts)) {
+				blasts.remove(blasts.size() - 1);
+				continue;
+			}
 			PrimedBomb bomb = new PrimedBomb();
-			bomb.pos = places.get(i);
+			bomb.pos = cell;
 			GameScene.add(bomb, TICK);
 			if (sprite != null && sprite.parent != null && Dungeon.level.heroFOV[bomb.pos]) {
 				((MagicMissile) sprite.parent.recycle(MagicMissile.class)).reset(MagicMissile.EARTH, pos, bomb.pos, null);
 			}
+			if (++count == 1 + rank()) break;
 		}
+		if (count == 0) return false;
 		Buff.prolong(this, BombCooldown.class, 20f);
 		Sample.INSTANCE.play(Assets.Sounds.TRAP);
 		GLog.w(Messages.get(this, "bombs", count));
 		return true;
+	}
+
+	// 引信四回合。选落点时留一条三步内能走出的路，不能把炸弹本身当作通路。
+	private boolean canEscape(int center, ArrayList<Integer> bombs) {
+		boolean[] visited = new boolean[Dungeon.level.length()];
+		visited[center] = true;
+		ArrayList<Integer> queue = new ArrayList<>();
+		queue.add(center);
+		int index = 0;
+		for (int step = 0; step < 3; step++) {
+			int end = queue.size();
+			while (index < end) {
+				int from = queue.get(index++);
+				for (int offset : PathFinder.NEIGHBOURS8) {
+					int cell = from + offset;
+					if (!Dungeon.level.insideMap(cell) || visited[cell]) continue;
+					visited[cell] = true;
+					if (!Dungeon.level.passable[cell] || Dungeon.level.pit[cell]
+							|| Actor.findChar(cell) != null || bombs.contains(cell)) continue;
+					boolean safe = true;
+					for (int bomb : bombs) {
+						if (Dungeon.level.distance(bomb, cell) <= 2) {
+							safe = false;
+							break;
+						}
+					}
+					if (safe) return true;
+					queue.add(cell);
+				}
+			}
+		}
+		return false;
 	}
 
 	@Override
@@ -402,35 +509,50 @@ public class DwarfMech extends ChargingBoss {
 			if (raging()) spray();
 			for (Char ch : victims()) {
 				hitTarget(ch, combatRoll(12, 36), skill);
-				pushFrom(ch.pos == aim ? pos : aim, ch, 3);
+				if (!ch.isActive() || !isActive()) continue;
+				if (ch.pos == aim) pushAway(ch, 3);
+				else {
+					// 从受击者所在格沿冲击方向延长，外墙落点本身不能当作弹道起点。
+					Ballistica ray = new Ballistica(ch.pos, ch.pos + (ch.pos - aim), Ballistica.MAGIC_BOLT);
+					WandOfBlastWave.throwChar(ch, ray, 3, false, false, this);
+				}
 			}
 		}
 	}
 
 	private void shoot() {
 		int stage = phase;
-		int shots = rank() + 2;
+		// 旧存档只有一处预警，照原先的十字和发数结算这轮。
+		boolean legacy = points.length == 0;
+		int shots = legacy ? rank() + 2 : points.length;
 		firing = true;
 		try {
 			for (int i = 0; i < shots && isActive() && phase == stage; i++) {
-				ArrayList<Char> targets = victims();
+				int center = legacy ? aim : points[i];
+				ArrayList<Char> targets = new ArrayList<>();
 				for (int cell : area) {
+					if (!legacy && !covers(center, cell)) continue;
 					Char ch = Actor.findChar(cell);
-					if (ch instanceof PrimedBomb && ch.isActive() && !targets.contains(ch)) targets.add(ch);
+					if (ch != null && ch.isActive() && (ch.alignment != alignment || ch instanceof PrimedBomb)) targets.add(ch);
 				}
-				Char victim = targets.isEmpty() ? null : targets.get(i % targets.size());
-				int cell = victim == null ? area[i % area.length] : victim.pos;
-				if (sprite != null && sprite.parent != null && Dungeon.level.heroFOV[cell] && pos != cell) {
-					BossSprite.tracer(sprite, cell, i);
+				if (sprite != null && sprite.parent != null && Dungeon.level.heroFOV[center] && pos != center) {
+					BossSprite.tracer(sprite, center, i);
 				}
-				if (victim != null) attack(victim);
-				else if (raging()) spray();
+				if (legacy && !targets.isEmpty()) attack(targets.get(i % targets.size()));
+				else for (Char ch : targets) {
+					if (!isActive() || phase != stage) break;
+					if (ch.isActive()) attack(ch);
+				}
+				// 狂暴按弹数排气，不能因一个十字内站了多个目标重复排气。
+				if (isActive() && phase == stage && raging()) spray();
 			}
 		} finally {
 			firing = false;
 		}
-		// 三轮都只向首次锁定的十字开火。反伤可能已打进下一阶段，不能把刚中断的扫射重新排回去。
-		if (isActive() && phase == stage && --bursts > 0) repeat(Skill.GUN);
+		// 反伤或控制中断本轮时不追射。目标隐身时只能围绕上次看见的位置重新瞄准。
+		if (isActive() && phase == stage && state == HUNTING && --bursts > 0) {
+			aimGun(enemySeen && enemy != null && enemy.isActive() && enemy.invisible == 0 ? enemy.pos : aim);
+		}
 	}
 
 	@Override

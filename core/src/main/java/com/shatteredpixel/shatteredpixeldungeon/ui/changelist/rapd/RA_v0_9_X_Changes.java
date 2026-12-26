@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_37_Changes(changeInfos);
         add_v09_36_Changes(changeInfos);
         add_v09_35_Changes(changeInfos);
         add_v09_34_Changes(changeInfos);
@@ -57,6 +58,21 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_37_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.37", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+        changes = group(changeInfos, "rpd0937_battles");
+        entry(changes, new Image(Assets.Sprites.CAVE_DRAGON, 16, 2, 16, 16), "rpd0937_dragon", 2);
+        entry(changes, new Image(Assets.Sprites.DWARF_MECH, 2, 1, 16, 16), "rpd0937_mech", 1);
+        entry(changes, new Image(Assets.Sprites.SEWER_CROCODILE, 4, 80, 16, 16), "rpd0937_croc", 1);
+        changes = group(changeInfos, "rpd0937_items");
+        entry(changes, new ItemSprite(ItemSpriteSheet.CARD_DRAWER), "rpd0937_cards", 3);
+        entry(changes, new ItemSprite(ItemSpriteSheet.BREAK_BALL_1), "rpd0937_ball", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARTIFACT_WHEELCHAIR), "rpd0937_chair", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARMOR_PRISM), "rpd0937_armor", 1);
     }
 
     public static void add_v09_36_Changes(ArrayList<ChangeInfo> changeInfos) {
@@ -191,7 +207,7 @@ public class RA_v0_9_X_Changes {
         changes.hardlight(Window.TITLE_COLOR);
         changeInfos.add(changes);
         changes = group(changeInfos, "rpd0924_boss");
-        entry(changes, new Image(Assets.Sprites.SEWER_CROCODILE, 0, 0, 16, 16), "rpd0924_croc", 1);
+        entry(changes, new Image(Assets.Sprites.SEWER_CROCODILE, 4, 0, 16, 16), "rpd0924_croc", 1);
         entry(changes, new Image(Assets.Sprites.DWARF_MECH, 2, 1, 16, 16), "rpd0924_look", 1);
         entry(changes, new ItemSprite(ItemSpriteSheet.SEED_SUNGRASS), "rpd0924_wood", 1);
         entry(changes, new ItemSprite(ItemSpriteSheet.SWORD), "rpd0924_storm", 1);
@@ -214,7 +230,7 @@ public class RA_v0_9_X_Changes {
         changes.hardlight(Window.TITLE_COLOR);
         changeInfos.add(changes);
         changes = group(changeInfos, "rpd0922_boss");
-        entry(changes, new Image(Assets.Sprites.SEWER_CROCODILE, 0, 0, 16, 16), "rpd0922_croc", 1);
+        entry(changes, new Image(Assets.Sprites.SEWER_CROCODILE, 4, 0, 16, 16), "rpd0922_croc", 1);
         entry(changes, new Image(Assets.Sprites.CAVE_DRAGON, 16, 2, 16, 16), "rpd0922_dragon", 1);
         entry(changes, new Image(Assets.Sprites.DWARF_MECH, 2, 1, 16, 16), "rpd0922_mech", 2);
     }

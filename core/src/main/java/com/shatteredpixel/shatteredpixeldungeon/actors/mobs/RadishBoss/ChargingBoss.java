@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
+import java.util.function.BooleanSupplier;
 import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -152,23 +153,25 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 		final int id = ++warningId;
 		final Level level = Dungeon.level;
 		if (pending == null || sprite == null || sprite.parent == null || level == null) return;
+		BooleanSupplier valid = () -> warningId == id && isAlive() && Dungeon.level == level && level.mobs.contains(this);
 		for (int cell : area) {
 			if (!level.insideMap(cell)) continue;
-			TargetedCell warning = new TargetedCell(cell, 0xFF542B) {
-				@Override
-				public void update() {
-					if (warningId != id || !ChargingBoss.this.isAlive() || Dungeon.level != level
-							|| !level.mobs.contains(ChargingBoss.this)) {
-						killAndErase();
-					} else {
-						visible = level.heroFOV[cell];
-					}
-				}
-			};
-			warning.alpha(0.7f);
+			TargetedCell warning = warning(cell, valid);
 			warning.visible = level.heroFOV[cell];
 			sprite.parent.addToBack(warning);
 		}
+	}
+
+	protected TargetedCell warning(int cell, BooleanSupplier valid) {
+		TargetedCell warning = new TargetedCell(cell, 0xFF542B) {
+			@Override
+			public void update() {
+				if (!valid.getAsBoolean()) killAndErase();
+				else visible = Dungeon.level.heroFOV[cell];
+			}
+		};
+		warning.alpha(0.7f);
+		return warning;
 	}
 
 	// 预警由固定的准备动作推进。即使目标在此期间隐身，技能也只落在先前标出的格子上。

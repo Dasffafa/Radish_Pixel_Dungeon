@@ -184,6 +184,7 @@ public class Heap implements Bundlable {
 	
 	public void drop( Item item ) {
 		hidden = false;
+		if (item instanceof Honeypot.ShatteredPot) ((Honeypot.ShatteredPot)item).land(pos);
 		
 		if (item.stackable && type != Type.FOR_SALE) {
 			

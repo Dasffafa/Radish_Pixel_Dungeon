@@ -334,13 +334,15 @@ public class CityBossLevel extends Level {
 				if (row == 2 || row == 6) map[cell - 2] = map[cell + 2] = Terrain.STATUE;
 			}
 
-			// 王座和两道门沿用原位置。八角形场地在门内也有七格宽，足以横走避开炮击。
+			// 王座、门与地图尺寸不变，只拓宽新生成的机甲场地。两道门内各留十一格供侧移。
 			for (int y = -5; y <= 5; y++) {
 				for (int x = -6; x <= 6; x++) {
 					if (Math.abs(x) <= 1 && Math.abs(y) <= 1) continue;
+					// 保留矮人王座左右的两对雕像。
+					if (y == 0 && (Math.abs(x) == 3 || Math.abs(x) == 4)) continue;
 					int cell = throne + y * width() + x;
 					int distance = Math.abs(x) + Math.abs(y);
-					if (distance > 8) map[cell] = Terrain.WALL;
+					if (distance > 10) map[cell] = Terrain.WALL;
 					else if (distance == 6 || (Math.abs(x) == 5 && y == 0)) map[cell] = Terrain.EMPTY_DECO;
 					else map[cell] = Terrain.EMPTY;
 				}

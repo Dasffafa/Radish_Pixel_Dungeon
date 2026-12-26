@@ -1,5 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BreakBall;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -47,6 +49,17 @@ public class WndCellContents extends Window {
 		ArrayList<RowList.Row> rows = new ArrayList<>();
 
 		Char ch = Actor.findChar(cell);
+		Heap heap = Dungeon.level.heaps.get(cell);
+		// 轻击可能让球停在物品堆上。优先操作格内的实体，不移动下面的物品。
+		if (Dungeon.level.heroFOV[cell]) {
+			Runnable knock = BreakBall.knockAction(ch == null && heap != null && heap.seen ? heap : ch);
+			if (knock != null) {
+				addRow(rows, Messages.get(BreakBall.class, "ac_knock"), Icons.get(Icons.TARGET), () -> {
+					hide();
+					knock.run();
+				});
+			}
+		}
 		if (ch != null) {
 			if (ch == Dungeon.hero) {
 				final Hero hero = Dungeon.hero;
@@ -72,7 +85,6 @@ public class WndCellContents extends Window {
 			}
 		}
 
-		Heap heap = Dungeon.level.heaps.get(cell);
 		if (heap != null && heap.seen) {
 			if (heap.type != Heap.Type.HEAP && heap.type != Heap.Type.FOR_SALE) {
 				//没打开的容器（各种宝箱、墓碑、骸骨、遗骸）：里面有什么要打开才知道，只列容器本身。

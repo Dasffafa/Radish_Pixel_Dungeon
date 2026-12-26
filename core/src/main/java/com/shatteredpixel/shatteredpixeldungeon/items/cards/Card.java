@@ -1,5 +1,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ToxicGasRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
@@ -190,6 +193,7 @@ public class Card implements Bundlable {
 		gearMin = bundle.getInt(GEAR_MIN);
 		gearMax = bundle.getInt(GEAR_MAX);
 		enchantment = (Weapon.Enchantment) bundle.get(ENCHANTMENT);
+		trapClass = null;
 		String tc = bundle.getString(TRAP_CLASS);
 		if (tc != null && !tc.isEmpty()) {
 			try {
@@ -197,6 +201,12 @@ public class Card implements Bundlable {
 			} catch (ClassNotFoundException e) {
 				trapClass = null;
 			}
+		}
+		// 旧版随机池会抽到只作地形标记、没有触发效果的陷阱。保留牌数，退回空白卡。
+		if (type == CardType.TRAP && (trapClass == null || !Trap.class.isAssignableFrom(trapClass)
+				|| trapClass == VaultLevel.VaultFlameTrap.class || trapClass == ToxicGasRoom.ToxicVent.class)) {
+			type = CardType.BLANK;
+			trapClass = null;
 		}
 		teleportRange = bundle.getInt(TELEPORT_RANGE);
 	}

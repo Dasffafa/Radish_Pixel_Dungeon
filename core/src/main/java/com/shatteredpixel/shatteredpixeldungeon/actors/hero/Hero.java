@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Wheelchair;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DwarfToken;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
@@ -942,6 +944,12 @@ public class Hero extends Char {
 			evasion = belongings.armor().evasionFactor(this, evasion);
 		}
 
+		SecondaryArmor secondary = belongings.secondaryArmor();
+		if (secondary != null) {
+			int missing = secondary.STRReq() - STR();
+			if (missing > 0) evasion *= Math.pow(0.8, missing);
+		}
+
 		return Math.round(evasion) + LittleKnight.spiritEvasion( this );
 	}
 
@@ -1004,15 +1012,9 @@ public class Hero extends Char {
             }
             dr += CloakOfShadows.darkArmorRoll(this);
         }
-		com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor sa = belongings.secondaryArmor();
-		if (sa != null) {
-			if (STR() >= sa.STRReq()) {
-				dr += Char.combatRoll(sa.DRMin(), sa.DRMax());
-			} else {
-				// 文本承诺「相当于主要护甲 50% 的超力惩罚」：主护甲为 2*(差值)，这里取 1*(差值)。
-				dr -= Math.max(1, sa.STRReq() - STR());
-			}
-		}
+		// 次要护甲过重只影响闪避和特殊效果，仍提供面板格挡。
+		SecondaryArmor sa = belongings.secondaryArmor();
+		if (sa != null) dr += Char.combatRoll(sa.DRMin(), sa.DRMax());
 
 		dr += ShieldToyBuff.getDRBonus();
 
@@ -1702,17 +1704,17 @@ public class Hero extends Char {
 
 	private boolean actPickUp( HeroAction.PickUp action ) {
 		int dst = action.dst;
-		if (pos == dst) {
-
-			Heap heap = Dungeon.level.heaps.get( pos );
+		Heap heap = Dungeon.level.heaps.get(dst);
+		Wheelchair chair = pos == dst ? null : Wheelchair.withinReach(this, heap);
+		if (pos == dst || chair != null) {
 			if (heap != null) {
-				Item item = null;
+				Item item = chair;
 				boolean windowPick = false;
 				//商品堆最底下那件要花钱买，这里永远不捡它，只捡叠在它上面的东西
 				Item forSale = heap.forSaleItem();
 				if (pendingPickupItem != null) {
 					//从选择窗口记录中取出选中的物品（堆可能已变化，找不到则回退到堆顶）
-					if (pendingPickupItem != forSale && heap.items.contains(pendingPickupItem)) {
+					if (item == null && pendingPickupItem != forSale && heap.items.contains(pendingPickupItem)) {
 						item = pendingPickupItem;
 						windowPick = true;
 					}
@@ -1738,7 +1740,7 @@ public class Hero extends Char {
 				}
 				if (heap.isEmpty() || item == forSale) {
 					ready();
-				} else if (item.doPickUp( this )) {
+				} else if (item.doPickUp(this, dst)) {
 					heap.pickUp(item);
 
 					if (windowPick && !heap.isEmpty() && SPDSettings.pickupPrompt()) {
@@ -1781,7 +1783,7 @@ public class Hero extends Char {
 					}
 
 					// 拾取失败仍允许通过脚下的楼梯。
-					if (Dungeon.level.getTransition(pos) != null){
+					if (dst == pos && Dungeon.level.getTransition(pos) != null){
 						throwItems();
 					} else {
 						heap.sprite.drop();
@@ -2955,7 +2957,7 @@ public class Hero extends Char {
 
 		} else if (heap != null
 				// 敌人在场时只限制普通物品堆的自动拾取，不限制开箱。
-				&& (visibleEnemies.size() == 0 || cell == pos ||
+				&& (visibleEnemies.size() == 0 || cell == pos || Wheelchair.withinReach(this, heap) != null ||
 				(heap.type != Type.HEAP && heap.type != Type.FOR_SALE))) {
 
 			switch (heap.type) {

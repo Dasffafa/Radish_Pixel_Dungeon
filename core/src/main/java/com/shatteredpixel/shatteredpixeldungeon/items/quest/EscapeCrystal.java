@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.quest;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -386,6 +387,11 @@ public class EscapeCrystal extends Item {
 		CardDeck original = (CardDeck) storedItems.get(MIRROR_DECK);
 		original.applyTalent(talent, points);
 		storedItems.put(MIRROR_DECK, original);
+	}
+
+	public static boolean hasStoredWheelchair(Hero hero) {
+		EscapeCrystal crystal = storedCrystal(hero);
+		return crystal != null && Belongings.hasStoredWheelchair(crystal.storedItems.getBundle(BELONGINGS));
 	}
 
 	public static void recoverWheelchair(Hero hero) {

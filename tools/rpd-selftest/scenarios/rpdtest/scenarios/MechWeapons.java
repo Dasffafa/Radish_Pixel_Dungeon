@@ -1,5 +1,7 @@
 package rpdtest.scenarios;
 
+import com.watabou.utils.Random;
+import java.util.Arrays;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Senbon;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -24,6 +26,29 @@ import static rpdtest.scenarios.RegionBossSupport.*;
 public class MechWeapons implements Scenario {
 	public String describe() { return "机枪连射、钩爪、炸弹引信、连锁引爆与王座挑战"; }
 	private static DwarfMech mech() { return find(DwarfMech.class); }
+
+	// 用实际抽点逻辑选出一个两条十字都覆盖英雄的预警，再交还给游戏推进回合。
+	static void overlap(H h, int center) {
+		DwarfMech mech = mech();
+		Random.pushGenerator(47028L);
+		try {
+			for (int i = 0; i < 32; i++) {
+				int[] points = Reflect.get(mech, "points");
+				if (points.length == 2 && points[0] != points[1] && points[0] == center
+						&& (Math.abs(points[1] - center) == 1 || Math.abs(points[1] - center) == Dungeon.level.width())) return;
+				Reflect.call(mech, "aimGun", new Class[]{int.class}, center);
+			}
+			h.require(false, "未抽到交叠十字");
+		} finally {
+			Random.popGenerator();
+		}
+	}
+
+	// 将弹着点固定在预警范围内的指定位置，分别验证一步躲开和命中侧面时的击退方向。
+	static void shellAt(int center) {
+		DwarfMech mech = mech();
+		Reflect.call(mech, "aimShell", new Class[]{int.class}, center);
+	}
 
 	private static void challenge(H h, String name, DamageInfo info, boolean qualified) {
 		Statistics.qualifiedForBossChallengeBadge = true;
@@ -52,39 +77,44 @@ public class MechWeapons implements Scenario {
 		advance(h,1);
 		h.world("移除第一枚炸弹避免干扰扫射", () -> find(PrimedBomb.class).banish());
 		advance(h,1);
-		h.check(h.get(() -> marks() == 5), "标记十字五格");
+		h.check(h.get(() -> marks() > 5 && marks() <= 10), "标记两个十字的并集");
 		int aim = h.heroPos();
+		h.world("选择双发重叠处", () -> overlap(h, aim));
 		advance(h,1);
 		h.world("首轮双发", () -> {
 			h.check("-2".equals(Dungeon.hero.buff(DwarfMech.Shredded.class).iconTextDisplay()),"首轮两次各减一点闪避");
 			h.check(mech().buff(DwarfMech.LockOn.class).desc().contains("40"), "校准说明显示当前加成");
 			h.check(mech().baseCritDamage() == 1.9f, "两发命中叠加40个百分点暴伤");
-			h.check(marks() == 5 && (int)Reflect.get(mech(),"bursts") == 2, "保留两轮");
+			h.check(marks() > 5 && (int)Reflect.get(mech(),"bursts") == 2, "保留两轮");
 			h.check(Statistics.qualifiedForBossChallengeBadge,"受到机枪攻击不影响掣君无刃");
 		});
+		int[] saved = h.get(() -> (int[]) Reflect.get(mech(), "points"));
 		h.saveAndReload();
+		h.check(h.get(() -> Arrays.equals(saved, (int[]) Reflect.get(mech(), "points"))), "读档不重抽第二轮弹着点");
 		h.check(h.get(() -> "-2".equals(Dungeon.hero.buff(DwarfMech.Shredded.class).iconTextDisplay())), "削减数量读档");
 		h.check(h.get(() -> mech().baseCritDamage() == 1.9f), "校准叠层读档");
-		move(h,aim+2);
+		move(h,aim+3);
 		int hp=h.get(() -> Dungeon.hero.HP);
 		advance(h,1);
-		h.check(h.get(() -> Dungeon.hero.HP == hp && (int)Reflect.get(mech(),"aim") == aim
-				&& (int)Reflect.get(mech(),"bursts") == 1), "第二轮不追踪新位置");
-		move(h,aim);
+		h.check(h.get(() -> Dungeon.hero.HP == hp && (int)Reflect.get(mech(),"aim") == aim+3
+				&& (int)Reflect.get(mech(),"bursts") == 1), "第二轮不越过预警，第三轮在新位置瞄准");
+		h.world("新位置双发重叠", () -> overlap(h, aim+3));
 		advance(h,1);
 		h.check(h.get(() -> "-4".equals(Dungeon.hero.buff(DwarfMech.Shredded.class).iconTextDisplay())
 				&& marks() == 0 && pending(mech()).equals("null")), "第三轮仍是双发，结束清理瞄准");
 		h.screenshot("burst-finished");
+		move(h, aim);
+		advance(h,1);
+		h.require(h.get(() -> pending(mech()).equals("SHELL") && (int)Reflect.get(mech(),"windup") == 1), "击退弹只蓄力一回合");
 		h.world("在击退弹命中范围内放入炸弹", () -> {
 			PrimedBomb bomb = new PrimedBomb();
-			bomb.pos=aim+1;
+			int[] cells = Reflect.get(mech(), "area");
+			bomb.pos = Arrays.stream(cells).filter(c -> c != aim && Dungeon.level.passable[c]).findFirst().getAsInt();
 			GameScene.add(bomb, 1);
 		});
-		advance(h,1);
-		h.check(h.get(() -> pending(mech()).equals("SHELL") && marks() == 9), "击退弹预警");
+		h.frames(5);
+		h.check(h.get(() -> pending(mech()).equals("SHELL") && marks() > 0), "击退弹预警");
 		h.screenshot("shell");
-		advance(h,1);
-		h.check(h.get(() -> pending(mech()).equals("SHELL") && marks() == 9), "飞行时预警仍在");
 		advance(h,1);
 		h.check(h.get(() -> Dungeon.level.mobs.stream().noneMatch(PrimedBomb.class::isInstance)
 				&& pending(mech()).equals("null") && marks() == 0), "引信尚未到时即被击退弹引爆");

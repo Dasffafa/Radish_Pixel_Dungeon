@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -174,9 +175,51 @@ public class BreakBall extends MissileWeapon {
 
 	public static boolean startKnock( BreakBallEntity entity ) {
 		if ( !available( entity ) ) return false;
-		new BreakBallChargeOverlay( GameScene.tilemap(), entity );
+		new BreakBallChargeOverlay(GameScene.tilemap(), entity);
 		GLog.i( Messages.get( BreakBall.class, "charging" ) );
 		return true;
+	}
+
+	// 直接投掷后留下的是物品堆，“放下”生成的则是实体。长按时只操作点中的这一颗。
+	public static Runnable knockAction(Object target) {
+		if (target instanceof BreakBallEntity) {
+			BreakBallEntity entity = (BreakBallEntity)target;
+			return () -> {
+				if (inReach(entity.pos) && Dungeon.hero.ready) startKnock(entity);
+			};
+		}
+		if (!(target instanceof Heap)) return null;
+		Heap heap = (Heap)target;
+		if (heap.type != Heap.Type.HEAP || !(heap.peek() instanceof BreakBall)) return null;
+		BreakBall ball = (BreakBall)heap.peek();
+		return () -> {
+			if (inReach(heap.pos) && ball.canLaunchFrom(heap)) {
+				new BreakBallChargeOverlay(GameScene.tilemap(), heap, ball);
+				GLog.i(Messages.get(BreakBall.class, "charging"));
+			}
+		};
+	}
+
+	private static boolean inReach(int cell) {
+		if (!Dungeon.level.adjacent(Dungeon.hero.pos, cell)) {
+			GLog.w(Messages.get(BreakBall.class, "too_far"));
+			return false;
+		}
+		return true;
+	}
+
+	public boolean canLaunchFrom(Heap heap) {
+		return Dungeon.hero.ready && !BreakBallFlight.isFlying() && GameScene.tilemap() != null
+				&& Dungeon.level.heaps.get(heap.pos) == heap && heap.type == Heap.Type.HEAP && heap.peek() == this
+				&& Dungeon.level.adjacent(Dungeon.hero.pos, heap.pos) && Dungeon.level.heroFOV[heap.pos]
+				&& !Dungeon.level.solid[heap.pos] && !Dungeon.level.pit[heap.pos] && Actor.findChar(heap.pos) == null;
+	}
+
+	// 只有蓄力结束且轨迹有效时才从原堆分出一颗，取消和挥空不改变堆叠或耐久。
+	public BreakBallEntity launchFrom(Heap heap) {
+		if (!canLaunchFrom(heap)) return null;
+		BreakBall single = (BreakBall)(quantity() > 1 ? split(1) : heap.pickUp());
+		return single == null ? null : spawnEntityAt(single, heap.pos, true);
 	}
 
 	/** 每次发射消耗一次耐久，返回是否已损毁 */

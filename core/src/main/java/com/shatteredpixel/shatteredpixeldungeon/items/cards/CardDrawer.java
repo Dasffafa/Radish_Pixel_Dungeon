@@ -1,5 +1,9 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
+import com.watabou.utils.Reflection;
+import com.watabou.noosa.Image;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.TerrainFeaturesTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -25,6 +29,18 @@ import com.watabou.utils.Random;
 import java.util.ArrayList;
 
 public class CardDrawer extends Item {
+
+	public static Image cardIcon(Card card) {
+		if (card == null || card.type == null) return new ItemSprite(ItemSpriteSheet.CARD_BLANK);
+		if (card.type == CardType.TRAP && card.trapClass != null && Trap.class.isAssignableFrom(card.trapClass)) {
+			Trap trap = Reflection.newInstance(card.trapClass.asSubclass(Trap.class));
+			if (trap != null) {
+				Image tile = TerrainFeaturesTilemap.getTrapVisual(trap);
+				if (tile != null) return tile;
+			}
+		}
+		return new ItemSprite(card.type.image);
+	}
 
 	// 只有真正拾取镜像时才开放牌组。满包落地、重拾、读档均不能覆盖主线快照。
 	public static class Mirror extends CardDrawer {

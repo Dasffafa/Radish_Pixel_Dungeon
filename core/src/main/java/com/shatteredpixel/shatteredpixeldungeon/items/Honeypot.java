@@ -72,10 +72,8 @@ public class Honeypot extends Item {
 
 			Item item = shatter( hero, hero.pos );
 			if (!item.collect()){
+				if (item instanceof ShatteredPot) ((ShatteredPot)item).prepareDrop(hero);
 				Dungeon.level.drop(item, hero.pos);
-				if (item instanceof ShatteredPot){
-					((ShatteredPot) item).dropPot(hero, hero.pos);
-				}
 			}
 
 			hero.next();
@@ -157,44 +155,50 @@ public class Honeypot extends Item {
 			stackable = true;
 		}
 
+		// 宝箱会改动落点。要在实际入堆、合并数量和触发地面陷阱之前交接守卫蜂。
+		private ArrayList<Bee> guards;
+
 		@Override
 		public boolean doPickUp(Hero hero, int pos) {
-			if ( super.doPickUp(hero, pos) ){
-				pickupPot( hero );
-				return true;
-			} else {
-				return false;
-			}
+			ArrayList<Bee> bees = findBees(pos);
+			if (!super.doPickUp(hero, pos)) return false;
+			for (Bee bee : bees) updateBee(bee, -1, hero);
+			return true;
 		}
 
 		@Override
 		public void doDrop(Hero hero) {
+			prepareDrop(hero);
 			super.doDrop(hero);
-			dropPot(hero, hero.pos);
 		}
 
 		@Override
 		protected void onThrow(int cell) {
-			super.onThrow(cell);
-			dropPot(curUser, cell);
-		}
-
-		public void pickupPot(Char holder){
-			for (Bee bee : findBees(holder.pos)){
-				updateBee(bee, -1, holder);
-			}
-		}
-		
-		public void dropPot( Char holder, int dropPos ){
-			for (Bee bee : findBees(holder)){
-				updateBee(bee, dropPos, null);
+			prepareDrop(curUser);
+			try {
+				super.onThrow(cell);
+			} finally {
+				guards = null;
 			}
 		}
 
-		public void movePot( int oldpos, int movePos){
-			for (Bee bee : findBees(oldpos)){
-				updateBee(bee, movePos, null);
-			}
+		public void transferPot(Char from, Char to) {
+			for (Bee bee : findBees(from)) updateBee(bee, -1, to);
+		}
+
+		public void prepareDrop(Char holder) {
+			guards = holder == null ? null : findBees(holder);
+		}
+
+		public Heap teleport(int from, int to) {
+			guards = findBees(from);
+			return Dungeon.level.drop(this, to);
+		}
+
+		void land(int cell) {
+			if (guards == null) return;
+			for (Bee bee : guards) updateBee(bee, cell, null);
+			guards = null;
 		}
 
 		public void destroyPot( int potPos ){

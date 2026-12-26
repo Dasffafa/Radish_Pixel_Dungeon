@@ -27,7 +27,7 @@ public class SewerCrocodile extends RegionBoss {
 	private int rollStacks;
 	private boolean rolling;
 
-	private boolean inWater() {
+	public boolean inWater() {
 		return Dungeon.level != null && Dungeon.level.mobs.contains(this) && Dungeon.level.water[pos];
 	}
 

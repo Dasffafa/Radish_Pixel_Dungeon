@@ -1,5 +1,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
+import java.util.function.BooleanSupplier;
+import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
+import com.shatteredpixel.shatteredpixeldungeon.effects.DragonEffects;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -43,6 +46,8 @@ public class CaveDragon extends ChargingBoss {
 	private int coreAlert = -1;
 	private int coreTrail = -1;
 	private int blockedCell = -1;
+	private boolean pursue;
+	private boolean lastRain;
 
 	{
 		spriteClass = BossSprite.Dragon.class;
@@ -188,8 +193,10 @@ public class CaveDragon extends ChargingBoss {
 			int index = Random.element(left);
 			lost |= 1 << index;
 			properties.remove(ELEMENTS[index]);
+			DragonEffects.breakScales(sprite, pos, index);
 			GLog.p(Messages.get(this, "lost_" + index));
 		}
+		pursue = true;
 		Buff.prolong(this, Stunned.class, 3f);
 	}
 
@@ -222,6 +229,7 @@ public class CaveDragon extends ChargingBoss {
 	public boolean disrupt() {
 		if (!isActive() || !awake) return false;
 		interruptSkill();
+		pursue = false;
 		Buff.prolong(this, Stunned.class, 1f);
 		Buff.prolong(this, Drained.class, 5f);
 		return true;
@@ -289,7 +297,7 @@ public class CaveDragon extends ChargingBoss {
 			target = cell;
 			// 同一阵落石期间继续敲击只刷新声源，不能让下一轮石雨挤占追击和普攻。
 			coreTrail = cell;
-			coreAlert = pending == Skill.ROCKS ? -1 : cell;
+			coreAlert = pending == Skill.ROCKS || pending == Skill.METEORS ? -1 : cell;
 			if (attacker != null && attacker.isActive() && attacker.alignment == Alignment.ALLY
 					&& !isCharmedBy(attacker)) enemy = attacker;
 		}
@@ -336,6 +344,12 @@ public class CaveDragon extends ChargingBoss {
 
 	@Override
 	protected boolean prepare(Char victim) {
+		// 刚苏醒或刚挣脱麻痹，优先近身。追击只移动，下次行动才按普通近战判定。
+		if (pursue) {
+			pursue = false;
+			if (canAttack(victim)) return false;
+			if (!rooted && !weakened() && distance(victim) <= 5 && swoop(victim.pos)) return true;
+		}
 		if (buff(Recovery.class) != null) return false;
 		int cell = victim.pos;
 		if (distance(victim) > 5 && !rooted) {
@@ -345,14 +359,14 @@ public class CaveDragon extends ChargingBoss {
 				return true;
 			}
 		}
-		int move = Random.Int(4);
+		int move = Random.Int(lastRain ? 2 : 4);
 		if (move == 0) {
 			int[] rocks = boulders(cell);
 			if (rocks.length > 0) {
 				prime(Skill.THROW, 1, cell, rocks, new int[]{cell});
 				return true;
 			}
-			move = Random.IntRange(1, 3);
+			move = lastRain ? 1 : Random.IntRange(1, 3);
 		}
 		if (move == 1) {
 			prime(Skill.BREATH, 3, cell, new int[0], blasts(new int[]{cell}, 1));
@@ -360,6 +374,29 @@ public class CaveDragon extends ChargingBoss {
 			rain(cell, move == 2);
 		}
 		return true;
+	}
+
+	private boolean swoop(int cell) {
+		Ballistica path = new Ballistica(pos, cell, Ballistica.STOP_TARGET);
+		if (path.dist < 2 || firstObstacle(path) != path.dist) return false;
+		int from = pos;
+		int to = path.path.get(path.dist - 1);
+		move(to, false);
+		if (pos == from) return false;
+		if (sprite != null && isActive()) {
+			sprite.turnTo(from, cell);
+			DragonEffects.rush(sprite, from, pos, false);
+			Actor.add(new Pushing(this, from, pos));
+		}
+		if (isActive()) Buff.prolong(this, Recovery.class, 2f);
+		return true;
+	}
+
+	@Override
+	protected void prime(Skill skill, int turns, int cell, int[] sources, int[] cells) {
+		// 石雨被打断也记为用过，不能连续用易伤蓄力跳过每个阶段。
+		lastRain = skill == Skill.ROCKS || skill == Skill.METEORS;
+		super.prime(skill, turns, cell, sources, cells);
 	}
 
 	private void rain(int cell, boolean fire) {
@@ -384,10 +421,30 @@ public class CaveDragon extends ChargingBoss {
 	}
 
 	@Override
+	protected TargetedCell warning(int cell, BooleanSupplier valid) {
+		DragonEffects.Sign sign;
+		switch (pending) {
+			case AWAKEN: sign = DragonEffects.Sign.WAKE; break;
+			case BURROW: sign = DragonEffects.Sign.TUNNEL; break;
+			case THROW: sign = DragonEffects.Sign.STONE; break;
+			case BREATH: sign = cell == aim ? DragonEffects.Sign.FLAME : DragonEffects.Sign.SMOKE; break;
+			case ROCKS: sign = DragonEffects.Sign.CRACK; break;
+			case METEORS:
+				sign = DragonEffects.Sign.HEAT;
+				for (int p : points) if (p == cell) sign = DragonEffects.Sign.METEOR;
+				break;
+			default: return super.warning(cell, valid);
+		}
+		return DragonEffects.warning(cell, valid, sign, pos, aim);
+	}
+
+	@Override
 	protected void release(Skill skill) {
 		Buff.prolong(this, Recovery.class, 3f);
 		switch (skill) {
 			case AWAKEN:
+				DragonEffects.awaken(sprite, pos);
+				pursue = true;
 				for (Char ch : victims()) {
 					strike(ch, combatRoll(15, 25), skill);
 					pushAway(ch, 3);
@@ -402,6 +459,7 @@ public class CaveDragon extends ChargingBoss {
 				}
 				break;
 			case BREATH:
+				DragonEffects.breath(sprite, pos, aim, Dungeon.level.water[aim]);
 				if (!Dungeon.level.solid[aim] && !Dungeon.level.water[aim]) {
 					GameScene.add(Blob.seed(aim, 500, DragonBreath.class));
 					DragonBreath.ignite(Actor.findChar(aim), 5);
@@ -458,7 +516,10 @@ public class CaveDragon extends ChargingBoss {
 		int from = pos, to = path.path.get(stop - 1);
 		if (from != to) {
 			move(to, false);
-			if (sprite != null) Actor.add(new Pushing(this, from, pos));
+			if (sprite != null && isActive()) {
+				DragonEffects.rush(sprite, from, pos, true);
+				Actor.add(new Pushing(this, from, pos));
+			}
 		}
 		blockedCell = -1;
 		if (stop < path.dist && blocksBurrow(path.path.get(stop)) && isActive()) {
@@ -474,6 +535,7 @@ public class CaveDragon extends ChargingBoss {
 		int end = new Ballistica(source, aim, Ballistica.PROJECTILE).collisionPos;
 		if (sprite != null && sprite.parent != null && Dungeon.level.heroFOV[end]) {
 			((MissileSprite) sprite.parent.recycle(MissileSprite.class)).reset(source, end, new GnollGeomancer.Boulder(), null);
+			DragonEffects.impact(sprite, end, false, 0.16f);
 		}
 		Char ch = Actor.findChar(end);
 		if (ch == null || ch.alignment == alignment) return;
@@ -517,6 +579,8 @@ public class CaveDragon extends ChargingBoss {
 		bundle.put("core_alert", coreAlert);
 		bundle.put("core_trail", coreTrail);
 		bundle.put("blocked_cell", blockedCell);
+		bundle.put("dragon_pursue", pursue);
+		bundle.put("last_rain", lastRain);
 	}
 
 	@Override
@@ -524,6 +588,8 @@ public class CaveDragon extends ChargingBoss {
 		awake = bundle.getBoolean("dragon_awake");
 		super.restoreFromBundle(bundle);
 		wakeQueued = bundle.getBoolean("wake_queued");
+		pursue = bundle.getBoolean("dragon_pursue");
+		lastRain = bundle.getBoolean("last_rain") || pending == Skill.ROCKS || pending == Skill.METEORS;
 		lost = bundle.getInt("lost_elements");
 		if (bundle.contains("core_alert")) coreAlert = bundle.getInt("core_alert");
 		if (bundle.contains("core_trail")) coreTrail = bundle.getInt("core_trail");

@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BreakBall;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.BranchStairsVisual;
@@ -1698,6 +1699,10 @@ public class GameScene extends PixelScene {
 		}
 	}
 	
+	public static boolean defaultCellSelection() {
+		return cellSelector != null && cellSelector.listener == defaultCellListener;
+	}
+
 	public static boolean cancelCellSelector() {
 		if (cellSelector.listener != null && cellSelector.listener != defaultCellListener) {
 			cellSelector.resetKeyHold();
@@ -1938,6 +1943,9 @@ public class GameScene extends PixelScene {
 				textLines.add(1, "_" + Messages.get(GameScene.class, "examine") + "_");
 			}
 
+			Runnable knock = objects.size() == 1 ? BreakBall.knockAction(objects.get(0)) : null;
+			if (knock != null) textLines.add(1, "_" + Messages.get(BreakBall.class, "ac_knock") + "_");
+
 			RightClickMenu menu = new RightClickMenu(image,
 					title,
 					textLines.toArray(new String[0])){
@@ -1949,11 +1957,13 @@ public class GameScene extends PixelScene {
 						} else {
 							handleCell(cell);
 						}
+					} else if (knock != null && index == 1) {
+						knock.run();
 					} else {
 						if (objects.size() == 0){
 							GameScene.show(new WndInfoCell(cell));
 						} else {
-							examineObject(objects.get(index-1));
+							examineObject(objects.get(index - (knock == null ? 1 : 2)));
 						}
 					}
 				}

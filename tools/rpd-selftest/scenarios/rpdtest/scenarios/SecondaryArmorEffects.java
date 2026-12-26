@@ -37,7 +37,19 @@ public class SecondaryArmorEffects implements Scenario {
 			hero.belongings.weapon = null;
 			hero.STR = 30;
 			hero.HP = hero.HT = rat.HP = rat.HT = 5000;
+			int evasion = hero.defenseSkill(rat);
+			int base = hero.drRoll();
 			hero.belongings.secondaryArmor = new BlackBelt();
+			hero.belongings.secondaryArmor.blockMin = hero.belongings.secondaryArmor.blockMax = 3;
+			for (int deficit = 0; deficit <= 2; deficit++) {
+				hero.STR = hero.belongings.secondaryArmor.STRReq() - deficit;
+				h.check(hero.drRoll() == base + 3, "力量缺口 " + deficit + "，次甲仍正常格挡");
+				h.check(hero.defenseSkill(rat) == Math.round(evasion * Math.pow(0.8, deficit)), "闪避逐级折减 " + deficit);
+				h.check(hero.belongings.secondaryArmor.desc().contains("80%") == (deficit > 0), "力量不足才显示代价");
+			}
+			h.check(hero.attackProc(rat, 80) == 80 && rat.buff(Cripple.class) == null, "未达标时不触发黑带");
+			hero.STR = 30;
+			h.check(hero.defenseSkill(rat) == evasion, "力量恢复时闪避立即恢复");
 			h.check(hero.attackProc(rat, 80) == 82 && rat.buff(Cripple.class) != null, "黑带空手加伤并残废");
 			hero.belongings.secondaryArmor = new ChampionBelt();
 			h.check(hero.attackProc(rat, 80) == 80, "冠军腰带不增伤普通怪");

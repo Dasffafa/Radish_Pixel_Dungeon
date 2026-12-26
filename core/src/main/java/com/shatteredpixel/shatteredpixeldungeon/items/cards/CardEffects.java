@@ -1,5 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.DistortionTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
 import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -124,36 +126,7 @@ public final class CardEffects {
 				}
 				int hitPos = new Ballistica(hero.pos, pos, Ballistica.PROJECTILE).collisionPos;
 				throwCard(hero, card, hitPos, () -> {
-					Char hitChar = Actor.findChar(hitPos);
-					if (hitChar != null && hitChar != hero && hitChar.alignment != Char.Alignment.ALLY) {
-						QuickSlotButton.target(hitChar);
-						int dmg = Random.NormalIntRange(1, 5);
-						int emp = hero.pointsInTalent(Talent.BLANK_EMPOWERMENT);
-						if (emp == 1) dmg += Random.NormalIntRange(0, 2);
-						else if (emp == 2) dmg += Random.NormalIntRange(1, 3);
-
-						int wind = hero.pointsInTalent(Talent.BORROW_WIND_CUT);
-						if (wind > 0) {
-							int dist = Math.min(4, Math.round(Dungeon.level.trueDistance(hero.pos, hitChar.pos)));
-							dmg += dist * (wind == 2 ? Random.NormalIntRange(2, 3) : Random.NormalIntRange(1, 2));
-						}
-						dealCardDamage(hero, hitChar, card, dmg);
-						Invisibility.dispel();
-					}
-
-					// 卡组连携 +3：空白卡使用后自动转化为随机陷阱卡
-					if (hero.pointsInTalent(Talent.DECK_COMBO) >= 3
-							&& hero.subClass == HeroSubClasses.JOKER) {
-						Class<?> trapCls = randomTrapClass();
-						if (trapCls != null) {
-							card.type = CardType.TRAP;
-							card.trapClass = trapCls;
-							GLog.i(Messages.get(CardEffects.class, "trap_recorded",
-									Messages.get(trapCls, "name")));
-							ActionIndicator.refresh();
-						}
-					}
-
+					blankImpact(hero, card, hitPos);
 					finishThrown(hero, card, throwTime);
 				});
 				break;
@@ -415,9 +388,8 @@ public final class CardEffects {
 					}
 					if (topBlank != null) {
 						hero.cardDeck.drawPile.remove(topBlank);
-						triggerTrap(topBlank, pos);
-						// 空白卡没有记录陷阱，上面那句对它什么都不做；打出去的卡要回到牌堆底，
-						// 否则每打一张陷阱卡牌组就永久少一张空白卡
+						// 只在原落点结算一次，不再投掷、收录地面陷阱或额外消耗回合。
+						blankImpact(hero, topBlank, pos);
 						hero.cardDeck.addToBottom(topBlank);
 					}
 				}
@@ -517,20 +489,36 @@ public final class CardEffects {
 		});
 	}
 
-	/** 随机取一个陷阱类型（卡组连携 +3）。优先用当前楼层已生成的陷阱。 */
+	private static void blankImpact(Hero hero, Card card, int pos) {
+		Char hitChar = Actor.findChar(pos);
+		if (hitChar != null && hitChar.isAlive() && hitChar != hero && hitChar.alignment != Char.Alignment.ALLY) {
+			QuickSlotButton.target(hitChar);
+			int dmg = Random.NormalIntRange(1, 5);
+			int emp = hero.pointsInTalent(Talent.BLANK_EMPOWERMENT);
+			if (emp == 1) dmg += Random.NormalIntRange(0, 2);
+			else if (emp == 2) dmg += Random.NormalIntRange(1, 3);
+
+			int wind = hero.pointsInTalent(Talent.BORROW_WIND_CUT);
+			if (wind > 0) {
+				int dist = Math.min(4, Math.round(Dungeon.level.trueDistance(hero.pos, hitChar.pos)));
+				dmg += dist * (wind == 2 ? Random.NormalIntRange(2, 3) : Random.NormalIntRange(1, 2));
+			}
+			dealCardDamage(hero, hitChar, card, dmg);
+			Invisibility.dispel();
+		}
+
+		// 卡组连携 +3：空白卡使用后自动转化为随机陷阱卡
+		if (hero.pointsInTalent(Talent.DECK_COMBO) >= 3
+				&& hero.subClass == HeroSubClasses.JOKER) {
+			card.type = CardType.TRAP;
+			card.trapClass = randomTrapClass();
+			GLog.i(Messages.get(CardEffects.class, "trap_recorded", Messages.get(card.trapClass, "name")));
+			ActionIndicator.refresh();
+		}
+	}
+
 	private static Class<?> randomTrapClass() {
-		java.util.ArrayList<Class<?>> types = new java.util.ArrayList<>();
-		for (Trap t : Dungeon.level.traps.values()) {
-			if (t != null && !types.contains(t.getClass())) types.add(t.getClass());
-		}
-		if (types.isEmpty()) {
-			// 退化：给一组常见陷阱
-			types.add(com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap.class);
-			types.add(com.shatteredpixel.shatteredpixeldungeon.levels.traps.ToxicTrap.class);
-			types.add(com.shatteredpixel.shatteredpixeldungeon.levels.traps.BurningTrap.class);
-			types.add(com.shatteredpixel.shatteredpixeldungeon.levels.traps.ChillingTrap.class);
-		}
-		return types.get(Random.Int(types.size()));
+		return Random.oneOf(RegularLevel.unlockedTraps());
 	}
 
 	/** 给英雄身上所有法杖与神器充能（卡组连携 +1）。 */
@@ -565,7 +553,8 @@ public final class CardEffects {
 	}
 
 	static boolean isSummoningTrap(Class<?> cls) {
-		return cls == SummoningTrap.class || cls == FlockTrap.class || cls == GuardianTrap.class;
+		return cls == SummoningTrap.class || cls == FlockTrap.class || cls == GuardianTrap.class
+				|| cls == DistortionTrap.class;
 	}
 
 	static boolean isTeleportTrap(Class<?> cls) {

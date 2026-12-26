@@ -617,9 +617,17 @@ public class Dungeon {
 		return floorScalingDepth();
 	}
 
-	// 支线深度从 1 重新计数，仅按区域结算的挑战沿用所属主线区域。
+	// 支线深度从 1 重新计数。按实际环境选陷阱和配乐，不受返程挑战的强度修正影响。
+	// 区域从 1 开始，下水道到大厅依次为 1 至 5。
+	public static int currentRegion() {
+		return regionAt(ruleDepth());
+	}
+
 	public static int challengeRegion() {
-		int d = scalingDepth();
+		return regionAt(scalingDepth());
+	}
+
+	private static int regionAt(int d) {
 		if (d > 20) return 5;
 		if (Branches.CONVICT.equals(branchId)) return 2;
 		if (Branches.MINING.equals(branchId)) return 3;

@@ -279,16 +279,26 @@ public class Belongings implements Iterable<Item> {
 		}
 	}
 
+	private static String wheelchairSlot(Bundle stored) {
+		for (String slot : new String[]{ARTIFACT, MISC}) {
+			Bundle item = stored.getBundle(slot);
+			if (!item.isNull() && Wheelchair.class.getName().equals(item.getString("__className"))) return slot;
+		}
+		return null;
+	}
+
+	public static boolean hasStoredWheelchair(Bundle stored) {
+		return !stored.isNull() && (wheelchairSlot(stored) != null || Bag.storedItem(stored, Wheelchair.class) != null);
+	}
+
 	// 旧宝库档优先取回原先佩戴的轮椅，不能在读档时提前还原整套主线装备或快捷栏。
 	public void recoverVaultWheelchair(Bundle stored) {
 		if (owner.heroClass != HeroClasses.MOONLIGHT || stored.isNull()
 				|| getItem(Wheelchair.class) != null || (artifact != null && misc != null)) return;
-		for (String slot : new String[]{ARTIFACT, MISC}) {
-			Bundle item = stored.getBundle(slot);
-			if (!item.isNull() && Wheelchair.class.getName().equals(item.getString("__className"))) {
-				equipVaultWheelchair((Wheelchair)stored.get(slot), MISC.equals(slot));
-				return;
-			}
+		String slot = wheelchairSlot(stored);
+		if (slot != null) {
+			equipVaultWheelchair((Wheelchair)stored.get(slot), MISC.equals(slot));
+			return;
 		}
 		// 旧版允许站在传送阵上卸下轮椅再进门。能自行走动的月华仍保留原来的选择。
 		if (!Wheelchair.needsWheelchair(owner)) return;
@@ -490,7 +500,9 @@ public class Belongings implements Iterable<Item> {
 	public Item randomUnequipped() {
 		if (owner.buff(LostInventory.class) != null) return null;
 
-		return Random.element( backpack.items );
+		Item item = Random.element(backpack.items);
+		if (item instanceof Wheelchair && ((Wheelchair)item).requiredBy(owner)) return null;
+		return item;
 	}
 	
 	public int charge( float charge ) {
