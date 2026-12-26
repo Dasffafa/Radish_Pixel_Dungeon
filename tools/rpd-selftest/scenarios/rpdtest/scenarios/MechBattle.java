@@ -105,12 +105,14 @@ public class MechBattle implements Scenario {
 			PrimedBomb bomb = find(PrimedBomb.class);
 			DamageInfo normal = DamageInfo.of(100, DamageType.TRUE, Dungeon.hero, Dungeon.hero);
 			DamageInfo special = DamageInfo.of(100, DamageType.TRUE, Dungeon.hero, new SoulRend());
-			h.check(bomb.finalMultiply(100, normal) == 0.8f && bomb.finalMultiply(100, special) == 1f,
-					"只有夺灵附伤能豁免炸弹限伤");
-			hit(bomb, 100);
-			h.check(bomb.HP == 20, "超过75的部分只受20%，剩余 " + bomb.HP);
+			h.check(bomb.HT == 35 && bomb.HP == 35 && bomb.finalMultiply(100, normal) == 1f
+					&& bomb.finalMultiply(100, special) == 1f, "预热炸弹生命35，普通攻击与夺灵均不限伤");
+			Reflect.set(bomb, "payload", PrimedBomb.Payload.REGROWTH);
+			hit(bomb, 15);
+			h.check(bomb.HP == 20 && bomb.remaining() == 3, "普通攻击不改变引信");
 			bomb.damage(DamageInfo.of(10, DamageType.FIRE, Dungeon.hero, Dungeon.hero));
-			h.check(!bomb.isAlive(), "火伤翻倍，直接破坏不引爆");
+			h.check(!bomb.isAlive() && bomb.remaining() == 0 && !Dungeon.level.mobs.contains(bomb),
+					"火伤翻倍，击破立即引爆并离场");
 			hit(mech(), 40);
 			h.check(mech().shielding() == 0, "普通攻击不会触发免疫护盾");
 			mech().damage(DamageInfo.of(10, DamageType.PHYSICAL_NO_ARMOR, null, new Flashbang()));

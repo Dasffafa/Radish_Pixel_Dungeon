@@ -136,8 +136,8 @@ public class MechSafety implements Scenario {
 		move(h, cell+4);
 		advance(h, 1);
 		h.check(h.get(() -> (int) Reflect.get(find(DwarfMech.class), "aim") == cell
-				&& pending(find(DwarfMech.class)).equals("null")
+				&& pending(find(DwarfMech.class)).equals("null") && Dungeon.hero.invisible > 0
 				&& find(DwarfMech.class).buff(DwarfMech.GunCooldown.class) != null && marks() == 0),
-				"隐身后只结算已瞄准的一轮，放弃其余连射并冷却");
+				"离开十字后保留隐身，放弃其余连射并冷却");
 	}
 }

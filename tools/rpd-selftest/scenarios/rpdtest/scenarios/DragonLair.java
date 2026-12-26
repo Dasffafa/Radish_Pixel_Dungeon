@@ -15,7 +15,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DragonOrb;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.MetalShard;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
-import com.shatteredpixel.shatteredpixeldungeon.items.spells.AquaBlast;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.AquaBrew;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfClairvoyance;
 import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
@@ -44,7 +44,7 @@ public class DragonLair implements Scenario {
 			h.check(!l.locked && l.map[l.exit()] == Terrain.LOCKED_EXIT
 					&& !l.activateTransition(Dungeon.hero, l.getTransition(LevelTransition.Type.REGULAR_EXIT)), "挖到出口也不能绕过巨龙");
 			h.check(items(DragonOrb.class) == 1 && items(StoneOfClairvoyance.class) == 2 && items(PotionOfPurity.class) == 1
-					&& items(AquaBlast.class) == 8, "入口的宝珠、明示符石与8颗水爆");
+					&& items(AquaBrew.class) == 8, "入口的宝珠、明示符石与8瓶水爆魔药");
 			h.require(dragon().cores() == 8 && dragon().isDormant() && !l.openSpace[dragon().pos] && dragon().viewDistance == 12, "沉睡的巨龙尚在岩巢中");
 			for (Mob mob : l.mobs) if (mob instanceof DragonCore) {
 				h.check(l.passable[mob.pos] && mob.HP == 50 && mob.viewDistance == 8 && mob.buff(Doom.class) == null, "龙核位置、血量和视野 " + mob.pos);

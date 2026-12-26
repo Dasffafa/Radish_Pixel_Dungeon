@@ -91,6 +91,16 @@ public class Invisibility extends FlavourBuff {
 	}
 
 	public static void dispel(Char ch){
+		dispelStealthAndTime(ch);
+
+		RoundShield.GuardTracker guard = ch.buff(RoundShield.GuardTracker.class);
+		if (guard != null && guard.hasBlocked){
+			guard.detach();
+		}
+	}
+
+	// 机甲打断隐身和时间冻结时，保留受击者的圆盾格挡。
+	public static void dispelStealthAndTime(Char ch){
 
 		for ( Buff invis : ch.buffs( Invisibility.class )){
 			invis.detach();
@@ -114,11 +124,6 @@ public class Invisibility extends FlavourBuff {
 		Swiftthistle.TimeBubble bubble =  ch.buff( Swiftthistle.TimeBubble.class );
 		if (bubble != null){
 			bubble.detach();
-		}
-
-		RoundShield.GuardTracker guard = ch.buff(RoundShield.GuardTracker.class);
-		if (guard != null && guard.hasBlocked){
-			guard.detach();
 		}
 	}
 }

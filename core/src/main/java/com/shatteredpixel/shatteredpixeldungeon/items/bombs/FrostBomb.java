@@ -43,11 +43,14 @@ public class FrostBomb extends Bomb {
 	public void explode(int cell) {
 		super.explode(cell);
 		PathFinder.buildDistanceMap( cell, BArray.not( Dungeon.level.solid, null ), 2 + level() );
-		for (int i = 0; i < PathFinder.distance.length; i++) {
-			if (PathFinder.distance[i] < Integer.MAX_VALUE) {
+		// 冻碎水爆魔药等效果会重建寻路距离表，冰区须以原爆心为准。
+		int[] distance = PathFinder.distance.clone();
+		for (int i = 0; i < distance.length; i++) {
+			if (distance[i] < Integer.MAX_VALUE) {
 				GameScene.add(Blob.seed(i, 10, Freezing.class));
 				Char ch = Actor.findChar(i);
 				if (ch != null){
+					recordImpact(ch);
 					Buff.affect(ch, Frost.class, 2f);
 				}
 			}

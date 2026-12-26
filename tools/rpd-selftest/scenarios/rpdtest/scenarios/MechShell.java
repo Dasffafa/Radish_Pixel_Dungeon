@@ -56,8 +56,12 @@ public class MechShell implements Scenario {
 			h.check(aimed == 0, "贴身时不会瞄准机甲脚下或地形障碍");
 			Level.set(grass, Terrain.HIGH_GRASS);
 			Level.set(grass+1, Terrain.HIGH_GRASS);
+			Level.set(grass-2, Terrain.FURROWED_GRASS);
+			Level.set(grass-3, Terrain.FURROWED_GRASS);
 			GameScene.updateMap(grass);
 			GameScene.updateMap(grass+1);
+			GameScene.updateMap(grass-2);
+			GameScene.updateMap(grass-3);
 		});
 		advance(h, 1);
 		h.require(h.get(() -> pending(mech()).equals("SHELL")), "炮弹蓄力");
@@ -66,6 +70,10 @@ public class MechShell implements Scenario {
 		h.check(h.get(() -> mech().pos == start && mech().HP < mech().HT), "机甲受自己炮弹波及，位置不变");
 		h.check(h.get(() -> Dungeon.level.map[grass] == Terrain.GRASS && Dungeon.level.map[grass+1] == Terrain.HIGH_GRASS),
 				"范围内高草变草地，相邻范围外保留");
+		h.check(h.get(() -> Dungeon.level.map[grass-2] == Terrain.GRASS
+				&& Dungeon.level.map[grass-3] == Terrain.FURROWED_GRASS
+				&& !Dungeon.level.losBlocking[grass-2] && Dungeon.level.losBlocking[grass-3]),
+				"范围内枯萎高草也压平并恢复视线，范围外仍挡视线");
 		h.screenshot("grass");
 
 		move(h, center+1);

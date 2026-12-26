@@ -10,6 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlobImmunity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSleep;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep;
@@ -177,6 +178,14 @@ public class DwarfMech extends ChargingBoss {
 			// 每发命中各自计时，只保留一个可见的校准图标。
 			Buff.append(this, Calibration.class, 3f);
 			Buff.prolong(this, LockOn.class, 3f);
+			disrupt(victim);
+		}
+	}
+
+	static void disrupt(Char victim) {
+		if (victim.isActive() && (victim.invisible > 0 || victim.buff(TimekeepersHourglass.timeFreeze.class) != null
+				|| victim.buff(Swiftthistle.TimeBubble.class) != null)) {
+			Invisibility.dispelStealthAndTime(victim);
 		}
 	}
 
@@ -662,7 +671,8 @@ public class DwarfMech extends ChargingBoss {
 		try {
 			if (Char.hit(this, victim, false)) {
 				registerHit(victim);
-				pull(victim, line.landing);
+				// 解冻可能触发先前踩过的陷阱，不能从传送后的新位置拉回。
+				if (victim.isActive() && victim.pos == line.impact && isActive()) pull(victim, line.landing);
 			} else if (victim.sprite != null) {
 				victim.sprite.showStatus(CharSprite.NEUTRAL, Messages.get(Char.class, "def_verb"));
 			}
@@ -742,8 +752,9 @@ public class DwarfMech extends ChargingBoss {
 				finish();
 				return true;
 			}
-			for (PrimedBomb bomb : new ArrayList<>(airborne)) {
-				if (sprite == null || sprite.parent == null || !level.heroFOV[bomb.pos]) land(level, bomb);
+			// 飞行使用独立精灵，不受起点和落点的视野限制。落地后由场景判断可见性。
+			if (sprite == null || sprite.parent == null) {
+				for (PrimedBomb bomb : new ArrayList<>(airborne)) land(level, bomb);
 			}
 			if (airborne.isEmpty()) {
 				finish();
@@ -859,7 +870,7 @@ public class DwarfMech extends ChargingBoss {
 		boolean trampled = false;
 		boolean hitSelf = false;
 		for (int cell : area) {
-			if (level.map[cell] == Terrain.HIGH_GRASS) {
+			if (level.map[cell] == Terrain.HIGH_GRASS || level.map[cell] == Terrain.FURROWED_GRASS) {
 				Level.set(cell, Terrain.GRASS);
 				GameScene.updateMap(cell);
 				if (level.heroFOV[cell]) CellEmitter.get(cell).burst(LeafParticle.LEVEL_SPECIFIC, 4);
@@ -876,9 +887,12 @@ public class DwarfMech extends ChargingBoss {
 		// 自身最后承伤，避免被自己的炮击击倒时漏掉其他目标。
 		if (hitSelf) targets.add(this);
 		for (Char ch : targets) {
-			boolean direct = ch.pos == aim;
+			int hitPos = ch.pos;
+			boolean direct = hitPos == aim;
 			hitTarget(ch, direct ? combatRoll(18, 36) : combatRoll(12, 28), Skill.SHELL);
-			if (!ch.isActive() || ch == this || !isActive()) continue;
+			if (ch == this) continue;
+			disrupt(ch);
+			if (!ch.isActive() || ch.pos != hitPos || !isActive()) continue;
 			if (direct) pushAway(ch, 3);
 			else {
 				// 从受击者沿径向延长，兼容旧存档瞄准外墙的预警。

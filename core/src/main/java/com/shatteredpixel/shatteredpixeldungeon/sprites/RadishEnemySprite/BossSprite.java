@@ -195,7 +195,8 @@ public abstract class BossSprite extends MobSprite {
 			shot.ch = bomb;
 			if (shot instanceof Bomb) ((Bomb) shot).renderShadow = true;
 			shot.place(from);
-			GameScene.effect(shot);
+			// 只让飞行中的投影越过战争迷雾，着地后仍由场上精灵负责显示。
+			GameScene.effectOverFog(shot);
 			if (shot.parent == null) {
 				landed.call();
 				return;

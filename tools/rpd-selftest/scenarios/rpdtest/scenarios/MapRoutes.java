@@ -2,7 +2,7 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfClairvoyance;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity;
-import com.shatteredpixel.shatteredpixeldungeon.items.spells.AquaBlast;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.AquaBrew;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DragonOrb;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -95,7 +95,7 @@ public class MapRoutes implements Scenario {
 		}
 		h.check(gold >= 21 && gold <= 23 && rocks == 24, "半份暗金和完整岩巢 " + gold + "/" + rocks);
 		h.check(items(DragonOrb.class) == 1 && items(StoneOfClairvoyance.class) == 2
-				&& items(AquaBlast.class) == 8 && items(PotionOfPurity.class) == 1, "龙窟四种补给");
+				&& items(AquaBrew.class) == 8 && items(PotionOfPurity.class) == 1, "龙窟四种补给");
 		boolean[] path = reachable(l, l.entrance(), true);
 		Set<Integer> cores = new HashSet<>();
 		for (Mob mob : l.mobs) if (mob instanceof DragonCore) cores.add(mob.pos);

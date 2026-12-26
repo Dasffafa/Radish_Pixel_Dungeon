@@ -46,6 +46,7 @@ public class Firebomb extends Bomb {
 		PathFinder.buildDistanceMap( cell, BArray.not( Dungeon.level.solid, null ), 2 + level() );
 		for (int i = 0; i < PathFinder.distance.length; i++) {
 			if (PathFinder.distance[i] < Integer.MAX_VALUE) {
+				recordImpactAt(i);
 				if (Dungeon.level.pit[i])
 					GameScene.add(Blob.seed(i, 2, Fire.class));
 				else

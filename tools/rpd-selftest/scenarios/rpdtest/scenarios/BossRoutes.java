@@ -1,6 +1,7 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.AquaBrew;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -90,6 +91,11 @@ public class BossRoutes implements Scenario {
 		});
 	}
 
+	private static boolean hasLairSupplies() {
+		return items(DragonOrb.class) == 1 && items(AquaBrew.class) == 8 && items(AquaBlast.class) == 0
+				&& items(StoneOfClairvoyance.class) == 2 && items(PotionOfPurity.class) == 1;
+	}
+
 	private static void revive(H h) {
 		h.world("无祝福复活，重建已封门楼层", () -> {
 			h.require(Dungeon.level.locked, "首领战已开始");
@@ -136,9 +142,9 @@ public class BossRoutes implements Scenario {
 					&& Dungeon.hero.belongings.getItem(Pickaxe.class)==null, "回到龙窟时不生成背包物品");
 			hit(find(CaveDragon.class),1);
 		});
+		h.check(h.get(BossRoutes::hasLairSupplies), "初次生成八瓶水爆魔药，不混入旧晶核");
 		revive(h);
-		h.check(h.get(() -> Dungeon.level instanceof DragonBossLevel && items(DragonOrb.class)==1 && items(AquaBlast.class)==8
-				&& items(StoneOfClairvoyance.class)==2 && items(PotionOfPurity.class)==1
+		h.check(h.get(() -> Dungeon.level instanceof DragonBossLevel && hasLairSupplies()
 				&& find(CaveDragon.class).isDormant()), "无镐复活保留龙窟，入口物资只发一份");
 		seed(h,24,1);
 		h.gotoLevel(24,null);

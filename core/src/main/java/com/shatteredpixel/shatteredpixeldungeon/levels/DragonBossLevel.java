@@ -21,7 +21,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCor
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DragonOrb;
-import com.shatteredpixel.shatteredpixeldungeon.items.spells.AquaBlast;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.AquaBrew;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfClairvoyance;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -169,7 +169,7 @@ public class DragonBossLevel extends Level {
 			drop(new DragonOrb(), entrance() - 1);
 			drop(new StoneOfClairvoyance().quantity(2), entrance() - width());
 			drop(new PotionOfPurity(), entrance() - width() + 1);
-			drop(new AquaBlast().quantity(8), entrance() + 1);
+			drop(new AquaBrew().quantity(8), entrance() + 1);
 		}
 		Random.pushGenerator(Random.Long());
 		try {

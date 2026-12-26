@@ -1,5 +1,6 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.watabou.utils.Random;
 import java.util.Arrays;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Senbon;
@@ -82,9 +83,13 @@ public class MechWeapons implements Scenario {
 		advance(h,1);
 		h.check(h.get(() -> marks() > 5 && marks() <= 10), "标记两个十字的并集");
 		int aim = h.heroPos();
-		h.world("选择双发重叠处", () -> overlap(h, aim));
+		h.world("锁定后在双发重叠处隐身", () -> {
+			overlap(h, aim);
+			Buff.prolong(Dungeon.hero, Invisibility.class, 5f);
+		});
 		advance(h,1);
 		h.world("首轮双发", () -> {
+			h.check(Dungeon.hero.invisible == 0, "走进已瞄准的十字会因机枪命中而现身");
 			h.check("-2".equals(Dungeon.hero.buff(DwarfMech.Shredded.class).iconTextDisplay()),"首轮两次各减一点闪避");
 			h.check(mech().buff(DwarfMech.LockOn.class).desc().contains("40"), "校准说明显示当前加成");
 			h.check(mech().baseCritDamage() == 1.9f, "两发命中叠加40个百分点暴伤");

@@ -94,6 +94,12 @@ public class MechGrapple implements Scenario {
 				"跟踪可见玩家，拉至身前，单次校准减闪且不造成直接伤害");
 		h.screenshot("pulled");
 
+		aim(h, old, 0);
+		h.world("预警后原地隐身", () -> Buff.prolong(Dungeon.hero, Invisibility.class, 5f));
+		advance(h, 1);
+		h.check(h.get(() -> Dungeon.hero.pos == start+w && Dungeon.hero.invisible == 0),
+				"勾爪命中原位置的隐身英雄，拉近并解除隐身");
+
 		h.world("闪光弹致盲", () -> Buff.prolong(Dungeon.hero, Blindness.class, 4f));
 		List<String> warnings = new ArrayList<>();
 		Signal.Listener<String> listener = line -> {
@@ -132,7 +138,7 @@ public class MechGrapple implements Scenario {
 		h.world("隐身避开原射线", () -> Buff.prolong(Dungeon.hero, Invisibility.class, 3f));
 		move(h, old+3);
 		advance(h, 1);
-		h.check(h.get(() -> Dungeon.hero.pos == old+3 && mech().pos == old+w
+		h.check(h.get(() -> Dungeon.hero.invisible > 0 && Dungeon.hero.pos == old+3 && mech().pos == old+w
 				&& Dungeon.level.solid[old+2*w] && pending(mech()).equals("null")), "勾中大门后把机甲拉到墙前，不能穿墙");
 		h.screenshot("door");
 	}

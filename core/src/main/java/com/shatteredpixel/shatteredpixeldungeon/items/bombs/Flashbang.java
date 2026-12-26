@@ -47,6 +47,7 @@ public class Flashbang extends Bomb {
 				int power = 16 - 4*l.distance(ch.pos, cell);
 				if (level() > 0) power = Math.min(16, power + level() * 4);
 				if (power > 0){
+					recordImpact(ch);
 					Buff.prolong(ch, Blindness.class, power);
 					Buff.prolong(ch, Cripple.class, power);
 					if (ch == Dungeon.hero){

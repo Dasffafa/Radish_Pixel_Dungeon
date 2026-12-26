@@ -11,7 +11,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.CaveDrago
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
-import com.shatteredpixel.shatteredpixeldungeon.items.spells.AquaBlast;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.AquaBrew;
 import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -108,8 +108,8 @@ public class DragonClouds implements Scenario {
 			Buff.prolong(dragon(), CaveDragon.Stunned.class, 10f);
 			GameScene.add(Blob.seed(target, 500, DragonBreath.class));
 		});
-		h.cast(h.give(new AquaBlast()), target);
-		h.check(h.get(() -> Dungeon.level.water[target] && gas(target) == 0), "实际施放水爆覆盖火云");
+		h.throwAt(h.give(new AquaBrew()), target);
+		h.check(h.get(() -> Dungeon.level.water[target] && gas(target) == 0), "实际投掷水爆魔药覆盖火云");
 		int wet = c-dir*2;
 		h.world("暴风骤雨覆盖", () -> {
 			GameScene.add(Blob.seed(wet, 500, DragonBreath.class));

@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.bombs;
 
+import java.util.Set;
+import java.util.LinkedHashSet;
 import com.shatteredpixel.shatteredpixeldungeon.events.ItemUseEvent;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
@@ -90,6 +92,7 @@ public class Bomb extends Item {
 	private boolean lightingFuse;
 	// 仅标记爆炸陷阱卡当场引爆的这颗炸弹，殉爆和普通陷阱不继承。
 	public boolean fromJokerCard;
+	private Set<Char> impactTargets;
 	private boolean ownBlast;
 	private boolean thrownBlast;
 	private float expiresAt;
@@ -242,6 +245,26 @@ public class Bomb extends Item {
 		if (ownBlast && enemy && !ch.isAlive() && hero.isAlive()) GrenadierBombs.onKill(hero);
 	}
 
+	// 同一枚预热炸弹的冲击和附加效果可能波及同一个人。收集实际目标，等爆炸完全结算后再处理一次。
+	public Set<Char> explodeWithTargets(int cell) {
+		Set<Char> targets = new LinkedHashSet<>();
+		impactTargets = targets;
+		try {
+			explode(cell);
+		} finally {
+			impactTargets = null;
+		}
+		return targets;
+	}
+
+	protected void recordImpact(Char target) {
+		if (impactTargets != null && target != null) impactTargets.add(target);
+	}
+
+	protected void recordImpactAt(int cell) {
+		if (impactTargets != null) recordImpact(Actor.findChar(cell));
+	}
+
 	public void explode(int cell){
 		//We're blowing up, so no need for a fuse anymore.
 		this.fuse = null;
@@ -308,6 +331,7 @@ public class Bomb extends Item {
 					dmg = Math.round(dmg*0.67f);
 				}
 
+				recordImpact(ch);
 				hit(ch, dmg, DamageType.PHYSICAL_NO_ARMOR, this, true);
 
 				if (ch == Dungeon.hero && !ch.isAlive()) {

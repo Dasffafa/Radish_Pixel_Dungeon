@@ -1,5 +1,7 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
@@ -29,7 +31,7 @@ public class MechBombFlight implements Scenario {
 	private static DwarfMech mech() { return find(DwarfMech.class); }
 
 	private static List<CharSprite> flying() {
-		List<Gizmo> effects = Reflect.get(Reflect.get(Game.scene(), "effects"), "members");
+		List<Gizmo> effects = Reflect.get(Reflect.get(Game.scene(), "overFogEffects"), "members");
 		List<CharSprite> result = new ArrayList<>();
 		for (Gizmo item : effects) {
 			if (item instanceof CharSprite && item.alive && ((CharSprite)item).ch instanceof PrimedBomb) {
@@ -141,7 +143,13 @@ public class MechBombFlight implements Scenario {
 
 		MechBattle.reenter(h);
 		expected.clear();
+		move(h, from + 5*w);
+		h.frames(40);
+		h.timeScale(.25f);
 		h.world("一枚在视野外，另一枚的落点被占用", () -> {
+			Buff.prolong(Dungeon.hero, Blindness.class, 6f);
+			Dungeon.observe();
+			h.require(!Dungeon.level.heroFOV[cells[1]] && !Dungeon.level.heroFOV[from], "起点和落点都不在视野内");
 			Reflect.set(mech(), "phase", 1);
 			mech().time = Actor.now() + 1;
 			h.require(Reflect.call(mech(), "placeBombs", new Class[]{int.class}, Dungeon.hero.pos), "两枚炸弹就绪");
@@ -150,14 +158,25 @@ public class MechBombFlight implements Scenario {
 			bombs.get(1).pos = Dungeon.hero.pos;
 			expected.put(cells[1], bombs.get(0).payload());
 		});
-		h.input("挡住一个落点", () -> {
-			Dungeon.level.heroFOV[cells[1]] = false;
-			Dungeon.hero.spendAndNext(1);
-		});
-		h.check(h.waitUntil(() -> flying().size() == 1 && Actor.findChar(cells[1]) instanceof PrimedBomb, 80),
-				"视野外不播放动画，另一枚仍在飞行");
+		h.input("挡住一个落点", () -> Dungeon.hero.spendAndNext(1));
+		h.check(h.waitUntil(() -> flying().size() == 2 && Actor.findChar(cells[1]) == null
+				&& !Dungeon.level.heroFOV[cells[1]] && flying().stream().anyMatch(s ->
+				s.visible && s.ch.pos == cells[1] && lifted(s)), 180), "起点和落点都不可见时，仍在迷雾上方显示飞行轨迹");
+		h.frames(13);
+		h.screenshot("blind-flight");
 		h.waitReady();
 		h.check(h.get(() -> allLanded(expected, 4) && Actor.findChar(Dungeon.hero.pos) == Dungeon.hero),
 				"放弃被占用的落点，仍能交还行动");
+		h.timeScale(1f);
+		h.check(h.get(() -> !Dungeon.level.heroFOV[cells[1]]
+				&& !Actor.findChar(cells[1]).sprite.visible), "落地后视野外的炸弹不再可见");
+		h.screenshot("blind-landed");
+		h.world("恢复视野", () -> {
+			Buff.detach(Dungeon.hero, Blindness.class);
+			Dungeon.observe();
+		});
+		h.frames(8);
+		h.check(h.get(() -> Dungeon.level.heroFOV[cells[1]]
+				&& Actor.findChar(cells[1]).sprite.visible), "看见落点后炸弹正常出现");
 	}
 }

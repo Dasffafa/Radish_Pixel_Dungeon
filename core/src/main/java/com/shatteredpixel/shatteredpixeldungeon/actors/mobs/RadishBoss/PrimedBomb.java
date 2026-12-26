@@ -1,8 +1,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
-import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
@@ -12,7 +12,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Firebomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Flashbang;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.FrostBomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.RegrowthBomb;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.BossSprite;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
@@ -22,6 +24,7 @@ import java.util.List;
 public class PrimedBomb extends Mob implements IncomingDamageModifier {
 	public enum Payload { FIRE, FROST, FLASH, REGROWTH }
 
+	private static final int HEALTH = 35;
 	private Payload payload;
 	private int fuse = 4;
 
@@ -42,7 +45,7 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 
 	{
 		spriteClass = BossSprite.Bomb.class;
-		HP = HT = 100;
+		HP = HT = HEALTH;
 		defenseSkill = EXP = 0;
 		maxLvl = -2;
 		state = PASSIVE;
@@ -63,6 +66,12 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 	}
 
 	@Override
+	public boolean isAlive() {
+		// 死亡标记仍能增伤，但不能让已被击破的炸弹继续倒计时。
+		return HP > 0;
+	}
+
+	@Override
 	protected void collectDamageModifiers(List<IncomingDamageModifier> modifiers) {
 		super.collectDamageModifiers(modifiers);
 		modifiers.add(this);
@@ -70,9 +79,7 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 
 	@Override
 	public float finalMultiply(int damage, DamageInfo info) {
-		// 只压低超过阈值的部分，避免更强的攻击反而打得更少。火焰另计。
-		float factor = damage > 75 && !info.ignoresDamageLimits() ? (75 + (damage - 75) * 0.2f) / damage : 1f;
-		return info.getType() == DamageType.FIRE || info.getType() == DamageType.BURNING_STATUS ? factor * 2 : factor;
+		return info.getType() == DamageType.FIRE || info.getType() == DamageType.BURNING_STATUS ? 2f : 1f;
 	}
 
 	@Override
@@ -88,7 +95,12 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 			payload = rollPayload();
 			if (sprite != null) sprite.idle();
 		}
-		if (buff(Fuse.class) == null) Buff.affect(this, Fuse.class).start();
+		Fuse timer = buff(Fuse.class);
+		if (timer == null) {
+			timer = Buff.affect(this, Fuse.class);
+			timer.start();
+		}
+		if (HP == 0 && deathMarked) timer.timeToNow();
 	}
 
 	public static class Fuse extends Buff {
@@ -105,7 +117,11 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 		@Override
 		public boolean act() {
 			PrimedBomb bomb = (PrimedBomb) target;
-			if (!bomb.isActive() || --bomb.fuse <= 0) {
+			// 旧档可能正好保留了被死亡标记维持的零血炸弹。
+			if (bomb.HP == 0 && bomb.deathMarked) {
+				detach();
+				bomb.die(this);
+			} else if (!bomb.isActive() || --bomb.fuse <= 0) {
 				detach();
 				bomb.detonate();
 			} else {
@@ -121,6 +137,19 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 		fuse = 0;
 		// 先离场再爆炸，否则连锁引爆会让同一枚炸弹再次吃到自己的伤害。
 		banish();
+		explode();
+	}
+
+	@Override
+	public void die(Object cause) {
+		if (banished || fuse <= 0) return;
+		fuse = 0;
+		super.die(cause);
+		// 清场走 banish，跌入深渊也不会在这一层爆炸。
+		if (cause != Chasm.class) explode();
+	}
+
+	private void explode() {
 		Bomb bomb;
 		switch (payload) {
 			case FIRE: bomb = new Firebomb(); break;
@@ -128,7 +157,7 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 			case FLASH: bomb = new Flashbang(); break;
 			default: new RegrowthBomb().explode(pos, false); return;
 		}
-		bomb.explode(pos);
+		for (Char victim : bomb.explodeWithTargets(pos)) DwarfMech.disrupt(victim);
 	}
 
 	@Override
@@ -148,6 +177,11 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
+		// 旧档中的炸弹保留剩余生命比例和原引信。已生成的投射物同样会经过这里。
+		if (HT == 100) {
+			HP = (int) Math.ceil(HP * HEALTH / 100f);
+			HT = HEALTH;
+		}
 		if (bundle.contains("bomb_payload")) payload = bundle.getEnum("bomb_payload", Payload.class);
 		if (bundle.contains("bomb_fuse")) fuse = bundle.getInt("bomb_fuse");
 	}

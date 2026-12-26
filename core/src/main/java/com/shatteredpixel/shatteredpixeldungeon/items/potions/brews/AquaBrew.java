@@ -34,16 +34,31 @@ public class AquaBrew extends Brew {
 		talentChance = 1/(float)Recipe.OUT_QUANTITY;
 	}
 
+	// 地面碎瓶没有投掷者，不能沿用上次使用物品的角色。
+	private int origin = -1;
+
+	@Override
+	protected void onThrow(int cell) {
+		origin = curUser == null ? -1 : curUser.pos;
+		try {
+			super.onThrow(cell);
+		} finally {
+			origin = -1;
+		}
+	}
+
 	@Override
 	public void shatter(int cell) {
 		GeyserTrap geyser = new GeyserTrap();
 		geyser.pos = cell;
 		geyser.source = this;
 
-		int userPos = curUser.pos;
-		Ballistica aim = new Ballistica(userPos, cell, Ballistica.STOP_TARGET);
-		if (aim.path.size() > aim.dist+1) {
-			geyser.centerKnockBackDirection = aim.path.get(aim.dist + 1);
+		// 原地投掷仍由间歇泉选择安全方向。
+		if (origin >= 0 && origin != cell) {
+			Ballistica aim = new Ballistica(origin, cell, Ballistica.STOP_TARGET);
+			if (aim.path.size() > aim.dist+1) {
+				geyser.centerKnockBackDirection = aim.path.get(aim.dist + 1);
+			}
 		}
 		geyser.activate();
 	}
