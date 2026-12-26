@@ -379,7 +379,8 @@ public class Heap implements Bundlable {
 				((Potion) item).shatter(pos);
 				frozen = true;
 			} else if (item instanceof Bomb && ((Bomb) item).fuse != null){
-				frozen = frozen || ((Bomb) item).fuse.freeze();
+				// 同堆物品已冻结时也要逐个尝试熄灭引信。
+				frozen |= ((Bomb) item).fuse.freeze();
 			}
 		}
 		

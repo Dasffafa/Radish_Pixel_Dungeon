@@ -807,6 +807,12 @@ public class DwarfMech extends ChargingBoss {
 		});
 	}
 
+	// 英雄只按弹着点和十字范围受击，站在弹道上不会替后面的目标挡枪。
+	private Char gunBlocker(int cell) {
+		Char ch = Actor.findChar(cell);
+		return ch != null && ch != Dungeon.hero && ch.isActive() ? ch : null;
+	}
+
 	// 预警不考虑挡枪。每发重新读地图与存活角色，上一发击倒的镜像不能继续挡枪。
 	private int impact(int center) {
 		if (pos == center) return center;
@@ -814,8 +820,7 @@ public class DwarfMech extends ChargingBoss {
 		for (int i = 1; i < ray.path.size(); i++) {
 			int cell = ray.path.get(i);
 			if (cell == center) break;
-			Char ch = Actor.findChar(cell);
-			if (blocked(cell) || (ch != null && ch.isActive())) return cell;
+			if (blocked(cell) || gunBlocker(cell) != null) return cell;
 		}
 		return center;
 	}
@@ -836,8 +841,8 @@ public class DwarfMech extends ChargingBoss {
 					BossSprite.tracer(sprite, hit, i);
 				}
 				if (hit != center) {
-					Char blocker = Actor.findChar(hit);
-					if (blocker != null && blocker.isActive()) attack(blocker);
+					Char blocker = gunBlocker(hit);
+					if (blocker != null) attack(blocker);
 				} else {
 					ArrayList<Char> targets = new ArrayList<>();
 					for (int cell : area) {

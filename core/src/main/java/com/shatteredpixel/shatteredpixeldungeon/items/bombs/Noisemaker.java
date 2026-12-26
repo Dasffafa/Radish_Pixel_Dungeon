@@ -44,8 +44,13 @@ public class Noisemaker extends Bomb {
 		image = ItemSpriteSheet.NOISEMAKER;
 	}
 
+	private boolean armed() {
+		return fuse instanceof NoisemakerFuse && ((NoisemakerFuse) fuse).triggered;
+	}
+
 	@Override
 	public String desc() {
+		if (armed()) return Messages.get(this, "desc_armed");
 		if (GrenadierBombs.active(Dungeon.hero) && fuse == null) {
 			return Messages.get(this, "grenadier", level());
 		}
@@ -168,10 +173,7 @@ public class Noisemaker extends Bomb {
 
 	@Override
 	public boolean doPickUp(Hero hero, int pos) {
-		//cannot pickup after first trigger
-		if (fuse instanceof NoisemakerFuse && ((NoisemakerFuse) fuse).triggered){
-			return false;
-		}
+		if (armed()) return false;
 		return super.doPickUp(hero, pos);
 	}
 

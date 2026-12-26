@@ -39,6 +39,25 @@ public class MechInterception implements Scenario {
 		mech().aggro(Dungeon.hero);
 	}
 
+	private static void aimPair(H h, int center, int other) {
+		// 重抽只更新预警，不反复写入第一轮开火日志。
+		DwarfMech boss = mech();
+		int bursts = Reflect.get(boss, "bursts");
+		Reflect.set(boss, "bursts", 2);
+		Random.pushGenerator(1017L);
+		try {
+			for (int i = 0; i < 100; i++) {
+				Reflect.call(boss, "aimGun", new Class[]{int.class}, center);
+				int[] points = Reflect.get(boss, "points");
+				if (points.length == 2 && points[0] == center && points[1] == other) return;
+			}
+			h.require(false, "未抽到指定的两个弹着点");
+		} finally {
+			Random.popGenerator();
+			Reflect.set(boss, "bursts", bursts);
+		}
+	}
+
 	@Override
 	public void run(H h) {
 		MechBattle.enter(h);
@@ -66,25 +85,10 @@ public class MechInterception implements Scenario {
 		advance(h, 1);
 		h.require(h.get(() -> pending(mech()).equals("GUN")), "有单位挡路仍能瞄准机枪，勾爪排最后");
 		h.world("固定中心和右下两个落点，以反序存储", () -> {
-			// 重抽只更新预警，不反复写入第一轮开火日志。
-			Reflect.set(mech(), "bursts", 2);
-			Random.pushGenerator(1017L);
-			try {
-				for (int i = 0; i < 100; i++) {
-					Reflect.call(mech(), "aimGun", new Class[]{int.class}, hero);
-					int[] points = Reflect.get(mech(), "points");
-					if (points[0] == hero && points[1] == hero + w + 1) {
-						points[0] = hero + w + 1;
-						points[1] = hero;
-						break;
-					}
-				}
-			} finally {
-				Random.popGenerator();
-				Reflect.set(mech(), "bursts", 3);
-			}
+			aimPair(h, hero, hero + w + 1);
 			int[] points = Reflect.get(mech(), "points");
-			h.require(points[0] == hero + w + 1 && points[1] == hero, "读档数组顺序不等于开火顺序");
+			points[0] = hero + w + 1;
+			points[1] = hero;
 			mirror(hero + w);
 		});
 		h.frames(6);
@@ -140,5 +144,46 @@ public class MechInterception implements Scenario {
 		advance(h, 1);
 		h.check(h.get(() -> pending(mech()).equals("null") && marks() == 0
 				&& mech().buff(DwarfMech.GunCooldown.class).cooldown() == 8f), "阻挡后不追射，按九回合冷却");
+		heroOnPath(h, start, w);
+	}
+
+	private static void heroOnPath(H h, int start, int w) {
+		int near = start + 2*w, far = start + 4*w;
+		h.world("移走雕像，重新装填机枪", () -> {
+			Level.set(start+w, Terrain.EMPTY_SP);
+			GameScene.updateMap(start+w);
+			Dungeon.hero.HP = Dungeon.hero.HT;
+			mech().aggro(Dungeon.hero);
+			Buff.detach(mech(), DwarfMech.GunCooldown.class);
+		});
+		move(h, far);
+		advance(h, 1);
+		h.require(h.get(() -> mech().pos == start && pending(mech()).equals("GUN")
+				&& (int) Reflect.get(mech(), "aim") == far), "机枪瞄准远处的英雄");
+		h.world("两发沿同一条直线射击", () -> aimPair(h, far, far+w));
+		move(h, near);
+		int hp = h.get(() -> Dungeon.hero.HP);
+		h.world("走出两个十字，仍在弹道上", () -> {
+			int[] area = Reflect.get(mech(), "area");
+			h.require(Arrays.stream(area).noneMatch(cell -> cell == near), "英雄已离开预警区");
+			h.check((int) Reflect.call(mech(), "impact", new Class[]{int.class}, far) == far, "曳光弹穿过英雄");
+			mirror(far-w);
+			mirror(far+w+1);
+			h.check((int) Reflect.call(mech(), "impact", new Class[]{int.class}, far) == far-w, "由英雄身后的镜像挡枪");
+		});
+		advance(h, 1);
+		h.world("第一发被挡，第二发正常溅射", () -> {
+			h.check(Dungeon.hero.HP == hp && Dungeon.hero.buff(DwarfMech.Shredded.class) == null, "预警外的英雄不受伤也不减闪");
+			h.check(Actor.findChar(far-w) == null && Actor.findChar(far+w+1) == null, "两发分别命中拦截和侧面的镜像");
+			h.require(pending(mech()).equals("GUN") && (int) Reflect.get(mech(), "aim") == near, "继续追射英雄的新位置");
+			aimPair(h, near, near+w);
+			mirror(near+w+1);
+		});
+		advance(h, 1);
+		h.world("英雄仍在两道十字内", () -> {
+			DwarfMech.Shredded loss = Dungeon.hero.buff(DwarfMech.Shredded.class);
+			h.check(Dungeon.hero.HP < hp && loss != null && "-4".equals(loss.iconTextDisplay()), "第二阶段正中和十字各减两点闪避");
+			h.check(Actor.findChar(near+w+1) == null, "站在弹道上的英雄不会挡住身后的溅射");
+		});
 	}
 }
