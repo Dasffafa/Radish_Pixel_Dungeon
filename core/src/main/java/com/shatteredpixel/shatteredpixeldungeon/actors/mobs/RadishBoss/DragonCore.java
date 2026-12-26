@@ -34,7 +34,7 @@ public class DragonCore extends Mob {
 		if (HP >= before) return;
 		for (Mob mob : Dungeon.level.mobs) {
 			if (mob instanceof CaveDragon && mob.isActive()) {
-				((CaveDragon) mob).alertCore(info.getAttacker() == null ? pos : info.getAttacker().pos);
+				((CaveDragon) mob).alertCore(info.getAttacker(), pos);
 			}
 		}
 	}

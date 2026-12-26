@@ -45,28 +45,43 @@ public class DragonBossLevel extends Level {
 	@Override
 	protected boolean build() {
 		setSize(SIDE, SIDE);
-		// 每个方向各留一处独立的龙核矿穴。径向的碎石带可以直接凿穿，不需要赌挖掘方向。
-		hollow(NEST, 7, true);
-		for (int i = 0; i < cores.length; i++) {
-			int dx = PathFinder.CIRCLE8[i] % SIDE;
-			if (dx > 1) dx -= SIDE;
-			if (dx < -1) dx += SIDE;
-			int dy = (PathFinder.CIRCLE8[i] - dx) / SIDE;
-			int reach = (dx * dy == 0 ? 11 : 8) + Random.Int(2);
-			int step = dx + SIDE * dy;
-			int end = NEST + reach * step;
-			cores[i] = end + Random.IntRange(-1, 1) * (dy - SIDE * dx);
-			hollow(cores[i], 3, true);
-			for (int d = 4; d < reach; d++) {
-				int cell = NEST + d * step;
-				if (map[cell] == Terrain.WALL) map[cell] = Terrain.MINE_BOULDER;
+		// 内圈留出战斗空间。八条通路穿过可凿的岩柱，外圈绕通所有龙核。
+		for (int y = 1 - CENTER; y < CENTER; y++) {
+			for (int x = 1 - CENTER; x < CENTER; x++) {
+				int far = Math.max(Math.abs(x), Math.abs(y));
+				int near = Math.min(Math.abs(x), Math.abs(y));
+				boolean cavern = far <= 11 && far + near <= 17;
+				boolean spoke = near <= 1 || far - near <= 2;
+				boolean ring = far >= 9 || far + near >= 13;
+				boolean stairway = Math.abs(x) <= 2 && Math.abs(y) >= 10;
+				if (stairway || (cavern && (far <= 5 || spoke || ring))) {
+					map[NEST + x + y * SIDE] = Terrain.EMPTY;
+				}
 			}
 		}
 
-		int up = NEST + 15 * SIDE, down = NEST - 15 * SIDE;
-		for (int stairs : new int[]{up, down}) {
-			hollow(stairs, 3, false);
+		int offset = Random.IntRange(2, 3);
+		for (int i = 0; i < 4; i++) {
+			int forward = PathFinder.CIRCLE4[i];
+			int side = PathFinder.CIRCLE4[(i + 1) % 4];
+			// 正向龙核偏离主路，给出入口和巨型单位留足转身空间。
+			cores[2 * i] = NEST + 12 * forward + (Random.Int(2) == 0 ? -3 : 3) * side;
+			cores[2 * i + 1] = NEST + 10 * (forward + side);
+			map[NEST + 6 * forward + offset * side] = Terrain.MINE_BOULDER;
+			map[NEST + 6 * forward - offset * side] = Terrain.MINE_BOULDER;
 		}
+		for (int core : cores) {
+			for (int y = -2; y <= 2; y++) {
+				for (int x = -2; x <= 2; x++) {
+					if (x * x + y * y <= 5) map[core + x + y * SIDE] = Terrain.EMPTY;
+				}
+			}
+		}
+		for (int i = 0; i < map.length; i++) {
+			if (map[i] == Terrain.EMPTY && Random.Int(5) == 0) map[i] = Terrain.EMPTY_DECO;
+		}
+
+		int up = NEST + 15 * SIDE, down = NEST - 15 * SIDE;
 		map[up] = Terrain.ENTRANCE;
 		map[down] = Terrain.LOCKED_EXIT;
 		transitions.add(new LevelTransition(this, up, LevelTransition.Type.REGULAR_ENTRANCE));
@@ -79,19 +94,6 @@ public class DragonBossLevel extends Level {
 		walls.setRect(0, 0, SIDE, SIDE);
 		customWalls.add(walls);
 		return true;
-	}
-
-	private void hollow(int center, int radius, boolean rubble) {
-		for (int y = -radius; y <= radius; y++) {
-			for (int x = -radius; x <= radius; x++) {
-				int d2 = x * x + y * y;
-				if (d2 > radius * radius || (rubble && d2 > (radius - 1) * (radius - 1) && Random.Int(3) == 0)) continue;
-				int cell = center + x + SIDE * y;
-				if (!insideMap(cell)) continue;
-				if (rubble && d2 > 6 && Random.Int(6) == 0) map[cell] = Terrain.MINE_BOULDER;
-				else map[cell] = Random.Int(5) == 0 ? Terrain.EMPTY_DECO : Terrain.EMPTY;
-			}
-		}
 	}
 
 	@Override

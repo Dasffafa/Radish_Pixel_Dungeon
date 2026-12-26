@@ -41,7 +41,8 @@ public class CaveDragon extends ChargingBoss {
 	private boolean awake;
 	private boolean wakeQueued;
 	private int coreAlert = -1;
-	private int blockedAim = -1;
+	private int coreTrail = -1;
+	private int blockedCell = -1;
 
 	{
 		spriteClass = BossSprite.Dragon.class;
@@ -157,6 +158,10 @@ public class CaveDragon extends ChargingBoss {
 	@Override
 	protected boolean act() {
 		if (!awake) state = SLEEPING;
+		if (state != HUNTING) {
+			coreAlert = -1;
+			coreTrail = -1;
+		}
 		return super.act();
 	}
 
@@ -270,23 +275,62 @@ public class CaveDragon extends ChargingBoss {
 
 	public static class Recovery extends Timer {}
 
-	void alertCore(int cell) {
+	void alertCore(Char attacker, int core) {
 		// 龙核传来受击时的位置。隔墙也能预警落石，但不会跟踪已经离开的攻击者。
 		if (!awake) {
 			awaken();
 			wakeQueued = true;
+			enemy = null;
 		}
-		if (state == WANDERING) state = HUNTING;
-		coreAlert = cell;
+		int cell = attacker == null || !Dungeon.level.insideMap(attacker.pos) ? core : attacker.pos;
+		// 离开视野后只追到声音传来的位置。后续受击可更新追击目标，但不改变已经标出的落石。
+		if (state == WANDERING || state == HUNTING) {
+			state = HUNTING;
+			target = cell;
+			// 同一阵落石期间继续敲击只刷新声源，不能让下一轮石雨挤占追击和普攻。
+			coreTrail = cell;
+			coreAlert = pending == Skill.ROCKS ? -1 : cell;
+			if (attacker != null && attacker.isActive() && attacker.alignment == Alignment.ALLY
+					&& !isCharmedBy(attacker)) enemy = attacker;
+		}
 	}
 
 	@Override
 	protected boolean prepareTerrainSkill() {
-		if (coreAlert < 0) return false;
+		if (coreAlert < 0) return followTrail();
 		int cell = coreAlert;
 		coreAlert = -1;
 		if (!Dungeon.level.insideMap(cell) || Dungeon.level.solid[cell]) return false;
+		if (enemySeen) {
+			coreTrail = -1;
+			return false;
+		}
+		coreTrail = cell;
+		if (enemy != null && followTrail()) return true;
 		rain(cell, false);
+		return true;
+	}
+
+	private boolean followTrail() {
+		if (coreTrail < 0) return false;
+		// 只调查上次听到的位置。见到敌人后交回常规战斗。
+		if (enemySeen || target != coreTrail || !Dungeon.level.insideMap(coreTrail) || Dungeon.level.solid[coreTrail]) {
+			coreTrail = -1;
+			return false;
+		}
+		if (nearestLure() != -1) return false;
+		if (enemy == null) {
+			// 召唤物离场或环境伤害没有攻击者时，按已知声源走，避免丢失目标后随机转向。
+			state = WANDERING;
+			coreTrail = -1;
+			return true;
+		}
+		if (rooted || buff(Recovery.class) != null || isCharmedBy(enemy)
+				|| Dungeon.level.distance(pos, coreTrail) <= 5) return false;
+		Ballistica path = new Ballistica(pos, coreTrail, Ballistica.STOP_TARGET);
+		if (firstObstacle(path) != path.dist) return false;
+		coreTrail = -1;
+		prime(Skill.BURROW, 1, target, new int[0], cells(path.subPath(1, path.dist)));
 		return true;
 	}
 
@@ -294,11 +338,12 @@ public class CaveDragon extends ChargingBoss {
 	protected boolean prepare(Char victim) {
 		if (buff(Recovery.class) != null) return false;
 		int cell = victim.pos;
-		if (cell != blockedAim) blockedAim = -1;
-		if (distance(victim) > 5 && !rooted && blockedAim < 0) {
+		if (distance(victim) > 5 && !rooted) {
 			Ballistica path = new Ballistica(pos, cell, Ballistica.STOP_TARGET);
-			prime(Skill.BURROW, 1, cell, new int[0], cells(path.subPath(1, path.dist)));
-			return true;
+			if (canBurrow(path)) {
+				prime(Skill.BURROW, 1, cell, new int[0], cells(path.subPath(1, path.dist)));
+				return true;
+			}
 		}
 		int move = Random.Int(4);
 		if (move == 0) {
@@ -383,27 +428,41 @@ public class CaveDragon extends ChargingBoss {
 		hitTarget(ch, weakened() ? damage / 2 : damage, skill);
 	}
 
-	private void burrow() {
-		if (rooted || pos == aim) return;
-		Ballistica path = new Ballistica(pos, aim, Ballistica.STOP_TARGET);
-		int from = pos, to = pos;
-		boolean blocked = false;
+	private boolean blocksBurrow(int cell) {
+		return !Dungeon.level.passable[cell] || Dungeon.level.solid[cell] || !Dungeon.level.openSpace[cell];
+	}
+
+	private int firstObstacle(Ballistica path) {
 		for (int i = 1; i < path.dist; i++) {
 			int cell = path.path.get(i);
-			if (!Dungeon.level.passable[cell] || Dungeon.level.solid[cell] || !Dungeon.level.openSpace[cell]) {
-				blocked = true;
-				break;
-			}
-			if (Actor.findChar(cell) != null) break;
-			to = cell;
+			if (blocksBurrow(cell) || Actor.findChar(cell) != null) return i;
 		}
+		return path.dist;
+	}
+
+	private boolean canBurrow(Ballistica path) {
+		int stop = firstObstacle(path);
+		if (stop == path.dist) return true;
+		int cell = path.path.get(stop);
+		if (!blocksBurrow(cell)) return stop > 1;
+		// 记住碰撞处而非英雄的位置。横挪一步仍有同一段岩壁挡路时就改用远攻。
+		return blockedCell < 0 || Dungeon.level.distance(blockedCell, cell) > 1;
+	}
+
+	private void burrow() {
+		if (rooted || pos == aim) return;
+		// 蓄力期间可能凿开岩壁或有单位走进路径，结算时必须重查。
+		Ballistica path = new Ballistica(pos, aim, Ballistica.STOP_TARGET);
+		int stop = firstObstacle(path);
+		if (stop < 1) return;
+		int from = pos, to = path.path.get(stop - 1);
 		if (from != to) {
 			move(to, false);
 			if (sprite != null) Actor.add(new Pushing(this, from, pos));
 		}
-		if (blocked && isActive()) {
-			// 巨型单位进不去的狭道不重复冲撞同一落点，改用远程技能。
-			blockedAim = aim;
+		blockedCell = -1;
+		if (stop < path.dist && blocksBurrow(path.path.get(stop)) && isActive()) {
+			blockedCell = path.path.get(stop);
 			GLog.i(Messages.get(this, "crash"));
 			damage(DamageInfo.of(combatRoll(10, 20), DamageType.PHYSICAL_NO_ARMOR, this, Skill.BURROW));
 		}
@@ -456,7 +515,8 @@ public class CaveDragon extends ChargingBoss {
 		bundle.put("wake_queued", wakeQueued);
 		bundle.put("lost_elements", lost);
 		bundle.put("core_alert", coreAlert);
-		bundle.put("blocked_aim", blockedAim);
+		bundle.put("core_trail", coreTrail);
+		bundle.put("blocked_cell", blockedCell);
 	}
 
 	@Override
@@ -466,7 +526,13 @@ public class CaveDragon extends ChargingBoss {
 		wakeQueued = bundle.getBoolean("wake_queued");
 		lost = bundle.getInt("lost_elements");
 		if (bundle.contains("core_alert")) coreAlert = bundle.getInt("core_alert");
-		if (bundle.contains("blocked_aim")) blockedAim = bundle.getInt("blocked_aim");
+		if (bundle.contains("core_trail")) coreTrail = bundle.getInt("core_trail");
+		if (bundle.contains("blocked_cell")) {
+			blockedCell = bundle.getInt("blocked_cell");
+		} else if (bundle.contains("blocked_aim") && bundle.getInt("blocked_aim") >= 0) {
+			// 旧档只记瞄准点。巨龙撞停时紧挨障碍物，用停下的位置兼容旧记录。
+			blockedCell = pos;
+		}
 		for (int i = 0; i < ELEMENTS.length; i++) {
 			if ((lost & (1 << i)) != 0) properties.remove(ELEMENTS[i]);
 		}

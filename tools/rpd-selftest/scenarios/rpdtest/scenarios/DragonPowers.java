@@ -20,6 +20,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GeyserTrap;
 import com.watabou.utils.Random;
+import com.watabou.utils.Bundle;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -161,13 +162,35 @@ public class DragonPowers implements Scenario {
 		advance(h,1);
 		h.check(h.get(() -> dragon().pos > c && dragon().pos < c+3 && hp-dragon().HP >=10 && hp-dragon().HP <=20),
 				"撞墙自伤并停下 " + h.get(() -> dragon().pos-c) + "/" + (hp-h.get(() -> dragon().HP)));
+		h.world("旧版只记录了瞄准点", () -> {
+			Bundle stored = new Bundle();
+			dragon().storeInBundle(stored);
+			stored.remove("blocked_cell");
+			stored.remove("core_trail");
+			stored.put("blocked_aim", Dungeon.hero.pos);
+			CaveDragon restored = new CaveDragon();
+			restored.restoreFromBundle(stored);
+			h.check((int) Reflect.get(restored, "blockedCell") == dragon().pos
+					&& (int) Reflect.get(restored, "coreTrail") == -1, "旧档沿用撞停位置且不会凭空追击");
+		});
 		h.world("同一堵墙前不重复撞击", () -> {
 			h.require(dragon().distance(Dungeon.hero) > 5 && !dragon().rooted, "复测时仍满足遁地的距离与移动条件");
 			Buff.detach(dragon(), CaveDragon.Recovery.class);
 			Reflect.call(dragon(), "prepare", new Class[]{Char.class}, Dungeon.hero);
 			h.check(!pending(dragon()).equals("BURROW") && !pending(dragon()).equals("null"), "改用远攻");
 		});
+		h.saveAndReload();
+		move(h,c+8+w);
+		h.world("横移后仍是同一段岩壁", () -> {
+			Reflect.call(dragon(), "interruptSkill", new Class[0]);
+			Buff.detach(dragon(), CaveDragon.Recovery.class);
+			Reflect.call(dragon(), "prepare", new Class[]{Char.class}, Dungeon.hero);
+			h.check(!pending(dragon()).equals("BURROW") && !pending(dragon()).equals("null"),
+					"换一格引诱且读档后也不再撞同一堵墙");
+		});
 		h.setTerrain(c+3,Terrain.EMPTY);
+		prime(h,"BURROW",0);
+		h.check(h.get(() -> pending(dragon()).equals("BURROW")), "挖开岩壁后可重新遁地");
 		move(h,c-5);
 		prime(h,"BURROW",0);
 		advance(h,1);

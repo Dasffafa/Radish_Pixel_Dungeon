@@ -324,12 +324,26 @@ public class CityBossLevel extends Level {
 		@Override
 		protected boolean build() {
 			if (!super.build()) return false;
-			// 保留封门和商店的位置，拆除召唤台与王座两侧的雕像，给扫射和炮击留出侧移空间。
-			for (int cell : pedestals) map[cell] = Terrain.EMPTY_DECO;
-			for (int dx : new int[]{-4, -3, 3, 4}) map[throne + dx] = Terrain.EMPTY_DECO;
-			for (int y = -3; y <= 3; y++) {
-				map[throne + y * width() - 2] = Terrain.EMPTY_DECO;
-				map[throne + y * width() + 2] = Terrain.EMPTY_DECO;
+			// 前厅的双列地毯在开门前就能与矮人王的仪道区分开。
+			int aisle = bottomDoor + width();
+			map[aisle] = Terrain.EMPTY;
+			for (int row = 1; row <= 6; row++) {
+				int cell = aisle + row * width();
+				if (map[cell] != Terrain.ENTRANCE) map[cell] = Terrain.EMPTY;
+				map[cell - 1] = map[cell + 1] = Terrain.EMPTY_SP;
+				if (row == 2 || row == 6) map[cell - 2] = map[cell + 2] = Terrain.STATUE;
+			}
+
+			// 王座和两道门沿用原位置。八角形场地在门内也有七格宽，足以横走避开炮击。
+			for (int y = -5; y <= 5; y++) {
+				for (int x = -6; x <= 6; x++) {
+					if (Math.abs(x) <= 1 && Math.abs(y) <= 1) continue;
+					int cell = throne + y * width() + x;
+					int distance = Math.abs(x) + Math.abs(y);
+					if (distance > 8) map[cell] = Terrain.WALL;
+					else if (distance == 6 || (Math.abs(x) == 5 && y == 0)) map[cell] = Terrain.EMPTY_DECO;
+					else map[cell] = Terrain.EMPTY;
+				}
 			}
 			return true;
 		}

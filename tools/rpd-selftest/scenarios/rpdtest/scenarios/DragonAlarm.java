@@ -1,9 +1,15 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.CaveDragon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
 import rpdtest.H;
@@ -16,6 +22,7 @@ public class DragonAlarm implements Scenario {
 
 	public void run(H h) {
 		h.newGame(HeroClasses.WARRIOR, "COREALARM");
+		h.setHeroHP(1000, 1000);
 		h.give(new Pickaxe());
 		h.gotoLevel(18, DragonBossLevel.class);
 		int origin = h.heroPos();
@@ -33,7 +40,77 @@ public class DragonAlarm implements Scenario {
 		advance(h, 1);
 		h.check(h.get(() -> pending(find(CaveDragon.class)).equals("ROCKS") && marks() > 0), "隔墙反击有落石预警 " + h.get(() -> pending(find(CaveDragon.class)) + " / " + marks()));
 		h.screenshot("core-rocks");
+		h.world("落石预警期间连击龙核", () -> {
+			CaveDragon dragon = find(CaveDragon.class);
+			hit(find(DragonCore.class), 1);
+			h.check((int) Reflect.get(dragon, "coreAlert") == -1
+					&& (int) Reflect.get(dragon, "aim") == origin, "同一轮连击不追加整轮石雨，也不改变已标出的落点");
+		});
 		move(h, origin+1);
 		h.check(h.get(() -> (int) Reflect.get(find(CaveDragon.class), "aim") == origin), "落石不跟随玩家");
+		advance(h, 3);
+		int far = h.get(() -> Dungeon.level.exit() + Dungeon.level.width());
+		move(h, far);
+		h.world("已经失去目标时，另一枚龙核受击", () -> {
+			CaveDragon dragon = find(CaveDragon.class);
+			h.require(!Dungeon.level.heroFOV[dragon.pos], "巨龙看不见另一端的袭击者");
+			dragon.clearEnemy();
+			Reflect.set(dragon, "target", origin);
+			hit(find(DragonCore.class), 200);
+			h.check((int) Reflect.get(dragon, "target") == far, "巨龙改追第二次敲击的地点");
+		});
+		h.saveAndReload();
+		move(h, origin);
+		advance(h, 1);
+		h.check(h.get(() -> pending(find(CaveDragon.class)).equals("ROCKS")
+				&& (int) Reflect.get(find(CaveDragon.class), "aim") == far), "读档后只对受击时的位置预警");
+		int initial = h.get(() -> Dungeon.level.distance(find(CaveDragon.class).pos, far));
+		advance(h, 3);
+		h.saveAndReload();
+		for (int i = 0; i < 6 && h.get(() -> pending(find(CaveDragon.class)).equals("null")); i++) advance(h, 1);
+		h.check(h.get(() -> Dungeon.level.distance(find(CaveDragon.class).pos, far) < initial
+				&& (int) Reflect.get(find(CaveDragon.class), "target") == far),
+				"落石后向受击地点追击，不追踪视野外已经折返的玩家");
+		h.check(h.get(() -> pending(find(CaveDragon.class)).equals("BURROW")
+				&& (int) Reflect.get(find(CaveDragon.class), "aim") == far),
+				"冷却结束且直路畅通时预警遁地，目标仍是之前的声源");
+		advance(h, 1);
+		h.check(h.get(() -> Dungeon.level.adjacent(find(CaveDragon.class).pos, far)
+				&& Dungeon.hero.pos == origin), "巨龙落在声源旁，英雄已在另一端");
+		int other = h.get(() -> Dungeon.level.mobs.stream().filter(DragonCore.class::isInstance)
+				.mapToInt(m -> m.pos).max().orElseThrow());
+		h.world("持续伤害没有直接攻击者", () -> {
+			CaveDragon dragon = find(CaveDragon.class);
+			dragon.clearEnemy();
+			Dungeon.level.findMob(other).damage(DamageInfo.of(3, DamageType.PHYSICAL_NO_ARMOR, Bleeding.class));
+			h.check((int) Reflect.get(dragon, "target") == other, "无人现身时以受损龙核为声源");
+		});
+		advance(h, 1);
+		h.check(h.get(() -> pending(find(CaveDragon.class)).equals("ROCKS")
+				&& (int) Reflect.get(find(CaveDragon.class), "aim") == other), "没有攻击者时预警仍对准龙核");
+		int before = h.get(() -> Dungeon.level.distance(find(CaveDragon.class).pos, other));
+		advance(h, 3);
+		h.saveAndReload();
+		advance(h, 4);
+		h.check(h.get(() -> Dungeon.level.distance(find(CaveDragon.class).pos, other) < before
+				&& (int) Reflect.get(find(CaveDragon.class), "target") == other
+				&& !find(CaveDragon.class).isTargeting(Dungeon.hero)), "没有攻击者时仍调查声源，不把玩家设为目标");
+		Rat ally = Arena.dummy(h, origin + 1);
+		h.world("友军攻击后在落石前离场", () -> {
+			CaveDragon dragon = find(CaveDragon.class);
+			ally.alignment = Char.Alignment.ALLY;
+			Buff.prolong(dragon, CaveDragon.Recovery.class, 3f);
+			find(DragonCore.class).damage(DamageInfo.of(3, DamageType.PHYSICAL_NO_ARMOR, ally));
+			h.check(dragon.isTargeting(ally), "声源属于友军时不锁定英雄");
+		});
+		advance(h, 1);
+		h.check(h.get(() -> pending(find(CaveDragon.class)).equals("ROCKS")
+				&& (int) Reflect.get(find(CaveDragon.class), "aim") == origin + 1), "预警对准友军站位");
+		h.world("友军消失", ally::banish);
+		advance(h, 3);
+		h.saveAndReload();
+		advance(h, 4);
+		h.check(h.get(() -> (int) Reflect.get(find(CaveDragon.class), "target") == origin + 1
+				&& !find(CaveDragon.class).isTargeting(Dungeon.hero)), "离场后读档仍调查原来的友军位置");
 	}
 }

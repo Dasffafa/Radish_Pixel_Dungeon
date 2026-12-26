@@ -101,6 +101,13 @@ class MobStats extends Button {
 		BASE.put(type, new String[]{damage, armor, String.valueOf(accuracy)});
 	}
 
+	// 只放技能或等待交互的目标没有普攻。不能按当前 AI 状态或伤害是否为零判断，雕像和蜉蝣仍会攻击。
+	static boolean hasNormalAttack(Mob mob) {
+		return !(mob instanceof DragonCore || mob instanceof PrimedBomb || mob instanceof DemonSpawner
+				|| mob instanceof RotHeart || mob instanceof Pylon || mob instanceof YogDzewa
+				|| mob instanceof WhitePlasticChair || mob instanceof Necromancer || mob instanceof FungalCore);
+	}
+
 	static final int HEIGHT = 42;
 	private final Image[] icons = new Image[16];
 	private final RenderedTextBlock[] values = new RenderedTextBlock[16];

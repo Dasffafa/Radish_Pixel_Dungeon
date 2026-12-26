@@ -167,7 +167,7 @@ public class WndInfoMob extends Window {
 
 	private String info(Mob mob) {
 		String info = mob.info() + WeaponMatchup.of(mob).description();
-		if (mob.alignment == Char.Alignment.ENEMY) {
+		if (mob.alignment == Char.Alignment.ENEMY && MobStats.hasNormalAttack(mob)) {
 			info += "\n\n" + Messages.get(WndInfoMob.class, "attack_form", WeaponMatchup.attackForm(mob).label());
 		}
 		if (mob.alignment == Char.Alignment.ENEMY && Dungeon.hero != null

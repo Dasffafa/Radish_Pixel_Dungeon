@@ -8,7 +8,13 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.dicemage.spells.ExecuteSpell;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.CaveDragon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.PrimedBomb;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.*;
+import com.shatteredpixel.shatteredpixeldungeon.damage.WeaponMatchup;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dagger;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
@@ -41,6 +47,18 @@ public class MonsterPanel implements Scenario {
 		h.check(values[13].text().equals("1"), "标准攻速");
 		h.screenshot("rat-stats");
 		WndInfoMob ratWindow = h.findWindow(WndInfoMob.class);
+		h.world("区分普通攻击与机关伤害", () -> {
+			Pylon pylon = new Pylon();
+			pylon.alignment = Char.Alignment.ENEMY;
+			for (Mob mob : new Mob[]{new DragonCore(), new PrimedBomb(), new DemonSpawner(), new RotHeart(),
+					pylon, new YogDzewa(), new WhitePlasticChair(), new FungalCore(),
+					new Necromancer(), new SpectralNecromancer()}) {
+				checkForm(h, ratWindow, mob, false);
+			}
+			for (Mob mob : new Mob[]{rat, new CaveDragon(), new DwarfMech(), new Statue(), new Mayfly()}) {
+				checkForm(h, ratWindow, mob, true);
+			}
+		});
 		h.input("点击怪物属性", () -> {
 			for (Gizmo child : Reflect.<List<Gizmo>>get(ratWindow, "members")) {
 				if (child.getClass().getSimpleName().equals("MobStats")) {
@@ -173,6 +191,13 @@ public class MonsterPanel implements Scenario {
 				&& details.contains("诛杀门槛：_" + ExecuteSpell.threshold(Dungeon.hero) + "_，还需削减_7_生命。"),
 				"诛杀只看生命，护盾另列");
 		h.screenshot("dice-stats");
+		h.world("核对龙核详情", () -> {
+			DragonCore core = new DragonCore();
+			checkForm(h, window, core, false);
+			String coreInfo = Reflect.call(window, "info", new Class<?>[]{Mob.class}, core);
+			h.check(coreInfo.contains(Messages.get(WndInfoMob.class, "shield", 0)) && coreInfo.contains("诛杀门槛"),
+					"龙核仍显示咒法学派的护盾与诛杀提示");
+		});
 		h.closeWindows();
 		h.world("高阶咒法", () -> {
 			Dungeon.hero.talents.get(2).put(Talent.SCHOOL_CONJURATION, 2);
@@ -237,6 +262,13 @@ public class MonsterPanel implements Scenario {
 		h.check(stats[9].text().equals(damage) && stats[10].text().equals(armor)
 				&& stats[12].text().equals(accuracy), mob.name() + " 基础伤害、护甲和精准");
 		h.closeWindows();
+	}
+
+	private static void checkForm(H h, WndInfoMob window, Mob mob, boolean expected) {
+		String text = Reflect.call(window, "info", new Class<?>[]{Mob.class}, mob);
+		String line = Messages.get(WndInfoMob.class, "attack_form", WeaponMatchup.attackForm(mob).label());
+		h.check(text.contains(line) == expected && text.contains(mob.info()),
+				mob.getClass().getSimpleName() + (expected ? " 保留普攻类型" : " 省略普攻类型"));
 	}
 
 	private static void show(H h, Mob mob) {
