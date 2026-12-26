@@ -250,7 +250,7 @@ public class DwarfMech extends ChargingBoss {
 		Object source = info.getSource();
 		Class<?> type = source instanceof Class ? (Class<?>) source : source.getClass();
 		return Blob.class.isAssignableFrom(type) || Trap.class.isAssignableFrom(type)
-				|| Bomb.class.isAssignableFrom(type) || info.getType().isDoT() || info.getType() == DamageType.FALL
+				|| info.getType().isDoT() || info.getType() == DamageType.FALL
 				|| (source instanceof Buff && ((Buff) source).type == Buff.buffType.NEGATIVE);
 	}
 
@@ -523,7 +523,8 @@ public class DwarfMech extends ChargingBoss {
 				return true;
 			}
 		}
-		if (victim == Dungeon.hero && distance(victim) > 3 && buff(HookCooldown.class) == null) {
+		if (victim == Dungeon.hero && distance(victim) > 3 && buff(HookCooldown.class) == null
+				&& traceHook(victim.pos).caught == victim) {
 			Buff.prolong(this, HookCooldown.class, 10f);
 			Sample.INSTANCE.play(Assets.Sounds.HIT_PARRY);
 			Sample.INSTANCE.playDelayed(Assets.Sounds.HIT_PARRY, 0.3f, 1f, 1f);
@@ -603,8 +604,12 @@ public class DwarfMech extends ChargingBoss {
 	}
 
 	private HookLine traceHook() {
+		return traceHook(canSeeEnemy(Dungeon.hero) ? Dungeon.hero.pos : aim);
+	}
+
+	// 起手要能直达英雄。预警后重新追踪，途中出现的角色或障碍仍能截住勾爪。
+	private HookLine traceHook(int target) {
 		HookLine line = new HookLine();
-		int target = canSeeEnemy(Dungeon.hero) ? Dungeon.hero.pos : aim;
 		line.impact = line.landing = pos;
 		if (target == pos) return line;
 		Ballistica ray = new Ballistica(pos, target, Ballistica.WONT_STOP);

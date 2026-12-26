@@ -124,8 +124,9 @@ public class MechInterception implements Scenario {
 		h.world("地形隔断", () -> {
 			h.check(Dungeon.hero.HP == before && pending(mech()).equals("null"), "最后一轮照射但被雕像拦截");
 			ready();
-			Buff.prolong(mech(), DwarfMech.HookCooldown.class, 10);
-			h.check(!(boolean) Reflect.call(mech(), "prepare", new Class[]{Char.class}, Dungeon.hero), "直射有地形障碍时不能新开炮或机枪");
+			h.check(!(boolean) Reflect.call(mech(), "prepare", new Class[]{Char.class}, Dungeon.hero)
+					&& pending(mech()).equals("null") && mech().buff(DwarfMech.HookCooldown.class) == null,
+					"雕像挡住直射时不新开炮、扫射或出勾，也不消耗勾爪冷却");
 			Level.set(start+w, Terrain.EMPTY_SP);
 			GameScene.updateMap(start+w);
 		});

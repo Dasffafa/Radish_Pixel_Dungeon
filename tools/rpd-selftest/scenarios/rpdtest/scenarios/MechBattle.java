@@ -12,6 +12,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlobImmunity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Healing;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.*;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
@@ -20,11 +22,16 @@ import com.shatteredpixel.shatteredpixeldungeon.events.EventManager;
 import com.shatteredpixel.shatteredpixeldungeon.events.HeroLevelUpEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.HitCheckEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Flashbang;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.FrozenCarpaccio;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCleansing;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Mageroyal;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.watabou.utils.Random;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -104,8 +111,11 @@ public class MechBattle implements Scenario {
 			h.check(bomb.HP == 20, "超过75的部分只受20%，剩余 " + bomb.HP);
 			bomb.damage(DamageInfo.of(10, DamageType.FIRE, Dungeon.hero, Dungeon.hero));
 			h.check(!bomb.isAlive(), "火伤翻倍，直接破坏不引爆");
-			hit(mech(), 50);
+			hit(mech(), 40);
 			h.check(mech().shielding() == 0, "普通攻击不会触发免疫护盾");
+			mech().damage(DamageInfo.of(10, DamageType.PHYSICAL_NO_ARMOR, null, new Flashbang()));
+			h.check(mech().HP == 950 && mech().shielding() == 0 && mech().buff(DwarfMech.ShieldCooldown.class) == null,
+					"炸弹直伤正常扣血，不触发护盾或冷却");
 			hazard(10);
 			h.check(mech().HP == 940 && mech().shielding() == 50 && mech().buff(BlobImmunity.class) != null
 					&& mech().buff(PotionOfCleansing.Cleanse.class) != null, "环境伤害后护盾、净化和气体免疫");
@@ -114,6 +124,9 @@ public class MechBattle implements Scenario {
 					&& pending(mech()).equals("null") && mech().buff(DwarfMech.BombCooldown.class) == null, "跨入破损阶段打断机枪，刷新投弹");
 			h.check(mech().buff(DwarfMech.GunCooldown.class).cooldown() == 12f, "首次停机打断扫射仍按狂暴前冷却");
 			int before = mech().HP;
+			mech().damage(DamageInfo.of(10, DamageType.PHYSICAL_NO_ARMOR, Dungeon.hero, new Bomb()));
+			h.check(mech().HP == before - 10 && mech().shielding() == 0, "操作员暴露时炸弹直伤不翻倍");
+			before = mech().HP;
 			DamageInfo burn = DamageInfo.of(6, DamageType.BURNING_STATUS, Dungeon.hero, new Burning());
 			mech().damage(burn.addFinalAddModifier(4, "bonus"));
 			h.check(mech().HP == before - 20 && mech().shielding() == 0, "操作员承受双倍环境伤害");
@@ -168,8 +181,25 @@ public class MechBattle implements Scenario {
 			Blob gas = Dungeon.level.blobs.get(ToxicGas.class);
 			h.check(gas != null && gas.volume == 100 && (!Dungeon.level.solid[mech().pos] || gas.cur[mech().pos] == 0), "落空同样喷出100量毒气，避开实心王座");
 			mech().attackProc(Dungeon.hero, 0);
-			PotionOfHealing.cure(Dungeon.hero);
-			h.check(Dungeon.hero.buff(DwarfMech.Shredded.class) == null, "魔皇草和冻肉共用的净化清除削减");
+			DwarfMech.Shredded loss = Dungeon.hero.buff(DwarfMech.Shredded.class);
+			h.require(loss != null, "喝药前已有闪避削减");
+			String stacks = loss.iconTextDisplay();
+			Buff.prolong(Dungeon.hero, Weakness.class, 4f);
+			new PotionOfHealing().apply(Dungeon.hero);
+			h.check(Dungeon.hero.buff(DwarfMech.Shredded.class) == loss && stacks.equals(loss.iconTextDisplay()),
+					"治疗药剂保留全部闪避削减");
+			h.check(Dungeon.hero.buff(Healing.class) != null && Dungeon.hero.buff(Weakness.class) == null,
+					"治疗药剂仍会回血并解除虚弱");
+			new Mageroyal().activate(Dungeon.hero);
+			h.check(Dungeon.hero.buff(DwarfMech.Shredded.class) == null, "魔皇草解除削减");
+			mech().attackProc(Dungeon.hero, 0);
+			Random.pushGenerator(10L); // 冻肉的净化分支
+			try {
+				FrozenCarpaccio.effect(Dungeon.hero);
+			} finally {
+				Random.popGenerator();
+			}
+			h.check(Dungeon.hero.buff(DwarfMech.Shredded.class) == null, "冻肉的净化解除削减");
 			mech().attackProc(Dungeon.hero, 0);
 			PotionOfCleansing.cleanse(Dungeon.hero);
 			h.check(Dungeon.hero.buff(DwarfMech.Shredded.class) == null, "净化解除削减");

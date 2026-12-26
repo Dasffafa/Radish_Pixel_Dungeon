@@ -53,7 +53,7 @@ public class PotionOfHealing extends Potion {
 	@Override
 	public void apply( Hero hero ) {
 		identify();
-		cure( hero );
+		cureAilments( hero );
 		heal( hero );
 	}
 
@@ -70,7 +70,13 @@ public class PotionOfHealing extends Potion {
 
 	}
 	
+	// 魔皇草、冻肉等净化效果还能解除机甲的闪避削减，直接喝治疗药剂则保留。
 	public static void cure( Char ch ) {
+		cureAilments( ch );
+		Buff.detach( ch, DwarfMech.Shredded.class );
+	}
+
+	private static void cureAilments( Char ch ) {
 		Buff.detach( ch, Poison.class );
 		Buff.detach( ch, Cripple.class );
 		Buff.detach( ch, Weakness.class );
@@ -79,8 +85,7 @@ public class PotionOfHealing extends Potion {
 		Buff.detach( ch, Blindness.class );
 		Buff.detach( ch, Drowsy.class );
 		Buff.detach( ch, Slow.class );
-		Buff.detach( ch, Vertigo.class);
-		Buff.detach( ch, DwarfMech.Shredded.class );
+		Buff.detach( ch, Vertigo.class );
 	}
 
 	@Override

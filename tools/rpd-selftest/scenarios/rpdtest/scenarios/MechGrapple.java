@@ -22,7 +22,7 @@ import rpdtest.Scenario;
 import static rpdtest.scenarios.RegionBossSupport.*;
 
 public class MechGrapple implements Scenario {
-	public String describe() { return "勾爪读档、追踪、动画时序、闪避与抓墙"; }
+	public String describe() { return "勾爪起手路径、读档、追踪、动画时序、闪避与抓墙"; }
 
 	private static DwarfMech mech() { return find(DwarfMech.class); }
 
@@ -32,7 +32,7 @@ public class MechGrapple implements Scenario {
 		return false;
 	}
 
-	private static void aim(H h, int pos, int evasion) {
+	private static void ready(H h, int pos, int evasion) {
 		move(h, pos);
 		h.world("准备勾爪", () -> {
 			Buff.detach(Dungeon.hero, Invisibility.class);
@@ -45,6 +45,14 @@ public class MechGrapple implements Scenario {
 			Buff.prolong(mech(), DwarfMech.GunCooldown.class, 20f);
 			Buff.prolong(mech(), DwarfMech.ShellCooldown.class, 20f);
 		});
+	}
+
+	private static void aim(H h, int pos, int evasion) {
+		ready(h, pos, evasion);
+		telegraph(h, pos);
+	}
+
+	private static void telegraph(H h, int pos) {
 		advance(h, 1);
 		h.require(h.get(() -> pending(mech()).equals("HOOK") && (int) Reflect.get(mech(), "aim") == pos
 				&& Dungeon.hero.pos == pos && !chain()), "先准备一回合，尚未拉动");
@@ -57,7 +65,17 @@ public class MechGrapple implements Scenario {
 		int start = h.get(() -> mech().pos);
 		int w = h.get(() -> Dungeon.level.width());
 		int old = start + 4*w;
-		aim(h, old, 0);
+		ready(h, old, 0);
+		h.world("预热炸弹挡住勾爪", () -> {
+			PrimedBomb bomb = new PrimedBomb();
+			bomb.pos = start + 2*w;
+			GameScene.add(bomb, 1);
+			h.check(!(boolean) Reflect.call(mech(), "prepare", new Class[]{Char.class}, Dungeon.hero)
+					&& pending(mech()).equals("null") && mech().buff(DwarfMech.HookCooldown.class) == null,
+					"隔着炸弹不会准备勾爪，也不进入冷却");
+			bomb.banish();
+		});
+		telegraph(h, old);
 		h.saveAndReload();
 		h.frames(45);
 		h.check(h.get(() -> pending(mech()).equals("HOOK") && (int) Reflect.get(mech(), "aim") == old
