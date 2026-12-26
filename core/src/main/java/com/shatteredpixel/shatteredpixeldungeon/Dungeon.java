@@ -683,6 +683,7 @@ public class Dungeon {
 			}
 		}
 		
+		lastObserveRadius = 0;
 		Light light = hero.buff( Light.class );
 		hero.viewDistance = light == null ? level.viewDistance : Math.max( Light.DISTANCE, level.viewDistance );
 		
@@ -1170,7 +1171,9 @@ public class Dungeon {
 		}
 	}
 
-	//default to recomputing based on max hero vision, in case vision just shrank/grew
+	// 仅用于重绘迷雾，切换楼层时重置。
+	private static int lastObserveRadius;
+
 	public static void observe(){
 		int dist = Math.max(Dungeon.hero.viewDistance, 8);
 		dist *= 1f + 0.25f*Dungeon.hero.pointsInTalent(Talent.FARSIGHT);
@@ -1179,7 +1182,10 @@ public class Dungeon {
 			dist = Math.max( dist, MagicalSight.DISTANCE );
 		}
 
-		observe( dist+1 );
+		// 明灯等效果消失时，旧范围的外围也要变暗。实际视野仍按当前视距计算。
+		int radius = dist + 1;
+		observe(Math.max(radius, lastObserveRadius));
+		lastObserveRadius = radius;
 	}
 	
 	public static void observe( int dist ) {

@@ -297,6 +297,7 @@ public class DwarfMech extends ChargingBoss {
 	public static class LockOn extends Timer {
 		@Override
 		public String desc() {
+			if (target == null) return Messages.get(this, "journal_desc");
 			int bonus = Math.round(100 * (target.baseCritDamage() - target.rawCritDamage()));
 			return Messages.get(this, "desc", bonus, dispTurns(cooldown()));
 		}

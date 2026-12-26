@@ -15,9 +15,9 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
@@ -42,7 +42,7 @@ public class WardenPrototype extends Mob implements Callback {
 	private static final String PROGRESS   = "proto_progress";
 	private static final String SHIELD_GRANTED = "shield_granted";
 
-	//INACTIVE：未激活；W_ALLY：已归典狱长；H_ALLY：已归玩家
+	// 记录开机来源。开机后可能被沉沦或海妖之歌夺取，当前归属以阵营为准。
 	public static final int INACTIVE = 0;
 	public static final int W_ALLY   = 1;
 	public static final int H_ALLY   = 2;
@@ -134,11 +134,11 @@ public class WardenPrototype extends Mob implements Callback {
 	}
 
 	public boolean isWardenAlly() {
-		return protoState == W_ALLY;
+		return isActivated() && alignment == Alignment.ENEMY;
 	}
 
 	public boolean isHeroAlly() {
-		return protoState == H_ALLY;
+		return isActivated() && alignment == Alignment.ALLY;
 	}
 
 	/** 典狱长开始激活需要的回合数 */
@@ -154,7 +154,7 @@ public class WardenPrototype extends Mob implements Callback {
 	/** 典狱长把原型机激活成自己的友军 */
 	public void activateByWarden() {
 		if (protoState != INACTIVE) return;
-		Buff.detach( this, Corruption.class );
+		Buff.detach( this, AllyBuff.class );
 		protoState = W_ALLY;
 		progress = 0;
 		alignment = Alignment.ENEMY;
@@ -168,7 +168,7 @@ public class WardenPrototype extends Mob implements Callback {
 	/** 电击符石：立刻归玩家 */
 	public void activateByHero() {
 		if (protoState != INACTIVE) return;
-		Buff.detach( this, Corruption.class );
+		Buff.detach( this, AllyBuff.class );
 		protoState = H_ALLY;
 		progress = 0;
 		alignment = Alignment.ALLY;
@@ -281,7 +281,7 @@ public class WardenPrototype extends Mob implements Callback {
 
 	@Override
 	public void damage( DamageInfo info ) {
-		// 受伤不会擅自决定阵营；阵营只由典狱长、控制器或电击符石改变。
+		// 受伤本身不会启动机体。
 		super.damage( info );
 	}
 
@@ -306,9 +306,9 @@ public class WardenPrototype extends Mob implements Callback {
 		shieldGranted = bundle.contains( SHIELD_GRANTED )
 				? bundle.getBoolean( SHIELD_GRANTED )
 				: protoState != INACTIVE;
-		if (protoState == W_ALLY) alignment = Alignment.ENEMY;
-		else if (protoState == H_ALLY) alignment = Alignment.ALLY;
-		else alignment = Alignment.NEUTRAL;
+		if (!isActivated()) alignment = Alignment.NEUTRAL;
+		else if (protoState == H_ALLY || !buffs(AllyBuff.class).isEmpty()) alignment = Alignment.ALLY;
+		else alignment = Alignment.ENEMY;
 		if (isActivated() && state == SLEEPING && !bundle.contains("ai_activated")) beginCombat();
 	}
 

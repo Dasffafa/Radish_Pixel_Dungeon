@@ -51,18 +51,7 @@ public class MetamorphGrowth implements Scenario {
 		});
 	}
 
-	@Override
-	public void run(H h) {
-		h.newGameInArena(HeroClasses.MOONLIGHT, "RPDTEST");
-		Hero hero = h.get(() -> Dungeon.hero);
-		h.world("月华十级时点满强壮肉体", () -> {
-			hero.lvl = 10;
-			hero.updateHT(true);
-			hero.HP = hero.HT;
-			hero.upgradeTalent(Talent.STRONG_BODY);
-			hero.upgradeTalent(Talent.STRONG_BODY);
-		});
-		h.checkFatal(h.get(() -> hero.HT == 74 && hero.HP == 74), "点满后十级月华有 74 点生命");
+	static Talent replaceStrongBody(H h) {
 		ScrollOfMetamorphosis scroll = h.give(new ScrollOfMetamorphosis());
 		h.use(scroll, Scroll.AC_READ);
 		WndMetamorphChoose choose = h.findWindow(WndMetamorphChoose.class);
@@ -79,6 +68,22 @@ public class MetamorphGrowth implements Scenario {
 		h.screenshot("replacement");
 		confirm(h, candidate);
 		h.waitReady();
+		return next;
+	}
+
+	@Override
+	public void run(H h) {
+		h.newGameInArena(HeroClasses.MOONLIGHT, "RPDTEST");
+		Hero hero = h.get(() -> Dungeon.hero);
+		h.world("月华十级时点满强壮肉体", () -> {
+			hero.lvl = 10;
+			hero.updateHT(true);
+			hero.HP = hero.HT;
+			hero.upgradeTalent(Talent.STRONG_BODY);
+			hero.upgradeTalent(Talent.STRONG_BODY);
+		});
+		h.checkFatal(h.get(() -> hero.HT == 74 && hero.HP == 74), "点满后十级月华有 74 点生命");
+		Talent next = replaceStrongBody(h);
 		h.check(h.get(() -> !hero.hasTalent(Talent.STRONG_BODY) && hero.pointsInTalent(next) == 2),
 				"旧天赋的两点转到新天赋");
 		h.check(h.get(() -> hero.HT == 54 && hero.HP == 54), "十级月华回到基础的 54 点生命");

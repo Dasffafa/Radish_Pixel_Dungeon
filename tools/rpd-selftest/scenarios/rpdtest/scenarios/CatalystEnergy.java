@@ -34,10 +34,10 @@ public class CatalystEnergy implements Scenario {
 	public void run(H h) {
 		Arena.start(h);
 		CatalystBracer bracer = h.give(new CatalystBracer());
-		h.world("装备手环", () -> {
-			Dungeon.energy = 0;
-			h.require(bracer.doEquip(Dungeon.hero), "装备成功");
-		});
+		h.world("清空炼金能量", () -> Dungeon.energy = 0);
+		h.use(bracer, CatalystBracer.AC_EQUIP);
+		h.waitReady();
+		h.require(h.get(() -> bracer.isEquipped(Dungeon.hero)), "装备手环成功");
 		h.drink(h.give(new PotionOfMindVision()));
 		balance(h, "未升级手环喝药", 1, 0);
 		h.world("强化一次", () -> bracer.level(1));
@@ -59,10 +59,12 @@ public class CatalystEnergy implements Scenario {
 		h.world("力量不足", () -> Dungeon.hero.STR = 8);
 		h.drink(h.give(new PotionOfMindVision()));
 		balance(h, "力量不达标无收益", 7, 0);
-		h.world("卸下手环", () -> {
-			Dungeon.hero.STR = 10;
-			Dungeon.hero.belongings.secondaryArmor.doUnequip(Dungeon.hero, true, false);
-		});
+		h.world("恢复力量", () -> Dungeon.hero.STR = 10);
+		CatalystBracer equipped = h.get(() -> (CatalystBracer) Dungeon.hero.belongings.secondaryArmor);
+		h.use(equipped, CatalystBracer.AC_UNEQUIP);
+		h.waitReady();
+		h.require(h.get(() -> !equipped.isEquipped(Dungeon.hero)
+				&& Dungeon.hero.belongings.backpack.contains(equipped)), "读档后的手环已卸入背包");
 		h.read(h.give(new ScrollOfMagicMapping()));
 		balance(h, "背包中的手环不生效", 7, 0);
 

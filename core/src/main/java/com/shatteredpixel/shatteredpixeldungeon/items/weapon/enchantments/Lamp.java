@@ -4,10 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
-/**
- * 明灯附魔：照亮持有者的视野，使其在未失明时至少拥有 3+等级 格的视野。
- * 代价是更容易被敌人发现（由视野扩大自然体现）。
- */
+// 只增加主手持有者的视距，遮挡仍由楼层的普通视野判定处理。
 public class Lamp extends Weapon.Enchantment {
 
     //暂不进灵能弓的附魔池

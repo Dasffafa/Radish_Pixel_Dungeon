@@ -37,9 +37,11 @@ public class CatalystSpecialDrinks implements Scenario {
 		h.world("准备手环和未鉴定合剂", () -> {
 			Dungeon.hero.STR = 15;
 			bracer.level(1);
-			h.require(bracer.doEquip(Dungeon.hero), "装备手环");
 			h.require(!first.isKnown() && first.collect(), "加入未鉴定合剂");
 		});
+		h.use(bracer, CatalystBracer.AC_EQUIP);
+		h.waitReady();
+		h.require(h.get(() -> bracer.isEquipped(Dungeon.hero)), "装备手环");
 
 		float before = energy(h);
 		startChoice(h, first);

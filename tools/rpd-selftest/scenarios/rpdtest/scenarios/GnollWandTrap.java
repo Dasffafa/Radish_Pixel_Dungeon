@@ -53,6 +53,14 @@ public class GnollWandTrap implements Scenario {
 		});
 		int visible = Arena.c(12, 10), hidden = Arena.c(8, 10);
 		int hacked = Arena.c(10, 8), once = Arena.c(10, 12);
+		// 先布置地形，避免把已经走到测试格的幻影困进墙或悬崖，误测成攻击友军。
+		int pit = Arena.c(12, 12), wall = Arena.c(8, 8);
+		h.world("布置悬崖与实墙", () -> {
+			Level.set(pit, Terrain.CHASM);
+			Level.set(wall, Terrain.WALL);
+			GameScene.updateMap(pit);
+			GameScene.updateMap(wall);
+		});
 		Counter repeat = place(h, visible, true, true);
 		int charges = wand.curCharges;
 		h.zap(wand, visible);
@@ -70,16 +78,11 @@ public class GnollWandTrap implements Scenario {
 		h.zap(wand, once);
 		h.check(h.get(() -> single.hits == 1 && single.occupied && !single.active), "显形的一次性陷阱正常触发");
 		int before = h.get(this::count);
-		int pit = Arena.c(12, 12), wall = Arena.c(8, 8);
-		h.world("布置悬崖与实墙", () -> {
-			Level.set(pit, Terrain.CHASM);
-			Level.set(wall, Terrain.WALL);
-			GameScene.updateMap(pit);
-			GameScene.updateMap(wall);
-		});
+		h.require(h.get(() -> Actor.findChar(pit) == null && Actor.findChar(wall) == null), "测试落点无人占用");
 		h.zap(wand, pit);
+		h.check(h.get(() -> count() == before && Actor.findChar(pit) == null), "不能在悬崖上召唤");
 		h.zap(wand, wall);
-		h.check(h.get(() -> count() == before && Actor.findChar(pit) == null && Actor.findChar(wall) == null),
-				"不能在悬崖或墙上召唤");
+		h.check(h.get(() -> count() == before && Actor.findChar(wall) == null),
+				"不能在墙上召唤");
 	}
 }

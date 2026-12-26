@@ -165,6 +165,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.YetWand.WandOfCorret;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Lamp;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Seeking;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CircleSword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Flail;
@@ -1366,21 +1367,6 @@ public class Hero extends Char {
 			}
 		}
 
-		int mobcount = 0;
-		if (hero.hasTalent(Talent.HIDE_IN_CROWD)){
-			for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])){
-				if(fieldOfView[mob.pos]){
-					mobcount++;
-				}
-			}
-			if(mobcount >= 6 - hero.pointsInTalent(Talent.HIDE_IN_CROWD)){
-				if(buff(Talent.HideInCrowdCooldown.class) == null){
-					Buff.affect(hero, Invisibility.class,7f);
-					Buff.affect(hero, Talent.HideInCrowdCooldown.class, 50f);
-				}
-			}
-		}
-
 		if (hero.hasTalent(Talent.GOD_BODY)){
 			for (Buff buff : hero.buffs()) {
 				if (buff.type == Buff.buffType.NEGATIVE && buff.isAboutToEnd(-1f) && buff instanceof Corrosion) {
@@ -1395,8 +1381,10 @@ public class Hero extends Char {
 			buff(Endure.EndureTracker.class).endEnduring();
 		}
 
-		if (!ready) {
-			if (!resting || buff(MindVision.class) != null || buff(Awareness.class) != null || Dungeon.hero.hasTalent(Talent.SOUL_NOWIFI)) {
+		// 换装后先更新视距，避免敌人列表和依赖可见敌人数的装备沿用上一回合的范围。
+		boolean rangeChanged = updateViewDistance();
+		if (!ready || rangeChanged) {
+			if (rangeChanged || !resting || buff(MindVision.class) != null || buff(Awareness.class) != null || Dungeon.hero.hasTalent(Talent.SOUL_NOWIFI)) {
 				Dungeon.observe();
 			} else {
 				Dungeon.level.updateFieldOfView(this, fieldOfView);
@@ -1404,6 +1392,12 @@ public class Hero extends Char {
 		}
 
 		checkVisibleMobs();
+		int hideRank = pointsInTalent(Talent.HIDE_IN_CROWD);
+		if (hideRank > 0 && visibleEnemies() >= 6 - hideRank && buff(Talent.HideInCrowdCooldown.class) == null) {
+			Buff.affect(this, Invisibility.class, 7f);
+			Buff.affect(this, Talent.HideInCrowdCooldown.class, 50f);
+		}
+
 		// 使用本回合更新后的视野。卸下或力量不足时清掉旧计数，保留冷却。
 		if (belongings.secondaryArmor() instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.Andromeda
 				&& STR() >= belongings.secondaryArmor().STRReq()) {
@@ -1521,6 +1515,19 @@ public class Hero extends Char {
 		ready();
 	}
 
+	private boolean updateViewDistance() {
+		if (Dungeon.level == null) return false;
+		int distance = Dungeon.level.viewDistance;
+		if (buff(Light.class) != null) distance = Math.max(distance, Light.DISTANCE);
+		KindOfWeapon main = belongings.equippedWeapon();
+		if (main instanceof Weapon && ((Weapon) main).hasEnchant(Lamp.class, this) && buff(Blindness.class) == null) {
+			distance += 3 + Math.max(0, main.buffedLvl());
+		}
+		if (viewDistance == distance) return false;
+		viewDistance = distance;
+		return true;
+	}
+
 	public void ready() {
 		if (sprite.looping()) sprite.idle();
 		curAction = null;
@@ -1529,6 +1536,11 @@ public class Hero extends Char {
 		ready = true;
 		canSelfTrample = true;
 
+		// 不耗时换装可能直接回到就绪状态，不经过下一次 act。
+		if (updateViewDistance()) {
+			Dungeon.observe();
+			if (fieldOfView == Dungeon.level.heroFOV) checkVisibleMobs();
+		}
 		AttackIndicator.updateState();
 
 		//多物品堆连续拾取：刚通过选择窗口拾取且堆中仍有物品时，英雄就绪后重新打开选择窗口
@@ -1551,25 +1563,6 @@ public class Hero extends Char {
 
 		GameScene.ready();
 		if (Dungeon.level instanceof VaultLevel && HP * 3 < HT) ((VaultLevel) Dungeon.level).warnInjured();
-
-		// 明灯附魔：未失明时至少拥有 3+等级 格视野；放下武器后恢复基础视野
-		if (Dungeon.level != null && buff( com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness.class ) == null) {
-			int baseView = buff( com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Light.class ) != null
-					? Math.max( com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Light.DISTANCE,
-							Dungeon.level.viewDistance )
-					: Dungeon.level.viewDistance;
-			com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon w = belongings.weapon();
-			if (w instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon
-					&& ((com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon) w).enchantment
-					instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Lamp) {
-				baseView = baseView + 3 + Math.max( 0,
-						((com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon) w).buffedLvl() );
-			}
-			if (viewDistance != baseView) {
-				viewDistance = baseView;
-				Dungeon.observe();
-			}
-		}
 
 		// 推进附魔：待处理的突进询问
 		com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Propulsion.onHeroReady( this );

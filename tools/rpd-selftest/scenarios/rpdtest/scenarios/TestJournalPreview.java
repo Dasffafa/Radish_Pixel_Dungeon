@@ -7,6 +7,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.rector.Belief;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
 import com.shatteredpixel.shatteredpixeldungeon.custom.buffs.AbsoluteBlindness;
 import com.shatteredpixel.shatteredpixeldungeon.custom.buffs.ConsistBleeding;
 import com.shatteredpixel.shatteredpixeldungeon.custom.buffs.DeathCounter;
@@ -120,12 +121,15 @@ public class TestJournalPreview implements Scenario {
 					List<Component> entries = Reflect.get(grid, "items");
 					int cells = 0;
 					for (Component item : entries) if (item instanceof ScrollingGridPane.GridItem) cells++;
-					return cells == WndJournal.CatalogTab.buffClasses.size()
-							&& visible.containsAll(WndJournal.CatalogTab.buffClasses);
+					List<Class<?>> missing = new ArrayList<>(WndJournal.CatalogTab.buffClasses);
+					missing.removeAll(visible);
+					if (!missing.isEmpty()) h.note(name + " 未显示的状态 " + missing);
+					return cells == WndJournal.CatalogTab.buffClasses.size() && missing.isEmpty();
 				}), name + " 每个收录的状态均有图标和说明");
 				for (Class<?> effect : new Class<?>[]{
 						AbsoluteBlindness.class, ConsistBleeding.class, DeathCounter.class, IgnoreArmor.class,
-						PositiveBuffProhibition.class, ThornsShield.class, ZeroAttack.class, ZeroDefense.class}) {
+						PositiveBuffProhibition.class, ThornsShield.class, ZeroAttack.class, ZeroDefense.class,
+						DwarfMech.LockOn.class}) {
 					h.check(visible.contains(effect), name + " 效果百科包含 " + effect.getSimpleName());
 				}
 				h.screenshot(name + "-buffs");
@@ -194,8 +198,9 @@ public class TestJournalPreview implements Scenario {
 			return BuffScanner.getAllBuffClasses().equals(WndJournal.CatalogTab.buffClasses)
 					&& visible.size() == WndJournal.CatalogTab.buffClasses.size()
 					&& visible.containsAll(WndJournal.CatalogTab.buffClasses)
-					&& visible.contains(Belief.class) && visible.contains(Talent.SeerShotCooldown.class);
-		}), lang.name() + " 主菜单和局内显示相同的效果，包含信仰和探地之矢冷却");
+					&& visible.contains(Belief.class) && visible.contains(Talent.SeerShotCooldown.class)
+					&& visible.contains(DwarfMech.LockOn.class) && new DwarfMech.LockOn().desc().contains("20%");
+		}), lang.name() + " 主菜单和局内显示相同的效果，包含信仰、探地之矢冷却和机甲校准");
 		h.screenshot(lang.name() + "-menu-effects");
 	}
 

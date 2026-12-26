@@ -139,7 +139,9 @@ public class EscapeCrystal extends Item {
 
 				}
 
-				if (score < 50){
+				// 旧档若连封存的轮椅也没有，月华走不出首间房，仍须允许确认空手撤离。
+				boolean stranded = Wheelchair.needsWheelchair(hero) && Wheelchair.equippedOn(hero) == null;
+				if (score < 50 && !stranded){
 					GameScene.show(new WndTitledMessage(new ImpSprite(),
 							Messages.titleCase(Messages.get(Imp.class, "name")),
 							Messages.get(EscapeCrystal.class, "leaving_start")));
@@ -386,10 +388,16 @@ public class EscapeCrystal extends Item {
 		storedItems.put(MIRROR_DECK, original);
 	}
 
+	public static void recoverWheelchair(Hero hero) {
+		if (hero.heroClass != HeroClasses.MOONLIGHT) return;
+		EscapeCrystal crystal = storedCrystal(hero);
+		if (crystal != null) hero.belongings.recoverVaultWheelchair(crystal.storedItems.getBundle(BELONGINGS));
+	}
+
 	public void onVaultLoad(Hero hero) {
 		if (storedItems == null || storedItems.isNull()) return;
 		storeCatalystBalance(hero);
-		hero.belongings.recoverVaultWheelchair(storedItems.getBundle(BELONGINGS));
+		recoverWheelchair(hero);
 		// 旧版可能已在宝库补发抽卡器。只清理库内副本，原件与快捷键仍由棱晶保管。
 		for (CardDrawer drawer : hero.belongings.getAllItems(CardDrawer.class)) {
 			if (drawer instanceof CardDrawer.Mirror) continue;
@@ -434,8 +442,10 @@ public class EscapeCrystal extends Item {
 		updateQuickslot();
 
 		hero.belongings.restoreVaultItems(storedItems.getBundle(BELONGINGS));
-		Wheelchair restored = Wheelchair.equippedOn(hero);
-		if (carried != null && restored != null) restored.keepVaultProgress(carried);
+		if (carried != null && !(carried instanceof Wheelchair.Mirror)) {
+			Wheelchair restored = hero.belongings.getItem(Wheelchair.class);
+			if (restored != null) restored.keepVaultProgress(carried);
+		}
 
 		Dungeon.gold = storedItems.getInt(GOLD);
 		Dungeon.energy = storedItems.getInt(ENERGY);

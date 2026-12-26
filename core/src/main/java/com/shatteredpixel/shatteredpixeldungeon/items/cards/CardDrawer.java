@@ -11,6 +11,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -192,7 +193,13 @@ public class CardDrawer extends Item {
 		else Buff.affect(hero, DrawCooldown.class, 10f);
 		HeldCardTracker.sync(hero);
 		ActionIndicator.refresh();
-		GLog.i(Messages.get(CardDrawer.class, "drew", card.name()));
+		String trap = card.type == CardType.TRAP && card.trapClass != null && Trap.class.isAssignableFrom(card.trapClass)
+				? Messages.get(card.trapClass, "name") : null;
+		if (trap != null && !Messages.NO_TEXT_FOUND.equals(trap)) {
+			GLog.i(Messages.get(CardDrawer.class, "drew_trap", trap));
+		} else {
+			GLog.i(Messages.get(CardDrawer.class, "drew", card.name()));
+		}
 		return true;
 	}
 

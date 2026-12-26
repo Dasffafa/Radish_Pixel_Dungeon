@@ -142,6 +142,18 @@ public class Bag extends Item implements Iterable<Item> {
 	}
 	
 	private static final String ITEMS	= "inventory";
+
+	// 查找封存物品时不实例化整包，避免同时激活其他道具及其快捷操作。
+	public static Bundle storedItem(Bundle bag, Class<? extends Item> type) {
+		if (!bag.contains(ITEMS)) return null;
+		Bundle[] items = bag.getBundleArray(ITEMS);
+		if (items != null) {
+			for (Bundle item : items) {
+				if (type.getName().equals(item.getString("__className"))) return item;
+			}
+		}
+		return null;
+	}
 	
 	@Override
 	public void storeInBundle( Bundle bundle ) {

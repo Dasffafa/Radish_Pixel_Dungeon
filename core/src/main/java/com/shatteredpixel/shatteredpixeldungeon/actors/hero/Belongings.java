@@ -279,7 +279,7 @@ public class Belongings implements Iterable<Item> {
 		}
 	}
 
-	// 旧宝库档只从棱晶取回原先佩戴的轮椅，不能在读档时提前还原整套主线装备或快捷栏。
+	// 旧宝库档优先取回原先佩戴的轮椅，不能在读档时提前还原整套主线装备或快捷栏。
 	public void recoverVaultWheelchair(Bundle stored) {
 		if (owner.heroClass != HeroClasses.MOONLIGHT || stored.isNull()
 				|| getItem(Wheelchair.class) != null || (artifact != null && misc != null)) return;
@@ -289,6 +289,14 @@ public class Belongings implements Iterable<Item> {
 				equipVaultWheelchair((Wheelchair)stored.get(slot), MISC.equals(slot));
 				return;
 			}
+		}
+		// 旧版允许站在传送阵上卸下轮椅再进门。能自行走动的月华仍保留原来的选择。
+		if (!Wheelchair.needsWheelchair(owner)) return;
+		Bundle packed = Bag.storedItem(stored, Wheelchair.class);
+		if (packed != null) {
+			Wheelchair chair = new Wheelchair();
+			chair.restoreFromBundle(packed);
+			equipVaultWheelchair(chair, false);
 		}
 	}
 

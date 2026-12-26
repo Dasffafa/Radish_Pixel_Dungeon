@@ -1,5 +1,7 @@
 package rpdtest.scenarios;
 
+import java.util.Arrays;
+import com.watabou.utils.PathFinder;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
@@ -46,9 +48,15 @@ public class DragonAlarm implements Scenario {
 			h.check((int) Reflect.get(dragon, "coreAlert") == -1
 					&& (int) Reflect.get(dragon, "aim") == origin, "同一轮连击不追加整轮石雨，也不改变已标出的落点");
 		});
-		move(h, origin+1);
+		// 其余落点每次随机。若躲进另一处预警，麻痹会跳过之后用来验证追击的回合。
+		int safe = h.get(() -> Arrays.stream(PathFinder.NEIGHBOURS8).map(offset -> origin + offset)
+				.filter(pos -> Dungeon.level.passable[pos] && !Dungeon.level.pit[pos])
+				.filter(pos -> Arrays.stream((int[])Reflect.get(find(CaveDragon.class), "area")).noneMatch(cell -> cell == pos))
+				.findFirst().orElseThrow());
+		move(h, safe);
 		h.check(h.get(() -> (int) Reflect.get(find(CaveDragon.class), "aim") == origin), "落石不跟随玩家");
 		advance(h, 3);
+		h.require(h.get(() -> Dungeon.hero.HP == Dungeon.hero.HT), "避开整轮落石且未损失生命");
 		int far = h.get(() -> Dungeon.level.exit() + Dungeon.level.width());
 		move(h, far);
 		h.world("已经失去目标时，另一枚龙核受击", () -> {

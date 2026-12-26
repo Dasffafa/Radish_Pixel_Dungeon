@@ -15,6 +15,7 @@ public class DMPrototypeSprite extends MobSprite {
 
 	private int model = 100;
 	private Image ownerIcon;
+	private boolean friendlyIcon;
 	private boolean activated = false;
 
 	public DMPrototypeSprite() {
@@ -119,8 +120,10 @@ public class DMPrototypeSprite extends MobSprite {
 	public void draw() {
 		super.draw();
 		if (!visible || !activated || !(ch instanceof WardenPrototype) || !ch.isAlive()) return;
-		if (ownerIcon == null) {
-			boolean ally = ((WardenPrototype) ch).isHeroAlly();
+		boolean ally = ((WardenPrototype) ch).isHeroAlly();
+		if (ownerIcon == null || friendlyIcon != ally) {
+			if (ownerIcon != null) ownerIcon.destroy();
+			friendlyIcon = ally;
 			ownerIcon = Icons.get(ally ? Icons.COMPASS : Icons.SKULL);
 			if (ally) ownerIcon.tint(0x29DCFF, 0.9f);
 			else ownerIcon.hardlight(0xFFB632);

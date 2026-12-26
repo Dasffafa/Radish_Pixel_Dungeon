@@ -140,16 +140,7 @@ public class Warden extends Mob {
 		if (activating != null) {
 			WardenPrototype p = activating;
 			if (p.isAlive() && p.isInactive() && Dungeon.level.adjacent( p.pos, pos )) {
-				if (activatingTurnsLeft > 0) {
-					activatingTurnsLeft--;
-				}
-				if (activatingTurnsLeft <= 0) {
-					p.activateByWarden();
-					GLog.w( Messages.get( this, "activated" ) );
-					activating = null;
-				}
-				spend( TICK );
-				return true;
+				return advanceActivation( p );
 			}
 			//目标没了就地取消
 			activating = null;
@@ -173,9 +164,7 @@ public class Warden extends Mob {
 			WardenPrototype target = nearestInactivePrototype();
 			if (target != null) {
 				if (Dungeon.level.adjacent( target.pos, pos )) {
-					startActivating( target );
-					spend( TICK );
-					return true;
+					return advanceActivation( target );
 				}
 				int oldPos = pos;
 				if (getCloser( target.pos )) {
@@ -190,16 +179,27 @@ public class Warden extends Mob {
 		return super.act();
 	}
 
-	private void startActivating( WardenPrototype p ) {
-		activating = p;
-		activatingTurnsLeft = Math.max( 1, p.activationTurns() - speedBonus ) - 1;
-		GLog.i( Messages.get( this, "activating" ) );
+	private boolean advanceActivation( WardenPrototype p ) {
+		if (activating == null) {
+			activating = p;
+			activatingTurnsLeft = Math.max( 1, p.activationTurns() - speedBonus );
+			if (activatingTurnsLeft > 1) GLog.i( Messages.get( this, "activating" ) );
+		}
+		// 开始唤醒也算一回合，加速后的 DM-100 应在这次行动内启动。
+		if (--activatingTurnsLeft <= 0) {
+			p.activateByWarden();
+			GLog.w( Messages.get( this, "activated" ) );
+			activating = null;
+			activatingTurnsLeft = 0;
+		}
+		spend( TICK );
+		return true;
 	}
 
 	public int activatedAllies() {
 		int count = 0;
 		for (Mob m : Dungeon.level.mobs) {
-			if (m instanceof WardenPrototype && m.alignment == Alignment.ENEMY && ((WardenPrototype) m).isWardenAlly()) {
+			if (m instanceof WardenPrototype && ((WardenPrototype) m).isWardenAlly()) {
 				count++;
 			}
 		}

@@ -664,6 +664,8 @@ public class Talent {
 		@Override
 		public void onLoss(Hero hero) {
 			hero.updateHT(false);
+			// 在宝库里蜕变掉这项天赋，原先封存的轮椅要立刻能用。
+			EscapeCrystal.recoverWheelchair(hero);
 		}
 	};
 
