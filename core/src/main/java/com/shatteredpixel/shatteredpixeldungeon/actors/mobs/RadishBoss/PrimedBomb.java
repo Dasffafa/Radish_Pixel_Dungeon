@@ -25,6 +25,17 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 	private Payload payload;
 	private int fuse = 4;
 
+	public PrimedBomb() {}
+
+	PrimedBomb(int cell, Payload payload) {
+		this.pos = cell;
+		this.payload = payload;
+	}
+
+	static Payload rollPayload() {
+		return Random.element(Payload.values());
+	}
+
 	public Payload payload() {
 		return payload;
 	}
@@ -72,9 +83,9 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 	@Override
 	protected void onAdd() {
 		super.onAdd();
-		// 图鉴也会构造炸弹，只有实际入场才抽取。旧档中的炸弹首次入场时补抽。
+		// 空中的炸弹已有炉色。直接入场及旧档缺失时才补抽，图鉴不消耗随机数。
 		if (payload == null) {
-			payload = Random.element(Payload.values());
+			payload = rollPayload();
 			if (sprite != null) sprite.idle();
 		}
 		if (buff(Fuse.class) == null) Buff.affect(this, Fuse.class).start();

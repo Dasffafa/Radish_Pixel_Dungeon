@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_43_Changes(changeInfos);
         add_v09_42_Changes(changeInfos);
         add_v09_41_Changes(changeInfos);
         add_v09_40_Changes(changeInfos);
@@ -63,6 +64,16 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_43_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.43", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+        changes = group(changeInfos, "rpd0943_group");
+        entry(changes, new ItemSprite(ItemSpriteSheet.BOMB), "rpd0943_bomb", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.POTION_MAGENTA), "rpd0943_shield", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CARD_BLANK), "rpd0943_cards", 1);
     }
 
     public static void add_v09_42_Changes(ArrayList<ChangeInfo> changeInfos) {

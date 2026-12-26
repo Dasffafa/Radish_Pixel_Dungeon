@@ -9,6 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import java.util.List;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -26,10 +27,8 @@ public class MechTactics implements Scenario {
 			for (int edge : new int[]{-5, 5}) {
 				int cell = CityBossLevel.throne + edge * level.width();
 				for (int i=0; i<12; i++) {
-					Reflect.call(mech, "placeBombs", new Class[]{int.class}, cell);
-					PrimedBomb bomb = find(PrimedBomb.class);
-					h.check(level.insideArena(bomb.pos), "投弹限制在门内 " + bomb.pos);
-					bomb.banish();
+					List<Integer> targets = Reflect.call(mech, "bombTargets", new Class[]{int.class}, cell);
+					h.check(targets.size() == 1 && level.insideArena(targets.get(0)), "投弹限制在门内 " + targets);
 				}
 			}
 			Buff.prolong(mech, DwarfMech.BombCooldown.class, 20);

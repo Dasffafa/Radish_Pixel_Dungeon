@@ -343,13 +343,24 @@ public class CityBossLevel extends Level {
 					// 保留地毯左右的两对雕像。
 					if (y == 0 && (Math.abs(x) == 3 || Math.abs(x) == 4)) continue;
 					int cell = throne + y * width() + x;
-					int distance = Math.abs(x) + Math.abs(y);
-					if (distance > 10) map[cell] = Terrain.WALL;
-					else if (distance == 6 || (Math.abs(x) == 5 && y == 0)) map[cell] = Terrain.EMPTY_DECO;
-					else map[cell] = Terrain.EMPTY;
+					map[cell] = Math.abs(x) + Math.abs(y) > 10 ? Terrain.WALL : Terrain.EMPTY;
 				}
 			}
 			return true;
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			// 旧版菱形碎石圈与普通地面通行属性相同。只换原图案，保留旧王座和战斗中改变的地形。
+			if (map[throne] != Terrain.EMPTY_SP) return;
+			for (int y = -5; y <= 5; y++) {
+				for (int x = -6; x <= 6; x++) {
+					if (Math.abs(x) + Math.abs(y) != 6 && !(Math.abs(x) == 5 && y == 0)) continue;
+					int cell = throne + y * width() + x;
+					if (map[cell] == Terrain.EMPTY_DECO) map[cell] = Terrain.EMPTY;
+				}
+			}
 		}
 
 		@Override

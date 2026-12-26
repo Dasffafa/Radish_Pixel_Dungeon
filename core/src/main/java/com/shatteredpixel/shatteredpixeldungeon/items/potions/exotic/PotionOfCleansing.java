@@ -74,6 +74,11 @@ public class PotionOfCleansing extends ExoticPotion {
 	}
 
 	public static void cleanse(Char ch, float duration){
+		removeDebuffs(ch);
+		Buff.affect(ch, Cleanse.class, duration);
+	}
+
+	public static void removeDebuffs(Char ch){
 		for (Buff b : ch.buffs()){
 			if (b.type == Buff.buffType.NEGATIVE
 					&& !(b instanceof AllyBuff)
@@ -84,7 +89,6 @@ public class PotionOfCleansing extends ExoticPotion {
 				((Hunger) b).satisfy(Hunger.STARVING);
 			}
 		}
-		Buff.affect(ch, Cleanse.class, duration);
 	}
 
 	public static class Cleanse extends FlavourBuff {

@@ -6,9 +6,11 @@ import com.watabou.noosa.Game;
 import com.watabou.noosa.ColorBlock;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
 import com.watabou.utils.PointF;
+import com.watabou.utils.Callback;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
@@ -186,6 +188,24 @@ public abstract class BossSprite extends MobSprite {
 
 	public static class Bomb extends BossSprite {
 		private final Animation[][] stages = new Animation[PrimedBomb.Payload.values().length][4];
+
+		public static void launch(PrimedBomb bomb, int from, Callback landed) {
+			// 只借用外观和英勇之跃的抛物线。落地前不 link，不占格，也不显示血条。
+			CharSprite shot = bomb.sprite();
+			shot.ch = bomb;
+			if (shot instanceof Bomb) ((Bomb) shot).renderShadow = true;
+			shot.place(from);
+			GameScene.effect(shot);
+			if (shot.parent == null) {
+				landed.call();
+				return;
+			}
+			shot.jump(from, bomb.pos, () -> {
+				shot.killAndErase();
+				shot.destroy();
+				landed.call();
+			});
+		}
 
 		public Bomb() {
 			super(Assets.Sprites.PRIMED_BOMB, 16, 16, 12);

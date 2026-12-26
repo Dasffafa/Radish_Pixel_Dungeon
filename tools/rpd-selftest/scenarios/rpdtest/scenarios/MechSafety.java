@@ -6,7 +6,6 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.PrimedBomb;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
@@ -23,15 +22,15 @@ import static rpdtest.scenarios.RegionBossSupport.*;
 public class MechSafety implements Scenario {
 	public String describe() { return "机甲九格散射、三弹退路和钩爪落点"; }
 
-	private boolean exit(CityBossLevel.Mech level, int center, ArrayList<PrimedBomb> bombs) {
+	private boolean exit(CityBossLevel.Mech level, int center, ArrayList<Integer> bombs) {
 		HashSet<Integer> positions = new HashSet<>();
 		positions.add(center);
 		for (int step = 0; step < 3; step++) {
 			for (int p : new ArrayList<>(positions)) {
 				for (int dir : PathFinder.NEIGHBOURS8) {
 					int to = p + dir;
-					if (!level.insideArena(to) || !level.passable[to] || Actor.findChar(to) != null || !positions.add(to)) continue;
-					if (bombs.stream().noneMatch(b -> level.distance(b.pos, to) <= 2)) return true;
+					if (!level.insideArena(to) || !level.passable[to] || Actor.findChar(to) != null || bombs.contains(to) || !positions.add(to)) continue;
+					if (bombs.stream().noneMatch(b -> level.distance(b, to) <= 2)) return true;
 				}
 			}
 		}
@@ -82,6 +81,15 @@ public class MechSafety implements Scenario {
 			for (int dx : new int[]{-4,-3,3,4}) {
 				h.check(level.map[CityBossLevel.throne + dx] == Terrain.STATUE, "王座侧方保留雕像 " + dx);
 			}
+			boolean plain = true;
+			for (int y = -5; y <= 5; y++) {
+				for (int x = -6; x <= 6; x++) {
+					int c = CityBossLevel.throne + y * w + x;
+					if (Math.abs(x) <= 1 && Math.abs(y) <= 1) plain &= level.map[c] == Terrain.EMPTY_SP;
+					else if (Math.abs(x) + Math.abs(y) == 6 || (y == 0 && Math.abs(x) == 5)) plain &= level.map[c] == Terrain.EMPTY;
+				}
+			}
+			h.check(plain, "机甲场地保留九格地毯，碎石圈已换成普通地面");
 			distribution(h, cell, mech);
 			Reflect.set(mech, "phase", 2);
 			int width = 0, blocked = 0, full = 0;
@@ -90,12 +98,9 @@ public class MechSafety implements Scenario {
 			Random.pushGenerator(9317L);
 			try {
 				for (int seed = 0; seed < 40; seed++) {
-					Reflect.call(mech, "placeBombs", new Class[]{int.class}, cell);
-					ArrayList<PrimedBomb> bombs = new ArrayList<>();
-					for (Mob mob : level.mobs) if (mob instanceof PrimedBomb) bombs.add((PrimedBomb)mob);
+					ArrayList<Integer> bombs = Reflect.call(mech, "bombTargets", new Class[]{int.class}, cell);
 					if (bombs.size() == 3) full++;
 					if (!exit(level, cell, bombs)) blocked++;
-					for (PrimedBomb bomb : bombs) bomb.banish();
 				}
 			} finally {
 				Random.popGenerator();

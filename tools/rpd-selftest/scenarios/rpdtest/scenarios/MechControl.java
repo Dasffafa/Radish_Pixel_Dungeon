@@ -2,6 +2,7 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlobImmunity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSleep;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
@@ -68,6 +69,9 @@ public class MechControl implements Scenario {
 		h.check(h.get(() -> !mech().exposed() && mech().paralysed == 0 && mech().raging()
 				&& mech().buff(DwarfMech.Overdrive.class).cooldown() == 9.75f), "完整停机结束后再狂暴");
 		h.check(h.get(() -> !mech().sprite.paused), "重启后可正常播放攻击动画");
+		h.check(h.get(() -> mech().buff(Cleanse.class).cooldown() == 4.75f
+				&& mech().buff(BlobImmunity.class).cooldown() == 4.75f && mech().shielding() > 50),
+				"狂暴开盾叠加护盾值，净化与气体免疫只刷新到五回合");
 		h.screenshot("restart");
 		MechBattle.reenter(h);
 		h.world("就绪时中魔法睡眠", () -> {

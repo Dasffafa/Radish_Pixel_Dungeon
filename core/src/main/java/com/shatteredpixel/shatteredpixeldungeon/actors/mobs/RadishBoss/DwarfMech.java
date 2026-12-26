@@ -23,7 +23,6 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Chains;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Effects;
-import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
@@ -50,6 +49,8 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.BossSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.Game;
+import com.watabou.noosa.Scene;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
@@ -66,6 +67,7 @@ public class DwarfMech extends ChargingBoss {
 	private int bursts;
 	private int gunTarget;
 	private HookLine hookLine;
+	private BombVolley volley;
 	private boolean firing;
 	private boolean hooking;
 	private boolean guaranteedCrit;
@@ -92,6 +94,7 @@ public class DwarfMech extends ChargingBoss {
 			// 旧版在第一次瞄准时就开始计时。
 			Buff.detach(this, GunCooldown.class);
 		}
+		if (volley != null) Actor.add(volley);
 		syncControls();
 	}
 
@@ -318,7 +321,8 @@ public class DwarfMech extends ChargingBoss {
 	private void shield() {
 		Buff.prolong(this, ShieldCooldown.class, 20f);
 		boolean asleep = buff(MagicalSleep.class) != null || buff(Sleep.class) != null;
-		PotionOfCleansing.cleanse(this, 5f);
+		PotionOfCleansing.removeDebuffs(this);
+		Buff.prolong(this, PotionOfCleansing.Cleanse.class, 5f);
 		// 睡眠与佯攻的失神并非都标记为负面状态。
 		Buff.detach(this, MagicalSleep.class);
 		Buff.detach(this, Sleep.class);
@@ -686,35 +690,121 @@ public class DwarfMech extends ChargingBoss {
 	}
 
 	private boolean placeBombs(int center) {
+		ArrayList<Integer> targets = bombTargets(center);
+		if (targets.isEmpty()) return false;
+		volley = new BombVolley();
+		for (int cell : targets) volley.airborne.add(new PrimedBomb(cell, PrimedBomb.rollPayload()));
+		Actor.add(volley);
+		Buff.prolong(this, BombCooldown.class, 20f);
+		Sample.INSTANCE.play(Assets.Sounds.TRAP);
+		return true;
+	}
+
+	private ArrayList<Integer> bombTargets(int center) {
+		ArrayList<Integer> targets = new ArrayList<>();
 		ArrayList<Integer> places = square(center, 3);
 		places.removeIf(c -> (Dungeon.level instanceof CityBossLevel.Mech && !((CityBossLevel.Mech) Dungeon.level).insideArena(c))
 				|| !Dungeon.level.passable[c] || Dungeon.level.pit[c] || Actor.findChar(c) != null
 				|| Dungeon.level.getTransition(c) != null);
-		if (places.isEmpty()) return false;
+		if (places.isEmpty()) return targets;
 		Random.shuffle(places);
 		ArrayList<Integer> blasts = new ArrayList<>();
 		for (Mob mob : Dungeon.level.mobs) {
 			if (mob instanceof PrimedBomb && mob.isActive()) blasts.add(mob.pos);
 		}
-		int count = 0;
 		for (int cell : places) {
 			blasts.add(cell);
 			if (!canEscape(center, blasts)) {
 				blasts.remove(blasts.size() - 1);
 				continue;
 			}
-			PrimedBomb bomb = new PrimedBomb();
-			bomb.pos = cell;
-			GameScene.add(bomb, TICK);
-			if (sprite != null && sprite.parent != null && Dungeon.level.heroFOV[bomb.pos]) {
-				((MagicMissile) sprite.parent.recycle(MagicMissile.class)).reset(MagicMissile.EARTH, pos, bomb.pos, null);
-			}
-			if (++count == 1 + rank()) break;
+			targets.add(cell);
+			if (targets.size() == 1 + rank()) break;
 		}
-		if (count == 0) return false;
-		Buff.prolong(this, BombCooldown.class, 20f);
-		Sample.INSTANCE.play(Assets.Sounds.TRAP);
-		return true;
+		return targets;
+	}
+
+	// 投弹已由机甲花费一回合。独立的动画行动只等这一批落地，不推进游戏时间。
+	private class BombVolley extends Actor {
+		private final ArrayList<PrimedBomb> airborne = new ArrayList<>();
+
+		{
+			actPriority = VFX_PRIO;
+		}
+
+		@Override
+		protected boolean act() {
+			Scene scene = Game.scene();
+			Level level = Dungeon.level;
+			if (!(scene instanceof GameScene) || !present(level)) {
+				finish();
+				return true;
+			}
+			for (PrimedBomb bomb : new ArrayList<>(airborne)) {
+				if (sprite == null || sprite.parent == null || !level.heroFOV[bomb.pos]) land(level, bomb);
+			}
+			if (airborne.isEmpty()) {
+				finish();
+				return true;
+			}
+			Game.runOnRenderThread(() -> {
+				// 重建场景时关卡和行动可能复用，旧回调不能替新场景落弹或交回行动。
+				if (Game.scene() != scene || volley != this) return;
+				if (Dungeon.level != level || Game.switchingScene()) {
+					next();
+					return;
+				}
+				for (PrimedBomb bomb : new ArrayList<>(airborne)) {
+					BossSprite.Bomb.launch(bomb, pos, () -> {
+						if (Game.scene() != scene || volley != this || !airborne.contains(bomb)) return;
+						land(level, bomb);
+						if (airborne.isEmpty()) {
+							finish();
+							next();
+						}
+					});
+				}
+			});
+			return false;
+		}
+
+		private boolean present(Level level) {
+			return Dungeon.level == level && DwarfMech.this.isActive() && level.mobs.contains(DwarfMech.this);
+		}
+
+		private void land(Level level, PrimedBomb bomb) {
+			airborne.remove(bomb);
+			if (present(level) && Actor.findChar(bomb.pos) == null && level.passable[bomb.pos] && !level.pit[bomb.pos]) {
+				GameScene.add(bomb, TICK);
+			}
+		}
+
+		private void finish() {
+			Actor.remove(this);
+			volley = null;
+		}
+
+		// 保存时部分炸弹可能已经落地。只重放剩余落点和炉色，已落地的由关卡保存。
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			int[] cells = new int[airborne.size()];
+			for (int i = 0; i < cells.length; i++) {
+				PrimedBomb bomb = airborne.get(i);
+				cells[i] = bomb.pos;
+				bundle.put("type_" + i, bomb.payload());
+			}
+			bundle.put("cells", cells);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			int[] cells = bundle.getIntArray("cells");
+			for (int i = 0; i < cells.length; i++) {
+				airborne.add(new PrimedBomb(cells[i], bundle.getEnum("type_" + i, PrimedBomb.Payload.class)));
+			}
+		}
 	}
 
 	// 引信四回合。选落点时留一条三步内能走出的路，不能把炸弹本身当作通路。
@@ -905,6 +995,11 @@ public class DwarfMech extends ChargingBoss {
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put("bursts", bursts);
+		if (volley != null) {
+			Bundle flight = new Bundle();
+			volley.storeInBundle(flight);
+			bundle.put("bomb_volley", flight);
+		}
 		if (pending == Skill.GUN) bundle.put("gun_target", gunTarget);
 	}
 
@@ -912,6 +1007,10 @@ public class DwarfMech extends ChargingBoss {
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 		bursts = bundle.getInt("bursts");
+		if (bundle.contains("bomb_volley")) {
+			volley = new BombVolley();
+			volley.restoreFromBundle(bundle.getBundle("bomb_volley"));
+		}
 		gunTarget = bundle.getInt("gun_target");
 		if (exposed()) {
 			properties.remove(Property.INORGANIC);
