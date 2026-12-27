@@ -380,7 +380,9 @@ public class DragonBossLevel extends Level {
 			if (breakRock(cell)) continue;
 			if (Actor.findChar(cell) != null || heaps.get(cell) != null || plants.get(cell) != null
 					|| traps.get(cell) != null || !passable[cell]) continue;
-			if (map[cell] != Terrain.EMPTY && map[cell] != Terrain.EMPTY_DECO
+			boolean fireWater = map[cell] == Terrain.CUSTOM_DECO_EMPTY
+					&& Blob.volumeAt(cell, DragonBreath.FireWater.class) > 0;
+			if (!fireWater && map[cell] != Terrain.EMPTY && map[cell] != Terrain.EMPTY_DECO
 					&& map[cell] != Terrain.GRASS && map[cell] != Terrain.EMBERS && map[cell] != Terrain.WATER) continue;
 			// 避免新岩石把角色原本仅有的出口堵死。
 			boolean trapped = false;
@@ -401,6 +403,10 @@ public class DragonBossLevel extends Level {
 				}
 			}
 			if (trapped) continue;
+			// 确认能落石后再清除液面和这口龙息，避免凿开岩石时旧火云重新漫入。
+			if (fireWater) blobs.get(DragonBreath.FireWater.class).clear(cell);
+			Blob breath = blobs.get(DragonBreath.class);
+			if (breath != null && (fireWater || map[cell] == Terrain.WATER)) breath.clear(cell);
 			set(cell, Terrain.MINE_BOULDER);
 			GameScene.updateMap(cell);
 		}

@@ -51,6 +51,11 @@ import java.util.List;
  * 乘算采用累乘：×1.5 × ×1.2 = ×1.98
  */
 public class DamageInfo {
+
+	// 需要先结算伤害的射弹可暂存这一次受击特效和跳字，落点回调再显示。
+	public interface DelayedImpact {
+		void onImpact(Runnable show);
+	}
 	
 	// ========== 伤害值相关 ==========
 	

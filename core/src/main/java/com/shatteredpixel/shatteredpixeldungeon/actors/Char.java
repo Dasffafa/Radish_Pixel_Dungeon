@@ -1142,26 +1142,34 @@ public abstract class Char extends Actor {
             int displayAmount = info.getFloatingTextAmount() >= 0
                     ? info.getFloatingTextAmount()
                     : dmg + shielded;
-            // 跳字颜色取伤害图标的代表色（见 DamagePalette）
             WeaponFamily.Form form = weaponPhysical ? WeaponMatchup.form(info) : null;
-            int color;
+            int icon;
+            int[] icons;
             if (info.isMixed() || form != null || info.weaponRollEdge != 0) {
-                int[] icons = info.getFloatingTextIcons();
-                color = DamagePalette.colorFor(icons.length > 0 ? icons[0] : FloatingText.NO_ICON);
-                sprite.showStatusWithIcons(color, Integer.toString(displayAmount),
-                        FloatingText.weaponIcons(icons, form, weaponFactor, info.weaponRollEdge));
+                int[] types = info.getFloatingTextIcons();
+                icon = types.length > 0 ? types[0] : FloatingText.NO_ICON;
+                icons = FloatingText.weaponIcons(types, form, weaponFactor, info.weaponRollEdge);
             } else {
-                int icon = info.getFloatingTextIcon();
-                color = DamagePalette.colorFor(icon);
-                sprite.showStatusWithIcon(color, Integer.toString(displayAmount), icon);
+                icon = info.getFloatingTextIcon();
+                icons = null;
             }
+            ImpactBurst.Kind kind;
             if (shielded > 0) {
-                ImpactBurst.hit(sprite, pos, shielded >= shieldingBeforeHit ? ImpactBurst.Kind.BREAK : ImpactBurst.Kind.BLOCK, 0x70E6FF);
+                kind = shielded >= shieldingBeforeHit ? ImpactBurst.Kind.BREAK : ImpactBurst.Kind.BLOCK;
             } else if (dealt > 0) {
-                ImpactBurst.Kind kind = damageType.isDoT() || damageType == DamageType.HUNGER ? ImpactBurst.Kind.STATUS
+                kind = damageType.isDoT() || damageType == DamageType.HUNGER ? ImpactBurst.Kind.STATUS
                         : damageType == DamageType.MAGICAL || damageType == DamageType.HOLY || damageType.isElemental()
                         ? ImpactBurst.Kind.SPELL : ImpactBurst.Kind.HIT;
-                ImpactBurst.hit(sprite, pos, kind, color);
+            } else {
+                kind = null;
+            }
+            if (src instanceof DamageInfo.DelayedImpact) {
+                CharSprite victim = sprite;
+                if (victim.visible) ((DamageInfo.DelayedImpact) src).onImpact(() -> {
+                    if (sprite == victim && victim.ch == this) showImpact(displayAmount, icon, icons, kind);
+                });
+            } else {
+                showImpact(displayAmount, icon, icons, kind);
             }
         }
 
@@ -1178,6 +1186,16 @@ public abstract class Char extends Actor {
 
         int hpDamage = Math.max(0, hpBefore - Math.max(0, HP));
         return new DamageResult(info.getBaseDamage(), info.getDamage(), armorBlocked, resistanceBlocked, shielded, hpDamage, immuneHit);
+    }
+
+    private void showImpact(int amount, int icon, int[] icons, ImpactBurst.Kind kind) {
+        int color = DamagePalette.colorFor(icon);
+        if (icons == null) sprite.showStatusWithIcon(color, Integer.toString(amount), icon);
+        else sprite.showStatusWithIcons(color, Integer.toString(amount), icons);
+        if (kind != null) {
+            boolean shield = kind == ImpactBurst.Kind.BREAK || kind == ImpactBurst.Kind.BLOCK;
+            ImpactBurst.hit(sprite, pos, kind, shield ? 0x70E6FF : color);
+        }
     }
 
     /** 收集本角色所有承伤修正来源：自身 Buff + 已装备物品。子类覆写补充装备。 */

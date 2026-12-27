@@ -74,9 +74,24 @@ public class DragonFireWater implements Scenario {
 			h.check(!name.startsWith("!!!") && WndInfoCell.cellName(water).equals(name)
 					&& icon.rm > icon.gm && icon.gm > icon.bm, "检视的格名和红色水面一致");
 			icon.destroy();
-			((DragonBossLevel)Dungeon.level).rockfall(new int[]{origin, item});
-			h.check(pool(origin) && Dungeon.level.passable[origin] && Dungeon.level.heaps.get(item) != null,
-					"落石不埋火焰水和地面物品");
+			DragonBossLevel level = (DragonBossLevel) Dungeon.level;
+			int buried = origin + 2 * w, cooled = origin - 2 * w;
+			if (pool(buried)) level.blobs.get(FireWater.class).clear(buried);
+			if (pool(cooled)) level.blobs.get(FireWater.class).clear(cooled);
+			Level.set(cooled, Terrain.EMPTY);
+			GameScene.add(Blob.seed(cooled, 1, DragonBreath.class));
+			level.blobs.get(DragonBreath.class).clear(cooled);
+			h.require(pool(cooled), "火云散去后，原来的干地上还有火焰水");
+			Level.set(buried, Terrain.WATER);
+			GameScene.add(Blob.seed(buried, 20, DragonBreath.class));
+			h.require(pool(buried) && !level.water[buried], "落石前火焰水已覆盖浅水");
+			level.rockfall(new int[]{buried, cooled, item});
+			h.check(!pool(cooled) && level.map[cooled] == Terrain.MINE_BOULDER, "岩石也能覆盖单独的火焰水");
+			h.check(!pool(buried) && Blob.volumeAt(buried, DragonBreath.class) == 0
+					&& level.map[buried] == Terrain.MINE_BOULDER && !level.passable[buried] && !level.water[buried],
+					"岩石替换火焰水和浅水，清除落点火云");
+			h.check(pool(item) && level.heaps.get(item) != null && level.passable[item],
+					"有物品的火焰水仍然保留");
 			Buff.detach(Dungeon.hero, Burning.class);
 		});
 		h.screenshot("fire-water-after-cloud");
@@ -93,6 +108,8 @@ public class DragonFireWater implements Scenario {
 			h.check(Dungeon.hero.buff(Burning.class) == null, "净化保护期间不点燃");
 			Buff.detach(Dungeon.hero, BlobImmunity.class);
 			new PotionOfPurity().shatter(origin);
+			h.check(Dungeon.level.map[origin + 2 * w] == Terrain.MINE_BOULDER && !pool(origin + 2 * w),
+					"净化不会将岩石还原成原水面");
 			h.check(!pool(origin) && !pool(water) && !pool(trap) && Dungeon.level.water[water]
 					&& Dungeon.level.map[trap] == Terrain.EMPTY && Dungeon.level.traps.get(trap) == null,
 					"云散后仍能净化，恢复水面，不复活隐藏陷阱");

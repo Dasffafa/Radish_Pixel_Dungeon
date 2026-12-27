@@ -28,8 +28,11 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.RegionalSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
+import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
+import com.watabou.noosa.Scene;
 import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.Callback;
 import com.watabou.utils.Random;
 import java.util.HashSet;
 
@@ -256,24 +259,93 @@ public class FireCrystalFlower extends RegionalMob {
 				break;
 			}
 		}
-		if (sprite != null && sprite.parent != null && (sprite.visible || Dungeon.level.heroFOV[end])) {
-			MagicMissile.boltFromChar(sprite.parent, MagicMissile.FIRE, sprite, end, null);
-			Sample.INSTANCE.play(Assets.Sounds.ZAP);
-		}
+		Level level = Dungeon.level;
+		int landing = end;
+		ReflectedFireball fireball = new ReflectedFireball();
 		if (blocked) {
-			Level.set(end, Terrain.GRASS);
-			GameScene.updateMap(end);
-			GameScene.add(Blob.seed(end, 4, Fire.class));
-			Dungeon.observe();
+			Fire fire = Fire.aimAtGrass(landing);
+			fireball.onImpact(() -> {
+				if (fire.igniteGrass(level, landing)) {
+					GameScene.updateMap(landing);
+					Dungeon.observe();
+				}
+			});
 		} else if (hit(this, target, false)) {
+			// 保留反伤和死亡的先后顺序。例如震爆方石可能先被反杀，再轮到自伤。
 			int damage = Char.combatRoll(4, 8);
-			if (Dungeon.level.water[target.pos] && !target.flying) damage = Math.round(damage / 2f);
+			if (level.water[target.pos] && !target.flying) damage = Math.round(damage / 2f);
 			else Buff.affect(target, Burning.class).reigniteFrom(target, this);
-			strike(target, damage, DamageType.FIRE, new ReflectedFireball());
+			strike(target, damage, DamageType.FIRE, fireball);
 		} else if (target.sprite != null) {
-			target.sprite.showStatus(CharSprite.NEUTRAL, target.defenseVerb());
+			CharSprite victim = target.sprite;
+			// 武僧的格挡等效果也在这里结算，不能等动画或因视野外而跳过。
+			String verb = target.defenseVerb();
+			if (victim.visible) {
+				fireball.onImpact(() -> {
+					if (target.sprite == victim && victim.ch == target) victim.showStatus(CharSprite.NEUTRAL, verb);
+				});
+			}
+		}
+		Flight flight = new Flight(level, fireball.feedback);
+		fireball.feedback = null;
+		if (sprite != null && sprite.parent != null && (sprite.visible || level.heroFOV[end])) {
+			Actor.add(flight);
+			MagicMissile.boltFromChar(sprite.parent, MagicMissile.FIRE, sprite, end, flight);
+			Sample.INSTANCE.play(Assets.Sounds.ZAP);
+		} else {
+			flight.call();
 		}
 	}
 
-	public static class ReflectedFireball {}
+	// 射弹从受击时开始飞行。若原动作尚未完成时就已落地，不再等待第二次回调。
+	private static class Flight extends Actor implements Callback {
+		private final Level level;
+		private final Scene scene = Game.scene();
+		private Runnable feedback;
+		private boolean waiting, landed;
+
+		Flight(Level level, Runnable feedback) {
+			actPriority = VFX_PRIO;
+			this.level = level;
+			this.feedback = feedback;
+		}
+
+		@Override
+		protected synchronized boolean act() {
+			// 旧场景销毁时不会再收到它的射弹回调。同层重建后由这个行动完成落点。
+			if (!landed && Game.scene() == scene) {
+				waiting = true;
+				return false;
+			}
+			if (!landed) land();
+			Actor.remove(this);
+			return true;
+		}
+
+		private void land() {
+			landed = true;
+			Runnable impact = feedback;
+			feedback = null;
+			if (level == Dungeon.level && impact != null) impact.run();
+		}
+
+		@Override
+		public synchronized void call() {
+			if (landed || Game.scene() != scene) return;
+			try {
+				land();
+			} finally {
+				if (waiting) next();
+			}
+		}
+	}
+
+	public static class ReflectedFireball implements DamageInfo.DelayedImpact {
+		private Runnable feedback;
+
+		@Override
+		public void onImpact(Runnable show) {
+			feedback = show;
+		}
+	}
 }

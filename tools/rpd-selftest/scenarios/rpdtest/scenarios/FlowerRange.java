@@ -78,9 +78,25 @@ public class FlowerRange implements Scenario {
 			Level.set(cell, Terrain.HIGH_GRASS);
 			Level.set(hero.pos, Terrain.FURROWED_GRASS);
 			check(h, flower, false, false, "首株高草挡住火球");
+			h.check(Dungeon.level.map[cell] == Terrain.HIGH_GRASS && Blob.volumeAt(cell, Fire.class) == 0,
+					"第一枚火球还在飞行时高草不变");
+		});
+		h.require(h.waitUntil(() -> Dungeon.level.map[Arena.c(13, 10)] == Terrain.GRASS, 100),
+				"第一枚火球抵达高草");
+		h.world("高草落地效果与同格枯草", () -> {
+			Hero hero = Dungeon.hero;
+			int cell = Arena.c(13, 10);
 			h.check(Dungeon.level.map[cell] == Terrain.GRASS && Blob.volumeAt(cell, Fire.class) == 4
 					&& Dungeon.level.map[hero.pos] == Terrain.FURROWED_GRASS, "仅破坏第一株高草并点燃四回合");
 			check(h, flower, false, false, "目标和枯草同格时只打草");
+			h.check(Dungeon.level.map[hero.pos] == Terrain.FURROWED_GRASS && Blob.volumeAt(hero.pos, Fire.class) == 0,
+					"第二枚火球抵达前保留枯草");
+		});
+		h.require(h.waitUntil(() -> Dungeon.level.map[Dungeon.hero.pos] == Terrain.GRASS, 100),
+				"第二枚火球抵达枯草");
+		h.world("枯草落地效果与水面", () -> {
+			Hero hero = Dungeon.hero;
+			int cell = Arena.c(13, 10);
 			h.check(Dungeon.level.map[hero.pos] == Terrain.GRASS && Blob.volumeAt(hero.pos, Fire.class) == 4,
 					"枯草倒伏并点燃四回合");
 			Level.set(cell, Terrain.EMPTY);

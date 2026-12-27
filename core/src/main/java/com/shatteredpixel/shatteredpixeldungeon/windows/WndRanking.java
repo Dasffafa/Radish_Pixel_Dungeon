@@ -313,60 +313,49 @@ public class WndRanking extends WndTabbed {
 
 	private class ItemsTab extends Group {
 
-		private float pos;
+		private static final int SLOTS_PER_ROW = 6;
 
 		public ItemsTab() {
 			super();
 
+			int slots = 0;
+			for (int i = 0; i < QuickSlot.SIZE; i++) {
+				if (Dungeon.quickslot.isNonePlaceholder(i)) slots++;
+			}
+			int quickRows = (slots + SLOTS_PER_ROW - 1) / SLOTS_PER_ROW;
+			int quickHeight = quickRows > 1 ? 19 : 23;
+			int quickTop = HEIGHT - quickRows * (quickHeight + 1);
+
 			Belongings stuff = Dungeon.hero.belongings;
-			if (stuff.weapon != null) {
-				addItem( stuff.weapon );
+			Item[] worn = {stuff.weapon, stuff.armor, stuff.secondaryArmor, stuff.artifact, stuff.misc, stuff.ring};
+			int rows = 0;
+			for (Item item : worn) {
+				if (item != null) rows++;
 			}
-			if (stuff.armor != null) {
-				addItem( stuff.armor );
-			}
-			if (stuff.artifact != null) {
-				addItem( stuff.artifact );
-			}
-			if (stuff.misc != null) {
-				addItem( stuff.misc );
-			}
-			if (stuff.ring != null) {
-				addItem( stuff.ring );
-			}
-
-			pos = 0;
-
-			int slotsActive = 0;
-			for (int i = 0; i < QuickSlot.SIZE; i++){
-				if (Dungeon.quickslot.isNonePlaceholder(i)){
-					slotsActive++;
-				}
+			// 六件装备齐全时收紧行距，给底部的快捷栏留出位置。
+			int rowHeight = Math.min(ItemButton.HEIGHT, quickTop / Math.max(1, rows) - 1);
+			int pos = 0;
+			for (Item item : worn) {
+				if (item == null) continue;
+				ItemButton slot = new ItemButton(item);
+				slot.setRect(0, pos, WIDTH, rowHeight);
+				add(slot);
+				pos += rowHeight + 1;
 			}
 
-			float slotWidth = Math.min(28, ((WIDTH - slotsActive + 1) / (float)slotsActive));
-
-			for (int i = 0; i < QuickSlot.SIZE; i++){
-				if (Dungeon.quickslot.isNonePlaceholder(i)){
-					QuickSlotButton slot = new QuickSlotButton(Dungeon.quickslot.getItem(i));
-
-					slot.setRect( pos, 120, slotWidth, 23 );
-					PixelScene.align(slot);
-
-					add(slot);
-
-					pos += slotWidth + 1;
-
-				}
+			if (slots == 0) return;
+			int columns = Math.min(SLOTS_PER_ROW, slots);
+			float slotWidth = Math.min(28, (WIDTH + 1f) / columns - 1);
+			int index = 0;
+			for (int i = 0; i < QuickSlot.SIZE; i++) {
+				if (!Dungeon.quickslot.isNonePlaceholder(i)) continue;
+				QuickSlotButton slot = new QuickSlotButton(Dungeon.quickslot.getItem(i));
+				slot.setRect((index % columns) * (slotWidth + 1), quickTop + (index / columns) * (quickHeight + 1),
+						slotWidth, quickHeight);
+				PixelScene.align(slot);
+				add(slot);
+				index++;
 			}
-		}
-
-		private void addItem( Item item ) {
-			ItemButton slot = new ItemButton( item );
-			slot.setRect( 0, pos, width, ItemButton.HEIGHT );
-			add( slot );
-
-			pos += slot.height() + 1;
 		}
 	}
 
@@ -516,7 +505,8 @@ public class WndRanking extends WndTabbed {
 			bg.x = x;
 			bg.y = y;
 
-			slot.setRect( x, y, 28, HEIGHT );
+			bg.size(28, height);
+			slot.setRect( x, y, 28, height );
 			PixelScene.align(slot);
 
 			name.maxWidth((int)(width - slot.width() - 2));

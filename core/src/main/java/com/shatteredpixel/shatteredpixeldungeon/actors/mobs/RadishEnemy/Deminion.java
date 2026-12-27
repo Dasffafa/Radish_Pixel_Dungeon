@@ -95,12 +95,9 @@ public class Deminion extends Mob {
         if (!isActive() || enemy == null || !enemy.isActive()) return;
         if (flower != null) {
             if (canGuide(enemy) && canGuideThrough(flower, enemy)) {
-                if (hit(this, flower, true)) {
-                    int dmg = Math.round(AscensionChallenge.statModifier(this));
-                    flower.damage(DamageInfo.of(dmg, DamageType.MAGICAL, this, new FlowerBolt()));
-                } else if (flower.sprite != null) {
-                    flower.sprite.showStatus(CharSprite.NEUTRAL, flower.defenseVerb());
-                }
+                // 引导已确认两段弹道，只有花射向目标时才判定闪避。
+                int dmg = Math.round(AscensionChallenge.statModifier(this));
+                flower.damage(DamageInfo.of(dmg, DamageType.MAGICAL, this, new FlowerBolt()));
             }
             return;
         }

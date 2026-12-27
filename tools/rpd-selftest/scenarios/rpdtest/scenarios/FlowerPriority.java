@@ -17,7 +17,7 @@ import rpdtest.Reflect;
 import rpdtest.Scenario;
 
 public class FlowerPriority implements Scenario {
-	@Override public String describe() { return "印刻者近战优先，可直射时借花，两段独立闪避，花被牵制时改为直射"; }
+	@Override public String describe() { return "印刻者近战优先，可直射时借花，引导必中且火球可闪避，花被牵制时改为直射"; }
 
 	public static class Caster extends Deminion {
 		boolean shoot() { return doAttack(Dungeon.hero); }
@@ -52,17 +52,14 @@ public class FlowerPriority implements Scenario {
 			EventManager.registerSubscriber(HitCheckEvent.class, FlowerPriority.class, "aim", 0);
 			try {
 				checks = 0;
-				miss = caster;
-				h.require(caster.shoot(), "不可见时立即结算");
-				h.check(checks == 1 && flower.HP == flower.HT && hero.HP == hero.HT, "第一段未命中不发射火球");
 				miss = flower;
+				h.require(caster.shoot(), "不可见时立即结算");
+				h.check(checks == 1 && flower.HP == flower.HT - 1 && hero.HP == hero.HT
+						&& hero.buff(Burning.class) == null, "引导没有命中检定，英雄闪避火球后不受伤也不点燃");
+				miss = caster;
 				caster.shoot();
-				h.check(checks == 3 && flower.HP == flower.HT - 1 && hero.HP == hero.HT
-						&& hero.buff(Burning.class) == null, "第二段闪避也不点燃");
-				miss = null;
-				caster.shoot();
-				h.check(checks == 5 && flower.HP == flower.HT - 2 && hero.HT - hero.HP >= 4 && hero.HT - hero.HP <= 8
-						&& hero.buff(Burning.class) != null, "引导只伤花一点，火球独立造成四至八点");
+				h.check(checks == 2 && flower.HP == flower.HT - 2 && hero.HT - hero.HP >= 4 && hero.HT - hero.HP <= 8
+						&& hero.buff(Burning.class) != null, "印刻者即使必失手也能引导，只有花射击目标时判定命中");
 				Buff.detach(hero, Burning.class);
 				int cell = Arena.c(12, 11);
 				Level.set(cell, Terrain.WALL);
@@ -84,7 +81,10 @@ public class FlowerPriority implements Scenario {
 			EventManager.registerSubscriber(HitCheckEvent.class, FlowerPriority.class, "aim", 0);
 			try {
 				caster.shoot();
-				h.check(before - Dungeon.hero.HP == 9 && flower.HP == flower.HT - 2, "改为直接法术，已有烙印追加八点");
+				h.check(before == Dungeon.hero.HP && checks == 3, "改为直射后，目标可以闪避印刻者的法术");
+				miss = null;
+				caster.shoot();
+				h.check(before - Dungeon.hero.HP == 9 && checks == 4 && flower.HP == flower.HT - 2, "改为直接法术，已有烙印追加八点");
 			} finally {
 				EventManager.unregister(FlowerPriority.class);
 			}
