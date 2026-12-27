@@ -19,19 +19,23 @@ import rpdtest.H;
 import rpdtest.Scenario;
 
 public class FlowerAlly implements Scenario {
-	@Override public String describe() { return "火晶花被沉沦、腐化与魅惑，重载后分辨敌我，反击射程独立于警戒范围"; }
+	@Override public String describe() { return "火晶花被沉沦、腐化与魅惑，重载后无视阵营，反击射程独立于警戒范围"; }
 
 	private void direct(H h, FireCrystalFlower flower, Char attacker, boolean counter, String name) {
 		int hp = attacker.HP;
 		Buff.detach(attacker, Burning.class);
 		flower.damage(DamageInfo.physical(1, attacker, new Dart()));
 		int loss = hp - attacker.HP;
-		h.check((counter ? loss >= 3 && loss <= 6 : loss == 0)
+		h.check((counter ? loss >= 4 && loss <= 8 : loss == 0)
 				&& (attacker.buff(Burning.class) != null) == counter, name + " 反击伤害 " + loss);
 		Buff.detach(attacker, Burning.class);
 	}
 
 	@Override public void run(H h) {
+		FlowerRange.withAccurateShots(() -> exercise(h));
+	}
+
+	private void exercise(H h) {
 		Arena.start(h);
 		FireCrystalFlower flower = h.spawn(new FireCrystalFlower(), Arena.c(12, 10));
 		FireCrystalFlower adjacent = h.spawn(new FireCrystalFlower(), Arena.c(9, 10));
@@ -45,9 +49,9 @@ public class FlowerAlly implements Scenario {
 			direct(h, flower, hero, true, "超出主动警戒范围仍可反击");
 			AllyBuff.affectAndLoot(flower, hero, ScrollOfSirensSong.Enthralled.class);
 			h.require(flower.alignment == Char.Alignment.ALLY && flower.buff(ScrollOfSirensSong.Enthralled.class) != null, "沉沦生效");
-			direct(h, flower, hero, false, "不反击英雄");
+			direct(h, flower, hero, true, "沉沦后仍反击英雄");
 			friend.alignment = Char.Alignment.ALLY;
-			direct(h, flower, friend, false, "不反击友军");
+			direct(h, flower, friend, true, "友军从远处攻击也会引发反击");
 			direct(h, flower, enemy, true, "仍可反击敌人");
 			Buff.affect(adjacent, Corruption.class);
 			h.require(adjacent.alignment == Char.Alignment.ALLY, "腐化生效");
@@ -59,7 +63,7 @@ public class FlowerAlly implements Scenario {
 		h.world("读档保留阵营", () -> {
 			FireCrystalFlower saved = (FireCrystalFlower) Actor.findChar(flower.pos);
 			h.require(saved.alignment == Char.Alignment.ALLY, "读档仍为友方");
-			direct(h, saved, Dungeon.hero, false, "读档后不反击英雄");
+			direct(h, saved, Dungeon.hero, true, "读档后也会反击英雄");
 			direct(h, saved, Actor.findChar(enemy.pos), true, "读档后仍对敌反击");
 		});
 		FireCrystalFlower charmed = h.spawn(new FireCrystalFlower(), Arena.c(10, 13));

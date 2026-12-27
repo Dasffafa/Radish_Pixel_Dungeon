@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ElmoParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.LawFragment;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Brimstone;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.curses.Swamp;
@@ -57,6 +58,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Burning extends DamageOverTime implements Hero.Doom {
+
+	// 律法残页按纸张处理，不把它改为会触发读卷轴天赋的卷轴。
+	public static boolean burnsToAsh(Item item) {
+		return !item.unique && (item instanceof Scroll || item instanceof LawFragment);
+	}
+
+	static boolean canBurnInPack(Item item) {
+		return burnsToAsh(item) || (!item.unique && (item instanceof MysteryMeat || item instanceof FrozenCarpaccio));
+	}
+
+	static boolean rollPackFire(int turns) {
+		return !(Dungeon.level instanceof VaultLevel) && Random.Int(3) < turns - 3;
+	}
+
 	
 	private static final float DURATION = 8f;
 	
@@ -139,14 +154,14 @@ public class Burning extends DamageOverTime implements Hero.Doom {
 				burnIncrement++;
 
 				//at 4+ turns, there is a (turns-3)/3 chance an item burns
-				if (!(Dungeon.level instanceof VaultLevel) && Random.Int(3) < (burnIncrement - 3)){
+				if (rollPackFire(burnIncrement)){
 					burnIncrement = 0;
 
 					ArrayList<Item> burnable = new ArrayList<>();
 					//does not reach inside of containers
 					if (!hero.belongings.lostInventory()) {
 						for (Item i : hero.belongings.backpack.items) {
-							if (!i.unique && (i instanceof Scroll || i instanceof MysteryMeat || i instanceof FrozenCarpaccio)) {
+							if (canBurnInPack(i)) {
 								burnable.add(i);
 							}
 						}
@@ -173,7 +188,7 @@ public class Burning extends DamageOverTime implements Hero.Doom {
 
 				Item item = ((Thief) target).item;
 
-				if (!item.unique && item instanceof Scroll) {
+				if (burnsToAsh(item)) {
 					target.sprite.emitter().burst( ElmoParticle.FACTORY, 6 );
 					((Thief)target).item = null;
 				} else if (item instanceof MysteryMeat) {

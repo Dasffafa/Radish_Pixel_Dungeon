@@ -41,6 +41,7 @@ public class Warden extends Mob {
 
 		properties.add(Property.BOSS);
 		properties.add(Property.INORGANIC);
+		properties.add(Property.JAIL_INHABITANT);
 		immunities.add(Sleep.class);
 	}
 
@@ -177,6 +178,20 @@ public class Warden extends Mob {
 		}
 
 		return super.act();
+	}
+
+	// 读档后第一次行动才恢复引用，提示不能等到下一回合才出现。
+	public WardenPrototype activationTarget() {
+		if (activatingTurnsLeft <= 0 || !isActive() || Dungeon.level == null) return null;
+		Char target = activating;
+		if (target == null && pendingActivatingCell >= 0) {
+			target = Actor.findChar( pendingActivatingCell );
+		}
+		if (target instanceof WardenPrototype && target.isActive() && ((WardenPrototype) target).isInactive()
+				&& Dungeon.level.adjacent( target.pos, pos )) {
+			return (WardenPrototype) target;
+		}
+		return null;
 	}
 
 	private boolean advanceActivation( WardenPrototype p ) {

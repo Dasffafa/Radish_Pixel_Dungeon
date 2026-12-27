@@ -40,13 +40,6 @@ import com.watabou.noosa.audio.Sample;
 
 import java.util.ArrayList;
 
-/**
- * 律法残页 (Law Fragment)
- * 监狱守卫/拷问者/囚犯 15%/20%/30% 掉落。
- * 阅读之后，使视野内的所有狱警（监狱守卫、拷问者、新boss）和犯人（囚犯、天狗、副本boss）麻痹4回合，
- * 并将其沿远离自身的方向击退5格。
- * 可分解为6点炼金能量。
- */
 public class LawFragment extends Item {
 
 	public static final String AC_READ = "READ";
@@ -94,15 +87,11 @@ public class LawFragment extends Item {
 		Buff.affect(curUser, Light.class, 10f);
 		if (curUser.sprite != null) new Flare(6, 32).color(0xFFFFFF, true).show(curUser.sprite, 2f);
 
-		// 使视野内的所有狱警与犯人麻痹并将其击退5格
-		int paralyzed = 0;
 		for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
 			if (mob.isAlive()
 					&& Dungeon.level.heroFOV[mob.pos]
 					&& isGuardOrPrisoner(mob)) {
 				Buff.affect(mob, Paralysis.class, PARALYZE_DURATION);
-				paralyzed++;
-
 				knockBackAway(mob);
 			}
 		}

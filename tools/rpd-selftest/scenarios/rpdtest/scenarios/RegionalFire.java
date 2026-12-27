@@ -23,7 +23,7 @@ import rpdtest.Scenario;
 
 public class RegionalFire implements Scenario {
 	@Override public String describe() {
-		return "凤凰重复点燃、火晶花区分远近攻击、巡逻机每回合旋转与读档续射";
+		return "凤凰重复点燃、火晶花反击隔格的直接攻击、巡逻机每回合旋转与读档续射";
 	}
 
 	private static int direction(MD100 machine) {
@@ -35,6 +35,10 @@ public class RegionalFire implements Scenario {
 	}
 
 	@Override public void run(H h) {
+		FlowerRange.withAccurateShots(() -> exercise(h));
+	}
+
+	private void exercise(H h) {
 		Arena.start(h);
 		Phoenix phoenix = h.spawn(new Phoenix(), Arena.c(13, 11));
 		Rat bait = Arena.dummy(h, Arena.c(13, 12));
@@ -81,19 +85,21 @@ public class RegionalFire implements Scenario {
 			int hp = Dungeon.hero.HP;
 			Dungeon.hero.belongings.weapon = new Spear();
 			Dungeon.hero.attack(bloom, 1f, 0f, Char.INFINITE_ACCURACY);
-			h.check(Dungeon.hero.buff(Burning.class) != null && Dungeon.hero.HP == hp, "长柄隔格攻击只点燃");
+			h.check(Dungeon.hero.buff(Burning.class) != null && hp - Dungeon.hero.HP >= 4
+					&& hp - Dungeon.hero.HP <= 8, "长柄隔格攻击引发完整反击");
+			hp = Dungeon.hero.HP;
 			Buff.detach(Dungeon.hero, Burning.class);
 			bloom.damage(DamageInfo.burningStatus(1, new Burning()));
 			h.check(Dungeon.hero.buff(Burning.class) == null && Dungeon.hero.HP == hp, "持续伤害不再反射");
 			bloom.damage(DamageInfo.physical(3, Dungeon.hero, new Dart()));
 			int loss = hp - Dungeon.hero.HP;
-			h.check(Dungeon.hero.buff(Burning.class) != null && loss >= 3 && loss <= 6, "飞镖反弹一枚火球 " + loss);
+			h.check(Dungeon.hero.buff(Burning.class) != null && loss >= 4 && loss <= 8, "飞镖反弹一枚火球 " + loss);
 			Buff.detach(Dungeon.hero, Burning.class);
 			hp = Dungeon.hero.HP;
 			WandOfMagicMissile wand = new WandOfMagicMissile();
 			bloom.damage(new DamageInfo(1, DamageType.MAGICAL, Dungeon.hero, wand, wand));
 			loss = hp - Dungeon.hero.HP;
-			h.check(Dungeon.hero.buff(Burning.class) != null && loss >= 3 && loss <= 6, "魔杖直击也反弹 " + loss);
+			h.check(Dungeon.hero.buff(Burning.class) != null && loss >= 4 && loss <= 8, "魔杖直击也反弹 " + loss);
 			Buff.detach(Dungeon.hero, Burning.class);
 		});
 

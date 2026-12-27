@@ -38,7 +38,8 @@ public class WndDruidSkills extends Window {
 			"boar", "wolves", "bear", "oak_sage", "vines",
 			"sunflower", "enchant_arrow", "firestorm", "thundercloud", "cataclysm"
 	};
-	private static final int[] COSTS = { 12, 16, 20, 15, 10, 30, 5, 10, 16, 30 };
+	private static final Druid.Animal[] ANIMALS = { Druid.Animal.BOAR, Druid.Animal.WOLVES, Druid.Animal.BEAR };
+	private static final int[] OTHER_COSTS = { 15, 10, 30, 5, 10, 16, 30 };
 	// 与 KEYS 一一对应，每个召唤物/法术用各自的图标
 	private static final String[] ICONS = {
 			HeroIcon.DRUID_BOAR, HeroIcon.DRUID_WOLVES, HeroIcon.DRUID_BEAR,
@@ -52,16 +53,12 @@ public class WndDruidSkills extends Window {
 			{ 6, 7, 8, 9 }
 	};
 
-	// COSTS 是基础消耗，实际扣多少还要看天赋：动物伙伴让三种动物加价，元素掌握让四个法术减价。
-	// 能否施放、悬停提示都必须用这个值，否则会出现「按钮是亮的却放不出」或「够能量却被拒绝」。
+	// 按钮、长按说明和施法共用当前消耗，不能把队伍变化前的价格缓存下来。
 	private static int realCost( int index ) {
 		Hero hero = Dungeon.hero;
-		if (index <= 2) {
-			return (int) Druid.animalCost( hero, COSTS[index] );
-		} else if (index >= 6) {
-			return (int) Druid.spellCost( hero, COSTS[index] );
-		}
-		return COSTS[index];
+		if (index < ANIMALS.length) return ANIMALS[index].cost( hero );
+		int base = OTHER_COSTS[index - ANIMALS.length];
+		return index >= 6 ? (int) Druid.spellCost( hero, base ) : base;
 	}
 
 	private String descOf( int index ) {

@@ -38,6 +38,38 @@ public class FlameParticle extends PixelParticle.Shrinking {
 		}
 	};
 	
+	public static final Emitter.Factory EMBERS = new Factory() {
+		@Override
+		public void emit(Emitter emitter, int index, float x, float y) {
+			((Ember) emitter.recycle(Ember.class)).reset(x, y);
+		}
+
+		@Override
+		public boolean lightMode() {
+			return true;
+		}
+	};
+
+	public static class Ember extends FlameParticle {
+		public Ember() {
+			color(0xF33E25);
+			lifespan = 0.5f;
+			acc.set(0, -40);
+		}
+
+		@Override
+		public void reset(float x, float y) {
+			super.reset(x, y);
+			size = 1.5f;
+		}
+
+		@Override
+		public void update() {
+			super.update();
+			am *= 0.65f;
+		}
+	}
+
 	public FlameParticle() {
 		super();
 		

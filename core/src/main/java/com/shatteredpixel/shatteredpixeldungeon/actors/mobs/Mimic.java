@@ -29,6 +29,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.FireCrystalFlower;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
@@ -96,7 +97,7 @@ public class Mimic extends Mob {
 	public boolean add(Buff buff) {
 		if (super.add(buff)) {
 			if (buff.type == Buff.buffType.NEGATIVE && alignment == Alignment.NEUTRAL) {
-				alignment = Alignment.ENEMY;
+				turnHostile();
 				stopHiding();
 				if (sprite != null) sprite.idle();
 			}
@@ -130,7 +131,7 @@ public class Mimic extends Mob {
 	@Override
 	protected boolean act() {
 		if (alignment == Alignment.NEUTRAL && state != PASSIVE){
-			alignment = Alignment.ENEMY;
+			turnHostile();
 			if (sprite != null) sprite.idle();
 			if (Dungeon.level.heroFOV[pos]) {
 				GLog.w(Messages.get(this, "reveal") );
@@ -163,7 +164,7 @@ public class Mimic extends Mob {
 			return doAttack(Dungeon.hero);
 		} else {
 			sprite.idle();
-			alignment = Alignment.ENEMY;
+			turnHostile();
 			Dungeon.hero.spendAndNext(1f);
 			return true;
 		}
@@ -173,7 +174,7 @@ public class Mimic extends Mob {
 	public void onAttackComplete() {
 		super.onAttackComplete();
 		if (alignment == Alignment.NEUTRAL){
-			alignment = Alignment.ENEMY;
+			turnHostile();
 			Dungeon.hero.spendAndNext(1f);
 		}
 	}
@@ -181,7 +182,7 @@ public class Mimic extends Mob {
 	@Override
 	public int defenseProc(Char enemy, int damage) {
 		if (state == PASSIVE){
-			alignment = Alignment.ENEMY;
+			turnHostile();
 			stopHiding();
 		}
 		return super.defenseProc(enemy, damage);
@@ -190,7 +191,7 @@ public class Mimic extends Mob {
 	@Override
 	public void damage(DamageInfo info) {
 		if (state == PASSIVE){
-			alignment = Alignment.ENEMY;
+			turnHostile();
 			stopHiding();
 		}
 		super.damage(info);
@@ -203,6 +204,12 @@ public class Mimic extends Mob {
 			stopHiding();
 		}
 		super.die(cause);
+	}
+
+	// 开箱偷袭使用中立时的伤害。真正转为敌对时才显示火晶之力，以免提前暴露伪装。
+	private void turnHostile() {
+		alignment = Alignment.ENEMY;
+		if (Actor.chars().contains(this)) FireCrystalFlower.refreshPower(this);
 	}
 
 	public void stopHiding(){

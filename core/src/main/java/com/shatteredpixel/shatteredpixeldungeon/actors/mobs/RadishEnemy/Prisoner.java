@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.LawFragment;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfAggression;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.PrisonerSprite;
 import com.watabou.utils.Random;
@@ -30,6 +31,24 @@ public class Prisoner extends Mob {
         loot = Random.oneOf(Generator.Category.SEED,Generator.Category.STONE);
         lootChance =0.4f;
     }
+    // 恐惧、狂乱和敌意符石仍按通用选敌规则处理。
+    public static Char guardTarget(Mob guard, Char normalTarget) {
+        if (guard.buff(Terror.class) != null || guard.buff(Dread.class) != null
+                || guard.buff(Amok.class) != null || guard.alignment == Alignment.NEUTRAL
+                || (normalTarget != null && normalTarget.buff(StoneOfAggression.Aggression.class) != null)) {
+            return normalTarget;
+        }
+        for (Mob mob : Dungeon.level.mobs) {
+            if (mob instanceof Prisoner && mob.isAlive() && mob.invisible <= 0
+                    && guard.fieldOfView[mob.pos] && mob.alignment != Alignment.NEUTRAL
+                    && !(guard.alignment == Alignment.ALLY && mob.alignment == Alignment.ALLY)
+                    && !mob.isInvulnerable(guard.getClass()) && !guard.isCharmedBy(mob)) {
+                return mob;
+            }
+        }
+        return normalTarget;
+    }
+
     public int damageRoll() {
         return Random.NormalIntRange( 2, 12 );
     }

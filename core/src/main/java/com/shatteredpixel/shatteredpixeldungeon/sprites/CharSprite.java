@@ -91,7 +91,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 
 	public enum State {
 		BURNING, LEVITATING, INVISIBLE, PARALYSED, FROZEN, ILLUMINATED, CHILLED, DARKENED, MARKED, HEALING, SHIELDED, HEARTS,
-		HALOMETHANEBURNING,ELMOBURNING
+		HALOMETHANEBURNING, ELMOBURNING, CRYSTAL_POWER
 	}
 	private int stunStates = 0;
 	
@@ -107,6 +107,7 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 	protected PosTweener motion;
 	
 	protected Emitter burning;
+	private Emitter crystalPower;
 
 	protected Emitter ealoburning;
 
@@ -516,6 +517,14 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 	
 	public void add( State state ) {
 		switch (state) {
+			case CRYSTAL_POWER:
+				if (crystalPower == null) {
+					crystalPower = emitter();
+					if (crystalPower == null) break;
+					crystalPower.visible = visible;
+					crystalPower.pour(FlameParticle.EMBERS, 0.28f);
+				}
+				break;
 			case BURNING:
 				burning = emitter();
 				burning.pour( FlameParticle.FACTORY, 0.06f );
@@ -590,6 +599,12 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 				if (haloburning != null) {
 					haloburning.on = false;
 					haloburning = null;
+				}
+				break;
+			case CRYSTAL_POWER:
+				if (crystalPower != null) {
+					crystalPower.on = false;
+					crystalPower = null;
 				}
 				break;
 			case BURNING:
@@ -705,6 +720,9 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 			resetColor();
 		}
 		
+		if (crystalPower != null) {
+			crystalPower.visible = visible;
+		}
 		if (burning != null) {
 			burning.visible = visible;
 		}

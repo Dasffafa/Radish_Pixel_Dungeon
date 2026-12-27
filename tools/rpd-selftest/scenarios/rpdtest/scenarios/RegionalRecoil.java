@@ -22,8 +22,12 @@ public class RegionalRecoil implements Scenario {
 	}
 
 	@Override public void run(H h) {
+		FlowerRange.withAccurateShots(() -> exercise(h));
+	}
+
+	private void exercise(H h) {
 		Arena.start(h);
-		FireCrystalFlower flower = h.spawn(new FireCrystalFlower(), Arena.c(11, 10));
+		FireCrystalFlower flower = h.spawn(new FireCrystalFlower(), Arena.c(10, 8));
 		Phoenix phoenix = h.spawn(new Phoenix(), Arena.c(9, 10));
 		h.world("两种引燃免疫同时生效", () -> {
 			flower.state = flower.PASSIVE;
@@ -47,9 +51,10 @@ public class RegionalRecoil implements Scenario {
 		int records = h.get(() -> Rankings.INSTANCE.records.size());
 		int hp = h.get(() -> flower.HP);
 		h.setHeroHP(1, 300);
-		H.Status status = h.throwAt(h.give(new ForceCube()), flower.pos);
+		// 方石按邻格顺序结算。花在北，英雄在南，才能测到反击致死后跳过自伤。
+		H.Status status = h.throwAt(h.give(new ForceCube()), Arena.c(10, 9));
 		h.frames(40);
-		h.require(status == H.Status.DEAD && !h.heroAlive() && h.get(() -> flower.HP < hp), "方石贴身砸花，被火球反杀");
+		h.require(status == H.Status.DEAD && !h.heroAlive() && h.get(() -> flower.HP < hp), "方石同时波及花和英雄，被火球反杀");
 		h.check(Probe.count(Dungeon.hero, Dungeon.hero, 0) == 0, "反弹致死后不再对已死亡的自己补打一次");
 		h.check(h.get(() -> Rankings.INSTANCE.records.size() == records + 1
 				&& Rankings.INSTANCE.records.get(Rankings.INSTANCE.lastRecord).cause == FireCrystalFlower.class),

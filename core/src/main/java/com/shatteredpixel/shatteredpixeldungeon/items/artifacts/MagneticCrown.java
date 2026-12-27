@@ -128,7 +128,7 @@ public class MagneticCrown extends Artifact {
             float minDist = Float.POSITIVE_INFINITY;
             Char nearest = null;
 
-            Ballistica trajectory = null;
+            int newPos = -1;
             for (Char ch : candidates()) {
                 // 范围与预览都按方格数，范围内按到落点的直线距离排序。
                 if (Dungeon.level.distance(targetPos, ch.pos) > range) continue;
@@ -137,20 +137,16 @@ public class MagneticCrown extends Artifact {
                 Ballistica path = new Ballistica(ch.pos, targetPos, Ballistica.PROJECTILE);
                 if (path.collisionPos != targetPos && Dungeon.level.solid[path.collisionPos]) continue;
                 if (nearest == null || dist < minDist || getPriority(ch) > getPriority(nearest)) {
+                    // 占位和狭窄地形可能让整条路径都无处落脚，不能让它挡住稍远的候选。
+                    int landing = pullDestination(ch, path);
+                    if (landing == ch.pos) continue;
                     minDist = dist;
                     nearest = ch;
-                    trajectory = path;
+                    newPos = landing;
                 }
             }
 
             if (nearest == null) {
-                GLog.w(Messages.get(MagneticCrown.this, "no_target"));
-                return;
-            }
-
-            int newPos = pullDestination(nearest, trajectory);
-
-            if (newPos == nearest.pos) {
                 GLog.w(Messages.get(MagneticCrown.this, "no_target"));
                 return;
             }

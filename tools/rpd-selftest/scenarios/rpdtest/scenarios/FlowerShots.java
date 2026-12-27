@@ -52,7 +52,7 @@ public class FlowerShots implements Scenario {
 				int hp = scorpio.HP;
 				h.require(scorpio.attack(flower), "巨型蝎子射击命中");
 				int loss = hp - scorpio.HP;
-				h.check(loss >= 3 && loss <= 6 && scorpio.buff(Burning.class) != null,
+				h.check(loss >= 4 && loss <= 8 && scorpio.buff(Burning.class) != null,
 						"反击射手，损失 " + loss);
 				Reflect.call(caster, "zap", new Class<?>[0]);
 				h.require(flower.buff(Deminion.Sigil.class) != null && caster.shots == 1, "首次法术反击一次");

@@ -2,12 +2,15 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy;
 
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Light;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
@@ -91,7 +94,7 @@ public class Deminion extends Mob {
         pendingFlower = null;
         if (!isActive() || enemy == null || !enemy.isActive()) return;
         if (flower != null) {
-            if (canGuide(enemy) && canGuideThrough(flower)) {
+            if (canGuide(enemy) && canGuideThrough(flower, enemy)) {
                 if (hit(this, flower, true)) {
                     int dmg = Math.round(AscensionChallenge.statModifier(this));
                     flower.damage(DamageInfo.of(dmg, DamageType.MAGICAL, this, new FlowerBolt()));
@@ -126,28 +129,48 @@ public class Deminion extends Mob {
 
     static class FlowerBolt {}
 
+    @Override
+    protected Char chooseEnemy() {
+        Char selected = super.chooseEnemy();
+        // 保留强制目标。普通索敌时，近处的敌人优先于已经盯上的远处猎物。
+        if (selected == null || super.canAttack(selected) || buff(Amok.class) != null
+                || buff(Terror.class) != null || buff(Dread.class) != null
+                || selected.buff(StoneOfAggression.Aggression.class) != null) return selected;
+        Char closest = null;
+        for (Char ch : Actor.chars()) {
+            if (ch == this || ch.alignment == alignment || ch.alignment == Alignment.NEUTRAL
+                    || !ch.isActive() || !canSeeEnemy(ch) || isCharmedBy(ch) || !super.canAttack(ch)) continue;
+            if (alignment == Alignment.ALLY && ch instanceof Mob
+                    && (((Mob) ch).state == ((Mob) ch).PASSIVE || ch.isInvulnerable(getClass()))) continue;
+            if (closest == null || distance(ch) < distance(closest)
+                    || (distance(ch) == distance(closest) && ch == Dungeon.hero)) closest = ch;
+        }
+        return closest == null ? selected : closest;
+    }
+
     private boolean canGuide(Char target) {
-        return target == Dungeon.hero && alignment == Alignment.ENEMY && fieldOfView != null
+        return target != null && target.alignment != alignment && fieldOfView != null
                 && target.buff(Sigil.class) != null && buff(Amok.class) == null
-                && !isCharmedBy(target) && canSeeEnemy(target);
+                && !isCharmedBy(target) && canSeeEnemy(target) && !super.canAttack(target);
     }
 
-    private boolean canGuideThrough(FireCrystalFlower flower) {
-        return flower.alignment == Alignment.ENEMY && flower.isActive() && flower.paralysed == 0
+    private boolean canGuideThrough(FireCrystalFlower flower, Char target) {
+        return flower != target && flower.isActive() && !super.canAttack(flower)
                 && flower.buff(StoneOfAggression.Aggression.class) == null
-                && !flower.isCharmedBy(Dungeon.hero) && !flower.isCharmedBy(this) && !isCharmedBy(flower)
-                && canSeeEnemy(flower) && Dungeon.level.heroFOV[flower.pos]
+                && !isCharmedBy(flower) && canSeeEnemy(flower)
+                && (target == Dungeon.hero ? Dungeon.level.heroFOV[flower.pos]
+                    : Dungeon.level.canSeeNow(target, flower.pos))
                 && new Ballistica(pos, flower.pos, Ballistica.MAGIC_BOLT).collisionPos == flower.pos
-                && flower.canFireAt(Dungeon.hero);
+                && flower.canFireAt(target) && flower.canCounter(this);
     }
 
-    // 直射受阻才借花。选总路程最短的一条，同长时按格号取，避免读档后改变选择。
+    // 烙印优先借花，能选多朵时先看总路程，再按格号选择。
     private FireCrystalFlower guideFor(Char target) {
         if (!canGuide(target)) return null;
         FireCrystalFlower best = null;
         float length = Float.MAX_VALUE;
         for (Mob mob : Dungeon.level.mobs) {
-            if (!(mob instanceof FireCrystalFlower) || !canGuideThrough((FireCrystalFlower) mob)) continue;
+            if (!(mob instanceof FireCrystalFlower) || !canGuideThrough((FireCrystalFlower) mob, target)) continue;
             float via = Dungeon.level.trueDistance(pos, mob.pos) + Dungeon.level.trueDistance(mob.pos, target.pos);
             if (best == null || via < length || (via == length && mob.pos < best.pos)) {
                 best = (FireCrystalFlower) mob;
@@ -169,15 +192,11 @@ public class Deminion extends Mob {
     @Override
     protected boolean doAttack(Char enemy) {
         pendingFlower = null;
-        if (Dungeon.level.adjacent(pos, enemy.pos)) return super.doAttack(enemy);
-        if (!directShot(enemy)) {
-            // 长柄武器和精英词缀能直接够到时，仍按普通攻击结算。
-            if (super.canAttack(enemy)) return super.doAttack(enemy);
-            pendingFlower = guideFor(enemy);
-            if (pendingFlower == null) {
-                spend(TICK);
-                return true;
-            }
+        if (super.canAttack(enemy)) return super.doAttack(enemy);
+        pendingFlower = guideFor(enemy);
+        if (pendingFlower == null && !directShot(enemy)) {
+            spend(TICK);
+            return true;
         }
 
         Char aim = pendingFlower == null ? enemy : pendingFlower;

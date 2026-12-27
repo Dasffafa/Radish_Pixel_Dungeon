@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_50_Changes(changeInfos);
         add_v09_49_Changes(changeInfos);
         add_v09_48_Changes(changeInfos);
         add_v09_47_Changes(changeInfos);
@@ -70,6 +71,22 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_50_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.50", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+        changes = group(changeInfos, "rpd0950_enemies");
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_FIREBLOOM), "rpd0950_flower", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.WAND_MAGIC_MISSILE), "rpd0950_mark", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.WAND_FIREBOLT), "rpd0950_power", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.IRON_KEY), "rpd0950_prison", 1);
+        changes = group(changeInfos, "rpd0950_equipment");
+        entry(changes, new ItemSprite(ItemSpriteSheet.LAW_FRAGMENT), "rpd0950_law", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.MAGNETIC_CROWN), "rpd0950_crown", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.MEAT), "rpd0950_companion", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.BLOODBLADE1), "rpd0950_sacrifice", 1);
     }
 
     public static void add_v09_49_Changes(ArrayList<ChangeInfo> changeInfos) {

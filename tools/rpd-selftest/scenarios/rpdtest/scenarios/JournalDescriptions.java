@@ -92,8 +92,9 @@ public class JournalDescriptions implements Scenario {
 							&& !guard.journalDesc().contains(guard.equipment().name()), "不把卫兵手上的随机武器写进图鉴");
 					h.check(fiend.description().contains("4") && !fiend.journalDesc().contains("4")
 							&& fiend.journalDesc().contains(zh ? "犀利恶鬼" : "spiteful"), "恶鬼图鉴保留风味，场上可见剩余次数");
-					h.check(new Deminion().journalDesc().contains(zh ? "处处优待" : "preferential treatment"),
-							"印刻者保留原稿");
+					h.check(new Deminion().journalDesc().contains(zh ? "红色油脂" : "red grease")
+							&& new FireCrystalFlower().journalDesc().contains(zh ? "多刺的藤蔓" : "thorny vines"),
+							"印刻者、火晶花使用新稿");
 				}
 			} finally {
 				Messages.setup(old);

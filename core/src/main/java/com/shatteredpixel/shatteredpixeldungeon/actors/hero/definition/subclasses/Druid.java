@@ -130,18 +130,7 @@ public class Druid extends HeroSubClass {
 		boar.lvl = hero.lvl;
 		boar.power = animalPower( hero );
 		boar.HP = boar.HT = Math.round( (30 + hero.lvl * 1.5f) * boar.power );
-		return spawnAnimal( hero, boar, animalCost( hero, 12f ) );
-	}
-
-	public static float animalCost( Hero hero, float base ) {
-		int pts = hero.pointsInTalent( Talent.ANIMAL_COMPANION );
-		if (pts >= 3) {
-			return base + 6f;
-		}
-		if (pts >= 2) {
-			return base + 2f;
-		}
-		return base;
+		return Animal.BOAR.summon( hero, boar );
 	}
 
 	public static boolean summonWolves( Hero hero ) {
@@ -153,7 +142,7 @@ public class Druid extends HeroSubClass {
 			wolf.HP = wolf.HT = Math.round( (22 + hero.lvl / 2f) * wolf.power );
 			pack[i] = wolf;
 		}
-		return summon( hero, animalCost( hero, 16f ), animalsToReplace( hero, DruidWolf.class ), pack );
+		return Animal.WOLVES.summon( hero, pack );
 	}
 
 	public static boolean summonBear( Hero hero ) {
@@ -161,36 +150,47 @@ public class Druid extends HeroSubClass {
 		bear.lvl = hero.lvl;
 		bear.power = animalPower( hero );
 		bear.HP = bear.HT = Math.round( (60 + hero.lvl * 2.2f) * bear.power );
-		return spawnAnimal( hero, bear, animalCost( hero, 20f ) );
+		return Animal.BEAR.summon( hero, bear );
 	}
 
-	private static boolean spawnAnimal( Hero hero, Mob m, float cost ) {
-		return summon( hero, cost, animalsToReplace( hero, m.getClass() ), m );
-	}
+	public enum Animal {
+		BOAR( DruidBoar.class, 12 ),
+		WOLVES( DruidWolf.class, 16 ),
+		BEAR( DruidBear.class, 20 );
 
-	// 这次召唤会顶替掉场上哪些动物：同种的全部；其它种类已经占满名额时，其它种类也全部顶替
-	private static ArrayList<Mob> animalsToReplace( Hero hero, Class<?> newType ) {
-		int allowed = hero.pointsInTalent( Talent.ANIMAL_COMPANION ) >= 3 ? 3
-				: hero.pointsInTalent( Talent.ANIMAL_COMPANION ) >= 2 ? 2 : 1;
-		ArrayList<Mob> animals = new ArrayList<>();
-		for (Char ch : Actor.chars()) {
-			if (ch instanceof DruidBoar || ch instanceof DruidWolf || ch instanceof DruidBear) {
-				animals.add( (Mob) ch );
-			}
+		private final Class<? extends Mob> type;
+		private final int base;
+
+		Animal( Class<? extends Mob> type, int base ) {
+			this.type = type;
+			this.base = base;
 		}
-		java.util.HashSet<Class<?>> otherTypes = new java.util.HashSet<>();
-		for (Mob a : animals) {
-			if (a.getClass() != newType) {
-				otherTypes.add( a.getClass() );
-			}
+
+		public int cost( Hero hero ) {
+			return plan( hero, null );
 		}
-		ArrayList<Mob> replaced = new ArrayList<>();
-		for (Mob a : animals) {
-			if (a.getClass() == newType || otherTypes.size() >= allowed) {
-				replaced.add( a );
-			}
+
+		private boolean summon( Hero hero, Mob... fresh ) {
+			ArrayList<Mob> replaced = new ArrayList<>();
+			int cost = plan( hero, replaced );
+			return Druid.summon( hero, cost, replaced, fresh );
 		}
-		return replaced;
+
+		// 法术书与施法按本次召唤后仍会留下的其他种类计价。同种重召不叠加，整群狼只占一类。
+		private int plan( Hero hero, ArrayList<Mob> replaced ) {
+			int allowed = Math.max( 1, hero.pointsInTalent( Talent.ANIMAL_COMPANION ) );
+			java.util.HashSet<Class<?>> others = new java.util.HashSet<>();
+			for (Char ch : Actor.chars()) {
+				if (!(ch instanceof DruidBoar || ch instanceof DruidWolf || ch instanceof DruidBear)
+						|| !ch.isAlive()) continue;
+				if (ch.getClass() != type) others.add( ch.getClass() );
+				if (replaced != null) replaced.add( (Mob) ch );
+			}
+			// 现有种类已占满名额时，沿用整队替换的规则。
+			if (others.size() >= allowed) return base;
+			if (replaced != null) replaced.removeIf( mob -> mob.getClass() != type );
+			return base + 2 * others.size();
+		}
 	}
 
 	// 植物同一时间只留一株，新召唤的会顶替场上已有的任何一种

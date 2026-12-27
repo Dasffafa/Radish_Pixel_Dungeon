@@ -11,7 +11,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGuard;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.FireCrystalFlower;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RipperDemon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Scorpio;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu;
 import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
@@ -19,6 +19,7 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.events.AttackHitEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.curses.Swamp;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Spear;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -28,7 +29,7 @@ import rpdtest.Reflect;
 import rpdtest.Scenario;
 
 public class FlowerAura implements Scenario {
-	@Override public String describe() { return "火晶花全层近战点燃、独立概率、燃烧来源与射击判定"; }
+	@Override public String describe() { return "火晶花全层增幅敌对恶魔的近战、独立概率、燃烧来源与射击判定"; }
 
 	private static float left(Char ch) {
 		Burning fire = ch.buff(Burning.class);
@@ -86,22 +87,25 @@ public class FlowerAura implements Scenario {
 
 	@Override public void run(H h) {
 		Arena.start(h);
-		Rat rat = Arena.dummy(h, Arena.c(11, 10));
-		h.world("无花", () -> rolls(h, rat, 0));
+		RipperDemon demon = h.spawn(new RipperDemon(), Arena.c(11, 10));
+		h.world("无花", () -> {
+			demon.state = demon.PASSIVE;
+			rolls(h, demon, 0);
+		});
 		FireCrystalFlower far = h.spawn(new FireCrystalFlower(), Arena.c(1, 1));
 		h.world("单花与阵营", () -> {
 			far.state = far.PASSIVE;
-			rolls(h, rat, 1);
+			rolls(h, demon, 1);
 			far.alignment = Char.Alignment.ALLY;
-			h.check(!hitUntilFire(rat, Dungeon.hero), "友方花不帮助敌怪");
+			h.check(!hitUntilFire(demon, Dungeon.hero), "友方花不帮助敌怪");
 			far.alignment = Char.Alignment.ENEMY;
-			rat.alignment = Char.Alignment.ALLY;
-			h.check(!hitUntilFire(rat, Dungeon.hero), "友方不获得点燃");
-			rat.alignment = Char.Alignment.ENEMY;
+			demon.alignment = Char.Alignment.ALLY;
+			h.check(!hitUntilFire(demon, Dungeon.hero), "友方不获得点燃");
+			demon.alignment = Char.Alignment.ENEMY;
 			Reflect.set(far, "banished", true);
-			h.check(!hitUntilFire(rat, Dungeon.hero), "放逐期间失效");
+			h.check(!hitUntilFire(demon, Dungeon.hero), "放逐期间失效");
 			Reflect.set(far, "banished", false);
-			h.require(hitUntilFire(rat, Dungeon.hero), "八格外的花通过真实命中事件生效");
+			h.require(hitUntilFire(demon, Dungeon.hero), "八格外的花通过真实命中事件生效");
 			h.check(left(Dungeon.hero) == 4f, "四回合燃烧");
 		});
 		h.saveAndReload();
@@ -109,7 +113,7 @@ public class FlowerAura implements Scenario {
 		h.world("双花与抗性", () -> {
 			Hero hero = Dungeon.hero;
 			near.state = near.PASSIVE;
-			Mob source = (Mob) Actor.findChar(rat.pos);
+			Mob source = (Mob) Actor.findChar(demon.pos);
 			Char distant = Actor.findChar(far.pos);
 			h.require(left(hero) == 4f && hero.buff(Burning.class).getCauseChain().contains(distant), "读档保留燃烧来源和时长");
 			rolls(h, source, 2);
@@ -157,7 +161,12 @@ public class FlowerAura implements Scenario {
 		Scorpio shooter = h.spawn(new Scorpio(), Arena.c(15, 10));
 		h.world("隔格近战和射击", () -> {
 			h.check(!hitUntilFire(shooter, Dungeon.hero), "蝎子远程攻击不点燃");
-			h.check(hitUntilFire(guard, Dungeon.hero), "守卫长矛隔格近战点燃");
+			h.check(!hitUntilFire(guard, Dungeon.hero), "非恶魔的守卫不受增幅");
+			h.check(!hitUntilFire(near, Dungeon.hero), "火晶花自身不受增幅");
+			Mob saved = (Mob) Actor.findChar(demon.pos);
+			saved.mobEquipment.weapon = new Spear();
+			saved.pos = Arena.c(12, 10);
+			h.check(hitUntilFire(saved, Dungeon.hero), "恶魔长矛隔格近战点燃");
 			Buff.detach(Dungeon.hero, Burning.class);
 		});
 		h.examine(near.pos);

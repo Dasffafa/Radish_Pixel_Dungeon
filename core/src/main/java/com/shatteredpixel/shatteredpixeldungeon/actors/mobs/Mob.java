@@ -81,6 +81,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.Fe
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.TalentRequirement;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.FatedDraw;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Drake;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.FireCrystalFlower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.DirectableAlly;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.PrismaticImage;
@@ -223,6 +224,7 @@ public abstract class Mob extends Char {
 			}
 			firstAdded = false;
 		}
+		FireCrystalFlower.refreshPower(this);
 	}
 
 	private static final String STATE	= "state";
@@ -345,6 +347,7 @@ public abstract class Mob extends Char {
 		MagicPoint magic = MagicPoint.inst();
 		if (magic != null && magic.activeSurgerySummon() == id()) {
 			alignment = Alignment.ALLY;
+			FireCrystalFlower.refreshPower(this);
 		}
 		if (enemyID != -1 && enemy == null) enemy = (Char)Actor.findById(enemyID);
 	}

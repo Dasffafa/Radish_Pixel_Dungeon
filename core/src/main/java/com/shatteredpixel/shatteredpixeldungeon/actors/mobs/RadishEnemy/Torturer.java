@@ -59,6 +59,12 @@ public class Torturer extends Mob {
     public Item createLoot() {
         return super.createLoot().quantity(Random.Int(100,200));
     }
+
+    @Override
+    protected Char chooseEnemy() {
+        return Prisoner.guardTarget(this, super.chooseEnemy());
+    }
+
     @Override
     protected boolean canAttack(Char enemy) {
         return super.canAttack(enemy) || (Dungeon.level.distance(pos, enemy.pos) == 2

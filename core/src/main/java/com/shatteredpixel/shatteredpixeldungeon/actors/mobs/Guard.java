@@ -207,19 +207,8 @@ public class Guard extends Mob {
 		}
 	}
 
-
 	@Override
 	protected Char chooseEnemy() {
-		for (Mob mob : Dungeon.level.mobs) {
-			if (!(mob == this)
-					&& mob.alignment != Alignment.NEUTRAL
-					&& !mob.isInvulnerable(getClass())
-					&& !(alignment == Alignment.ALLY && mob.alignment == Alignment.ALLY)
-					&& mob instanceof Prisoner
-					&& fieldOfView[mob.pos]) {
-				return mob;
-			}
-		}
-		return super.chooseEnemy();
+		return Prisoner.guardTarget(this, super.chooseEnemy());
 	}
 }

@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.Challenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Deminion;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.FireCrystalFlower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
@@ -23,7 +24,7 @@ import rpdtest.Reflect;
 import rpdtest.Scenario;
 
 public class FlowerGuide implements Scenario {
-	@Override public String describe() { return "印刻者只在直射受阻时借花，核对两段弹道、视野、阵营和回调"; }
+	@Override public String describe() { return "印刻者借花绕过阻挡，核对两段弹道、视野、阵营和回调"; }
 
 	public static class Caster extends Deminion {
 		int callbacks;
@@ -48,7 +49,7 @@ public class FlowerGuide implements Scenario {
 	}
 
 	private static void aim(HitCheckEvent event) {
-		if (event.getAttacker() instanceof Caster) event.forceHit();
+		if (event.getAttacker() instanceof Caster || event.getAttacker() instanceof FireCrystalFlower) event.forceHit();
 	}
 
 	@Override public void run(H h) {
@@ -82,6 +83,9 @@ public class FlowerGuide implements Scenario {
 			Buff.affect(flower, Paralysis.class, 4f);
 			h.check(!caster.canAim(), "花被麻痹");
 			Buff.detach(flower, Paralysis.class);
+			Buff.affect(flower, Challenge.SpectatorFreeze.class, 3f);
+			h.check(!caster.canAim(), "不能借用决斗中的旁观者");
+			Buff.detach(flower, Challenge.SpectatorFreeze.class);
 			Buff.affect(flower, Charm.class, 4f).object = hero.id();
 			h.check(!caster.canAim(), "花被英雄魅惑");
 			Buff.detach(flower, Charm.class);
@@ -95,7 +99,7 @@ public class FlowerGuide implements Scenario {
 			h.check(!caster.canAim(), "友方印刻者不参与");
 			caster.alignment = Char.Alignment.ENEMY;
 			flower.alignment = Char.Alignment.ALLY;
-			h.check(!caster.canAim(), "友方花不参与");
+			h.check(caster.canAim(), "不限花的阵营");
 			flower.alignment = Char.Alignment.ENEMY;
 			caster.aggro(hero);
 			h.require(caster.canAim() && caster.sprite.visible && flower.sprite.visible, "可见时走动画回调");
@@ -109,7 +113,7 @@ public class FlowerGuide implements Scenario {
 			h.world("一次法术只引出一枚火球", () -> {
 				int loss = hero.HT - hero.HP;
 				// 英雄取回行动权前可能已结算第一次燃烧，不能把整回合失血当成火球直伤。
-				h.check(fireballs == 1 && direct >= 3 && direct <= 6 && hero.buff(Burning.class) != null,
+				h.check(fireballs == 1 && direct >= 4 && direct <= 8 && hero.buff(Burning.class) != null,
 						"英雄收到 " + fireballs + " 枚火球，直伤 " + direct);
 				h.check(loss == direct + burning, "本回合总失血 " + loss + "，其中燃烧 " + burning);
 				h.check(caster.callbacks == 1 && caster.HP == caster.HT && caster.buff(Burning.class) == null,

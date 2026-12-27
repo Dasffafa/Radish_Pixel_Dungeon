@@ -50,7 +50,7 @@ public class DruidSpellbook implements Scenario {
 		});
 		h.input("再次打开法术书", energy::doAction);
 		WndDruidSkills changed = h.findWindow(WndDruidSkills.class);
-		checkCosts(h, changed, new int[]{18, 22, 26, 15, 10, 30, 3, 8, 14, 28});
+		checkCosts(h, changed, new int[]{12, 16, 20, 15, 10, 30, 3, 8, 14, 28});
 		checkDetail(h, changed, 6, "onLongClick", 3, "long-press");
 		h.input("打开说明页", () -> GameScene.show(new WndDruidSkills(energy, true)));
 		WndDruidSkills info = h.findWindow(WndDruidSkills.class);

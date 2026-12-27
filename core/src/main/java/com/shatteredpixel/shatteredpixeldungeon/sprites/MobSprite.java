@@ -22,8 +22,12 @@
 package com.shatteredpixel.shatteredpixeldungeon.sprites;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Warden;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.WardenPrototype;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SparkParticle;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.particles.Emitter;
 import com.watabou.noosa.tweeners.AlphaTweener;
 import com.watabou.noosa.tweeners.ScaleTweener;
 import com.watabou.utils.PointF;
@@ -34,10 +38,26 @@ public class MobSprite extends CharSprite {
 	private static final float FADE_TIME	= 3f;
 	private static final float FALL_TIME	= 1f;
 	
+	private float sparkDelay;
+
 	@Override
 	public void update() {
 		sleeping = ch != null && ch.isAlive() && ((Mob)ch).state == ((Mob)ch).SLEEPING;
 		super.update();
+		// 蛇咬挑战会替换典狱长的精灵，两种外观都要指明正在唤醒哪台原型机。
+		if (visible && ch instanceof Warden && ch.sprite == this && !Emitter.freezeEmitters) {
+			showActivation((Warden) ch);
+		}
+	}
+
+	private void showActivation(Warden warden) {
+		sparkDelay -= Game.elapsed;
+		if (sparkDelay > 0) return;
+		WardenPrototype target = warden.activationTarget();
+		if (target == null || target.sprite == null || !target.sprite.visible) return;
+		Emitter sparks = target.sprite.emitter();
+		if (sparks != null) sparks.burst( SparkParticle.STATIC, 3 );
+		sparkDelay = 0.22f;
 	}
 	
 	@Override

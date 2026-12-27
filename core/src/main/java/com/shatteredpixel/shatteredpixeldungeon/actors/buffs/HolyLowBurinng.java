@@ -23,7 +23,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.food.ChargrilledMeat;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.FrozenCarpaccio;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -98,14 +97,14 @@ public class HolyLowBurinng extends Buff implements Hero.Doom {
                 burnIncrement++;
 
                 //at 4+ turns, there is a (turns-3)/3 chance an item burns
-                if (Random.Int(3) < (burnIncrement - 3)){
+                if (Burning.rollPackFire(burnIncrement)){
                     burnIncrement = 0;
 
                     ArrayList<Item> burnable = new ArrayList<>();
                     //does not reach inside of containers
                     if (!hero.belongings.lostInventory()) {
                         for (Item i : hero.belongings.backpack.items) {
-                            if (!i.unique && (i instanceof Scroll || i instanceof MysteryMeat || i instanceof FrozenCarpaccio)) {
+                            if (Burning.canBurnInPack(i)) {
                                 burnable.add(i);
                             }
                         }
@@ -132,7 +131,7 @@ public class HolyLowBurinng extends Buff implements Hero.Doom {
 
                 Item item = ((Thief) target).item;
 
-                if (!item.unique && item instanceof Scroll) {
+                if (Burning.burnsToAsh(item)) {
                     target.sprite.emitter().burst( ElmoParticle.FACTORY, 6 );
                     ((Thief)target).item = null;
                 } else if (item instanceof MysteryMeat) {
