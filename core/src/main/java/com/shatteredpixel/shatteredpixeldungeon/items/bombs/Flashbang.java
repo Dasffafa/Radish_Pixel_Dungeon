@@ -41,21 +41,16 @@ public class Flashbang extends Bomb {
 	public void explode(int cell) {
 		super.explode(cell);
 
-		Level l = Dungeon.level;
+		Level level = Dungeon.level;
+		int strength = Math.max(0, level());
 		for (Char ch : Actor.chars()){
-			if (ch.fieldOfView != null && ch.fieldOfView[cell]){
-				int power = 16 - 4*l.distance(ch.pos, cell);
-				if (level() > 0) power = Math.min(16, power + level() * 4);
-				if (power > 0){
-					Buff.prolong(ch, Blindness.class, power);
-					Buff.prolong(ch, Cripple.class, power);
-					if (ch == Dungeon.hero){
-						GameScene.flash(0x80FFFFFF);
-					}
-				}
-			}
+			int power = Math.min(16, 16 + 4 * strength - 4 * level.distance(ch.pos, cell));
+			if (power <= 0 || !level.canSeeNow(ch, cell)) continue;
+
+			Buff.prolong(ch, Blindness.class, power);
+			Buff.prolong(ch, Cripple.class, power);
+			if (ch == Dungeon.hero) GameScene.flash(0x80FFFFFF);
 		}
-		
 	}
 	
 	@Override

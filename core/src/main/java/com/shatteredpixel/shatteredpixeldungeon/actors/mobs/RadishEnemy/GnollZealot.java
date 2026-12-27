@@ -86,9 +86,8 @@ public class GnollZealot extends Mob {
 
         for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
             if (mob instanceof GnollZealot
-                    && mob.state != mob.SLEEPING && mob.isAlive()
-                    && mob.fieldOfView != null
-                    && mob.fieldOfView[Dungeon.hero.pos]) {
+                    && mob.state != mob.SLEEPING && mob.HP < mob.HT
+                    && Dungeon.level.canSeeNow(mob, Dungeon.hero.pos)) {
                 mob.heal(healAmount);
             }
         }

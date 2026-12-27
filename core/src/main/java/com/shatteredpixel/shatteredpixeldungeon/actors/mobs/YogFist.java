@@ -44,6 +44,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Ooze;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Sheep;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
@@ -64,6 +65,8 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
+import java.util.ArrayList;
+
 public abstract class YogFist extends Mob {
 
 	{
@@ -80,6 +83,64 @@ public abstract class YogFist extends Mob {
 
 		properties.add(Property.BOSS);
 		properties.add(Property.DEMONIC);
+	}
+
+	private boolean canLand(int cell, boolean replaceSheep) {
+		Level level = Dungeon.level;
+		if (!level.insideMap(cell) || !level.passable[cell] || level.solid[cell]
+				|| (Char.hasProp(this, Property.LARGE) && !level.openSpace[cell])) return false;
+		Char occupant = Actor.findChar(cell);
+		return occupant == null || (replaceSheep && occupant instanceof Sheep);
+	}
+
+	int landingCell(boolean summoning) {
+		Level level = Dungeon.level;
+		int center = level.exit() + level.width();
+		if (!Dungeon.isChallenged(Challenges.STRONGER_BOSSES) && canLand(center, summoning)) return center;
+		if (canLand(center-1, summoning)) return center-1;
+		if (canLand(center+1, summoning)) return center+1;
+		if (canLand(center, summoning)) return center;
+
+		// 出口是墙。三格都被占住时，沿通路寻找离台阶最近的空地。
+		if (!level.insideMap(center)) return -1;
+		PathFinder.buildDistanceMap(center, level.passable);
+		int best = -1;
+		int distance = Integer.MAX_VALUE;
+		for (int i = 0; i < level.length(); i++) {
+			if (PathFinder.distance[i] < distance && canLand(i, false)) {
+				best = i;
+				distance = PathFinder.distance[i];
+			}
+		}
+		return best;
+	}
+
+	@Override
+	public void restoreEnemy() {
+		super.restoreEnemy();
+		// 旧档中两只拳头可能叠在封死的出口。等本层角色全部登记后再补位。
+		if (pos == Dungeon.level.exit() && Dungeon.level.solid[pos]) {
+			int cell = landingCell(false);
+			if (cell != -1) pos = cell;
+		}
+	}
+
+	protected final void retreat() {
+		Level level = Dungeon.level;
+		int exit = level.exit();
+		PathFinder.buildDistanceMap(exit, level.passable);
+		// 只在出口可达、英雄看不见的空地中等概率选择。没有落点时留在原地。
+		ArrayList<Integer> cells = new ArrayList<>();
+		for (int cell = 0; cell < level.length(); cell++) {
+			if (cell != exit && !level.heroFOV[cell]
+					&& PathFinder.distance[cell] != Integer.MAX_VALUE && canLand(cell, false)) {
+				cells.add(cell);
+			}
+		}
+		if (cells.isEmpty()) return;
+		ScrollOfTeleportation.appear(this, Random.element(cells));
+		state = WANDERING;
+		GLog.w(Messages.get(this, "teleport"));
 	}
 
 	private float rangedCooldown;
@@ -530,17 +591,8 @@ public abstract class YogFist extends Mob {
 			if (isAlive() && beforeHP > HT/2 && HP < HT/2){
 				HP = HT/2;
 				Buff.prolong( Dungeon.hero, Blindness.class, Blindness.DURATION*1.5f );
-				int i;
-				do {
-					i = Random.Int(Dungeon.level.length());
-				} while (Dungeon.level.heroFOV[i]
-						|| Dungeon.level.solid[i]
-						|| Actor.findChar(i) != null
-						|| PathFinder.getStep(i, Dungeon.level.exit(), Dungeon.level.passable) == -1);
-				ScrollOfTeleportation.appear(this, i);
-				state = WANDERING;
+				retreat();
 				GameScene.flash(0x80FFFFFF);
-				GLog.w( Messages.get( this, "teleport" ));
 			} else if (!isAlive()){
 				Buff.prolong( Dungeon.hero, Blindness.class, Blindness.DURATION*3f );
 				GameScene.flash(0x80FFFFFF);
@@ -603,17 +655,8 @@ public abstract class YogFist extends Mob {
 				if (l != null){
 					l.detach();
 				}
-				int i;
-				do {
-					i = Random.Int(Dungeon.level.length());
-				} while (Dungeon.level.heroFOV[i]
-						|| Dungeon.level.solid[i]
-						|| Actor.findChar(i) != null
-						|| PathFinder.getStep(i, Dungeon.level.exit(), Dungeon.level.passable) == -1);
-				ScrollOfTeleportation.appear(this, i);
-				state = WANDERING;
+				retreat();
 				GameScene.flash(0, false);
-				GLog.w( Messages.get( this, "teleport" ));
 			} else if (!isAlive()){
 				Light l = Dungeon.hero.buff(Light.class);
 				if (l != null){

@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
@@ -41,14 +42,17 @@ import java.util.List;
 public class DelayedRockFall extends FlavourBuff {
 
 	private int[] rockPositions;
-	private ArrayList<Emitter> rockEmitters = new ArrayList<>();
+	private final ArrayList<Emitter> rockEmitters = new ArrayList<>();
+	private volatile int warningId;
 
 	public void setRockPositions( List<Integer> rockPositions ) {
+		if (!(target instanceof Mob) || !target.buffs().contains(this)) return;
 		this.rockPositions = new int[rockPositions.size()];
 		for (int i = 0; i < rockPositions.size(); i++){
 			this.rockPositions[i] = rockPositions.get(i);
 		}
 
+		postpone(Dungeon.hero.cooldown());
 		fx(true);
 	}
 
@@ -68,7 +72,6 @@ public class DelayedRockFall extends FlavourBuff {
 		PixelScene.shake( 3, 0.7f );
 		Sample.INSTANCE.play(Assets.Sounds.ROCKS);
 
-		detach();
 		return super.act();
 	}
 
@@ -82,18 +85,19 @@ public class DelayedRockFall extends FlavourBuff {
 
 	@Override
 	public void fx(boolean on) {
-		if (on && rockPositions != null){
-			for (int i : this.rockPositions){
-				Emitter e = CellEmitter.get(i);
-				e.y -= DungeonTilemap.SIZE*0.2f;
-				e.height *= 0.4f;
-				e.pour(EarthParticle.FALLING, 0.1f);
-				rockEmitters.add(e);
-			}
-		} else {
-			for (Emitter e : rockEmitters){
-				e.on = false;
-			}
+		int id = ++warningId;
+		for (Emitter e : rockEmitters) e.on = false;
+		rockEmitters.clear();
+		if (!on || rockPositions == null || !(target instanceof Mob)
+				|| target.sprite == null || target.sprite.parent == null) return;
+
+		for (int cell : rockPositions) {
+			((Mob) target).showWarningCell(cell, () -> id == warningId);
+			Emitter e = CellEmitter.get(cell);
+			e.y -= DungeonTilemap.SIZE * 0.2f;
+			e.height *= 0.4f;
+			e.pour(EarthParticle.FALLING, 0.1f);
+			rockEmitters.add(e);
 		}
 	}
 

@@ -36,7 +36,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
-import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -50,7 +49,6 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
-import com.watabou.utils.GameMath;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
@@ -167,44 +165,42 @@ public class CrystalSpire extends Mob {
 
 			PixelScene.shake( 1, 0.7f );
 			Sample.INSTANCE.play( Assets.Sounds.SHATTER );
-
-			if (!targetedCells.isEmpty()){
-				for (int i : targetedCells.get(0)){
-					sprite.parent.add(new TargetedCell(i, 0xFF0000));
-				}
-			}
-
 		}
 
-		if (hits < 3 || !enemySeen){
-			spend(TICK);
-			return true;
-		} else {
-
-			if (abilityCooldown <= 0){
-
+		if (hits >= 3 && enemySeen) {
+			if (abilityCooldown <= 0) {
 				if (Random.Int(2) == 0) {
 					diamondAOEAttack();
 				} else {
 					lineAttack();
 				}
-
-				for (int i : targetedCells.get(0)){
-					sprite.parent.add(new TargetedCell(i, 0xFF0000));
-				}
-
 				abilityCooldown += ABILITY_CD;
-
-				spend(GameMath.gate(TICK, (int)Math.ceil(Dungeon.hero.cooldown()), 3*TICK));
-				Dungeon.hero.interrupt();
 			} else {
-				abilityCooldown -= 1;
-				spend(TICK);
+				abilityCooldown--;
 			}
-
 		}
 
+		if (targetedCells.isEmpty()) {
+			spend(TICK);
+		} else {
+			// 后两波也各留一次躲避机会，红框只显示下一波。
+			showSpikes();
+			spendWarningTurn();
+			Dungeon.hero.interrupt();
+		}
 		return true;
+	}
+
+	private void showSpikes() {
+		if (!targetedCells.isEmpty()) {
+			showWarningCells(targetedCells.get(0), () -> !targetedCells.isEmpty());
+		}
+	}
+
+	@Override
+	public void updateSpriteState() {
+		super.updateSpriteState();
+		showSpikes();
 	}
 
 	public static class SpireSpike{}

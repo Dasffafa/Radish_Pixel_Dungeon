@@ -29,7 +29,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Light;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
-import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -43,7 +42,9 @@ import com.watabou.utils.GameMath;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
-public class RipperDemon extends Mob {
+import java.util.Collections;
+
+public class RipperDemon extends Mob implements Mob.MovingWarning {
 
 	{
 		spriteClass = RipperSprite.class;
@@ -104,7 +105,7 @@ public class RipperDemon extends Mob {
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 		lastEnemyPos = bundle.getInt(LAST_ENEMY_POS);
-		leapPos = bundle.getInt(LEAP_POS);
+		leapPos = bundle.contains(LEAP_POS) ? bundle.getInt(LEAP_POS) : -1;
 		leapCooldown = bundle.getFloat(LEAP_CD);
 	}
 
@@ -112,7 +113,7 @@ public class RipperDemon extends Mob {
 
 	@Override
 	protected boolean act() {
-		if (state == WANDERING){
+		if (state != HUNTING || !Dungeon.level.insideMap(leapPos)) {
 			leapPos = -1;
 		}
 
@@ -134,6 +135,19 @@ public class RipperDemon extends Mob {
 
 	private int leapPos = -1;
 	private float leapCooldown = 0;
+
+	@Override
+	public void updateSpriteState() {
+		super.updateSpriteState();
+		refreshWarning();
+	}
+
+	@Override
+	public void refreshWarning() {
+		if (state != HUNTING || !Dungeon.level.insideMap(leapPos)) return;
+		int impact = new Ballistica(pos, leapPos, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID).collisionPos;
+		showWarningCells(Collections.singletonList(impact), () -> leapPos != -1 && state == HUNTING);
+	}
 
 	public class Hunting extends Mob.Hunting {
 
@@ -186,7 +200,9 @@ public class RipperDemon extends Mob {
 								leapVictim.sprite.flash();
 								Sample.INSTANCE.play(Assets.Sounds.HIT);
 							} else {
-								enemy.sprite.showStatus( CharSprite.NEUTRAL, enemy.defenseVerb() );
+								// 蓄力后换位时，实际挡下跳跃的角色才应消耗格挡。
+								String verb = leapVictim.defenseVerb();
+								if (leapVictim.sprite != null) leapVictim.sprite.showStatus(CharSprite.NEUTRAL, verb);
 								Sample.INSTANCE.play(Assets.Sounds.MISS);
 							}
 						}
@@ -244,11 +260,12 @@ public class RipperDemon extends Mob {
 					if (b.collisionPos == targetPos){
 						//get ready to leap
 						leapPos = targetPos;
-						//don't want to overly punish players with slow move or attack speed
-						spend(GameMath.gate(attackDelay(), (int)Math.ceil(enemy.cooldown()), 3*attackDelay()));
+						// 追击盟友时也可能预判到英雄脚下。
+						if (enemy == Dungeon.hero || leapPos == Dungeon.hero.pos) spendWarningAttack(attackDelay());
+						else spend(GameMath.gate(attackDelay(), (int)Math.ceil(enemy.cooldown()), 3*attackDelay()));
+						refreshWarning();
 						if (Dungeon.level.heroFOV[pos] || Dungeon.level.heroFOV[leapPos]){
 							GLog.w(Messages.get(RipperDemon.this, "leap"));
-							sprite.parent.addToBack(new TargetedCell(leapPos, 0xFF0000));
 							// Snake Bite challenge: call leapPrep() via reflection
 							if (sprite instanceof RipperSprite){
 								((RipperSprite)sprite).leapPrep( leapPos );

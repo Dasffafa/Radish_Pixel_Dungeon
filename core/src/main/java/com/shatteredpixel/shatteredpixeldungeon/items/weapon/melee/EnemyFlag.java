@@ -5,6 +5,8 @@ import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSleep;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -69,11 +71,12 @@ public class EnemyFlag extends MeleeWeapon {
                 return true;
             }
             for (Mob mob : Dungeon.level.mobs.toArray( new Mob[0] )) {
-                if (mob.alignment != Char.Alignment.ALLY && mob.state == mob.SLEEPING) {
-                    if (mob.fieldOfView != null && mob.fieldOfView.length > hero.pos && mob.fieldOfView[hero.pos]) {
-                        mob.state = mob.HUNTING;
-                        mob.beckon(mob.pos);
-                    }
+                if (mob.alignment == Char.Alignment.ENEMY && mob.state == mob.SLEEPING
+                        && mob.buff(Sleep.class) == null && mob.buff(MagicalSleep.class) == null
+                        && Dungeon.level.canSeeNow(mob, hero.pos)) {
+                    // 先让怪物决定是否响应，不能跳过地卜师等怪物的特殊唤醒条件。
+                    mob.beckon(hero.pos);
+                    if (mob.state == mob.WANDERING) mob.aggro(hero);
                 }
             }
             spend( TICK );

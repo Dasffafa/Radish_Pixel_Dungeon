@@ -43,9 +43,7 @@ public class Dazzling extends Weapon.Enchantment {
 		float procChance = 1/10f * procChanceMultiplier(attacker);
 		if (Random.Float() < procChance) {
 			for (Char ch : Actor.chars()){
-				if (ch.fieldOfView != null
-						&& defender.pos >= 0 && defender.pos < ch.fieldOfView.length
-						&& ch.fieldOfView[defender.pos]){
+				if (Dungeon.level.canSeeNow(ch, defender.pos)){
 					Buff.prolong(ch, Blindness.class, ch == attacker ? Blindness.DURATION : Blindness.DURATION/2f);
 					if (ch == Dungeon.hero){
 						GameScene.flash(0x80FFFFFF);

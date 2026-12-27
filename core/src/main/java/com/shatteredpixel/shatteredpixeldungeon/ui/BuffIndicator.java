@@ -44,6 +44,11 @@ import java.util.LinkedHashMap;
 
 public class BuffIndicator extends Component {
 
+	// 与普通状态共用计数和查看窗口。没有生效的被动能力时返回 null。
+	public interface PassiveStatus {
+		Buff passiveStatus();
+	}
+
 	//transparent icon
 	public static final String NONE = "none";
 
@@ -220,6 +225,10 @@ public class BuffIndicator extends Component {
 	protected void layout() {
 
 		ArrayList<Buff> newBuffs = new ArrayList<>();
+		if (ch instanceof PassiveStatus) {
+			Buff status = ((PassiveStatus) ch).passiveStatus();
+			if (status != null) newBuffs.add(status);
+		}
 		for (Buff buff : ch.buffs()) {
 			if (!NONE.equals(buff.icon())) {
 				newBuffs.add(buff);

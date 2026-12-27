@@ -854,21 +854,25 @@ public abstract class Mob extends Char {
 	// 默认红框按秒淡出。需要玩家走位的标记随本次瞄准结束，重建精灵时替换旧标记。
 	protected final void showWarningCells(Iterable<Integer> cells, BooleanSupplier warningValid) {
 		final int id = ++cellWarningId;
-		Level level = Dungeon.level;
-		if (level == null || sprite == null || sprite.parent == null) return;
 		for (int cell : cells) {
-			if (!level.insideMap(cell)) continue;
-			TargetedCell warning = new TargetedCell(cell, 0xFF0000) {
-				@Override
-				public void update() {
-					if (id != cellWarningId || Dungeon.level != level || !level.mobs.contains(Mob.this)
-							|| !warningValid.getAsBoolean()) killAndErase();
-					else visible = level.heroFOV[cell];
-				}
-			};
-			warning.visible = level.heroFOV[cell];
-			sprite.parent.addToBack(warning);
+			showWarningCell(cell, () -> id == cellWarningId && warningValid.getAsBoolean());
 		}
+	}
+
+	// 落石由各自的延迟效果控制，不能让下一次瞄准清掉仍未落下的石头。
+	final void showWarningCell(int cell, BooleanSupplier warningValid) {
+		Level level = Dungeon.level;
+		if (level == null || sprite == null || sprite.parent == null || !level.insideMap(cell)) return;
+		TargetedCell warning = new TargetedCell(cell, 0xFF0000) {
+			@Override
+			public void update() {
+				if (Dungeon.level != level || !level.mobs.contains(Mob.this)
+						|| !warningValid.getAsBoolean()) killAndErase();
+				else visible = level.heroFOV[cell];
+			}
+		};
+		warning.visible = level.heroFOV[cell];
+		sprite.parent.addToBack(warning);
 	}
 
 	public float attackDelay() {

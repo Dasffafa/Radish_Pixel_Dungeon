@@ -38,7 +38,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Sheep;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Beam;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
-import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.PurpleParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
@@ -54,9 +53,9 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Music;
+import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
-import com.watabou.utils.GameMath;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
@@ -106,6 +105,7 @@ public class YogDzewa extends Mob {
 	}
 
 	private ArrayList<Class> fistSummons = new ArrayList<>();
+	private final ArrayList<YogFist> waitingFists = new ArrayList<>();
 	private ArrayList<Class> challengeSummons = new ArrayList<>();
 	{
 		//offset seed slightly to avoid output patterns
@@ -158,6 +158,22 @@ public class YogDzewa extends Mob {
 		return INFINITE_ACCURACY;
 	}
 
+	private void showBeams() {
+		if (targetedCells.isEmpty()) return;
+		// 先排除封死退路而取消的光束，再把交叠的射线合在一起显示。
+		HashSet<Integer> cells = new HashSet<>();
+		for (int target : targetedCells) {
+			cells.addAll(new Ballistica(pos, target, Ballistica.WONT_STOP).path);
+		}
+		showWarningCells(cells, () -> !targetedCells.isEmpty());
+	}
+
+	@Override
+	public void updateSpriteState() {
+		super.updateSpriteState();
+		showBeams();
+	}
+
 	@Override
 	protected boolean act() {
 		//char logic
@@ -186,7 +202,9 @@ public class YogDzewa extends Mob {
 			}
 		}
 
-		if (phase == 4 && findFist() == null){
+		if (!waitingFists.isEmpty()) waitingFists.removeIf(this::placeFist);
+
+		if (phase == 4 && !hasFist()){
 			yell(Messages.get(this, "hope"));
 			summonCooldown = -15; //summon a burst of minions!
 			phase = 5;
@@ -290,16 +308,8 @@ public class YogDzewa extends Mob {
 				if (allAdjTargeted){
 					targetedCells.remove(targetedCells.size()-1);
 				}
-				for (int i : targetedCells){
-					Ballistica b = new Ballistica(pos, i, Ballistica.WONT_STOP);
-					for (int p : b.path){
-						sprite.parent.add(new TargetedCell(p, 0xFF0000));
-						affectedCells.add(p);
-					}
-				}
-
-				//don't want to overly punish players with slow move or attack speed
-				spend(GameMath.gate(TICK, (int)Math.ceil(Dungeon.hero.cooldown()), 3*TICK));
+				showBeams();
+				spendWarningAttack(TICK);
 				Dungeon.hero.interrupt();
 
 				abilityCooldown += Random.NormalFloat(MIN_ABILITY_CD, MAX_ABILITY_CD);
@@ -347,7 +357,7 @@ public class YogDzewa extends Mob {
 
 					summonCooldown += Random.NormalFloat(MIN_SUMMON_CD, MAX_SUMMON_CD);
 					summonCooldown -= (phase - 1);
-					if (findFist() != null){
+					if (hasFist()){
 						summonCooldown += MIN_SUMMON_CD - (phase - 1);
 					}
 				} else {
@@ -378,7 +388,7 @@ public class YogDzewa extends Mob {
 
 	@Override
 	public boolean isInvulnerable(Class effect) {
-		return phase == 0 || findFist() != null || super.isInvulnerable(effect);
+		return phase == 0 || hasFist() || super.isInvulnerable(effect);
 	}
 
 	@Override
@@ -387,7 +397,7 @@ public class YogDzewa extends Mob {
 		int preHP = HP;
 		super.damage( info );
 
-		if (phase == 0 || findFist() != null) return;
+		if (phase == 0 || hasFist()) return;
 
 		if (phase < 4) {
 			HP = Math.max(HP, HT - 300 * phase);
@@ -434,8 +444,6 @@ public class YogDzewa extends Mob {
 	}
 
 	public void addFist(YogFist fist){
-		fist.pos = Dungeon.level.exit();
-
 		CellEmitter.get(Dungeon.level.exit()-1).burst(ShadowParticle.UP, 25);
 		CellEmitter.get(Dungeon.level.exit()).burst(ShadowParticle.UP, 100);
 		CellEmitter.get(Dungeon.level.exit()+1).burst(ShadowParticle.UP, 25);
@@ -443,18 +451,14 @@ public class YogDzewa extends Mob {
 		if (abilityCooldown < 5) abilityCooldown = 5;
 		if (summonCooldown < 5) summonCooldown = 5;
 
-		int targetPos = Dungeon.level.exit() + Dungeon.level.width();
+		// 全场无空位时保留这只拳头，下一次行动再试，不跳过当前阶段。
+		if (!placeFist(fist)) waitingFists.add(fist);
+	}
 
-		if (!Dungeon.isChallenged(Challenges.STRONGER_BOSSES)
-				&& (Actor.findChar(targetPos) == null || Actor.findChar(targetPos) instanceof Sheep)){
-			fist.pos = targetPos;
-		} else if (Actor.findChar(targetPos-1) == null || Actor.findChar(targetPos-1) instanceof Sheep){
-			fist.pos = targetPos-1;
-		} else if (Actor.findChar(targetPos+1) == null || Actor.findChar(targetPos+1) instanceof Sheep){
-			fist.pos = targetPos+1;
-		} else if (Actor.findChar(targetPos) == null || Actor.findChar(targetPos) instanceof Sheep){
-			fist.pos = targetPos;
-		}
+	private boolean placeFist(YogFist fist) {
+		int cell = fist.landingCell(true);
+		if (cell == -1) return false;
+		fist.pos = cell;
 
 		if (Actor.findChar(fist.pos) instanceof Sheep){
 			Actor.findChar(fist.pos).die(null);
@@ -463,6 +467,7 @@ public class YogDzewa extends Mob {
 		GameScene.add(fist, 4);
 		Actor.add( new Pushing( fist, Dungeon.level.exit(), fist.pos ) );
 		Dungeon.level.occupyCell(fist);
+		return true;
 	}
 
 	public void updateVisibility( Level level ){
@@ -482,13 +487,12 @@ public class YogDzewa extends Mob {
 		}
 	}
 
-	private YogFist findFist(){
-		for ( Char c : Actor.chars() ){
-			if (c instanceof YogFist){
-				return (YogFist) c;
-			}
+	private boolean hasFist() {
+		if (!waitingFists.isEmpty()) return true;
+		for (Char ch : Actor.chars()) {
+			if (ch instanceof YogFist) return true;
 		}
-		return null;
+		return false;
 	}
 
 	@Override
@@ -581,6 +585,7 @@ public class YogDzewa extends Mob {
 	private static final String REGULAR_SUMMONS = "regular_summons";
 	private static final String CHALLENGE_SUMMONS = "challenges_summons";
 
+	private static final String WAITING_FISTS = "waiting_fists";
 	private static final String TARGETED_CELLS = "targeted_cells";
 
 	@Override
@@ -591,6 +596,7 @@ public class YogDzewa extends Mob {
 		bundle.put(ABILITY_CD, abilityCooldown);
 		bundle.put(SUMMON_CD, summonCooldown);
 
+		if (!waitingFists.isEmpty()) bundle.put(WAITING_FISTS, waitingFists);
 		bundle.put(FIST_SUMMONS, fistSummons.toArray(new Class[0]));
 		bundle.put(CHALLENGE_SUMMONS, challengeSummons.toArray(new Class[0]));
 		bundle.put(REGULAR_SUMMONS, regularSummons.toArray(new Class[0]));
@@ -614,6 +620,12 @@ public class YogDzewa extends Mob {
 		abilityCooldown = bundle.getFloat(ABILITY_CD);
 		summonCooldown = bundle.getFloat(SUMMON_CD);
 
+		waitingFists.clear();
+		if (bundle.contains(WAITING_FISTS)) {
+			for (Bundlable fist : bundle.getCollection(WAITING_FISTS)) {
+				if (fist instanceof YogFist) waitingFists.add((YogFist) fist);
+			}
+		}
 		fistSummons.clear();
 		Collections.addAll(fistSummons, bundle.getClassArray(FIST_SUMMONS));
 		challengeSummons.clear();

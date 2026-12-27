@@ -7,13 +7,14 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
-//import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
+import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfSirensSong;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.MayflySprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.SnakeSprite;
 import com.watabou.utils.Random;
 
 public class Mayfly extends Mob {
@@ -112,9 +113,7 @@ public class Mayfly extends Mob {
                     int healthHalo = HealRoll();
                     Dungeon.hero.heal(healthHalo);
                     Dungeon.hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), healthHalo);
-                    if (sprite != null && (sprite.visible)) {
-                        sprite.zap(Dungeon.hero.pos);
-                    }
+                    showHeal(Dungeon.hero.pos, isAct);
                 }
             }
         } else if (state == HUNTING) {
@@ -138,14 +137,33 @@ public class Mayfly extends Mob {
                 int healthHalo = HealRoll();
                 target.heal(healthHalo);
                 target.sprite.emitter().burst(Speck.factory(Speck.HEALING), healthHalo);
-                if (sprite != null && sprite.visible) {
-                    sprite.zap(target.pos);
-                }
+                showHeal(target.pos, isAct);
             }
         }
 
         return isAct;
     }
+
+    // 治疗附带在本次行动上。保留攻击或清障正在等待的动画回调，治疗飞弹不再结算回合。
+    private void showHeal(int cell, boolean actionDone) {
+        CharSprite source = sprite;
+        if (source == null || !source.visible || source.parent == null) return;
+        boolean snake = source instanceof SnakeSprite;
+        if (actionDone && snake) {
+            // 蛇咬会自动为无回调的施法补一次攻击，显式指定它只播放飞弹。
+            source.zap(cell, () -> {
+                if (source.parent != null) {
+                    MagicMissile.boltFromChar(source.parent, MagicMissile.FOLIAGE, source, cell, null);
+                }
+            });
+            return;
+        }
+        if (actionDone) source.zap(cell, null);
+        else source.turnTo(pos, cell);
+        MagicMissile.boltFromChar(source.parent, snake ? MagicMissile.FOLIAGE : MagicMissile.BLOOD_CONE,
+                source, cell, null);
+    }
+
     @Override
     public int attackSkill( Char target ) {
         return 8;

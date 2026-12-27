@@ -38,7 +38,6 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.ShieldHalo;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
-import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.EarthParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold;
@@ -64,6 +63,8 @@ import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.function.BooleanSupplier;
 
 public class GnollGeomancer extends Mob {
 
@@ -94,11 +95,22 @@ public class GnollGeomancer extends Mob {
 	private int abilityCooldown = Random.NormalIntRange(3, 5);
 	private boolean lastAbilityWasRockfall;
 
-	private int[] throwingRocksFromPos = null;
+	private volatile int[] throwingRocksFromPos = null;
 	private int throwingRockToPos = -1; //only need 1 to pos, it's always the same.
 
 	private int sapperID = -1;
 	private int[] sapperSpawns = null;
+
+	@Override
+	public void updateSpriteState() {
+		super.updateSpriteState();
+		showThrowWarning();
+	}
+
+	private void showThrowWarning() {
+		int[] rocks = throwingRocksFromPos;
+		if (rocks != null) showRockPaths(this, throwingRockToPos, () -> throwingRocksFromPos == rocks, rocks);
+	}
 
 	@Override
 	protected boolean act() {
@@ -116,14 +128,15 @@ public class GnollGeomancer extends Mob {
 
 		if (throwingRocksFromPos != null){
 			boolean attacked = false;
-			for (int rock : throwingRocksFromPos) {
+			int[] rocks = throwingRocksFromPos;
+			throwingRocksFromPos = null;
+			for (int rock : rocks) {
 				if (rock != -1 && Dungeon.level.map[rock] == Terrain.MINE_BOULDER) {
 					attacked = true;
 					GnollGeomancer.doRockThrowAttack(this, rock, throwingRockToPos);
 				}
 			}
 
-			throwingRocksFromPos = null;
 			throwingRockToPos = -1;
 
 			spend(TICK);
@@ -441,6 +454,8 @@ public class GnollGeomancer extends Mob {
 		}
 		//we potentially update a lot of cells, so might as well just reset properties instead of incrementally updating
 		Dungeon.level.buildFlagMaps();
+		// 冲刺直接改写一片地形，绕过了 Level.set，完成后统一重算。
+		refreshRockWarnings(Dungeon.level);
 		Dungeon.level.cleanWalls();
 		GameScene.updateMap();
 		GameScene.updateFog();
@@ -609,18 +624,13 @@ public class GnollGeomancer extends Mob {
 							if (aim == null) break;
 
 							throwingRocksFromPos[i] = aim.sourcePos;
-
-							Ballistica warnPath = new Ballistica(aim.sourcePos, aim.collisionPos, Ballistica.STOP_SOLID);
-							for (int j : warnPath.subPath(0, warnPath.dist)){
-								sprite.parent.add(new TargetedCell(j, 0xFF0000));
-							}
-
 							aim = GnollGeomancer.prepRockThrowAttack(enemy, GnollGeomancer.this);
 						}
 
+						showThrowWarning();
 						Dungeon.hero.interrupt();
 						abilityCooldown = Random.NormalIntRange(3, 5);
-						spend(GameMath.gate(TICK, (int)Math.ceil(enemy.cooldown()), 3*TICK));
+						spendWarningAttack(TICK);
 						return true;
 					} else if (GnollGeomancer.prepRockFallAttack(enemy, GnollGeomancer.this, 6-2*curbracket, true)) {
 						lastAbilityWasRockfall = true;
@@ -679,6 +689,34 @@ public class GnollGeomancer extends Mob {
 			return new Ballistica(throwingFromPos, throwingToPos, Ballistica.PROJECTILE);
 
 		}
+	}
+
+	// 一块石头可能挡住另一条投石路线。地形变化后，按原瞄准格重算所有仍在蓄力的弹道。
+	public static void refreshRockWarnings(Level level) {
+		for (Mob mob : level.mobs) {
+			if (mob instanceof GnollGeomancer) ((GnollGeomancer) mob).showThrowWarning();
+			else if (mob instanceof GnollSapper) ((GnollSapper) mob).showThrowWarning();
+		}
+	}
+
+	static void showRockPaths(Mob caster, int target, BooleanSupplier pending, int... rocks) {
+		Level level = Dungeon.level;
+		if (level == null || !level.insideMap(target)) return;
+		LinkedHashSet<Integer> cells = new LinkedHashSet<>();
+		ArrayList<Integer> launched = new ArrayList<>(rocks.length);
+		for (int rock : rocks) {
+			if (!level.insideMap(rock) || level.map[rock] != Terrain.MINE_BOULDER) continue;
+			// 每投一石，先清空它的起点再算弹道。后发的石头能穿过先发者让出的通道。
+			launched.add(rock);
+			for (int cell : new Ballistica(rock, target, Ballistica.WONT_STOP).path) {
+				boolean cleared = launched.contains(cell);
+				// 与 STOP_SOLID 一致，硬墙挡在格前，门等可通行障碍挡在格内。角色可在出手前离开。
+				if (!cleared && !level.passable[cell] && !level.avoid[cell] && Actor.findChar(cell) == null) break;
+				cells.add(cell);
+				if (!cleared && level.solid[cell]) break;
+			}
+		}
+		caster.showWarningCells(cells, pending);
 	}
 
 	private static int rocksInFlight = 0;
@@ -795,9 +833,6 @@ public class GnollGeomancer extends Mob {
 				}
 				pos++;
 			}
-		}
-		for (int i : rockCells){
-			source.sprite.parent.add(new TargetedCell(i, 0xFF0000));
 		}
 		//don't want to overly punish players with slow move or attack speed
 		Buff.append(source, GnollRockFall.class, GameMath.gate(TICK, (int)Math.ceil(target.cooldown()), 3*TICK)).setRockPositions(rockCells);

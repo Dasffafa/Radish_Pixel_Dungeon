@@ -126,7 +126,7 @@ public class WarningTurns implements Scenario {
 				&& Dungeon.level.mobs.stream().noneMatch(ClusteredSkeleton.class::isInstance)), "走出范围，爆炸照常结算一次");
 	}
 
-	private static boolean marked(int cell) {
+	static boolean marked(int cell) {
 		PointF where = DungeonTilemap.tileToWorld(cell);
 		List<Gizmo> members = Reflect.get(Dungeon.hero.sprite.parent, "members");
 		for (Gizmo member : members) {
@@ -137,7 +137,7 @@ public class WarningTurns implements Scenario {
 		return false;
 	}
 
-	private static void push(H h, Mob target, int to) {
+	static void push(H h, Mob target, int to) {
 		h.input("震爆击退，不附加碰撞伤害", () -> {
 			Ballistica ray = new Ballistica(target.pos, to, Ballistica.PROJECTILE);
 			WandOfBlastWave.throwChar(target, ray, 2*ray.dist, false, false, new WandOfBlastWave());

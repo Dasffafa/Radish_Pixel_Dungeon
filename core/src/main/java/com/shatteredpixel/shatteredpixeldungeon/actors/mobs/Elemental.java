@@ -41,7 +41,6 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Lightning;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
-import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ElmoParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame;
@@ -61,7 +60,6 @@ import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
-import com.watabou.utils.GameMath;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
@@ -253,7 +251,7 @@ public abstract class Elemental extends Mob {
 
 	//used in wandmaker quest, a fire elemental with lower ACC/EVA/DMG, no on-hit fire
 	// and a unique 'fireball' style ranged attack, which can be dodged
-	public static class NewbornFireElemental extends FireElemental {
+	public static class NewbornFireElemental extends FireElemental implements Mob.MovingWarning {
 
 		{
 			spriteClass = ElementalSprite.NewbornFire.class;
@@ -266,9 +264,26 @@ public abstract class Elemental extends Mob {
 		private int targetingPos = -1;
 
 		@Override
+		public void updateSpriteState() {
+			super.updateSpriteState();
+			refreshWarning();
+		}
+
+		@Override
+		public void refreshWarning() {
+			if (state != HUNTING || !Dungeon.level.insideMap(targetingPos)) return;
+			int impact = new Ballistica(pos, targetingPos, Ballistica.STOP_SOLID | Ballistica.STOP_TARGET).collisionPos;
+			ArrayList<Integer> cells = new ArrayList<>();
+			for (int offset : PathFinder.NEIGHBOURS9) {
+				if (!Dungeon.level.solid[impact + offset]) cells.add(impact + offset);
+			}
+			showWarningCells(cells, () -> targetingPos != -1 && state == HUNTING);
+		}
+
+		@Override
 		protected boolean act() {
 			//fire a charged attack instead of any other action, as long as it is possible to do so
-			if (targetingPos != -1 && state == HUNTING){
+			if (state == HUNTING && Dungeon.level.insideMap(targetingPos)) {
 				//account for bolt hitting walls, in case position suddenly changed
 				targetingPos = new Ballistica( pos, targetingPos, Ballistica.STOP_SOLID | Ballistica.STOP_TARGET ).collisionPos;
 				if (sprite != null && (sprite.visible || Dungeon.level.heroFOV[targetingPos])) {
@@ -279,11 +294,7 @@ public abstract class Elemental extends Mob {
 					return true;
 				}
 			} else {
-
-				if (state != HUNTING){
-					targetingPos = -1;
-				}
-
+				targetingPos = -1;
 				return super.act();
 			}
 		}
@@ -317,14 +328,9 @@ public abstract class Elemental extends Mob {
 				if (!candidates.isEmpty()){
 					targetingPos = Random.element(candidates);
 
-					for (int i : PathFinder.NEIGHBOURS9){
-						if (!Dungeon.level.solid[targetingPos + i]) {
-							sprite.parent.addToBack(new TargetedCell(targetingPos + i, 0xFF0000));
-						}
-					}
-
+					refreshWarning();
 					GLog.n(Messages.get(this, "charging"));
-					spend(GameMath.gate(attackDelay(), (int)Math.ceil(Dungeon.hero.cooldown()), 3*attackDelay()));
+					spendWarningAttack(attackDelay());
 					Dungeon.hero.interrupt();
 					return true;
 				} else {
@@ -334,15 +340,8 @@ public abstract class Elemental extends Mob {
 
 
 			} else {
-
-				if (sprite != null && (sprite.visible || Dungeon.level.heroFOV[targetingPos])) {
-					sprite.zap( targetingPos );
-					return false;
-				} else {
-					zap();
-					return true;
-				}
-
+				// 近战能触及但弹道被阻断时，没有可以发射的蓄力落点。
+				return super.doAttack(enemy);
 			}
 		}
 
@@ -464,7 +463,7 @@ public abstract class Elemental extends Mob {
 		@Override
 		public void restoreFromBundle(Bundle bundle) {
 			super.restoreFromBundle(bundle);
-			targetingPos = bundle.getInt(TARGETING_POS);
+			targetingPos = bundle.contains(TARGETING_POS) ? bundle.getInt(TARGETING_POS) : -1;
 		}
 	}
 

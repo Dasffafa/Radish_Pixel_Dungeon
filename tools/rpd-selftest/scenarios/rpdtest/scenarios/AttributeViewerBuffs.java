@@ -104,7 +104,7 @@ public class AttributeViewerBuffs implements Scenario {
 		h.closeWindows();
 	}
 
-	private BuffIndicator indicator(Group group) {
+	static BuffIndicator indicator(Group group) {
 		for (Gizmo child : Reflect.<List<Gizmo>>get(group, "members")) {
 			if (child instanceof BuffIndicator) return (BuffIndicator) child;
 			if (child instanceof Group) {

@@ -25,7 +25,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
-import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.GnollSapperSprite;
@@ -62,8 +61,19 @@ public class GnollSapper extends Mob {
 	private int abilityCooldown = Random.NormalIntRange(4, 6);
 	private boolean lastAbilityWasRockfall = false;
 
-	public int throwingRockFromPos = -1;
+	public volatile int throwingRockFromPos = -1;
 	public int throwingRockToPos = -1;
+
+	@Override
+	public void updateSpriteState() {
+		super.updateSpriteState();
+		showThrowWarning();
+	}
+
+	void showThrowWarning() {
+		int rock = throwingRockFromPos;
+		if (rock != -1) GnollGeomancer.showRockPaths(this, throwingRockToPos, () -> throwingRockFromPos == rock, rock);
+	}
 
 	public void linkPartner(Char c){
 		losePartner();
@@ -131,13 +141,14 @@ public class GnollSapper extends Mob {
 	protected boolean act() {
 		if (throwingRockFromPos != -1){
 
-			boolean attacked = Dungeon.level.map[throwingRockFromPos] == Terrain.MINE_BOULDER;
+			int rock = throwingRockFromPos;
+			throwingRockFromPos = -1;
+			boolean attacked = Dungeon.level.map[rock] == Terrain.MINE_BOULDER;
 
 			if (attacked) {
-				GnollGeomancer.doRockThrowAttack(this, throwingRockFromPos, throwingRockToPos);
+				GnollGeomancer.doRockThrowAttack(this, rock, throwingRockToPos);
 			}
 
-			throwingRockFromPos = -1;
 			throwingRockToPos = -1;
 
 			spend(TICK);
@@ -198,14 +209,10 @@ public class GnollSapper extends Mob {
 						throwingRockFromPos = aim.sourcePos;
 						throwingRockToPos = aim.collisionPos;
 
-						Ballistica warnPath = new Ballistica(aim.sourcePos, aim.collisionPos, Ballistica.STOP_SOLID);
-						for (int i : warnPath.subPath(0, warnPath.dist)){
-							sprite.parent.add(new TargetedCell(i, 0xFF0000));
-						}
-
+						showThrowWarning();
 						Dungeon.hero.interrupt();
 						abilityCooldown = Random.NormalIntRange(4, 6);
-						spend(GameMath.gate(TICK, (int)Math.ceil(enemy.cooldown()), 3*TICK));
+						spendWarningAttack(TICK);
 						return true;
 					} else if (GnollGeomancer.prepRockFallAttack(enemy, GnollSapper.this, 2, true)) {
 						lastAbilityWasRockfall = true;

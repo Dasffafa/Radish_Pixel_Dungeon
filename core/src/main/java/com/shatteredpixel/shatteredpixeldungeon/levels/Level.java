@@ -86,6 +86,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.HeavyBoomerang;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Deviloon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.WoodSpirit;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branch;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
@@ -1107,6 +1108,7 @@ public abstract class Level implements Bundlable {
 	}
 
 	public static void set( int cell, int terrain, Level level ) {
+		int previous = level.map[cell];
 		if (terrain == Terrain.HIGH_GRASS && level.map[cell] != Terrain.HIGH_GRASS) {
 			terrain = HighGrass.growthTerrain(terrain);
 		}
@@ -1149,6 +1151,12 @@ public abstract class Level implements Bundlable {
 					}
 				}
 			}
+		}
+		if (level == Dungeon.level && level.mobs != null && previous != terrain
+				&& (previous == Terrain.MINE_BOULDER || terrain == Terrain.MINE_BOULDER
+				|| previous == Terrain.MINE_CRYSTAL || (level instanceof MiningLevel
+				&& (previous == Terrain.WALL || previous == Terrain.WALL_DECO)))) {
+			GnollGeomancer.refreshRockWarnings(level);
 		}
 	}
 
@@ -1428,7 +1436,8 @@ public abstract class Level implements Bundlable {
 
 		case Terrain.HIGH_GRASS:
 		case Terrain.FURROWED_GRASS:
-			HighGrass.trample( this, cell, driedByChallenge );
+			// 只看移动者，物品落在木灵脚下仍会压倒草。
+			if (!(ch instanceof WoodSpirit)) HighGrass.trample( this, cell, driedByChallenge );
 			break;
 
 		case Terrain.WELL:
@@ -1490,6 +1499,23 @@ public abstract class Level implements Bundlable {
 	private static boolean[] heroMindFov;
 
 	private static boolean[] modifiableBlocking;
+
+	private boolean[] eventFov;
+
+	// 回合外触发的效果需要此刻的视线。刚读档的怪物还没有视野，移动或开墙后原视野也可能过期。
+	public boolean canSeeNow(Char observer, int cell) {
+		if (!observer.isAlive() || !insideMap(observer.pos) || cell < 0 || cell >= length()) return false;
+		if (observer == Dungeon.hero) {
+			updateFieldOfView(observer, heroFOV);
+			return heroFOV[cell];
+		}
+		// 灵鹰的额外感知可越过正常视距。其余怪物先按距离排除，避免前线旗每回合重算整层视野。
+		if (!(observer instanceof SpiritHawk.HawkAlly)
+				&& distance(observer.pos, cell) > Math.max(1, observer.viewDistance)) return false;
+		if (eventFov == null || eventFov.length != length()) eventFov = new boolean[length()];
+		updateFieldOfView(observer, eventFov);
+		return eventFov[cell];
+	}
 
 	public void updateFieldOfView( Char c, boolean[] fieldOfView ) {
 

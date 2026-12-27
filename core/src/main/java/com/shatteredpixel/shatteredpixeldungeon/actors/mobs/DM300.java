@@ -47,7 +47,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Slow;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
-import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SparkParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.LloydsBeacon;
@@ -471,11 +470,6 @@ public class DM300 extends Mob {
 					rockCells.add(pos);
 				}
 				pos++;
-			}
-		}
-		if (sprite != null && sprite.parent != null) {
-			for (int i : rockCells) {
-				sprite.parent.add(new TargetedCell(i, 0xFF0000));
 			}
 		}
 		//don't want to overly punish players with slow move or attack speed
