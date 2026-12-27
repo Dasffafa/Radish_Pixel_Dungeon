@@ -128,17 +128,21 @@ public class WndInfoItem extends Window {
 		layoutFields(titlebar, txtInfo, titleInset);
 	}
 
+	private int availableWidth() {
+		return Math.min(WIDTH_MAX, PixelScene.uiCamera.width - chrome.marginHor() - 4);
+	}
+
 	private void layoutFields(IconTitle title, RenderedTextBlock info, int titleInset) {
 		description = info;
-		int width = WIDTH_MIN;
+		int width = Math.min(WIDTH_MIN, availableWidth());
 
 		info.maxWidth(width);
 
 		//window can go out of the screen on landscape, so widen it as appropriate
 		while (PixelScene.landscape()
 				&& info.height() > 100
-				&& width < WIDTH_MAX){
-			width += 20;
+				&& width < availableWidth()){
+			width = Math.min(width + 20, availableWidth());
 			info.maxWidth(width);
 		}
 
@@ -152,7 +156,7 @@ public class WndInfoItem extends Window {
 	}
 
 	private void layoutDiceHeap(Heap heap) {
-		int width = PixelScene.landscape() ? 150 : 132;
+		int width = Math.min(PixelScene.landscape() ? 150 : 132, availableWidth());
 		chrome.hardlight(DiceMageUI.DARK);
 
 		IconTitle titlebar = new IconTitle(heap);
@@ -161,7 +165,7 @@ public class WndInfoItem extends Window {
 	}
 
 	private void layoutDiceItem(Item item, int titleInset) {
-		int width = PixelScene.landscape() ? 150 : 132;
+		int width = Math.min(PixelScene.landscape() ? 150 : 132, availableWidth());
 		chrome.hardlight(DiceMageUI.DARK);
 		int lineColor = DiceMageUI.itemLineColor(item, item.isEquipped(Dungeon.hero));
 		ItemSlot icon = new ItemSlot(item);
@@ -172,7 +176,7 @@ public class WndInfoItem extends Window {
 		add(icon);
 
 		RenderedTextBlock title = PixelScene.renderTextBlock("[ITEM] " + item.name(), 8);
-		title.hardlight(lineColor);
+		title.hardlight(lineColor == DiceMageUI.GREY_LINE ? DiceMageUI.CREAM : lineColor);
 		title.maxWidth(width - DICE_ICON - (int)DICE_PAD * 4 - titleInset);
 		title.setPos(DICE_ICON + DICE_PAD * 3, DICE_PAD);
 		add(title);
@@ -218,18 +222,18 @@ public class WndInfoItem extends Window {
 		resize(width, (int)(descriptionFrame.bottom() + DICE_PAD));
 	}
 
-	// 操作行数由物品和语言决定。按钮排好后只压缩正文，标题和操作区始终留在屏内。
-	protected final void fitActions(int bottom) {
+	// 物品说明本身就可能超高。子窗口随后添加操作行时，继续缩短同一个滚动区。
+	@Override
+	public void resize(int width, int bottom) {
 		int excess = bottom + chrome.marginVer() + 4 - PixelScene.uiCamera.height;
-		if (excess <= 0) {
-			resize(width, bottom);
+		if (description == null || excess <= 0) {
+			super.resize(width, bottom);
+			if (scroll != null) scroll.setPos(scroll.left(), scroll.top());
 			return;
 		}
-		int shift = Math.min(excess, Math.max(0, (int)description.height() - 16));
-		float left = description.left();
-		float top = description.top();
-		int viewWidth = (int)(width - 2 * left);
-		int viewHeight = (int)description.height() - shift;
+
+		int current = (int)(scroll == null ? description.height() : scroll.height());
+		int shift = Math.min(excess, Math.max(0, current - 16));
 		for (Gizmo child : members) {
 			if (child instanceof RedButton) {
 				RedButton button = (RedButton)child;
@@ -239,7 +243,15 @@ public class WndInfoItem extends Window {
 		if (descriptionFrame != null) {
 			descriptionFrame.setSize(width, descriptionFrame.height() - shift);
 		}
-		resize(width, bottom - shift);
+		super.resize(width, bottom - shift);
+		int viewHeight = current - shift;
+		if (scroll != null) {
+			scroll.setSize(scroll.width(), viewHeight);
+			return;
+		}
+		float left = description.left();
+		float top = description.top();
+		int viewWidth = (int)(width - 2 * left);
 		remove(description);
 		description.maxWidth(viewWidth - 2);
 		description.setPos(0, 0);

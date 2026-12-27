@@ -932,7 +932,7 @@ public abstract class Wand extends Item {
 						curUser.spendAndNext(Actor.TICK);
 						return;
 					}
-					GLog.i( Messages.get(Wand.class, "self_target") );
+					GLog.i( Messages.get(Wand.class, target == curUser.pos ? "self_target" : "blocked") );
 					return;
 				}
 

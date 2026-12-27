@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_52_Changes(changeInfos);
         add_v09_51_Changes(changeInfos);
         add_v09_50_Changes(changeInfos);
         add_v09_49_Changes(changeInfos);
@@ -72,6 +73,20 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_52_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.52", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+        changes = group(changeInfos, "rpd0952_battle");
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARTIFACT_ROSE1), "rpd0952_ghost", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CHARGED_COIL), "rpd0952_mech", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.WAND_MAGIC_MISSILE), "rpd0952_aim", 1);
+        changes = group(changeInfos, "rpd0952_items");
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARMOR_LEATHER), "rpd0952_upgrade", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEAL), "rpd0952_gear", 1);
+        entry(changes, Icons.get(Icons.BACKPACK), "rpd0952_window", 1);
     }
 
     public static void add_v09_51_Changes(ArrayList<ChangeInfo> changeInfos) {

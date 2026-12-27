@@ -431,12 +431,13 @@ abstract public class Weapon extends KindOfWeapon {
 				if(hero.belongings.weapon == this && (hero.belongings.misc instanceof RingOfKing || hero.belongings.ring instanceof RingOfKing)) req = req + multi;
 			}
 		}
-		if (masteryPotionBonus){
-			req -= 2;
-		}
-		//沉重/超轻诅咒：力量需求修正
-		req += curseStrReqMod();
-		return req + (ModState.has(this, ModType.PNEUMATIC_MODULE) ? 1 : 0);
+		return req + itemStrengthModifier();
+	}
+
+	// 装备自身对力量需求的修正，实战和升级预览共用。
+	public int itemStrengthModifier() {
+		return (masteryPotionBonus ? -2 : 0) + curseStrReqMod()
+				+ (ModState.has(this, ModType.PNEUMATIC_MODULE) ? 1 : 0);
 	}
 
 	public abstract int STRReq(int lvl);

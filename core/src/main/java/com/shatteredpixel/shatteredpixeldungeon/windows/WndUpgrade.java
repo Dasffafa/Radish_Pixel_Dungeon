@@ -86,7 +86,25 @@ public class WndUpgrade extends Window {
             quantity += moreUpgradeItem.quantity();
         }
 
-        String mainText = Messages.get(this, "desc");
+        // 等级角标仍显示永久等级。只在已鉴定时把沉重、超轻和装备自身的力量修正计入面板。
+        int tempLevel = 0;
+        int strengthModifier = 0;
+        boolean tempCurse = false;
+        if (toUpgrade.isIdentified() && toUpgrade.cursedKnown) {
+            if (toUpgrade instanceof Weapon) {
+                Weapon item = (Weapon) toUpgrade;
+                tempLevel = item.curseTempLevel();
+                strengthModifier = item.itemStrengthModifier();
+                tempCurse = tempLevel != 0 || item.curseStrReqMod() != 0;
+            } else if (toUpgrade instanceof Armor) {
+                Armor item = (Armor) toUpgrade;
+                tempLevel = item.curseTempLevel();
+                strengthModifier = item.itemStrengthModifier();
+                tempCurse = tempLevel != 0 || item.curseStrReqMod() != 0;
+            }
+        }
+        boolean gear = toUpgrade instanceof Weapon || toUpgrade instanceof Armor;
+        String mainText = Messages.get(this, tempCurse ? "curse_stats" : gear ? "gear_stats" : "desc");
         if (quantity > 1){
             mainText += "\n" + Messages.get(this, "remaining", quantity);
         }
@@ -109,7 +127,7 @@ public class WndUpgrade extends Window {
                 || (toUpgrade instanceof Armor && ((Armor) toUpgrade).curseInfusionBonus)
                 || (toUpgrade instanceof Wand && ((Wand) toUpgrade).curseInfusionBonus);
 
-        if (curseInfused){
+        if (curseInfused && toUpgrade.isIdentified()){
             if (toUpgrade.trueLevel()/6 < (toUpgrade.trueLevel()+1)/6){
                 //new level bracket for curse infusion bonus
                 levelTo++;
@@ -193,12 +211,14 @@ public class WndUpgrade extends Window {
 
         // *** Various lines for stats, highlighting differences between current level and +1 ***
 
+        int gearFrom = levelFrom + tempLevel;
+        int gearTo = levelTo + tempLevel;
         //physical damage
         if (toUpgrade instanceof Weapon){
             Weapon weapon = (Weapon) toUpgrade;
             bottom = fillFields(Messages.get(this, "damage"),
-                    weapon.augmentedDamage(levelFrom, false) + "-" + weapon.augmentedDamage(levelFrom, true),
-                    weapon.augmentedDamage(levelTo, false) + "-" + weapon.augmentedDamage(levelTo, true),
+                    weapon.augmentedDamage(gearFrom, false) + "-" + weapon.augmentedDamage(gearFrom, true),
+                    weapon.augmentedDamage(gearTo, false) + "-" + weapon.augmentedDamage(gearTo, true),
                     bottom);
         }
 
@@ -214,31 +234,31 @@ public class WndUpgrade extends Window {
         if (toUpgrade instanceof Armor){
             Armor armor = (Armor) toUpgrade;
             bottom = fillFields(Messages.get(this, "blocking"),
-                    armor.displayBlock(levelFrom, false) + "-" + armor.displayBlock(levelFrom, true),
-                    armor.displayBlock(levelTo, false) + "-" + armor.displayBlock(levelTo, true),
+                    armor.displayBlock(gearFrom, false) + "-" + armor.displayBlock(gearFrom, true),
+                    armor.displayBlock(gearTo, false) + "-" + armor.displayBlock(gearTo, true),
                     bottom);
         } else if (toUpgrade instanceof RoundShield){
             bottom = fillFields(Messages.get(this, "blocking"),
-                    0 + "-" + ((RoundShield) toUpgrade).DRMax(levelFrom),
-                    0 + "-" + ((RoundShield) toUpgrade).DRMax(levelTo),
+                    0 + "-" + ((RoundShield) toUpgrade).DRMax(gearFrom),
+                    0 + "-" + ((RoundShield) toUpgrade).DRMax(gearTo),
                     bottom);
         } else if (toUpgrade instanceof Greatshield){
             bottom = fillFields(Messages.get(this, "blocking"),
-                    0 + "-" + ((Greatshield) toUpgrade).DRMax(levelFrom),
-                    0 + "-" + ((Greatshield) toUpgrade).DRMax(levelTo),
+                    0 + "-" + ((Greatshield) toUpgrade).DRMax(gearFrom),
+                    0 + "-" + ((Greatshield) toUpgrade).DRMax(gearTo),
                     bottom);
         }
 
         //weight (i.e. strength requirement)
         if (toUpgrade instanceof Weapon){
             bottom = fillFields(Messages.get(this, "weight"),
-                    Integer.toString((((Weapon) toUpgrade).STRReq(levelFrom))),
-                    Integer.toString((((Weapon) toUpgrade).STRReq(levelTo))),
+                    Integer.toString(((Weapon) toUpgrade).STRReq(gearFrom) + strengthModifier),
+                    Integer.toString(((Weapon) toUpgrade).STRReq(gearTo) + strengthModifier),
                     bottom);
         } else if (toUpgrade instanceof Armor) {
             bottom = fillFields(Messages.get(this, "weight"),
-                    Integer.toString((((Armor) toUpgrade).STRReq(levelFrom))),
-                    Integer.toString((((Armor) toUpgrade).STRReq(levelTo))),
+                    Integer.toString(((Armor) toUpgrade).STRReq(gearFrom) + strengthModifier),
+                    Integer.toString(((Armor) toUpgrade).STRReq(gearTo) + strengthModifier),
                     bottom);
         }
 

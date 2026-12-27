@@ -962,14 +962,10 @@ public class Armor extends EquipableItem {
 			}
 
 			boolean ready = hero.buff(BlessAWP.ArmorGetReady.class) != null && hero.belongings.armor() == this;
-			return effectiveGearLevel(hero, super.buffedLvl(), ready);
+			return effectiveGearLevel(hero, super.buffedLvl() + curseTempLevel(), ready);
 		}
 
-		if (hero != null && (isEquipped(hero) || hero.belongings.contains(this))){
-			return super.buffedLvl();
-		} else {
-			return level() + curseTempLevel();
-		}
+		return super.buffedLvl() + curseTempLevel();
 	}
 
 	/** 沉重/超轻等诅咒提供的临时等级（护甲刻印或纹章刻印）。 */
@@ -1086,7 +1082,8 @@ public class Armor extends EquipableItem {
 
 	public int displayBlock(int lvl, boolean maximum) {
 		if (levelKnown && hero != null && hero.belongings.weapon() instanceof CircleSword && isEquipped(hero)) return 0;
-		return maximum ? DRMax(lvl) : displayMinBlock(lvl);
+		// 超轻可使未升级的护甲下限为负。英雄只计正值，保留原来的掷骰分布。
+		return Math.max(0, maximum ? DRMax(lvl) : displayMinBlock(lvl));
 	}
 
 	public int displayMinBlock(int lvl) {
@@ -1140,15 +1137,15 @@ public class Armor extends EquipableItem {
 			info += "\n\n" + Messages.get(Armor.class, "cursed_worn");
 		} else if (cursedKnown && cursed) {
 			info += "\n\n" + Messages.get(Armor.class, "cursed");
-		} else {
-			BrokenSeal s = checkSeal();
-			if (s != null) {
-				info += "\n\n" + Messages.get(Armor.class, "seal_attached", s.maxShield(tier, level()));
-				Glyph g = s.getGlyph();
-				if (g != null) {
-					info += "\n\n" + Messages.capitalize(Messages.get(Armor.class, "inscribed", g.name()));
-					info += " " + g.desc();
-				}
+		}
+
+		BrokenSeal s = checkSeal();
+		if (s != null && levelKnown) {
+			info += "\n\n" + Messages.get(Armor.class, "seal_attached", s.maxShield(tier, level()));
+			Glyph g = s.getGlyph();
+			if (g != null) {
+				info += "\n\n" + Messages.capitalize(Messages.get(BrokenSeal.class, "inscribed", g.name()));
+				info += " " + g.desc();
 			}
 		}
 
@@ -1218,12 +1215,13 @@ public class Armor extends EquipableItem {
 				if(hero.belongings.armor == this && (hero.belongings.misc instanceof RingOfKing || hero.belongings.ring instanceof RingOfKing)) req = req + multi;
 			}
 		}
-		if (masteryPotionBonus){
-			req -= 2;
-		}
-		//沉重/超轻诅咒：力量需求修正
-		req += curseStrReqMod();
-		return req - (ModState.has(this, ModType.EXOSKELETON) ? 1 : 0);
+		return req + itemStrengthModifier();
+	}
+
+	// 装备自身对力量需求的修正，实战和升级预览共用。
+	public int itemStrengthModifier() {
+		return (masteryPotionBonus ? -2 : 0) + curseStrReqMod()
+				- (ModState.has(this, ModType.EXOSKELETON) ? 1 : 0);
 	}
 
 	public int STRReq(int lvl){

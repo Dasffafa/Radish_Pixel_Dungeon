@@ -157,7 +157,7 @@ public class WndUseItem extends WndInfoItem {
 			y = layoutButtons(buttons, width, y);
 		}
 		
-		fitActions((int)Math.ceil(y));
+		resize(width, (int)Math.ceil(y));
 	}
 
 	private static float layoutButtons(ArrayList<RedButton> buttons, float width, float y){

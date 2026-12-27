@@ -134,7 +134,7 @@ items.armor.glyphs.xxx.desc=...
 - 持续状态：静态内部 `FlavourBuff`
 - 踩踏等事件：静态方法加 `@SubscribeEvent(event = XxxEvent.class)`，注解处理器自动注册
 - 燃烧时长等外部交互：改对应类（如 `Burning.reignite()`）
-- 临时等级 / 力量需求：实现 `ITempLevelCurse`，注意同时检查护甲刻印与纹章刻印
+- 临时等级 / 力量需求：实现 `ITempLevelCurse`，检查护甲刻印与生效中的纹章刻印。护甲本身优先，同类修正只算一次。对照地面、背包和穿戴三种状态，检查格挡、力量和已鉴定的升级预览。
 
 ---
 

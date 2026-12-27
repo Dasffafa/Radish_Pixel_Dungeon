@@ -52,6 +52,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.BossSp
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.Image;
 import com.watabou.noosa.Scene;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
@@ -64,7 +65,9 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.function.BooleanSupplier;
 
-public class DwarfMech extends ChargingBoss {
+public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStatus {
+
+	private static final float SHIELD_COOLDOWN = 20f;
 
 	private int bursts;
 	private int gunTarget;
@@ -328,7 +331,7 @@ public class DwarfMech extends ChargingBoss {
 	}
 
 	private void shield() {
-		Buff.prolong(this, ShieldCooldown.class, 20f);
+		Buff.prolong(this, ShieldCooldown.class, SHIELD_COOLDOWN);
 		boolean asleep = buff(MagicalSleep.class) != null || buff(Sleep.class) != null;
 		PotionOfCleansing.removeDebuffs(this);
 		Buff.prolong(this, PotionOfCleansing.Cleanse.class, 5f);
@@ -474,6 +477,45 @@ public class DwarfMech extends ChargingBoss {
 
 	public static class GunCooldown extends Timer {}
 	public static class ShellCooldown extends Timer {}
+	// 就绪时并没有冷却状态。只读已有计时器，不让提示本身参与驱散、调度或存档。
+	private final ShieldStatus shieldStatus = new ShieldStatus();
+
+	@Override
+	public Buff passiveStatus() {
+		return shieldStatus;
+	}
+
+	private class ShieldStatus extends Buff {
+		@Override
+		public String icon() {
+			return BuffIndicator.ARMOR;
+		}
+
+		@Override
+		public void tintIcon(Image icon) {
+			if (buff(ShieldCooldown.class) == null) icon.hardlight(2f, 1.7f, 0.4f);
+			else icon.hardlight(1.4f, 0.9f, 0.4f);
+		}
+
+		@Override
+		public float iconFadePercent() {
+			ShieldCooldown timer = buff(ShieldCooldown.class);
+			return timer == null ? 0 : timer.cooldown() / SHIELD_COOLDOWN;
+		}
+
+		@Override
+		public String name() {
+			return Messages.get(this, buff(ShieldCooldown.class) == null ? "name" : "charging");
+		}
+
+		@Override
+		public String desc() {
+			ShieldCooldown timer = buff(ShieldCooldown.class);
+			return timer == null ? Messages.get(this, "desc")
+					: Messages.get(this, "charging_desc", dispTurns(Math.max(0, timer.cooldown())));
+		}
+	}
+
 	public static class ShieldCooldown extends Timer {
 		@Override
 		public boolean act() {

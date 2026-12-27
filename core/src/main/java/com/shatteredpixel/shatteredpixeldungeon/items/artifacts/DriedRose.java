@@ -21,15 +21,12 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HealingBlocked;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.RegionBoss;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.CorrosiveGas;
@@ -42,7 +39,17 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM300;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.FungalCore;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.BigSnake_Zikk;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.GnollKing;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.GnollShamanKing;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Wraith;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogDzewa;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.DirectableAlly;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Ghost;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
@@ -58,6 +65,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetributio
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPsionicBlast;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.AlchemyScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
@@ -185,16 +193,13 @@ public class DriedRose extends Artifact {
 					hero.sprite.operate(hero.pos);
 
 					if (!firstSummon) {
+						ghost.reactToBoss(false);
 						ghost.yell( Messages.get(GhostHero.class, "hello", Messages.titleCase(Dungeon.hero.name())) );
 						Sample.INSTANCE.play( Assets.Sounds.GHOST );
 						firstSummon = true;
 						
-					} else {
-						if (BossHealthBar.isAssigned()) {
-							ghost.sayBoss();
-						} else {
-							ghost.sayAppeared();
-						}
+					} else if (!ghost.reactToBoss(true)) {
+						ghost.sayAppeared();
 					}
 
 					Invisibility.dispel(hero);
@@ -604,6 +609,8 @@ public class DriedRose extends Artifact {
 			if (!isAlive()) {
 				return true;
 			}
+			// 双王等首领在发现英雄前就会登记血条，未必还有第二次开场通知。
+			sayBoss();
 			return super.act();
 		}
 
@@ -819,41 +826,71 @@ public class DriedRose extends Artifact {
 			}
 		}
 		
-		public void sayBoss(){
-			for (Mob mob : Dungeon.level.mobs) {
-				if (mob instanceof RegionBoss && BossHealthBar.isAssigned(mob)) {
-					yell(Messages.get(mob, "ghost_" + Random.IntRange(1, 3)));
-					Sample.INSTANCE.play(Assets.Sounds.GHOST);
-					return;
+		private static final String SEEN_BOSS = "rose_seen_boss";
+		private int seenBoss;
+
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put(SEEN_BOSS, seenBoss);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			seenBoss = bundle.getInt(SEEN_BOSS);
+		}
+
+		public void sayBoss() {
+			reactToBoss(true);
+		}
+
+		private boolean reactToBoss(boolean speak) {
+			Mob boss = null;
+			boolean shaman = false;
+			for (int i = 0; i < BossHealthBar.MAX_BOSSES; i++) {
+				Mob mob = BossHealthBar.getBoss(i);
+				if (mob == null || !BossHealthBar.isAssigned(mob)) continue;
+				if (mob instanceof GnollShamanKing) shaman = true;
+				if (boss == null || mob instanceof GnollKing) boss = mob;
+			}
+
+			// 菌核没有血条，看到它或实际伤到它之后才算遭遇。
+			if (boss == null && Dungeon.level instanceof MiningLevel) {
+				for (Mob mob : Dungeon.level.mobs) {
+					if (mob instanceof FungalCore && mob.isAlive()
+							&& (mob.HP < mob.HT || Dungeon.level.heroFOV[mob.pos])) {
+						boss = mob;
+						break;
+					}
 				}
 			}
-			int depth = (Dungeon.ruleDepth() - 1) / 5;
-			
-			switch(depth){
-				case 0:
-					if(Statistics.bigsnake_zikk){
-						yell( Messages.get( this, "seen_snake_" + Random.IntRange(1, 3) ));
-					} else {
-						yell( Messages.get( this, "seen_goo_" + Random.IntRange(1, 3) ));
-					}
+			if (boss == null) return false;
 
-					break;
-				case 1:
-					yell( Messages.get( this, "seen_tengu_" + Random.IntRange(1, 3) ));
-					break;
-				case 2:
-					yell( Messages.get( this, "seen_dm300_" + Random.IntRange(1, 3) ));
-					break;
-				case 3:
-					yell( Messages.get( this, "seen_king_" + Random.IntRange(1, 3) ));
-					break;
-				case 4: default:
-					yell( Messages.get( this, "seen_yog_" + Random.IntRange(1, 3) ));
-					break;
-			}
-			Sample.INSTANCE.play( Assets.Sounds.GHOST );
+			// 双王同场只说一句，用酋长编号的相反数与单独遭遇任一王区分。
+			boolean both = shaman && boss instanceof GnollKing;
+			int encounter = both ? -boss.id() : boss.id();
+			if (seenBoss == encounter) return true;
+			seenBoss = encounter;
+			if (!speak) return true;
+
+			String key;
+			if (both) key = "seen_twins_";
+			else if (boss instanceof Goo) key = "seen_goo_";
+			else if (boss instanceof BigSnake_Zikk) key = "seen_snake_";
+			else if (boss instanceof Tengu) key = "seen_tengu_";
+			else if (boss instanceof DM300) key = "seen_dm300_";
+			else if (boss instanceof DwarfKing) key = "seen_king_";
+			else if (boss instanceof YogDzewa) key = "seen_yog_";
+			else if (Messages.isAvailable(boss.getClass(), "ghost_1")) key = null;
+			else return false;
+
+			int choice = Random.IntRange(1, 3);
+			yell(key == null ? Messages.get(boss, "ghost_" + choice) : Messages.get(this, key + choice));
+			Sample.INSTANCE.play(Assets.Sounds.GHOST);
+			return true;
 		}
-		
+
 		public void sayDefeated(){
 			if (BossHealthBar.isAssigned()){
 				yell( Messages.get( this, "defeated_by_boss_" + Random.IntRange(1, 3) ));

@@ -203,7 +203,7 @@ public class BrokenSeal extends ItemArmorAttachable {
 	public String info() {
 		String info = desc();
 		if (glyph!=null ) {
-			info+="\n\n" +  Messages.capitalize(Messages.get(Armor.class, "inscribed", glyph.name()));
+			info+="\n\n" +  Messages.capitalize(Messages.get(BrokenSeal.class, "inscribed", glyph.name()));
 			info += " " + glyph.desc();
 		}
 		return info;

@@ -78,7 +78,7 @@ public class ExampleSword extends MeleeWeapon {
 攻击力的计算跨越三个位置，按需选择最合适的钩子：
 
 1. **`min(int lvl)` 与 `max(int lvl)`（面板 + 基础掷点范围）**
-   - `MeleeWeapon.info()` 的常规数值和收藏家收录装备都用 `displayDamage(boolean maximum)`。未鉴定时走 `displayMin()` 或 `displayMax()`，默认取 `min(0)` 或 `max(0)`。已鉴定时先算 `augmentedDamage(buffedLvl(), maximum)`，再应用附魔的 `panelDamageMultiplier` 和 `panelFlatBonus`，下限为 0。升级预览对比两个等级的 `augmentedDamage`，不叠加附魔。
+   - `MeleeWeapon.info()` 的常规数值和收藏家收录装备都用 `displayDamage(boolean maximum)`。未鉴定时走 `displayMin()` 或 `displayMax()`，默认取 `min(0)` 或 `max(0)`。已鉴定时先算 `augmentedDamage(buffedLvl(), maximum)`，再应用附魔的 `panelDamageMultiplier` 和 `panelFlatBonus`，下限为 0。升级预览对比两个等级的 `augmentedDamage`，不叠加附魔的面板乘区和固定加值。已鉴定的沉重、超轻按保留诅咒显示临时等级。力量需求共用装备的 `itemStrengthModifier()`，角标仍显示永久等级。
    - 说明中的等级用 `visiblyUpgraded()` 或 `buffedVisiblyUpgraded()`。武器未鉴定时标明是基础值或使用概述，武器自身的充能上限也不能暴露等级。装备莫雷洛秘典后，秘法状态和已鉴定法杖显示实际生效的加成与充能上限，法杖自身的鉴定规则不变。实际攻击使用原有的等级计算。已施加给敌人的状态保留实际数值和剩余回合，参见 `Belladonna` 和 `SpellVulnerable`。
    - **弩与弹药**：飞镖以及投矛、标枪、三叉戟通过 `CrossbowAmmo` 查询当前使用者的 `equippedWeapon()`。投掷时 `weapon()` 指向弹药，不能靠静态变量记上一次的弩。弩的有效等级用 `MeleeWeapon.launcherLevel()`，排除只属于主手攻击的武器祝福。未鉴定时面板按未强化的弩估算，实际掷点使用真实等级。赌徒使用 `maxForRoll(owner)` 读取实战上限，不计增幅或超力，也不额外掷点。投武的使用者只在本次掷点期间有效，结束后必须恢复。
    - **轮刃示例**：`CircleSword.damageRoll` 用 `rollWeaponRange` 掷出武器本体的伤害，保留极值提示。先对本体应用增幅，再加护甲转化值、树肤等。`augmentedDamage` 也只增幅本体，面板只计入可见的护甲转化值。
