@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_46_Changes(changeInfos);
         add_v09_45_Changes(changeInfos);
         add_v09_44_Changes(changeInfos);
         add_v09_43_Changes(changeInfos);
@@ -66,6 +67,27 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_46_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.46", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+        changes = group(changeInfos, "rpd0946_fight");
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARTIFACT_HOURGLASS), "rpd0946_mech", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.DRAGON_ORB), "rpd0946_dragon", 3);
+        entry(changes, new ItemSprite(ItemSpriteSheet.FLASH_CRYSTAL), "rpd0946_ghoul", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.WAND_GNOLL), "rpd0946_twins", 1);
+        changes = group(changeInfos, "rpd0946_battle");
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_FIREBLOOM), "rpd0946_flower", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.RING_SKYLUE), "rpd0946_accuracy", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.RATION), "rpd0946_stomach", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.BREAK_BALL_1), "rpd0946_ball", 1);
+        changes = group(changeInfos, "rpd0946_other");
+        entry(changes, new ItemSprite(ItemSpriteSheet.DARKSWORD), "rpd0946_blade", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_EARTHROOT), "rpd0946_vine", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CARD_SPIN), "rpd0946_card", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ELIXIR_FEATHER), "rpd0946_tools", 1);
     }
 
     public static void add_v09_45_Changes(ArrayList<ChangeInfo> changeInfos) {

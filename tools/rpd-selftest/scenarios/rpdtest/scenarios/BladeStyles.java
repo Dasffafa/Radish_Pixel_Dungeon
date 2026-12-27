@@ -37,9 +37,9 @@ public class BladeStyles implements Scenario {
 				Messages.setup(lang);
 				sword.level(4);
 				sword.levelKnown = false;
-				h.check(sword.statsInfo().contains("12") && !sword.statsInfo().contains("24"), "未鉴定不透露强化等级");
+				h.check(sword.statsInfo().contains("8") && !sword.statsInfo().contains("16"), "未鉴定不透露强化等级");
 				sword.identify();
-				h.check(sword.statsInfo().contains("24") && sword.statsInfo().contains("3"), "已鉴定显示当前追伤和虚弱回合数");
+				h.check(sword.statsInfo().contains("16") && sword.statsInfo().contains("3"), "已鉴定显示当前追伤和虚弱回合数");
 				cutter.identify();
 			});
 			for (MeleeWeapon w : new MeleeWeapon[]{sword, cutter}) {
@@ -103,17 +103,17 @@ public class BladeStyles implements Scenario {
 			h.require(!front.surprisedBy(hero) && ambush.surprisedBy(hero), "正面和偷袭");
 			h.check(sword.proc(hero, front, 7) == 7 && front.buff(Weakness.class) != null
 					&& front.buff(Weakness.class).cooldown() == 3, "正面无负面时只附加虚弱");
-			h.check(sword.proc(hero, front, 7) == 19 && front.buff(Weakness.class).cooldown() == 3, "已有一种负面，不续虚弱");
+			h.check(sword.proc(hero, front, 7) == 15 && front.buff(Weakness.class).cooldown() == 3, "已有一种负面，不续虚弱");
 			Buff.append(front, Weakness.class, 2);
-			h.check(front.buffs(Weakness.class).size() == 2 && sword.proc(hero, front, 7) == 19, "同种负面只计一次");
+			h.check(front.buffs(Weakness.class).size() == 2 && sword.proc(hero, front, 7) == 15, "同种负面只计一次");
 			Buff.affect(front, Cripple.class, 4);
 			Buff.affect(front, Slow.class, 4);
-			h.check(sword.proc(hero, front, 7) == 31, "三种负面封顶两层");
-			h.check(sword.proc(hero, ambush, 7) == 19 && ambush.buff(Weakness.class) == null, "偷袭第一刀就有加伤");
+			h.check(sword.proc(hero, front, 7) == 23, "三种负面封顶两层");
+			h.check(sword.proc(hero, ambush, 7) == 15 && ambush.buff(Weakness.class) == null, "偷袭第一刀就有加伤");
 			Buff.affect(ambush, Cripple.class, 4);
-			h.check(sword.proc(hero, ambush, 7) == 31, "偷袭与负面相加");
+			h.check(sword.proc(hero, ambush, 7) == 23, "偷袭与负面相加");
 			sword.level(4);
-			h.check(sword.proc(hero, ambush, 7) == 55, "强化后按当前等级计算每层");
+			h.check(sword.proc(hero, ambush, 7) == 39, "强化后按当前等级计算每层");
 			h.check(hero.attack(ambush, 1, 0, Char.INFINITE_ACCURACY) && ambush.buff(Weakness.class) == null, "实战命中已有负面者不附带虚弱");
 		});
 		h.frames(6);

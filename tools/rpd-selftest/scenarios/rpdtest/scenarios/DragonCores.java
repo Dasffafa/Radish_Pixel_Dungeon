@@ -85,15 +85,20 @@ public class DragonCores implements Scenario {
 		move(h, center-3);
 		h.check(h.get(() -> marks() == 6), "预警后泼水少一格，挖开墙壁无新增预警");
 		advance(h, 1);
-		h.world("点燃锁定区域", () -> {
+		h.check(h.get(() -> Blob.volumeAt(aim, Fire.class) == 3 && marks() == 5
+				&& Arrays.stream(PathFinder.NEIGHBOURS8).noneMatch(o -> Blob.volumeAt(aim+o, Fire.class) > 0)),
+				"先只烧中心，保留五格外圈预警");
+		h.screenshot("core-center");
+		h.saveAndReload();
+		h.check(h.get(() -> marks() == 5), "重进后外圈预警仍在，中心不再预警");
+		advance(h, 1);
+		h.world("次回合点燃外圈", () -> {
 			int amount = Blob.volumeAt(aim,Fire.class);
-			h.check(amount == 3 && marks() == 0 && Arrays.stream(PathFinder.NEIGHBOURS9)
-					.allMatch(o -> Blob.volumeAt(aim+o, Fire.class) == (o == w || o == w+1 || o == -1 ? 0 : 3)), "留三回合火焰，水面安全 " + amount);
+			h.check(amount == 2 && marks() == 0 && Arrays.stream(PathFinder.NEIGHBOURS8)
+					.allMatch(o -> Blob.volumeAt(aim+o, Fire.class) == (o == w || o == w+1 || o == -1 ? 0 : 3)), "外圈留三回合火焰，中心不重复点火，水面与新挖的墙安全 " + amount);
 			h.check(Blob.volumeAt(Dungeon.hero.pos, Fire.class) == 0, "火焰不跟随移动后的英雄");
 		});
 		h.screenshot("core-fire");
-		advance(h, 1);
-		h.check(h.get(() -> marks() == 0), "两次预警之间有空档");
 		advance(h, 1);
 		h.check(h.get(() -> marks() == 9 && (int)Reflect.get(core(), "aim") == Dungeon.hero.pos), "三回合后重新选取目标");
 		h.world("给龙核挂上死亡标记", () -> h.require(

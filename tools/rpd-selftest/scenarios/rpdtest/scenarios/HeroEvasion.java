@@ -20,6 +20,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.PaperCutter;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndHero;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndHeroInfo;
@@ -33,18 +34,21 @@ import rpdtest.Scenario;
 import java.util.List;
 
 public class HeroEvasion implements Scenario {
-	public String describe() { return "闪避值和闪避削减，图标与文字属性、招架、注定一抽和戏卡者介绍"; }
+	public String describe() { return "命中与闪避、闪避削减、两套属性图标与文字布局、招架、注定一抽和戏卡者介绍"; }
 
 	@Override
 	public void run(H h) {
 		h.newGameInArena(HeroClasses.CARDTRICKSTER, "RPDTEST");
 		int saved = h.get(() -> Dungeon.challenges);
 		boolean old = h.get(SPDSettings::graphicStats);
+		boolean skin = h.get(SPDSettings::NORMAL_SKIN);
 		Hero hero = Dungeon.hero;
 		h.world("闪避面板只查看属性", () -> {
 			Dungeon.challenges |= Challenges.TEST_MODE;
+			Reflect.set(hero, "attackSkill", 19);
 			Reflect.set(hero, "defenseSkill", 17);
 			hero.belongings.armor = null;
+			hero.belongings.setWeapon(null);
 			h.check(hero.currentEvasion() == 17, "无装备闪避");
 			Reflect.set(Buff.affect(hero, Shredded.class), "loss", 20);
 			h.check(hero.currentEvasion() == 0, "扣减下限为零");
@@ -57,7 +61,10 @@ public class HeroEvasion implements Scenario {
 		});
 		for (Languages lang : new Languages[]{Languages.CHINESE, Languages.ENGLISH}) {
 			String tag = lang == Languages.CHINESE ? "zh" : "en";
-			h.world("切换语言", () -> Messages.setup(lang));
+			h.world("切换语言与皮肤", () -> {
+				Messages.setup(lang);
+				SPDSettings.NORMAL_SKIN(lang == Languages.ENGLISH);
+			});
 			for (boolean icons : new boolean[]{true, false}) {
 				h.input("英雄属性", () -> {
 					SPDSettings.graphicStats(icons);
@@ -66,15 +73,35 @@ public class HeroEvasion implements Scenario {
 				h.frames(5);
 				WndHero w = h.findWindow(WndHero.class);
 				h.require(w != null, "属性窗口出现");
-				h.world("闪避与窗口边界", () -> {
+				h.world("命中与闪避在暴击率上方并排显示", () -> {
 					List<Gizmo> elements = Reflect.get(Reflect.get(w, "stats"), "members");
-					boolean found = false, inside = true;
-					for (Gizmo element : elements) if (element instanceof RenderedTextBlock) {
-						RenderedTextBlock txt = (RenderedTextBlock)element;
-						if (txt.text().equals("18.75")) found = true;
-						inside &= txt.bottom() <= 160 && txt.right() <= 121;
+					RenderedTextBlock accuracy = null, evasion = null, crit = null;
+					boolean inside = true, named = false;
+					int tiles = 0;
+					for (Gizmo element : elements) {
+						if (element instanceof RenderedTextBlock) {
+							RenderedTextBlock txt = (RenderedTextBlock)element;
+							if (txt.text().equals(lang == Languages.CHINESE ? "命中" : "Accuracy")) named = true;
+							if (txt.text().equals("23.75")) accuracy = txt;
+							if (txt.text().equals("18.75")) evasion = txt;
+							if (txt.text().equals(hero.critSkill() + "%")) crit = txt;
+							inside &= txt.bottom() <= 160 && txt.right() <= 121;
+						} else if (element instanceof IconButton) {
+							IconButton button = (IconButton)element;
+							if (button.width() != 12) continue;
+							tiles++;
+							inside &= button.bottom() <= 160 && button.right() <= 120
+									&& Math.abs(button.icon().width() - 12) < 0.01f
+									&& Math.abs(button.icon().height() - 12) < 0.01f
+									&& button.icon().scale.x == 1 && button.icon().scale.y == 1;
+						}
 					}
-					h.check(found && inside, tag+" "+icons+" 显示包含祝福与削减的数值，文字未越界");
+					h.check(inside && tiles == (icons ? 13 : 0), tag+" 图标尺寸与窗口边界，图标数 " + tiles);
+					h.check(named != icons, tag+" 仅文字模式直接显示命中标题");
+					h.check(accuracy != null && evasion != null && crit != null
+							&& accuracy.top() == evasion.top() && accuracy.right() < 60
+							&& evasion.left() >= 60 && accuracy.bottom() <= crit.top(),
+							tag+" "+icons+" 命中在左、闪避在右，计入祝福与削减");
 				});
 				h.screenshot(tag + (icons ? "-icons" : "-text"));
 				h.closeWindows();
@@ -119,6 +146,7 @@ public class HeroEvasion implements Scenario {
 			Buff.detach(hero, Shredded.class);
 			h.check(hero.currentEvasion() == 17, "清除后立即恢复");
 			SPDSettings.graphicStats(old);
+			SPDSettings.NORMAL_SKIN(skin);
 			Dungeon.challenges = saved;
 		});
 	}

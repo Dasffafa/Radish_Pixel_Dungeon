@@ -87,7 +87,8 @@ public class BossInterruptions implements Scenario {
 			h.check(pending(d).equals("ROCKS") && d.getEnemy() == null, "丢失目标仍按原预警施放");
 		});
 		h.saveAndReload();
-		h.check(h.get(() -> marks() > 0 && pending(dragon()).equals("ROCKS")), "读档保留原预警");
+		h.check(h.get(() -> marks() > 0 && pending(dragon()).equals("ROCKS")
+				&& (int)Reflect.get(dragon(), "windup") == 2), "读档保留原预警和两回合蓄力");
 		h.world("净化飞镖命中后的延迟失去目标", () -> {
 			CaveDragon d = dragon();
 			new CleansingDart().proc(Dungeon.hero, d, 1);
@@ -95,7 +96,7 @@ public class BossInterruptions implements Scenario {
 		});
 		advance(h, 1);
 		h.check(h.get(() -> pending(dragon()).equals("ROCKS") && marks() > 0
-				&& (int)Reflect.get(dragon(), "windup") == 2), "净化飞镖不能打断石雨");
+				&& (int)Reflect.get(dragon(), "windup") == 1), "净化飞镖不能打断石雨，仍剩一个回合");
 		h.throwAt(h.give(new DragonOrb()), c);
 		h.frames(8);
 		h.world("宝珠打断后不再易伤", () -> {

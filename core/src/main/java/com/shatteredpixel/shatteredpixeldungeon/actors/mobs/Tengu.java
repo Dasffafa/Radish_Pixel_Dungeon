@@ -225,6 +225,11 @@ public class Tengu extends Mob {
 	}
 	
 	@Override
+	public boolean usesRangedAttack(Char target) {
+		return !Dungeon.level.adjacent(pos, target.pos);
+	}
+
+	@Override
 	protected boolean canAttack( Char enemy ) {
 		return new Ballistica( pos, enemy.pos, Ballistica.PROJECTILE).collisionPos == enemy.pos;
 	}

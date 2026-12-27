@@ -113,6 +113,9 @@ public class DamageInfo {
 	/** 混合伤害成分（type == DamageType.MIXED 时生效），可为 null。 */
 	private MixedDamage mixed;
 
+	// 只在主目标结算这段伤害期间关联本次命中。反伤、溅射和后续的独立攻击不继承。
+	AttackBundle resolvingHit;
+
 	// ========== 构造函数 ==========
 	
 	/** 最简构造：基础伤害 + 默认类型 */

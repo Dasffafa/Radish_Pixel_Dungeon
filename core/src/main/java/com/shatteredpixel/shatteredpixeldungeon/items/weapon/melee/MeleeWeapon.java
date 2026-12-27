@@ -278,13 +278,13 @@ public class MeleeWeapon extends Weapon {
 		if (owner instanceof Hero
 				&& ((Hero) owner).hasTalent(Talent.PRECISE_ASSAULT)
 				//does not trigger on ability attacks
-				&& ((Hero) owner).belongings.abilityWeapon != this) {
+				&& (target == null || ((Hero) owner).belongings.abilityWeapon != this)) {
 			if (this instanceof Flail && owner.buff(Flail.SpinAbilityTracker.class) != null){
 				//do nothing, this is not a regular attack so don't consume preciase assault
 			} else if (owner.buff(Talent.PreciseAssaultTracker.class) != null) {
 				// 2x/4x/8x ACC for duelist if she just used a weapon ability
 				ACC *= Math.pow(2, ((Hero) owner).pointsInTalent(Talent.PRECISE_ASSAULT));
-				owner.buff(Talent.PreciseAssaultTracker.class).detach();
+				if (target != null) owner.buff(Talent.PreciseAssaultTracker.class).detach();
 			}
 		}
 
@@ -400,7 +400,7 @@ public class MeleeWeapon extends Weapon {
 			traits.add(Messages.get(Weapon.class, "trait_slow"));
 		}
 		if (RCH > 1) {
-			traits.add(Messages.get(Weapon.class, "trait_reach"));
+			traits.add(Messages.get(this, "trait_reach"));
 		}
 		if (ACC < 1f) {
 			traits.add(Messages.get(Weapon.class, "trait_inaccurate"));

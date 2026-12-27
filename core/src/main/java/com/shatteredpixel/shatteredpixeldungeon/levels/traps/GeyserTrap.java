@@ -25,6 +25,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.DragonBreath;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
@@ -51,11 +53,20 @@ public class GeyserTrap extends Trap {
 	public int centerKnockBackDirection = -1;
 	public Object source = this;
 
+	// 击退受阻时可能只走一格，两格都不能有残火。在龙息中只选已经铺水的路线，
+	// 否则下一次扩散可能会在英雄落地时重新点火。
+	private static boolean safeLanding(int cell, boolean inBreath) {
+		return !Dungeon.level.avoid[cell] && (!inBreath || Dungeon.level.water[cell])
+				&& Blob.volumeAt(cell, DragonBreath.class) == 0
+				&& Blob.volumeAt(cell, DragonBreath.FireWater.class) == 0;
+	}
+
 	@Override
 	public void activate() {
 		Splash.at( DungeonTilemap.tileCenterToWorld( pos ), -PointF.PI/2, PointF.PI/2, 0x5bc1e3, 100, 0.01f);
 		Sample.INSTANCE.play(Assets.Sounds.GAS, 1f, 0.75f);
 
+		boolean inBreath = Blob.volumeAt(pos, DragonBreath.class) > 0;
 		Fire fire = (Fire) Dungeon.level.blobs.get(Fire.class);
 		PathFinder.buildDistanceMap( pos, BArray.not( Dungeon.level.solid, null ), 2 );
 		for (int i = 0; i < PathFinder.distance.length; i++) {
@@ -113,12 +124,19 @@ public class GeyserTrap extends Trap {
 					//原版关卡的地板到不了第 1 行，第二格的下标不会出界；本项目有地板铺到第 1 行的关卡（典狱长战斗区、测试场），
 					//英雄站在那里触发时第二格会落到地图之外。第一格不在最外圈，第二格的下标才一定有效
 					if (Dungeon.level.insideMap(pos + i)
-							&& !Dungeon.level.avoid[pos + i] && !Dungeon.level.avoid[pos + i + i]){
+							&& safeLanding(pos + i, inBreath) && safeLanding(pos + i + i, inBreath)){
 						candidates.add(pos + i);
 					}
 				}
 				if (!candidates.isEmpty()){
 					targetpos = Random.element(candidates);
+					if (inBreath) {
+						// 第二圈中原有的水面也能被选中，但本轮随机铺水可能跳过了它。
+						// 让同一口龙息不能马上回灌这条退路，新吐息仍能覆盖。
+						Blob breath = Dungeon.level.blobs.get(DragonBreath.class);
+						breath.clear(targetpos);
+						breath.clear(targetpos + (targetpos - pos));
+					}
 				}
 			} else {
 				//random direction if it isn't the hero
@@ -133,10 +151,10 @@ public class GeyserTrap extends Trap {
 				}
 			}
 
+			// 没有安全方向时仍然灭火，只有击退需要可用的落点。
+			Burning burning = ch.buff(Burning.class);
+			if (ch.isAlive() && burning != null) burning.detach();
 			if (ch.isAlive() && targetpos != -1){
-				if (ch.buff(Burning.class) != null){
-					ch.buff(Burning.class).detach();
-				}
 				//trace a ballistica in the direction of our target
 				Ballistica trajectory = new Ballistica(pos, targetpos, Ballistica.MAGIC_BOLT);
 				//knock them back along that ballistica

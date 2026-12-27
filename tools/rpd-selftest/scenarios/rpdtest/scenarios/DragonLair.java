@@ -1,8 +1,10 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -31,6 +33,14 @@ public class DragonLair implements Scenario {
 	public String describe() { return "龙窟挖掘、入口补给、苏醒预警、宝珠与阶段读档"; }
 
 	private static CaveDragon dragon() { return find(CaveDragon.class); }
+
+	private static void finishPhase(H h) {
+		advance(h, 1);
+		h.check(h.get(() -> pending(dragon()).equals("PHASE") && (int)Reflect.get(dragon(), "windup") == 1),
+				"仍有一回合转阶段预警");
+		advance(h, 1);
+		h.check(h.get(() -> pending(dragon()).equals("null") && dragon().paralysed == 0), "如期释放，转阶段不会麻痹巨龙");
+	}
 
 	public void run(H h) {
 		h.newGame(HeroClasses.WARRIOR, "DRAGONORB");
@@ -84,7 +94,13 @@ public class DragonLair implements Scenario {
 		h.closeWindows();
 		advance(h, 1);
 		h.check(h.get(() -> dragon().isDormant() && !Dungeon.level.locked && marks() == 0), "接近和挖掘不惊醒巨龙");
-		h.world("攻击巨龙", () -> hit(dragon(), 1));
+		h.world("沉睡时先中麻痹气体，再受到攻击", () -> {
+			CaveDragon d = dragon();
+			Buff.prolong(d, Paralysis.class, 8f);
+			h.require(d.paralysed == 1, "气体先于攻击生效");
+			hit(d, 1);
+			h.check(d.paralysed == 0 && d.buff(Paralysis.class) == null, "命中后立刻解除预埋的麻痹");
+		});
 		h.frames(5);
 		h.check(h.get(() -> Dungeon.level.locked && BossHealthBar.isAssigned(dragon())
 				&& pending(dragon()).equals("AWAKEN")), "首次受伤苏醒封门");
@@ -106,37 +122,92 @@ public class DragonLair implements Scenario {
 				&& dragon().buff(CaveDragon.Drained.class) != null && Dungeon.level.openSpace[center]
 				&& dragon().baseStats()[0].equals("7-15") && dragon().baseStats()[1].equals("2-4")),
 				"宝珠打断并削弱，苏醒被打断也能离巢");
-		h.world("严格低于阶段阈值才增加属性和龙核", () -> {
+		h.world("严格低于阶段阈值才蓄力", () -> {
 			CaveDragon d = dragon();
-			hit(d, d.HP - 300);
+			for (int i = 0; i < 3 && d.HP > 300; i++) hit(d, Math.min(35, d.HP - 300));
 			h.check(d.HP == 300 && d.cores() == 8 && d.properties.contains(Char.Property.FIERY)
-					&& !d.properties.contains(Char.Property.ACIDIC), "恰好四分之三仍仅有火属性");
+					&& !d.properties.contains(Char.Property.ACIDIC) && pending(d).equals("null"), "恰好四分之三仍仅有火属性");
 			hit(d, 1);
-			h.check(d.HP == 299 && d.buff(CaveDragon.Stunned.class).cooldown() == 2f
-					&& d.properties.contains(Char.Property.ACIDIC) && d.cores() == 9, "首次转阶段唤出一核并麻痹两回合");
+			h.require(d.HP == 299 && pending(d).equals("PHASE") && (int)Reflect.get(d, "windup") == 2
+					&& d.paralysed == 0 && !d.properties.contains(Char.Property.ACIDIC) && d.cores() == 8,
+					"首次转阶段先蓄力两回合，不立即麻痹、增核或获得酸属性");
+		});
+		h.saveAndReload();
+		h.world("重载转阶段蓄力", () -> {
+			CaveDragon d = dragon();
+			h.require(pending(d).equals("PHASE") && (int)Reflect.get(d, "windup") == 2 && d.cores() == 8
+					&& !d.properties.contains(Char.Property.ACIDIC) && d.baseEvasion() == 0 && marks() > 0,
+					"读档保留虚弱和转阶段预警，不提前召唤");
+			Buff.detach(d, CaveDragon.Drained.class);
+			h.require(d.baseEvasion() == 15, "投掷前排除第一次宝珠的残余虚弱");
+		});
+		h.throwAt(h.give(new DragonOrb()), center);
+		h.check(h.get(() -> Dungeon.hero.belongings.getItem(DragonOrb.class) == null
+				&& pending(dragon()).equals("PHASE") && (int)Reflect.get(dragon(), "windup") == 2
+				&& dragon().paralysed == 0 && dragon().cores() == 8 && !dragon().properties.contains(Char.Property.ACIDIC)),
+				"宝珠命中也不能打断转阶段，触发回合不消耗预警时间");
+		h.check(h.get(() -> dragon().buff(CaveDragon.Drained.class) != null && dragon().baseEvasion() == 0),
+				"破鳞期间的宝珠仍能独立施加虚弱");
+		int loose = h.get(() -> items(DragonOrb.class));
+		h.check(loose == 0, "宝珠已消耗，不留在地上");
+		move(h, entrance);
+		finishPhase(h);
+		h.world("首次转阶段结束", () -> {
+			CaveDragon d = dragon();
+			h.require(d.cores() == 10 && d.properties.contains(Char.Property.ACIDIC), "实际释放后增加两核和酸属性");
+			// 蓄力时八核仍在回复，隔离第五回合的护盾，重新打到 299 血以核对增核后的单次回复。
+			Buff.detach(d, Barrier.class);
+			for (int i = 0; i < 5 && d.HP > 299; i++) hit(d, Math.min(25, d.HP - 299));
+			h.require(d.HP == 299 && pending(d).equals("null") && d.cores() == 10, "再次跨越四分之三不重复触发");
+			h.check(d.disrupt() && d.buff(CaveDragon.Stunned.class) != null && d.buff(CaveDragon.Stunned.class).cooldown() == 1f,
+					"转阶段结束后恢复宝珠的一回合麻痹");
 		});
 		h.saveAndReload();
 		h.world("重载虚弱和麻痹", () -> {
 			CaveDragon d = dragon();
-			h.check(d.properties.contains(Char.Property.ACIDIC) && d.cores() == 9 && d.paralysed > 0
-					&& d.baseEvasion() == 0, "保留属性、龙核、虚弱与麻痹，不重复召唤");
+			h.check(d.properties.contains(Char.Property.ACIDIC) && d.cores() == 10 && d.paralysed > 0
+					&& d.baseEvasion() == 0 && pending(d).equals("null") && marks() == 0,
+					"保留属性、龙核、虚弱与麻痹，预警已消除且不重复召唤");
 		});
 		advance(h, 1);
-		h.check(h.get(() -> dragon().HP == 326), "九颗龙核回复27点生命，实测 " + h.get(() -> dragon().HP));
+		h.check(h.get(() -> dragon().HP == 329), "十颗龙核回复30点生命，实测 " + h.get(() -> dragon().HP));
 		h.world("跨阶段不重复召唤", () -> {
 			CaveDragon d = dragon();
-			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) if (m instanceof DragonCore) hit(m, 200);
-			h.check(d.cores() == 0 && items(DragonOrb.class) == 4, "九核摧毁也只掉四颗宝珠");
-			hit(d, d.HP - 100);
-			h.check(d.cores() == 2 && d.properties.contains(Char.Property.ELECTRIC)
-					&& !d.properties.contains(Char.Property.ICY), "跨回已过的阈值只增加两颗新核");
+			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) if (m instanceof DragonCore) DragonLimits.breakCore((DragonCore)m);
+			h.check(d.cores() == 0 && items(DragonOrb.class) == loose + 4, "十核摧毁也只掉四颗宝珠");
+			for (int i = 0; i < 3 && d.HP > 200; i++) hit(d, Math.min(50, d.HP - 200));
+			h.check(d.HP == 200 && pending(d).equals("null") && d.cores() == 0 && !d.properties.contains(Char.Property.ELECTRIC),
+					"跨回已过的阈值不重复召唤，恰好半血不转阶段");
 			hit(d, 1);
-			h.check(d.cores() == 5 && d.properties.contains(Char.Property.ICY), "低于四分之一再增三核和冰霜属性");
+			h.require(d.HP == 199 && pending(d).equals("PHASE") && d.cores() == 0
+					&& !d.properties.contains(Char.Property.ELECTRIC), "低于半血才开始第二次蓄力");
 		});
+		advance(h, 1);
+		finishPhase(h);
+		h.world("半血阶段结算", () -> {
+			CaveDragon d = dragon();
+			h.require(d.cores() == 3 && d.properties.contains(Char.Property.ELECTRIC)
+					&& !d.properties.contains(Char.Property.ICY), "第二次释放仅增加三核和电属性");
+			for (int i = 0; i < 3 && d.HP > 100; i++) hit(d, Math.min(50, d.HP - 100));
+			h.check(d.HP == 100 && pending(d).equals("null") && d.cores() == 3
+					&& !d.properties.contains(Char.Property.ICY), "恰好四分之一仍不转阶段");
+			hit(d, 1);
+			h.require(d.HP == 99 && pending(d).equals("PHASE") && d.cores() == 3
+					&& !d.properties.contains(Char.Property.ICY), "低于四分之一才开始第三次蓄力");
+		});
+		advance(h, 1);
+		finishPhase(h);
+		h.check(h.get(() -> dragon().cores() == 7 && dragon().properties.contains(Char.Property.ICY)),
+				"第三次释放再增四核和冰霜属性");
 		h.saveAndReload();
 		h.world("击破剩余龙核", () -> {
-			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) if (m instanceof DragonCore) hit(m, 200);
-			h.check(dragon().cores() == 0 && items(DragonOrb.class) == 4, "读档和再次召唤均不刷新掉落上限");
+			h.check(dragon().cores() == 7 && pending(dragon()).equals("null") && dragon().properties.contains(Char.Property.ICY),
+					"末阶段读档不重复施放转阶段技能");
+			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) if (m instanceof DragonCore) DragonLimits.breakCore((DragonCore)m);
+			h.check(dragon().cores() == 0 && items(DragonOrb.class) == loose + 4, "读档和再次召唤均不刷新掉落上限");
+			CaveDragon d = dragon();
+			for (int i = 0; i < 3 && d.HP > 99; i++) hit(d, Math.min(50, d.HP - 99));
+			h.require(d.HP == 99, "消去末阶段蓄力期间的回复");
 		});
 		advance(h, 1);
 		h.check(h.get(() -> dragon().HP == 99), "没有龙核后停止回复");
@@ -148,6 +219,6 @@ public class DragonLair implements Scenario {
 		});
 		h.saveAndReload();
 		h.check(h.get(() -> !Dungeon.level.locked && Dungeon.level.map[Dungeon.level.exit()] == Terrain.EXIT
-				&& items(DragonOrb.class) == 4 && Dungeon.level.mobs.isEmpty()), "重载不重新生成首领和宝珠");
+				&& items(DragonOrb.class) == loose + 4 && Dungeon.level.mobs.isEmpty()), "重载不重新生成首领和宝珠");
 	}
 }

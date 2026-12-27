@@ -1,7 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
@@ -157,7 +156,7 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 			case FLASH: bomb = new Flashbang(); break;
 			default: new RegrowthBomb().explode(pos, false); return;
 		}
-		for (Char victim : bomb.explodeWithTargets(pos)) DwarfMech.disrupt(victim);
+		bomb.explode(pos);
 	}
 
 	@Override

@@ -6,12 +6,15 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeldCardTracker;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.events.ReadScrollEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.Card;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDrawer;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardEffects;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardFactory;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardType;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
 import rpdtest.H;
 import rpdtest.Scenario;
 
@@ -71,8 +74,14 @@ public class CardDrawRules implements Scenario {
 				"没有免冷却次数也不会空转冷却");
 
 		deck.addToTop(CardFactory.blank());
-		deck.freeDraws = 2;
 		Buff.affect(hero, CardDrawer.DrawCooldown.class, 10);
+		hero.upgradeTalent(Talent.SCROLL_CONDITIONING);
+		Talent.onCardScrollRead(new ReadScrollEvent(hero, new ScrollOfMagicMapping()));
+		h.check(deck.freeDraws == 1 && hero.buff(CardDrawer.DrawCooldown.class) != null,
+				"卷轴调理保留当前冷却，普通卷轴提供一次免冷却抽牌");
+		deck.freeDraws = 0;
+		Talent.onCardScrollRead(new ReadScrollEvent(hero, new ScrollOfUpgrade()));
+		h.check(deck.freeDraws == 2, "升级卷轴提供双倍次数");
 		h.check(!CardDrawer.autoDraw(hero) && deck.held == null && deck.freeDraws == 2,
 				"冷却中不自动扣除免冷却次数");
 		h.check(CardDrawer.drawCard(hero) && deck.held.type == CardType.BLANK && deck.freeDraws == 1

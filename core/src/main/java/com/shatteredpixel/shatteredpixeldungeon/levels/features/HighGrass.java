@@ -84,7 +84,10 @@ public class HighGrass {
 	}
 
 	public static void trample( Level level, int pos ) {
-		
+		trample( level, pos, false );
+	}
+
+	public static void trample( Level level, int pos, boolean driedByChallenge ) {
 		if (freezeTrample) return;
 		if (level.map[pos] == Terrain.HIGH_GRASS) WoodSpirit.trampled(level, pos);
 		
@@ -127,7 +130,8 @@ public class HighGrass {
 
 		}
 
-		if (level.map[pos] == Terrain.FURROWED_GRASS){
+		boolean furrowed = level.map[pos] == Terrain.FURROWED_GRASS;
+		if (furrowed){
 			if (ch instanceof Hero && ((Hero) ch).heroClass == HeroClasses.HUNTRESS){
 				//Do nothing
 				freezeTrample = true;
@@ -222,12 +226,10 @@ public class HighGrass {
 					Camouflage.activate(ch, wornArmor.buffedLvl());
 				}
 			}
-			if (ch instanceof Hero && ((Hero) ch).hasTalent(Talent.VINE_TRAP)){
-				//GLog.p("create trap!");
-				Buff.affect(ch, VineTrap.PlantBuff.class,ch.cooldown()).set(pos);
-				//Dungeon.plantVineTrap(pos);
-			}
-			
+		}
+
+		if ((!furrowed || driedByChallenge) && ch instanceof Hero && ((Hero) ch).hasTalent(Talent.VINE_TRAP)){
+			Buff.affect(ch, VineTrap.PlantBuff.class, ch.cooldown()).set(pos);
 		}
 		
 		freezeTrample = false;

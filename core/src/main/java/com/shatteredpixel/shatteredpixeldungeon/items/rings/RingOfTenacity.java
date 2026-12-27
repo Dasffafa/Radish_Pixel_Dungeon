@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -89,6 +90,10 @@ public class RingOfTenacity extends Ring {
 		return attackText(previewBonus(level)) + "%";
 	}
 
+	public static boolean blocksRandomCrits(Char target) {
+		return target.buff(Tenacity.class) != null && target.buff(MagicImmune.class) == null;
+	}
+
 	public static float damageMultiplier( Char t ){
 		if (wieldingCircleSword(t)) return 1f;
 		return damageMultiplier(getBuffedBonus( t, Tenacity.class));
@@ -101,6 +106,7 @@ public class RingOfTenacity extends Ring {
 			return (float)(Math.pow(0.944,gbb));
 	}
 	public static float attackMultiplier( Char t ){
+		if (t.buff(MagicImmune.class) != null) return 1f;
 		int gbb=getBuffedBonus( t, Tenacity.class);
 		if (wieldingCircleSword(t)) {
 			gbb = 2*gbb + 1;

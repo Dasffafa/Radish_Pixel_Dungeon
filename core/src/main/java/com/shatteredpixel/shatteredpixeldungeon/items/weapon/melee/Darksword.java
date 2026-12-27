@@ -29,7 +29,7 @@ public class Darksword extends MeleeWeapon {
 	}
 
 	private static int bonus(int lvl) {
-		return Math.max(0, 12 + 3 * lvl);
+		return Math.max(0, 8 + 2 * lvl);
 	}
 
 	@Override

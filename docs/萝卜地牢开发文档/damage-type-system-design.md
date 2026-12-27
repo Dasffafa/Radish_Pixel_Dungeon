@@ -91,6 +91,8 @@ public enum DamageType {
 
 > 历史兼容方法 `fromSource(Object)` 不应用于新调用；业务代码应显式指定 `DamageType`。
 
+巨龙、龙核与矮人机甲的单击递减由 `AttackBundle.limitDamage` 在承伤末端计算。仅在 `applyToTarget` 为主目标结算本段时临时关联 `DamageInfo.resolvingHit`，结束时恢复。在攻击处理过程中直接击中主目标的附伤也计入同一额度，保持原结算次序。第一段正伤害锁定全额区间和上限。巨龙和龙核的超额部分走 `AttackBundle.slimeDamage`，额外 1、3、6、10 点分别折为 1、2、3、4 点。机甲超额部分仅保留三分之一。按累计伤害取整后减去前面已结算的部分，因此拆成多段仍只取一次全额区间。各段的抗性、阶段变化与护盾仍按原顺序结算。慢速近战按常态耗时放宽全额区间，不降低快武器的区间，不影响机甲硬上限。只用该击实际武器，与排山倒海共用前摇。独立伤害、其他目标不共享主目标的额度。夺灵不受递减，也不消耗额度。
+
 ### 3.2 OutgoingDamageModifier
 
 **路径**：`damage/OutgoingDamageModifier.java`
@@ -126,6 +128,8 @@ setCritical(boolean) / setCritical(boolean, float mult)  // 暴击
 **路径**：`damage/DamagePipeline.java`
 
 伤害管线，`apply(Char target, DamageInfo info)` 调用 `Char.applyDamage(DamageInfo)` 作为唯一权威实现，返回 `DamageResult`。
+
+怪物对英雄发起的普通物理攻击（`DamageType.PHYSICAL`）在弱点洞悉下先计算护甲和抗性，再由 `Hero.badPointFloor` 应用各区下限，最后仍能被黏稠、力场或护盾分摊吸收。纯洁者、护胫甲和一级钢铁之胃在进入管线前减伤，原本为正的伤害至少保留一点交给后续计算。原始零伤、二级钢铁之胃和完全免疫均不触发保底。见 `Feedback_Determination`。
 
 测试模式的属性调节器只作用于非首领层的生物。攻击和防御在 `AttackBundle` 的基础伤害及防御掷值阶段应用，命中和闪避通过 `HitCheckEvent` 调整。`AttributeModifier` 通过 `IncomingDamageModifier.onAllCalculationFinished` 调整护盾吸收前的正伤害，跳过完全格挡、免疫及忽略伤害限制的结算。各项先乘后加。重新设置或撤销时，生命按原始上限和当前比例换算。切层后按当前设置同步新旧楼层上的生物。还原会清除设置并关闭效果，锁定则把参数保存在英雄身上，快捷栏和宝库工具也受该锁定约束。定向场景为 `TestAttributeAdjuster`。
 

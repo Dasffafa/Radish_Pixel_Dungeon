@@ -6,8 +6,6 @@ import java.util.Arrays;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.AlchemicalCatalyst;
-import com.shatteredpixel.shatteredpixeldungeon.items.spells.ArcaneCatalyst;
 import com.shatteredpixel.shatteredpixeldungeon.items.AlchemyMaterial;
 import com.shatteredpixel.shatteredpixeldungeon.items.talentitem.MagicRoot;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.SteelBlade;
@@ -57,13 +55,16 @@ import com.shatteredpixel.shatteredpixeldungeon.items.food.PhantomMeat;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.SmallRation;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.StewedMeat;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.AquaBrew;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.BlizzardBrew;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.CausticBrew;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.InfernalBrew;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.ShockingBrew;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.UnstableBrew;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfAquaticRejuvenation;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfArcaneArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfDragonsBlood;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfFeatherFall;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfHoneyedHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfIcyTouch;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfMight;
@@ -87,6 +88,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.spells.Recycle;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.Spell;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.SummonElemental;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.TelekineticGrab;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.UnstableSpell;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.WildEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfFear;
@@ -171,7 +173,7 @@ public class SpawnMisc extends TestItem {
             CeremonialCandle.class, MagicRoot.class);
     private static final List<Class<? extends Item>> alchemyList = Arrays.asList(
             FlashCrystal.class, LawFragment.class, SoulEmber.class, GooBlob.class, MetalShard.class,
-            TrinketCatalyst.class, AlchemicalCatalyst.class, ArcaneCatalyst.class,
+            TrinketCatalyst.class, UnstableBrew.class, UnstableSpell.class,
             AlchemyMaterial.LifeDew.class, AlchemyMaterial.SoulThread.class, AlchemyMaterial.ChargedCoil.class,
             AlchemyMaterial.StoneMarrow.class, AlchemyMaterial.DragonBlood.class, AlchemyMaterial.EmberHeart.class);
     private static final List<Class<? extends Item>> miscList = new ArrayList<>(ORIGINAL_MISC);
@@ -264,15 +266,16 @@ public class SpawnMisc extends TestItem {
             brewList.add(ElixirOfMight.class);
             brewList.add(ElixirOfToxicEssence.class);
             brewList.add(com.shatteredpixel.shatteredpixeldungeon.items.potions.DaughterWine.class);
+            // 存档按页内下标记住选择，新增药剂排在原列表之后。
+            brewList.add(AquaBrew.class);
+            brewList.add(ElixirOfFeatherFall.class);
         }
 
         //Spell
         if(spellList.isEmpty()) {
             spellList.add(Alchemize.class);
-            //spellList.add(AquaBlast.class);
             spellList.add(BeaconOfReturning.class);
             spellList.add(CurseInfusion.class);
-            //spellList.add(FeatherFall.class);
             spellList.add(MagicalInfusion.class);
             spellList.add(TelekineticGrab.class);
             spellList.add(PhaseShift.class);

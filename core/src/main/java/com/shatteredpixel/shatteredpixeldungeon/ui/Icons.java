@@ -77,6 +77,8 @@ public enum Icons {
 	ABILITY_TIMES,
 	ABILITY_CRIT,
 	ABILITY_CRITDMG,
+	ABILITY_ACCURACY,
+	ABILITY_EVASION,
 
 	//misc larger icons, mainly used for buttons, tabs, and journal, spacing for 16x16
 	TARGET,
@@ -282,6 +284,12 @@ public enum Icons {
 				break;
 			case ABILITY_CRITDMG:
 				icon.frame( icon.texture.uvRectBySize( 120, 128, 12, 12 ) );
+				break;
+			case ABILITY_ACCURACY:
+				icon.frame( icon.texture.uvRectBySize( 132, 128, 12, 12 ) );
+				break;
+			case ABILITY_EVASION:
+				icon.frame( icon.texture.uvRectBySize( 144, 128, 12, 12 ) );
 				break;
 
 			case TARGET:

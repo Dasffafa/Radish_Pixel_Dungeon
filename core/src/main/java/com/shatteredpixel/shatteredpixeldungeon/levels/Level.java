@@ -1328,6 +1328,7 @@ public abstract class Level implements Bundlable {
 
 		if (!ch.flying){
 
+			boolean driedByChallenge = false;
 			if ( (map[ch.pos] == Terrain.GRASS || map[ch.pos] == Terrain.EMBERS)
 					&& ch == Dungeon.hero && Dungeon.hero.hasTalent(Talent.REJUVENATING_STEPS)
 					&& ch.buff(Talent.RejuvenatingStepsCooldown.class) == null){
@@ -1338,6 +1339,8 @@ public abstract class Level implements Bundlable {
 					set(ch.pos, Terrain.FURROWED_GRASS);
 				} else {
 					set(ch.pos, Terrain.HIGH_GRASS);
+					// 只有本次复春实际尝试长高草、却被荒芜替换时，才保留设陷资格。
+					driedByChallenge = map[ch.pos] == Terrain.FURROWED_GRASS;
 					Buff.count(ch, Talent.RejuvenatingStepsFurrow.class, 3 - Dungeon.hero.pointsInTalent(Talent.REJUVENATING_STEPS));
 				}
 				GameScene.updateMap(ch.pos);
@@ -1358,7 +1361,7 @@ public abstract class Level implements Bundlable {
 			}
 
 			//characters which are not the hero or a sheep 'soft' press cells
-			pressCell( ch.pos, ch instanceof Hero || ch instanceof Sheep, ch);
+			pressCell( ch.pos, ch instanceof Hero || ch instanceof Sheep, ch, driedByChallenge );
 		} else {
 			if (map[ch.pos] == Terrain.DOOR){
 				Door.enter( ch.pos );
@@ -1369,6 +1372,10 @@ public abstract class Level implements Bundlable {
 		if (this == Dungeon.level) {
 			TrapHack.onEntered(ch);
 			Noisemaker.checkContact(ch);
+			// 击退和拉拽可能直接改写 pos，落地时和正常移动一起刷新。
+			if (ch instanceof Mob.MovingWarning && mobs.contains(ch)) {
+				((Mob.MovingWarning) ch).refreshWarning();
+			}
 		}
 
 		if (ch.isAlive() && ch instanceof Piranha && !water[ch.pos]){
@@ -1378,12 +1385,12 @@ public abstract class Level implements Bundlable {
 
 	//public method for forcing the hard press of a cell. e.g. when an item lands on it
 	public void pressCell( int cell ){
-		pressCell( cell, true, null );
+		pressCell( cell, true, null, false );
 	}
 
 	//a 'soft' press ignores hidden traps
 	//a 'hard' press triggers all things
-	private void pressCell( int cell, boolean hard, Char ch ) {
+	private void pressCell( int cell, boolean hard, Char ch, boolean driedByChallenge ) {
 
 		if (Dungeon.hero != null && cell == Dungeon.hero.pos) {
 			if (com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialStairs.onStep(Dungeon.hero, cell)) {
@@ -1421,7 +1428,7 @@ public abstract class Level implements Bundlable {
 
 		case Terrain.HIGH_GRASS:
 		case Terrain.FURROWED_GRASS:
-			HighGrass.trample( this, cell);
+			HighGrass.trample( this, cell, driedByChallenge );
 			break;
 
 		case Terrain.WELL:

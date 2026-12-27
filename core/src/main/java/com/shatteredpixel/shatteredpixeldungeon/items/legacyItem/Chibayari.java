@@ -38,6 +38,7 @@ public class Chibayari extends LegacyItemWeapon {
     @Override
     public float accuracyFactor(Char owner, Char target) {
         float ACC = super.accuracyFactor(owner, target);
+        if (target == null) return ACC;
         this.distance = Dungeon.level.distance(owner.pos,target.pos);
         this.distance = Math.max(2,distance-2);
         ACC = Math.max(0,ACC-((float) distance - 2) * 0.15f);

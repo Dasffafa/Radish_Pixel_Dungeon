@@ -97,8 +97,8 @@ public class MechGrapple implements Scenario {
 		aim(h, old, 0);
 		h.world("预警后原地隐身", () -> Buff.prolong(Dungeon.hero, Invisibility.class, 5f));
 		advance(h, 1);
-		h.check(h.get(() -> Dungeon.hero.pos == start+w && Dungeon.hero.invisible == 0),
-				"勾爪命中原位置的隐身英雄，拉近并解除隐身");
+		h.check(h.get(() -> Dungeon.hero.pos == start+w && Dungeon.hero.invisible > 0),
+				"勾爪命中原位置的隐身英雄，只拉近不破隐");
 
 		h.world("闪光弹致盲", () -> Buff.prolong(Dungeon.hero, Blindness.class, 4f));
 		List<String> warnings = new ArrayList<>();

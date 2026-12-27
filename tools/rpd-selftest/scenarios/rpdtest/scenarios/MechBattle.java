@@ -121,7 +121,8 @@ public class MechBattle implements Scenario {
 			hazard(10);
 			h.check(mech().HP == 940 && mech().shielding() == 50 && mech().buff(BlobImmunity.class) != null
 					&& mech().buff(PotionOfCleansing.Cleanse.class) != null, "环境伤害后护盾、净化和气体免疫");
-			hit(mech(), 250);
+			// 单击550折为250点，先扣50点护盾。
+			hit(mech(), 550);
 			h.check(mech().exposed() && !mech().properties().contains(Char.Property.INORGANIC)
 					&& pending(mech()).equals("null") && mech().buff(DwarfMech.BombCooldown.class) == null, "跨入破损阶段打断机枪，刷新投弹");
 			h.check(mech().buff(DwarfMech.GunCooldown.class).cooldown() == 12f, "首次停机打断扫射仍按狂暴前冷却");

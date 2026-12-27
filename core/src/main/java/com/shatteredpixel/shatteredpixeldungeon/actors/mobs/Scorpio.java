@@ -72,6 +72,11 @@ public class Scorpio extends Mob {
 	}
 	
 	@Override
+	public boolean usesRangedAttack(Char target) {
+		return !Dungeon.level.adjacent(pos, target.pos);
+	}
+
+	@Override
 	protected boolean canAttack( Char enemy ) {
 		return !Dungeon.level.adjacent( pos, enemy.pos )
 				&& (super.canAttack(enemy) || new Ballistica( pos, enemy.pos, Ballistica.PROJECTILE).collisionPos == enemy.pos);

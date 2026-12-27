@@ -35,9 +35,11 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
+import com.shatteredpixel.shatteredpixeldungeon.effects.ShieldHalo;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.EarthParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
@@ -206,9 +208,24 @@ public class GnollGeomancer extends Mob {
 
 					dmg = Math.min(dmg, buff(RockArmor.class).shielding());
 
+					boolean guarded = hasSapper();
 					damage(new DamageInfo(dmg, DamageType.PICK, GnollGeomancer.this, p, p));
-					sprite.bloodBurstA(Dungeon.hero.sprite.center(), dmg);
-					sprite.flash();
+					if (guarded) {
+						GLog.w(Messages.get(GnollGeomancer.this, "protected_by_sapper"));
+						ShieldHalo pulse = new ShieldHalo(sprite);
+						GameScene.effect(pulse);
+						pulse.putOut();
+						Actor source = Actor.findById(sapperID);
+						if (source instanceof GnollSapper) {
+							GnollSapper sapper = (GnollSapper) source;
+							if (sapper.sprite != null && sapper.sprite.visible && Dungeon.level.heroFOV[sapper.pos]) {
+								sapper.sprite.emitter().burst(EarthParticle.FACTORY, 8);
+							}
+						}
+					} else {
+						sprite.bloodBurstA(Dungeon.hero.sprite.center(), dmg);
+						sprite.flash();
+					}
 
 					hits++;
 					if (hits == 1){

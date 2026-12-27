@@ -620,6 +620,14 @@ public class DwarfKing extends Mob {
 		return super.isImmune(effect);
 	}
 
+	private static void rollFlashCrystal(int pos) {
+		if (Dungeon.LimitedDrops.FLASH_CRYSTAL_DWARF.count < 6 && Random.Float() < 0.21f) {
+			Dungeon.LimitedDrops.FLASH_CRYSTAL_DWARF.count++;
+			Dungeon.level.drop(new FlashCrystal().quantity(Random.Int(1, 2)), pos).sprite.drop();
+		}
+	}
+
+	// 国王清场时，移除死亡标记可能再次调用爪牙的 die。每只爪牙只结算一次击杀和掉落。
 	public static class DKGhoul extends Ghoul {
 		{
 			properties.add(Property.BOSS_MINION);
@@ -632,13 +640,19 @@ public class DwarfKing extends Mob {
 			return super.act();
 		}
 
+		private boolean dying;
+
 		@Override
-		public void die( Object cause ) {
-			if(Dungeon.LimitedDrops.FLASH_CRYSTAL_DWARF.count < 6 && Random.Float() < 0.21f){
-				Dungeon.LimitedDrops.FLASH_CRYSTAL_DWARF.count++;
-				Dungeon.level.drop(new FlashCrystal().quantity(Random.Int(1, 2)), pos).sprite.drop();
+		public void die(Object cause) {
+			if (banished || dying) return;
+			dying = true;
+			super.die(cause);
+			// 联结同伴的尸鬼仅暂时倒下，断开联结或复活后仍会再次进入这里。
+			if (isAlive()) {
+				dying = false;
+			} else {
+				rollFlashCrystal(pos);
 			}
-			super.die( cause );
 		}
 	}
 
@@ -648,13 +662,14 @@ public class DwarfKing extends Mob {
 			state = HUNTING;
 		}
 
+		private boolean dying;
+
 		@Override
-		public void die( Object cause ) {
-			if(Dungeon.LimitedDrops.FLASH_CRYSTAL_DWARF.count < 6 && Random.Float() < 0.21f){
-				Dungeon.LimitedDrops.FLASH_CRYSTAL_DWARF.count++;
-				Dungeon.level.drop(new FlashCrystal().quantity(Random.Int(1, 2)), pos).sprite.drop();
-			}
-			super.die( cause );
+		public void die(Object cause) {
+			if (banished || dying) return;
+			dying = true;
+			rollFlashCrystal(pos);
+			super.die(cause);
 		}
 	}
 
@@ -672,13 +687,14 @@ public class DwarfKing extends Mob {
 			super.zap();
 		}
 
+		private boolean dying;
+
 		@Override
-		public void die( Object cause ) {
-			if(Dungeon.LimitedDrops.FLASH_CRYSTAL_DWARF.count < 6 && Random.Float() < 0.21f){
-				Dungeon.LimitedDrops.FLASH_CRYSTAL_DWARF.count++;
-				Dungeon.level.drop(new FlashCrystal().quantity(Random.Int(1, 2)), pos).sprite.drop();
-			}
-			super.die( cause );
+		public void die(Object cause) {
+			if (banished || dying) return;
+			dying = true;
+			rollFlashCrystal(pos);
+			super.die(cause);
 		}
 	}
 
@@ -688,13 +704,14 @@ public class DwarfKing extends Mob {
 			state = HUNTING;
 		}
 
+		private boolean dying;
+
 		@Override
-		public void die( Object cause ) {
-			if(Dungeon.LimitedDrops.FLASH_CRYSTAL_DWARF.count < 6 && Random.Float() < 0.21f){
-				Dungeon.LimitedDrops.FLASH_CRYSTAL_DWARF.count++;
-				Dungeon.level.drop(new FlashCrystal().quantity(Random.Int(1, 2)), pos).sprite.drop();
-			}
-			super.die( cause );
+		public void die(Object cause) {
+			if (banished || dying) return;
+			dying = true;
+			rollFlashCrystal(pos);
+			super.die(cause);
 		}
 	}
 

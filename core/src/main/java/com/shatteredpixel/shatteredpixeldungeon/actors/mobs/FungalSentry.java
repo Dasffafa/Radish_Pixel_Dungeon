@@ -20,6 +20,7 @@
  */
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -69,6 +70,11 @@ public class FungalSentry extends Mob {
 	@Override
 	public int damageRoll() {
 		return Char.combatRoll(5, 10);
+	}
+
+	@Override
+	public boolean usesRangedAttack(Char target) {
+		return !Dungeon.level.adjacent(pos, target.pos);
 	}
 
 	@Override

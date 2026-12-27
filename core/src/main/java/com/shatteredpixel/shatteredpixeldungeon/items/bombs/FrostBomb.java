@@ -50,7 +50,6 @@ public class FrostBomb extends Bomb {
 				GameScene.add(Blob.seed(i, 10, Freezing.class));
 				Char ch = Actor.findChar(i);
 				if (ch != null){
-					recordImpact(ch);
 					Buff.affect(ch, Frost.class, 2f);
 				}
 			}

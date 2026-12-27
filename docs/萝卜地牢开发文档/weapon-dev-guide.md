@@ -159,13 +159,16 @@ Hero.attackDelay()
 - **手起刀落**　命中和伤害查询保留击杀减免。近战在距离、改装等倍率生效后，以实际耗时调用一次 `Hero.applyLethalMomentum`，投掷、千本整束、投石索和两种狙击齐射同样只在结算时调用一次。镜像、暗影映像和面板查询使用 `Hero.attackDelayBeforeKill`，不消耗英雄的减免。
 - **静态攻速**：直接设置字段 `DLY = 0.5f;` 或 `DLY = 1.3f;`（如 `HeadCleaver` 设置 `DLY = 1.3f`），`traitsInfo()` 会自动生成快/慢武器词条。
 - **攻速倍率加成**：覆写 `protected float speedMultiplier(Char owner)`，先 `float multi = super.speedMultiplier(owner);`（保留狂怒之戒、剑舞等加成）再叠加。
-- **动态攻击间隔**：覆写 `public float delayFactor(Char owner)`，先调用 `super.delayFactor(owner)` 再乘以动态系数。
+- **属性页命中与闪避**　`Hero.currentAccuracy()` 取主手无特定目标时的近战命中，先按实战顺序取整，再由 `Char.modifiedAccuracy()` 计入祝福、幻惑和恍惚。`accuracyFactor(owner, null)` 不能掷骰、触发武技、消耗精准打击或改写下次攻击的距离与增伤。次要护甲每缺一点力量减两点闪避，最低为零。特殊能力失效，格挡保留。参见 `HeroAccuracy`、`HeroEvasion`、`SecondaryArmorEffects`。
+- **动态攻击间隔**　近战武器覆写 `delayFactor(Char owner, boolean preview)`，调用同参数的父类实现。单参数入口仍用于实战，传入 `false`。属性页查询传入 `true`，按常态耗时计算排山倒海，不能预先掷时速。
   - **参考：`DarkShadowSword`**（视野内每有一个敌人缩短 20%+5%/级 攻击间隔，下限 0.25 倍）：
     ```java
     @Override
-    public float delayFactor(Char user) {
-        float delay = super.delayFactor(user);
+    public float delayFactor(Char user, boolean preview) {
+        float delay = super.delayFactor(user, preview);
+        if (Dungeon.level == null) return delay;
         boolean[] fov = user.fieldOfView != null ? user.fieldOfView : Dungeon.level.heroFOV;
+        if (fov == null) return delay;
         int visibleMobs = 0;
         for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
             if (fov[mob.pos] && mob.alignment == Char.Alignment.ENEMY) {
@@ -226,6 +229,8 @@ Hero.attackDelay()
 ### 阶段 C：伤害构建与攻击中事件 — `AttackBundle` & `AttackEvent` & `proc`
 
 1. **`AttackBundle.rollBaseDamage()` → `rollCritical()` → `build()`**
+   - 英雄基础暴击率为 5%，每升一级增加 0.5 个百分点。集中之戒按当前有效等级动态计算，魔免期间暂时失效。读旧档时丢弃曾混入戒指加成的暴击率缓存，面板与战斗共用计算结果。见 `HeroCritical`。
+   - 暗色长剑在 `proc` 中按不同种类的负面效果和偷袭计层，合计最多两层。每层加 8 点，每级再加 2 点。加值不参与本次暴击，但能计入魔武士的附伤基数。没有层数时改为施加虚弱。见 `BladeStyles`。
    - 真实智能与巧匠能让怪物持有武器，基础掷点会改走武器。需要保留自身保底、成长等效果的怪物可实现 `AttackBundle.WeaponRoller`。食人兔取当前武器的掷点上限，木灵在正常掷点后加上成长值。
    - 最高和最低伤害箭头取自武器的实际掷点区间。使用 `rollWeaponRange` 或 `rollNormalRange`，特殊规则已掷出结果时用 `recordWeaponRoll(low, high, roll)` 记录，无须再掷。潜行准备取最高值，塑形玻璃取最低值。两者嵌套时保留最终选中那次的标记，同值保留第一次，固定伤害不标箭头。
    - 在武器的 `damageRoll` 中计算候选值时，先读取连击或蓄力。把消耗蓄力、叠加连击和更新上次伤害记录合在一次 `onRollSelected` 调用中，避免每个候选值都触发。参见 `Flail` 和 `ReplacePoint`。

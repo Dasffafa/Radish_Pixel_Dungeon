@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.tiles;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.watabou.utils.Random;
@@ -307,7 +308,8 @@ public class DungeonTileSheet {
 	private static final int WALL_INTERNAL_WOODEN       = WALLS_INTERNAL+32;
 
 	private static boolean hasDecoratedWallEdges() {
-		return Branches.MINING.equals(Dungeon.branchId) || Branches.CONVICT.equals(Dungeon.branchId);
+		return Branches.MINING.equals(Dungeon.branchId) || Branches.CONVICT.equals(Dungeon.branchId)
+				|| Dungeon.level instanceof DragonBossLevel;
 	}
 
 	public static int stitchInternalWallTile(int tile, int right, int rightBelow, int below, int leftBelow, int left){

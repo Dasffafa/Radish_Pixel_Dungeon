@@ -347,11 +347,16 @@ abstract public class Weapon extends KindOfWeapon {
 	
 	@Override
 	public float delayFactor( Char owner ) {
+		return delayFactor(owner, false);
+	}
+
+	// 排山倒海把耗时折入命中。查看面板时用常态耗时，不掷时速诅咒。
+	public float delayFactor(Char owner, boolean preview) {
 		float delay = baseDelay(owner) * ModEffects.weaponDelay(this) / speedMultiplier(owner);
 
 		//时速诅咒：等级提高加快效果的触发概率（每级+2.5%，最高75%），
 		//时间倍率n受奥术戒指附魔强度影响，时间变为1/n（加快）或n（减慢）
-		if (hasEnchant(Temporal.class, owner)){
+		if (!preview && hasEnchant(Temporal.class, owner)){
 			int level = Math.max(0, buffedLvl());
 			float fastChance = Math.min(0.75f, 0.5f + 0.025f * level);
 			float n = 2f * ModEffects.weaponPower(owner);
@@ -362,7 +367,11 @@ abstract public class Weapon extends KindOfWeapon {
 	}
 
 	protected float baseDelay( Char owner ){
-		float delay = augment.delayFactor(this.DLY);
+		return baseDelay(owner, DLY);
+	}
+
+	protected float baseDelay(Char owner, float base) {
+		float delay = augment.delayFactor(base);
 		if (owner instanceof Hero) {
 			int encumbrance = STRReq() - ((Hero)owner).STR();
 			if (encumbrance > 0){

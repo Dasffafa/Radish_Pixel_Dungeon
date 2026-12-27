@@ -22,8 +22,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
@@ -34,40 +32,7 @@ public class RingOfConcentration extends Ring {
 	{
 		icon = ItemSpriteSheet.Icons.RING_ACCURACY;
 	}
-	@Override
-	public boolean doEquip(Hero hero) {
-		if (super.doEquip(hero)){
-			hero.updateCritSkill(  );
-			return true;
-		} else {
-			return false;
-		}
-	}
 
-	@Override
-	public boolean doUnequip(Hero hero, boolean collect, boolean single) {
-		if (super.doUnequip(hero, collect, single)){
-			hero.updateCritSkill(  );
-			return true;
-		} else {
-			return false;
-		}
-	}
-	@Override
-	public Item upgrade() {
-		super.upgrade();
-		if (buff != null && buff.target instanceof Hero){
-			((Hero) buff.target).updateCritSkill();
-		}
-		return this;
-	}
-	@Override
-	public void level(int value) {
-		super.level(value);
-		if (buff != null && buff.target instanceof Hero){
-			((Hero) buff.target).updateCritSkill();
-		}
-	}
 	public String statsInfo() {
 		if (isIdentified()){
 			return Messages.get(this, "stats", new DecimalFormat("#.##").format(100f * (Math.pow(1.2f, soloBuffedBonus()) - 1f)),new DecimalFormat("#.##").format(5f*soloBuffedBonus()),new DecimalFormat("#.##").format(0.1f*soloBuffedBonus()));

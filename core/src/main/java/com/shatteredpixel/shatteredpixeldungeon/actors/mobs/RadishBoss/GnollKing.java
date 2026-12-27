@@ -21,8 +21,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGuard;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.damage.MixedDamage;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
-import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.FlashCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
@@ -55,7 +55,7 @@ import com.watabou.utils.Random;
 import java.util.ArrayList;
 import java.util.List;
 
-public class GnollKing extends Mob {
+public class GnollKing extends Mob implements Mob.MovingWarning {
 
     private int stickCooldown;
     public int summonCooldownLimit;
@@ -253,8 +253,13 @@ public class GnollKing extends Mob {
         }
 
         @Override
+        public boolean usesRangedAttack(Char target) {
+            return dartReady() && !Dungeon.level.adjacent(pos, target.pos);
+        }
+
+        @Override
         public boolean attack(Char enemy, float dmgMulti, float dmgBonus, float accMulti ) {
-            boolean fired = enemy != null && dartReady() && !Dungeon.level.adjacent(pos, enemy.pos);
+            boolean fired = enemy != null && usesRangedAttack(enemy);
             boolean result = super.attack( enemy, dmgMulti, dmgBonus, accMulti );
             if (fired) Buff.detach(this, EnergyDart.class);
             return result;
@@ -363,7 +368,7 @@ public class GnollKing extends Mob {
         summonCooldownLimit = bundle.getInt(SUMMON_COOLDOWNLIMIT);
         summonCooldown = bundle.getInt(SUMMON_COOLDOWN);
         if (state != SLEEPING) BossHealthBar.assignBoss(this);
-        if ((HP*2 <= HT) || toughnessTriggered) BossHealthBar.bleed(this,true);
+        if (HP * 2 < HT || toughnessTriggered) BossHealthBar.bleed(this, true);
     }
 
     private boolean clearReach(int target) {
@@ -385,6 +390,27 @@ public class GnollKing extends Mob {
         return super.getCloser(target);
     }
 
+    @Override
+    public void updateSpriteState() {
+        super.updateSpriteState();
+        refreshWarning();
+    }
+
+    private static List<Integer> leapCells(Ballistica line) {
+        // 预警和释放都只取碰撞点之前（含落点）的前四格。斜线的直线距离可能比格数大。
+        return line.subPath(1, Math.min(4, line.dist));
+    }
+
+    private List<Integer> leapCells() {
+        return leapCells(new Ballistica(pos, leapPos, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID));
+    }
+
+    @Override
+    public void refreshWarning() {
+        if (!charging || leapPos == -1) return;
+        showWarningCells(leapCells(), () -> charging && leapPos != -1);
+    }
+
     private int leapPos = -1;
     private float leapCooldown = 0;
     private boolean charging = false;
@@ -402,7 +428,8 @@ public class GnollKing extends Mob {
 
                 //蓄力期间被击退/拉拽后，可能已经站在落点上，或者朝落点的第一格就是墙：
                 //这时突进路径是空的，下面取路径最后一格会越界崩溃，按被定身处理直接取消
-                if (rooted || new Ballistica(pos, leapPos, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID).collisionPos == pos){
+                List<Integer> path = leapCells();
+                if (rooted || path.isEmpty()){
                     leapPos = -1;
                     charging = false;
                     leapTargets.clear();
@@ -410,10 +437,6 @@ public class GnollKing extends Mob {
                     return true;
                 }
 
-                Ballistica b = new Ballistica(pos, leapPos, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID);
-                int targetPos = b.collisionPos;
-                int distance = (int) Math.min(4, Dungeon.level.trueDistance(pos, targetPos));
-                List<Integer> path = new Ballistica(pos, targetPos, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID).subPath(1, distance);
                 int endPos = path.get(path.size() - 1);
 
                 // 保存突进路径
@@ -429,9 +452,11 @@ public class GnollKing extends Mob {
                     }
                 }
 
-                sprite.visible = Dungeon.level.heroFOV[pos] || Dungeon.level.heroFOV[targetPos] || Dungeon.level.heroFOV[endPos];
+                sprite.visible = Dungeon.level.heroFOV[pos] || Dungeon.level.heroFOV[endPos];
+                // 突刺本身占用一次行动，否则落地立刻又走一步或补一次普攻。
+                spend(TICK);
                 ((GnollKingSprite)sprite).stick( endPos );
-                sprite.jump(pos, leapPos, 0f, 0.5f, new Callback() {
+                sprite.jump(pos, endPos, 0f, 0.5f, new Callback() {
                     @Override
                     public void call() {
                         for (Char victim : leapTargets) {
@@ -454,13 +479,13 @@ public class GnollKing extends Mob {
                         leapPath.clear();
 
                         // 检查终点是否有其他角色
-                        Char endPosChar = Actor.findChar(leapPos);
+                        Char endPosChar = Actor.findChar(endPos);
                         if (endPosChar != null && endPosChar != GnollKing.this) {
                             // 找到终点周围8个方向中可用的随机位置
                             int newPos = -1;
                             List<Integer> validPositions = new ArrayList<>();
                             for (int i : PathFinder.NEIGHBOURS8) {
-                                int p = leapPos + i;
+                                int p = endPos + i;
                                 // 检查坐标是否在地图范围内、可通行且没有角色
                                 if (p >= 0 && p < Dungeon.level.length() &&
                                         Dungeon.level.passable[p] &&
@@ -472,7 +497,7 @@ public class GnollKing extends Mob {
                             if (!validPositions.isEmpty()) {
                                 // 随机选择一个有效的位置
                                 newPos = validPositions.get(Random.Int(validPositions.size()));
-                                Actor.add(new Pushing(GnollKing.this, leapPos, newPos));
+                                Actor.add(new Pushing(GnollKing.this, endPos, newPos));
                             } else {
                                 // 如果没有可用位置，就不移动
                                 newPos = pos;
@@ -481,12 +506,12 @@ public class GnollKing extends Mob {
                             pos = newPos;
                         } else {
                             // 如果终点没有其他角色，直接移动到终点
-                            pos = leapPos;
+                            pos = endPos;
                         }
 
-                        Dungeon.level.occupyCell(GnollKing.this);
                         leapPos = -1;
                         charging = false;
+                        Dungeon.level.occupyCell(GnollKing.this);
                         sprite.idle();
                         next();
                     }
@@ -532,8 +557,7 @@ public class GnollKing extends Mob {
                     //被魅惑时目标可以贴脸走过来，预判的落点会正好是自己脚下：
                     //路径为空，下面取路径最后一格会越界崩溃，这回合不突进
                     if (b.collisionPos == targetPos && targetPos != pos){
-                        int distance = (int) Math.min(4, Dungeon.level.trueDistance(pos, targetPos));
-                        List<Integer> path = new Ballistica(pos, targetPos, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID).subPath(1, distance);
+                        List<Integer> path = leapCells(b);
                         int actualEndPos = path.get(path.size() - 1);
 
                         if (!charging) {
@@ -543,14 +567,11 @@ public class GnollKing extends Mob {
                             leapPath.clear();
                             leapPath.addAll(path);
 
-                            spend(TICK);
+                            spendWarningAttack(TICK);
+                            refreshWarning();
 
                             if (Dungeon.level.heroFOV[pos] || Dungeon.level.heroFOV[leapPos]){
                                 GLog.w(Messages.get(GnollKing.this, "leap"));
-
-                                for (int p : leapPath) {
-                                    sprite.parent.addToBack(new TargetedCell(p, 0xFF0000));
-                                }
 
                                 ((GnollKingSprite)sprite).stickAttack( leapPos );
                                 Dungeon.hero.interrupt();
@@ -586,8 +607,7 @@ public class GnollKing extends Mob {
 
     @Override
     public void damage(DamageInfo info) {
-        int finalDmg = calculateToughnessDamage(info.getDamage(), info.getSource());
-        super.damage(info.withResolvedDamage(finalDmg));
+        super.damage(withToughness(this, info));
         checkFirstHalfHealthTrigger();
 
         LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
@@ -596,30 +616,45 @@ public class GnollKing extends Mob {
         }
     }
 
-    /**
-     * 计算坚韧不拔被动的减伤后伤害
-     * @param originalDmg 原始伤害值
-     * @param src 伤害来源
-     * @return 减伤后的最终伤害
-     */
-    private int calculateToughnessDamage(int originalDmg, Object src) {
-        if (!isPhysicalDamage(originalDmg)) {
-            return originalDmg;
+    // 坚韧仍在护甲前结算。攻击者和来源都不能区分同一角色打出的物理与魔法伤害。
+    static DamageInfo withToughness(Mob boss, DamageInfo info) {
+        int damage = info.getDamage();
+        DamageInfo hit = info.withResolvedDamage(damage);
+        if (damage == 0 || info.isTrueDamage()) return hit;
+
+        float scale = AscensionChallenge.statModifier(boss);
+        int scaled = (int) (Math.round(damage / scale) * scale);
+        float extra = (boss.HT - boss.HP) / 10f * 2;
+        float reduced = scaled * Math.max(0f, 0.75f * (1 - extra / 100));
+        if (!info.isMixed()) {
+            if (resists(boss, info.getType())) hit.setBaseDamage(Math.max(1, Math.round(reduced)));
+            return hit;
         }
 
-        float baseReduction = 0.75f;
+        // 仍算一次受击。用减伤后的占比交给后续抗性和免疫，避免让另一种成分也分摊减伤。
+        MixedDamage parts = info.getMixed();
+        if (parts == null) return hit;
+        float[] amounts = new float[parts.size()];
+        float total = 0;
+        for (int i = 0; i < parts.size(); i++) {
+            amounts[i] = parts.percentAt(i) * (resists(boss, parts.typeAt(i)) ? reduced : damage);
+            total += amounts[i];
+        }
+        hit.setBaseDamage(Math.max(1, Math.round(total)));
+        if (total > 0) {
+            MixedDamage remaining = new MixedDamage();
+            for (int i = 0; i < parts.size(); i++) {
+                remaining.add(parts.typeAt(i), amounts[i] / total);
+            }
+            hit.setMixedDamage(remaining);
+        }
+        return hit;
+    }
 
-        int lostHealth = HT - HP;
-        float extraReductionPercent = ((float) lostHealth / 10) * 2;
-        float totalReductionFactor = baseReduction * (1 - extraReductionPercent / 100);
-
-        float scaleFactor = AscensionChallenge.statModifier(this);
-        int scaledDmg = Math.round(originalDmg / scaleFactor);
-
-        int damageAfterScale = (int)(scaledDmg * scaleFactor);
-        int damageAfterToughness = Math.round(damageAfterScale * totalReductionFactor);
-
-        return Math.max(damageAfterToughness, 1);
+    private static boolean resists(Mob boss, DamageType type) {
+        // 与 Char.applyDamage 对旧来源的兜底一致。
+        if (type == DamageType.UNKNOWN) type = DamageType.PHYSICAL;
+        return boss instanceof GnollKing ? type.isPhysical() : type.isMagical();
     }
 
     /**
@@ -649,15 +684,6 @@ public class GnollKing extends Mob {
                 });
             }
         }
-    }
-
-    /**
-     * 判断是否为物理伤害（需根据项目实际逻辑实现）
-     * @param src 伤害来源
-     * @return true=物理伤害，false=魔法/元素等其他伤害
-     */
-    private boolean isPhysicalDamage(Object src) {
-        return src instanceof Char;
     }
 
     @Override

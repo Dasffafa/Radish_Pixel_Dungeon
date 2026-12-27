@@ -38,7 +38,9 @@ public class VineTrap extends Plant{
         }
         @Override
         public void detach(){
-            if (pos!=-1 && pos < Dungeon.level.map.length)
+            // 踩草和设陷之间可能已有别的植物生根。
+            if (Dungeon.level != null && pos >= 0 && pos < Dungeon.level.length()
+                    && Dungeon.level.plants.get(pos) == null)
                 Dungeon.plantVineTrap(pos);
             super.detach();
         }

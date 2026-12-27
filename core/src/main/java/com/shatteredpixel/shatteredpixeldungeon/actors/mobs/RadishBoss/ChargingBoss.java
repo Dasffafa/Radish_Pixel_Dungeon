@@ -27,19 +27,19 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 	@Override
 	protected void collectDamageModifiers(java.util.List<IncomingDamageModifier> modifiers) {
 		super.collectDamageModifiers(modifiers);
-		// 易伤属于承伤修正，在算完护甲与抗性后翻倍，同时覆盖出伤管线末尾的加数。
+		// 易伤属于承伤修正，在算完护甲与抗性后生效，同时覆盖出伤管线末尾的加数。
 		modifiers.add(this);
 	}
 
 	protected enum Skill {
-		AWAKEN, THROW, BURROW, BREATH, METEORS, ROCKS, GUN, SHELL, HOOK
+		AWAKEN, THROW, BURROW, BREATH, METEORS, ROCKS, GUN, SHELL, HOOK, PHASE
 	}
 
 	protected Skill pending;
 	protected int aim = -1;
 	protected int[] points = new int[0];
 	protected int[] area = new int[0];
-	private int windup;
+	private volatile int windup;
 	private volatile int warningId;
 	protected int phase;
 
@@ -58,6 +58,11 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 		return Math.min(phase, 2);
 	}
 
+	// 渲染线程只读当前蓄力，预警不另设计时器。
+	protected final int warningTurns() {
+		return windup;
+	}
+
 	@Override
 	public void damage(DamageInfo info) {
 		super.damage(info);
@@ -66,8 +71,8 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 		int nextPhase = phase;
 		while (nextPhase < 3 && reachedPhase(nextPhase)) nextPhase++;
 		if (previous != nextPhase) {
-			// 被打断的技能仍按原阶段结算冷却。
-			interruptSkill();
+			// 巨龙连续破鳞时只扩大预警区。其他技能仍按原阶段结算打断与冷却。
+			if (pending != Skill.PHASE) interruptSkill();
 			phase = nextPhase;
 			changePhase(previous);
 		}
@@ -118,11 +123,6 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 		return false;
 	}
 
-	protected void spendChargeTurn() {
-		spendConstant(TICK);
-		// 玩家若仍在完成长动作，至少等到其下一次可以操作。英雄与首领同时就绪时由英雄先行动。
-		postpone(Dungeon.hero.cooldown());
-	}
 	protected abstract void release(Skill skill);
 
 	protected void prime(Skill skill, int turns, int cell, int[] sources, int[] cells) {
@@ -165,7 +165,7 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 		showWarning();
 	}
 
-	private void showWarning() {
+	protected final void showWarning() {
 		final int id = ++warningId;
 		final Level level = Dungeon.level;
 		if (pending == null || sprite == null || sprite.parent == null || level == null) return;
@@ -192,7 +192,8 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 
 	// 有可见动画时等回调再结算，离屏或无精灵时由调用方立即结算。
 	protected boolean animateSkill(Skill skill, Callback done) {
-		if (!(sprite instanceof BossSprite) || !sprite.visible || sprite.parent == null || skill == Skill.AWAKEN) return false;
+		if (!(sprite instanceof BossSprite) || !sprite.visible || sprite.parent == null
+				|| skill == Skill.AWAKEN || skill == Skill.PHASE) return false;
 		sprite.zap(aim, () -> {
 			if (sprite != null && isAlive()) sprite.idle();
 			done.call();
@@ -206,7 +207,7 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 			enemySeen = seen;
 			if (pending != null) {
 				if (firstChargeTurn()) {
-					spendChargeTurn();
+					spendWarningTurn();
 					return true;
 				}
 				if (--windup > 0) {
@@ -222,7 +223,7 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 				return true;
 			}
 			if (prepareTerrainSkill() || (seen && !isCharmedBy(enemy) && prepare(enemy))) {
-				if (pending != null) spendChargeTurn();
+				if (pending != null) spendWarningTurn();
 				else spendConstant(TICK);
 				return true;
 			}
@@ -239,7 +240,9 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 			clearPending();
 			release(skill);
 		}
-		spendConstant(TICK);
+		// 扫射每轮重新选点。冲刺撞墙触发破鳞时，这一拍也已经是新蓄力的首回合。
+		if (pending != null) spendWarningTurn();
+		else spendConstant(TICK);
 	}
 
 	protected boolean connected(int from, int to) {
@@ -303,10 +306,14 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 
 	protected void pushFrom(int origin, Char victim, int distance) {
 		if (!victim.isActive() || !isActive() || victim.pos == origin) return;
-		Ballistica ray = new Ballistica(origin, victim.pos, Ballistica.STOP_TARGET);
-		if (ray.path.size() <= ray.dist + 1) return;
-		Ballistica line = new Ballistica(victim.pos, ray.path.get(ray.path.size() - 1), Ballistica.PROJECTILE);
-		WandOfBlastWave.throwChar(victim, line, distance, false, false, this);
+		Ballistica line = pushPath(origin, victim.pos);
+		if (line != null) WandOfBlastWave.throwChar(victim, line, distance, false, false, this);
+	}
+
+	protected static Ballistica pushPath(int origin, int target) {
+		Ballistica ray = new Ballistica(origin, target, Ballistica.STOP_TARGET);
+		if (ray.path.size() <= ray.dist + 1) return null;
+		return new Ballistica(target, ray.path.get(ray.path.size() - 1), Ballistica.PROJECTILE);
 	}
 
 	@Override

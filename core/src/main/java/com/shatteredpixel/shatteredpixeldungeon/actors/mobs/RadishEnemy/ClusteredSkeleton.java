@@ -21,7 +21,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Necromancer;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
-import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.BonePile;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.SummonElemental;
@@ -44,7 +43,9 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
-public class ClusteredSkeleton extends Mob {
+import java.util.ArrayList;
+
+public class ClusteredSkeleton extends Mob implements Mob.MovingWarning {
     {
         spriteClass = ClusteredSkeletonSprite.class;
 
@@ -138,15 +139,32 @@ public class ClusteredSkeleton extends Mob {
         spend( TICK );
         isDead = true;
 
+        refreshWarning();
         if (Dungeon.level.heroFOV[pos]) {
-            for (int i = 0; i < PathFinder.NEIGHBOURS8.length; i++) {
-                if (!Dungeon.level.solid[pos + PathFinder.NEIGHBOURS8[i]]) {
-                    sprite.parent.add(new TargetedCell(pos + PathFinder.NEIGHBOURS8[i], 0xFF0000));
-                }
-            }
             GLog.w(Messages.get(this, "death_warning"));
+            Dungeon.hero.interrupt();
         }
     }
+
+    @Override
+    public void updateSpriteState() {
+        super.updateSpriteState();
+        refreshWarning();
+    }
+
+    @Override
+    public void refreshWarning() {
+        if (HP > 0) return;
+        DeathClock clock = buff(DeathClock.class);
+        if (clock == null) return;
+        ArrayList<Integer> cells = new ArrayList<>();
+        for (int offset : PathFinder.NEIGHBOURS8) {
+            if (!Dungeon.level.solid[pos + offset]) cells.add(pos + offset);
+        }
+        // 渲染时只读标志，不能持有场景锁再通过 buff() 请求骷髅锁。
+        showWarningCells(cells, () -> HP <= 0 && !clock.detached);
+    }
+
     @Override
     public void die( Object cause ) {
 
@@ -189,7 +207,8 @@ public class ClusteredSkeleton extends Mob {
                 if (Random.Int(3) < 2) {
                     Necromancer.NecroSkeleton mySkeleton = new Necromancer.NecroSkeleton();
                     mySkeleton.pos = spawnPos;
-                    GameScene.add(mySkeleton);
+                    // 给已逃出爆炸范围的角色留一次行动，避免新骷髅在原地立即补刀。
+                    GameScene.add(mySkeleton, TICK);
                     if (summoned) Buff.affect(mySkeleton, SummonElemental.InvisAlly.class);
                     for (AllyBuff ally : allies) {
                         Buff.affect(mySkeleton, ally.getClass());
@@ -209,6 +228,13 @@ public class ClusteredSkeleton extends Mob {
         }
     }
     public static class DeathClock extends ShieldBuff {
+        private volatile boolean detached;
+
+        @Override
+        public void detach() {
+            detached = true;
+            super.detach();
+        }
 
         {
             type = buffType.POSITIVE;
@@ -231,9 +257,11 @@ public class ClusteredSkeleton extends Mob {
 
             if (shielding() <= 0){
                 target.die(null);
+            } else {
+                // 致命一击结算后英雄才会扣除攻击耗时，此时再决定第二拍的引爆时刻。
+                spend(warningDelay(TICK));
+                postpone(Dungeon.hero.cooldown());
             }
-
-            spend( TICK );
 
             return true;
         }

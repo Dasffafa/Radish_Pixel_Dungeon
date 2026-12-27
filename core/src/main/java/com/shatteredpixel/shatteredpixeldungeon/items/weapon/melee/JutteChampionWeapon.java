@@ -126,7 +126,7 @@ public class JutteChampionWeapon extends MeleeWeapon {
     }
 
     @Override
-    public float delayFactor(Char owner) {
+    public float delayFactor(Char owner, boolean preview) {
         return ATTACK_DELAY / speedMultiplier(owner);
     }
 

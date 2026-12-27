@@ -5,8 +5,13 @@ import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.SpawnM
 import com.shatteredpixel.shatteredpixeldungeon.items.AlchemyMaterial;
 import com.shatteredpixel.shatteredpixeldungeon.items.FlashCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.DaughterWine;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.AquaBrew;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.UnstableBrew;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfFeatherFall;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.UnstableSpell;
 import com.shatteredpixel.shatteredpixeldungeon.items.talentitem.MagicRoot;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.TrinketCatalyst;
 import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
@@ -36,6 +41,13 @@ public class MiscAlchemy implements Scenario {
 		return Reflect.get(win, "buttonList");
 	}
 
+	private void take(H h, SpawnMisc tool, Window win, int index, Class<? extends Item> type) {
+		tap(h, buttons(win).get(index));
+		h.check(selected(tool) == type, "选中 " + type.getSimpleName());
+		tap(h, Reflect.<Component>get(win, "RedButton_create"));
+		h.check(h.get(() -> Dungeon.hero.belongings.getItem(type) != null), "背包收到 " + type.getSimpleName());
+	}
+
 	public void run(H h) {
 		Arena.start(h);
 		SpawnMisc tool = new SpawnMisc();
@@ -50,6 +62,19 @@ public class MiscAlchemy implements Scenario {
 				Class<?> expected = index == 2 ? FlashCrystal.class : index == 7 ? TrinketCatalyst.class : MagicRoot.class;
 				h.check(selected(old) == expected, "旧物品 " + index);
 			}
+			data.put("alchemy_tab", true);
+			data.put("cate_selected", 8);
+			data.put("selected", 11);
+			SpawnMisc old = new SpawnMisc();
+			old.restoreFromBundle(data);
+			h.check(selected(old) == DaughterWine.class, "新增两种药剂不移动原有的最后一格");
+			data.put("cate_selected", 13);
+			for (int index : new int[]{6, 7}) {
+				data.put("selected", index);
+				old.restoreFromBundle(data);
+				h.check(selected(old) == (index == 6 ? UnstableBrew.class : UnstableSpell.class),
+						"旧催化剂选择映射到对应替代品 " + index);
+			}
 			tool.execute(Dungeon.hero, "spawn");
 		});
 		h.frames(4);
@@ -63,6 +88,11 @@ public class MiscAlchemy implements Scenario {
 						"物品按钮未越界 " + tab);
 			}
 		}
+		tap(h, tabs.get(8));
+		h.checkFatal(buttons(win).size() == 14, "秘药页共十四件");
+		take(h, tool, win, 12, AquaBrew.class);
+		take(h, tool, win, 13, ElixirOfFeatherFall.class);
+		h.screenshot("brews");
 		for (int tab : new int[]{13, 12, 13}) {
 			tap(h, tabs.get(tab));
 			List<IconButton> list = buttons(win);
@@ -75,14 +105,12 @@ public class MiscAlchemy implements Scenario {
 				h.screenshot("misc");
 			}
 		}
-		int index = 8;
-		for (Class<?> type : new Class<?>[]{AlchemyMaterial.LifeDew.class, AlchemyMaterial.SoulThread.class,
+		int index = 6;
+		for (Class<?> type : new Class<?>[]{UnstableBrew.class, UnstableSpell.class,
+				AlchemyMaterial.LifeDew.class, AlchemyMaterial.SoulThread.class,
 				AlchemyMaterial.ChargedCoil.class, AlchemyMaterial.StoneMarrow.class,
 				AlchemyMaterial.DragonBlood.class, AlchemyMaterial.EmberHeart.class}) {
-			tap(h, buttons(win).get(index++));
-			h.check(selected(tool) == type, "材料 " + type.getSimpleName());
-			tap(h, Reflect.<Component>get(win, "RedButton_create"));
-			h.check(h.get(() -> Dungeon.hero.belongings.getItem(type.asSubclass(Item.class)) != null), "背包收到材料");
+			take(h, tool, win, index++, type.asSubclass(Item.class));
 		}
 		h.screenshot("alchemy");
 		h.world("保存选择", () -> {

@@ -15,9 +15,11 @@ public class DarkShadowSword extends MeleeWeapon {
     }
 
     @Override
-    public float delayFactor(Char user) {
-        float delay = super.delayFactor(user);
+    public float delayFactor(Char user, boolean preview) {
+        float delay = super.delayFactor(user, preview);
+        if (Dungeon.level == null) return delay;
         boolean[] fov = user.fieldOfView != null ? user.fieldOfView : Dungeon.level.heroFOV;
+        if (fov == null) return delay;
         int visibleMobs = 0;
         for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])){
             if(fov[mob.pos] && mob.alignment == Char.Alignment.ENEMY){

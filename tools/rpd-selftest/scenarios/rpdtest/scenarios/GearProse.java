@@ -1,5 +1,7 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Spear;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SnakeSpear;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingSpear;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -45,6 +47,8 @@ public class GearProse implements Scenario {
 					item.identify();
 					h.check(EnchantmentText.readable(item.info(), zh), "鉴定后 " + item.name());
 				}
+				h.check(new SnakeSpear().info().contains(zh ? "惊人的攻击距离" : "exceptional reach")
+						&& new Spear().info().contains(zh ? "额外的攻击距离" : "extra reach"), "灵蛇之矛与普通长矛区分射程");
 				String distance = Messages.get(MissileWeapon.class, "distance");
 				Senbon needles = new Senbon();
 				String description = needles.info();

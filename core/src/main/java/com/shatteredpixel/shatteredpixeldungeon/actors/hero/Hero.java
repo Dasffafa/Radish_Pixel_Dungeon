@@ -408,6 +408,7 @@ public class Hero extends Char {
 	private int resistHealth = 0;
 	public int HTBoost = 0;
 
+	private static final float BASE_CRIT_SKILL = 5f;
 	public float csBoost=0;
 	public boolean sniperSpecial = false;
 
@@ -445,7 +446,7 @@ public class Hero extends Char {
 		HP = HT = 20;
 		STR = STARTING_STR;
 
-		critSkill=5f;
+		critSkill = BASE_CRIT_SKILL;
 
 		belongings = new Belongings( this );
 
@@ -550,7 +551,7 @@ public class Hero extends Char {
 
 	@Override
 	public float critSkill(){
-		if (buff(RingOfTenacity.Tenacity.class)!=null) {return 0;}
+		if (RingOfTenacity.blocksRandomCrits(this)) return 0;
 		float critbonus=0;
 
 		if(!belongings.attackingWithCard && belongings.weapon() instanceof Taijutsu && critDamage()>=3f){
@@ -573,13 +574,9 @@ public class Hero extends Char {
 			critbonus += globalCritChance.critChance;
 		}
 
-		return critSkill+critbonus;
+		return super.critSkill() + 0.5f * (lvl - 1) + csBoost + critbonus;
 	}
-	public void updateCritSkill(){
-		critSkill = 5 + 0.5f*(lvl-1) + csBoost;
-		float bonus= RingOfConcentration.critBonus(this);
-		critSkill+=bonus;
-	}
+
 	@Override
 	public float critDamage(){
 		float cdbouns=0;
@@ -672,6 +669,8 @@ public class Hero extends Char {
 		rectorDeadKngithDeadMode = bundle.getBoolean(DEADKNGITH);
 
 		super.restoreFromBundle( bundle );
+		// 旧档的暴击率可能混有上次穿脱戒指时的等级和戒指加成。
+		critSkill = BASE_CRIT_SKILL;
 
 		heroClass = HeroClasses.fromSaveName(bundle.getString( CLASS ));
 		subClass = HeroSubClasses.fromSaveName(bundle.getString( SUBCLASS ));
@@ -887,13 +886,15 @@ public class Hero extends Char {
 
 	@Override
 	public int attackSkill( Char target ) {
-		KindOfWeapon wep = belongings.attackingWeapon();
+		// 不指定目标时只看普通近战。投射物、卡牌和武技可能临时覆盖当前武器。
+		KindOfWeapon wep = target == null ? belongings.equippedWeapon() : belongings.attackingWeapon();
+		if (target == null && wep instanceof MissileWeapon) wep = null;
 
 		float accuracy = 1;
 		accuracy *= RingOfAccuracy.accuracyMultiplier( this );
 		accuracy *= RingOfConcentration.accuracyMultiplier( this );
 
-		accuracy *= 1f + strongmanDelayBonus() * 0.5f;
+		accuracy *= 1f + strongmanDelayBonus(wep, target == null) * 0.5f;
 
 		if (buff(Scimitar.SwordDance.class) != null){
 			accuracy *= 1.50f;
@@ -908,7 +909,15 @@ public class Hero extends Char {
 
 		int spirit = LittleKnight.spiritAccuracy( this );
 		if (wep != null) accuracy *= wep.accuracyFactor(this, target);
-		return (int)(attackSkill * accuracy) + spirit;
+		int skill = (int)(attackSkill * accuracy);
+		// 链枷旋转的无穷倍率转为整数后已是上限，再加骑士精神会溢出。
+		return skill >= INFINITE_ACCURACY ? skill : skill + spirit;
+	}
+
+	// 与闪避一样显示普通掷骰的上限，不触发命中事件或对特定目标的伏击判定。
+	public float currentAccuracy() {
+		float value = attackSkill(null);
+		return value >= INFINITE_ACCURACY ? value : Math.max(0, modifiedAccuracy(this, value));
 	}
 
 	// 以无特定攻击者的闪避上限为准。机械敌人等条件加成仍在命中事件里判定。
@@ -955,13 +964,14 @@ public class Hero extends Char {
 			evasion = belongings.armor().evasionFactor(this, evasion);
 		}
 
+		int value = Math.round(evasion) + LittleKnight.spiritEvasion(this);
 		SecondaryArmor secondary = belongings.secondaryArmor();
 		if (secondary != null) {
 			int missing = secondary.STRReq() - STR();
-			if (missing > 0) evasion *= Math.pow(0.8, missing);
+			if (missing > 0) value = Math.max(0, value - 2 * missing);
 		}
 
-		return Math.round(evasion) + LittleKnight.spiritEvasion( this );
+		return value;
 	}
 
 	@Override
@@ -1091,7 +1101,7 @@ public class Hero extends Char {
 		}
 		dmg += LittleKnight.spiritDamage( this );
 
-		dmg += (int) (dmg * strongmanDelayBonus() * 0.33f);
+		dmg += (int) (dmg * strongmanDelayBonus(belongings.attackingWeapon(), false) * 0.33f);
 
 		if (heroClass != HeroClasses.CARDTRICKSTER) {
 			int empowerment = pointsInTalent(Talent.BLANK_EMPOWERMENT);
@@ -1227,13 +1237,16 @@ public class Hero extends Char {
 		return wep != null && (Seeking.canPursue(this, enemy) || wep.canReach(this, enemy.pos));
 	}
 
-	private float strongmanDelayBonus() {
+	private float strongmanDelayBonus(KindOfWeapon weapon, boolean preview) {
 		int rank = pointsInTalent(Talent.STRONGMAN);
 		if (rank == 0) return 0;
 		// 命中与伤害只读取攻击耗时，不能提前消耗手起刀落。
-		float delay = attackDelayBeforeKill();
-		if (belongings.attackingWeapon() instanceof KillBoatSword) delay += 1f;
-		return Math.max(0f, delay - 1f) * rank;
+		return Math.max(0f, attackDelayWithWindup(weapon, preview) - 1f) * rank;
+	}
+
+	public float attackDelayWithWindup(KindOfWeapon weapon, boolean preview) {
+		float delay = attackDelayBeforeKill(weapon, preview);
+		return weapon instanceof KillBoatSword ? delay + 1f : delay;
 	}
 
 	public float attackDelay() {
@@ -1248,12 +1261,15 @@ public class Hero extends Char {
 	}
 
 	public float attackDelayBeforeKill() {
+		return attackDelayBeforeKill(belongings.attackingWeapon(), false);
+	}
+
+	private float attackDelayBeforeKill(KindOfWeapon weapon, boolean preview) {
 		if (LittleKnight.pokeIsPlain( this )) {
 			return 1f;
 		}
 
 		// 持武器时，武器和弹药的 delayFactor 已结算狂怒与剑舞。
-		KindOfWeapon weapon = belongings.attackingWeapon();
 		float speed = weapon == null ? RingOfFuror.attackSpeedMultiplier(this) : 1f;
 		if (buff(com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidOakSage.OakAura.class) != null) speed *= 1.25f;
 
@@ -1267,7 +1283,11 @@ public class Hero extends Char {
 			speed += 0.6f;
 		}
 
-		float delay = weapon == null ? 1f : weapon.delayFactor(this);
+		float delay = 1f;
+		if (weapon != null) {
+			delay = preview && weapon instanceof Weapon
+					? ((Weapon) weapon).delayFactor(this, true) : weapon.delayFactor(this);
+		}
 
 		// DoggingDog on 20250520
 		// 用 armor() 而不是字段：丢失背包期间没被保留的护甲不生效
@@ -2483,12 +2503,22 @@ public class Hero extends Char {
 		}
 	}
 
+	private static boolean monsterHit(DamageInfo info) {
+		return info.getType() == DamageType.PHYSICAL
+				&& (info.getSource() instanceof Mob || info.getAttacker() instanceof Mob);
+	}
+
+	// 进伤害管线前的普通减伤不能把弱点洞悉判作完全免疫。实际下限留到抗性之后计算。
+	private static int reducedDamage(DamageInfo info, int before, int after) {
+		if (after > 0) return after;
+		return before > 0 && Dungeon.isChallenged(Challenges.BAD_POINT) && monsterHit(info) ? 1 : 0;
+	}
+
 	// 保底在抗性和最终乘算后生效，必须早于黏稠、力场等对结算结果的分摊或吸收。
 	private final IncomingDamageModifier badPointFloor = new IncomingDamageModifier() {
 		@Override
 		public int onAllCalculationFinished(int dmg, DamageInfo info) {
-			if (info.getType() != DamageType.PHYSICAL || info.getDamage() <= 0
-					|| (!(info.getSource() instanceof Mob) && !(info.getAttacker() instanceof Mob))
+			if (!monsterHit(info) || info.getDamage() <= 0
 					|| isImmuneTo(DamageType.PHYSICAL) || isImmune(info.getSource().getClass())) {
 				return dmg;
 			}
@@ -2557,13 +2587,13 @@ public class Hero extends Char {
 		if (secArmor != null && STR() >= secArmor.STRReq()) {
 			if (secArmor instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.Greaves
 					&& info.getType() == com.shatteredpixel.shatteredpixeldungeon.damage.DamageType.PHYSICAL) {
-				dmg = Math.max(0, Math.round(dmg * (1f - (10 + 2 * secArmor.buffedLvl()) / 100f)));
+				dmg = reducedDamage(info, dmg, Math.round(dmg * (1f - (10 + 2 * secArmor.buffedLvl()) / 100f)));
 			}
 			// 饥饿伤害每次只有 1 点，一并减掉的话没有状态时就永远饿不死，所以不减饥饿伤害
 			if (secArmor instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.ThePure
 					&& info.getType() != DamageType.HUNGER
 					&& buffs().stream().noneMatch(buff -> buff.type != com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff.buffType.NEUTRAL)) {
-				dmg = Math.max(0, dmg - Math.round(2 + 0.2f * secArmor.buffedLvl()));
+				dmg = reducedDamage(info, dmg, dmg - Math.round(2 + 0.2f * secArmor.buffedLvl()));
 			}
 			if (secArmor instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.WebBelt
 					&& info.getType() == DamageType.PHYSICAL && dmg > 0
@@ -2587,8 +2617,11 @@ public class Hero extends Char {
 		}
 
 		if (buff(Talent.WarriorFoodImmunity.class) != null){
-			if (pointsInTalent(Talent.IRON_STOMACH) == 1)       dmg = Math.round(dmg*0.25f);
-			else if (pointsInTalent(Talent.IRON_STOMACH) == 2)  dmg = Math.round(dmg*0.00f);
+			if (pointsInTalent(Talent.IRON_STOMACH) == 1) {
+				dmg = reducedDamage(info, dmg, Math.round(dmg * 0.25f));
+			} else if (pointsInTalent(Talent.IRON_STOMACH) == 2) {
+				dmg = 0;
+			}
 		}
 		if (hasTalent(Talent.IRON_MUSCLE) && pointsInTalent(Talent.IRON_MUSCLE)>3){
 			if (HP*2<HT)  dmg = Math.round(dmg*0.75f);

@@ -1,5 +1,7 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.ThePure;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
@@ -53,6 +55,23 @@ public class Feedback_Determination implements Scenario {
 			Frog frog = new Frog();
 			Dungeon.depth = 25;
 			hero.belongings.weapon = null;
+			hero.belongings.armor = null;
+			hero.belongings.secondaryArmor = new ThePure();
+			h.require(hero.STR() >= hero.belongings.secondaryArmor.STRReq()
+					&& hero.buffs().stream().allMatch(b -> b.type == Buff.buffType.NEUTRAL), "纯洁者的减伤生效");
+			h.check(hit(hero, frog, 2) == 0, "未开挑战时纯洁者能抵消小额伤害");
+			Dungeon.challenges |= Challenges.BAD_POINT;
+			h.check(hit(hero, frog, 2) == 15, "纯洁者的固定减伤不能绕过挑战下限");
+			hero.talents.get(1).put(Talent.IRON_STOMACH, 1);
+			Buff.affect(hero, Talent.WarriorFoodImmunity.class, 1f);
+			h.check(hit(hero, frog, 1) == 15 && hit(hero, frog, 3) == 15, "纯洁者和一级钢铁之胃依次减伤也有下限");
+			h.check(hit(hero, frog, 0) == 0, "两项减伤都不能把原本的零伤害变为正数");
+			hero.talents.get(1).put(Talent.IRON_STOMACH, 2);
+			h.check(hit(hero, frog, 1) == 0, "戴纯洁者时二级钢铁之胃仍能免疫");
+			hero.talents.get(1).put(Talent.IRON_STOMACH, 0);
+			Buff.detach(hero, Talent.WarriorFoodImmunity.class);
+			Dungeon.challenges &= ~Challenges.BAD_POINT;
+			hero.belongings.secondaryArmor = null;
 			hero.belongings.armor = new ClothArmor() {
 				@Override public int DRMin(int lvl) { return 20; }
 				@Override public int DRMax(int lvl) { return 20; }
@@ -76,6 +95,19 @@ public class Feedback_Determination implements Scenario {
 			Buff.affect(hero, Absorb.class);
 			h.check(hit(hero, frog, 1) == 11, "结算后的吸收效果可以抵消保底伤害");
 			Buff.detach(hero, Absorb.class);
+
+			hero.talents.get(1).put(Talent.IRON_STOMACH, 1);
+			Buff.affect(hero, Talent.WarriorFoodImmunity.class, 1f);
+			h.check(hit(hero, frog, 40) == 15, "钢铁之胃一级属于减伤，仍受挑战下限约束");
+			h.check(hit(hero, frog, 1) == 15, "一级减伤取整不能把非零伤害变为完全免疫");
+			h.check(hit(hero, frog, 0) == 0, "钢铁之胃不让无伤攻击触发保底");
+			Dungeon.challenges &= ~Challenges.BAD_POINT;
+			h.check(hit(hero, frog, 1) == 0, "未开启挑战时保留原本的四舍五入");
+			Dungeon.challenges |= Challenges.BAD_POINT;
+			hero.talents.get(1).put(Talent.IRON_STOMACH, 2);
+			h.check(hit(hero, frog, 100) == 0, "钢铁之胃二级完全免疫，不产生保底伤害");
+			hero.talents.get(1).put(Talent.IRON_STOMACH, 0);
+			Buff.detach(hero, Talent.WarriorFoodImmunity.class);
 
 			hero.HP = 18;
 			h.check(hit(hero, frog, 24) == 15 && hero.HP == 3 && !state.determinationUsed(),

@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -119,6 +120,11 @@ public class DwarfMech extends ChargingBoss {
 	}
 
 	@Override
+	public boolean usesRangedAttack(Char target) {
+		return firing;
+	}
+
+	@Override
 	public int damageRoll() {
 		return firing ? combatRoll(6, 12) : combatRoll(20, 35);
 	}
@@ -178,16 +184,9 @@ public class DwarfMech extends ChargingBoss {
 			// 每发命中各自计时，只保留一个可见的校准图标。
 			Buff.append(this, Calibration.class, 3f);
 			Buff.prolong(this, LockOn.class, 3f);
-			disrupt(victim);
 		}
 	}
 
-	static void disrupt(Char victim) {
-		if (victim.isActive() && (victim.invisible > 0 || victim.buff(TimekeepersHourglass.timeFreeze.class) != null
-				|| victim.buff(Swiftthistle.TimeBubble.class) != null)) {
-			Invisibility.dispelStealthAndTime(victim);
-		}
-	}
 
 	// 在护甲、属性修正之后扣闪避，同时读取本击实际闪避。绝对闪避仍交给原命中流程处理。
 	@SubscribeEvent(event = HitCheckEvent.class, priority = -100)
@@ -286,9 +285,8 @@ public class DwarfMech extends ChargingBoss {
 
 	@Override
 	public int onAllCalculationFinished(int damage, DamageInfo info) {
-		if (info.ignoresDamageLimits()) return damage;
 		int lost = (int) (100L * Math.max(0, HT - HP) / Math.max(1, HT));
-		return Math.min(damage, 300 - lost);
+		return AttackBundle.limitDamage(this, info, damage, 100, 300 - lost);
 	}
 
 	private static boolean disables(Buff effect) {
@@ -347,6 +345,12 @@ public class DwarfMech extends ChargingBoss {
 	@Override
 	protected void changePhase(int previous) {
 		Buff.detach(this, BombCooldown.class);
+		// 检修中再次破甲会提前开盾。麻痹可能被这一击打破，不能只看当前控制状态。
+		// 保留本次检修进度和已有净化，合舱后按最后到达的阶段狂暴。
+		if (exposed()) {
+			if (buff(PotionOfCleansing.Cleanse.class) == null) shield();
+			return;
+		}
 		Buff.detach(this, Overdrive.class);
 		Buff.detach(this, BlobImmunity.class);
 		Buff.detach(this, PotionOfCleansing.Cleanse.class);
@@ -519,7 +523,13 @@ public class DwarfMech extends ChargingBoss {
 
 	@Override
 	protected boolean prepare(Char victim) {
-		if (actPriority == BASIC_PRIORITY) return false;
+		if (actPriority == BASIC_PRIORITY || !prepareWeapon(victim)) return false;
+		// 攻击起手就结束机甲自己的速行蓟气泡，让英雄有机会避开预警。
+		Invisibility.dispel(this);
+		return true;
+	}
+
+	private boolean prepareWeapon(Char victim) {
 		if (buff(BombCooldown.class) == null && placeBombs(victim.pos)) return true;
 		if (clearShot(victim.pos)) {
 			if (buff(ShellCooldown.class) == null) {
@@ -671,7 +681,6 @@ public class DwarfMech extends ChargingBoss {
 		try {
 			if (Char.hit(this, victim, false)) {
 				registerHit(victim);
-				// 解冻可能触发先前踩过的陷阱，不能从传送后的新位置拉回。
 				if (victim.isActive() && victim.pos == line.impact && isActive()) pull(victim, line.landing);
 			} else if (victim.sprite != null) {
 				victim.sprite.showStatus(CharSprite.NEUTRAL, Messages.get(Char.class, "def_verb"));
@@ -857,6 +866,8 @@ public class DwarfMech extends ChargingBoss {
 		if (skill == Skill.GUN) shoot();
 		else if (skill == Skill.SHELL) shell();
 		else if (skill == Skill.HOOK) hook();
+		// 预警后仍可能踩到速行蓟，读档时也可能已有一轮待发的扫射。
+		if (isActive()) Invisibility.dispel(this);
 	}
 
 	private void shell() {
@@ -891,7 +902,6 @@ public class DwarfMech extends ChargingBoss {
 			boolean direct = hitPos == aim;
 			hitTarget(ch, direct ? combatRoll(18, 36) : combatRoll(12, 28), Skill.SHELL);
 			if (ch == this) continue;
-			disrupt(ch);
 			if (!ch.isActive() || ch.pos != hitPos || !isActive()) continue;
 			if (direct) pushAway(ch, 3);
 			else {

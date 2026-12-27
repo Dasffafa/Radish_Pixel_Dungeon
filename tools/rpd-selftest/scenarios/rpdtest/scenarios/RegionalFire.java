@@ -87,13 +87,13 @@ public class RegionalFire implements Scenario {
 			h.check(Dungeon.hero.buff(Burning.class) == null && Dungeon.hero.HP == hp, "持续伤害不再反射");
 			bloom.damage(DamageInfo.physical(3, Dungeon.hero, new Dart()));
 			int loss = hp - Dungeon.hero.HP;
-			h.check(Dungeon.hero.buff(Burning.class) != null && loss >= 6 && loss <= 12, "飞镖反弹一枚火球 " + loss);
+			h.check(Dungeon.hero.buff(Burning.class) != null && loss >= 3 && loss <= 6, "飞镖反弹一枚火球 " + loss);
 			Buff.detach(Dungeon.hero, Burning.class);
 			hp = Dungeon.hero.HP;
 			WandOfMagicMissile wand = new WandOfMagicMissile();
 			bloom.damage(new DamageInfo(1, DamageType.MAGICAL, Dungeon.hero, wand, wand));
 			loss = hp - Dungeon.hero.HP;
-			h.check(Dungeon.hero.buff(Burning.class) != null && loss >= 6 && loss <= 12, "魔杖直击也反弹 " + loss);
+			h.check(Dungeon.hero.buff(Burning.class) != null && loss >= 3 && loss <= 6, "魔杖直击也反弹 " + loss);
 			Buff.detach(Dungeon.hero, Burning.class);
 		});
 

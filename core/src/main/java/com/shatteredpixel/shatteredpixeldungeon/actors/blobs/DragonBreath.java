@@ -8,9 +8,46 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.effects.BlobEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
+import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.watabou.utils.Bundle;
+
+import java.util.BitSet;
 
 public class DragonBreath extends Blob {
+
+	// 新一口龙息能覆盖旧水面，当前这一口却不能立刻从旁边漫回刚扑灭的格子。
+	private BitSet cleared = new BitSet();
+
+	@Override
+	public void seed(Level level, int cell, int amount) {
+		if (amount <= 0) return;
+		if (volume == 0) cleared.clear();
+		cleared.clear(cell);
+		super.seed(level, cell, amount);
+		if (level == Dungeon.level) FireWater.cover(cell);
+	}
+
+	@Override
+	public void clear(int cell) {
+		if (volume > 0) cleared.set(cell);
+		super.clear(cell);
+	}
+
+	@Override
+	public void storeInBundle(Bundle bundle) {
+		super.storeInBundle(bundle);
+		if (volume > 0 && !cleared.isEmpty()) bundle.put("extinguished", cleared.toLongArray());
+	}
+
+	@Override
+	public void restoreFromBundle(Bundle bundle) {
+		super.restoreFromBundle(bundle);
+		if (bundle.contains("extinguished")) cleared = BitSet.valueOf(bundle.getLongArray("extinguished"));
+	}
 
 	@Override
 	protected void evolve() {
@@ -18,15 +55,21 @@ public class DragonBreath extends Blob {
 		for (int y = area.top; y < area.bottom; y++) {
 			for (int x = area.left; x < area.right; x++) {
 				int cell = x + y * Dungeon.level.width();
-				if (Dungeon.level.water[cell]) {
-					// 扩散后的下一帧也要清掉，避免刚泼过水就从邻格重新漫入。
+				if (cur[cell] == 0 && off[cell] == 0) continue;
+				if (cleared.get(cell) || Blob.volumeAt(cell, StormCloud.class) > 0) {
 					volume -= off[cell];
 					off[cell] = 0;
-				} else if (cur[cell] > 0) {
+				} else {
+					FireWater.cover(cell);
 					ignite(Actor.findChar(cell), 5);
 				}
 			}
 		}
+	}
+
+	// 同层后续吐息会复用原来的气体对象，它的下次行动可能就在这一回合内。
+	public void startSpreadTimer() {
+		postpone(TICK);
 	}
 
 	public static void ignite(Char ch, int turns) {
@@ -45,5 +88,58 @@ public class DragonBreath extends Blob {
 	@Override
 	public String tileDesc() {
 		return Messages.get(this, "desc");
+	}
+
+	// 火云散去后，留在地面的液体仍可由水爆、暴风骤雨和净化药剂清除。
+	public static class FireWater extends Blob {
+		private static void cover(int cell) {
+			Level level = Dungeon.level;
+			if (!(level instanceof DragonBossLevel) || !level.insideMap(cell) || level.solid[cell]
+					|| level.getTransition(cell) != null || volumeAt(cell, FireWater.class) > 0) return;
+			int ground = level.map[cell];
+			switch (ground) {
+				case Terrain.TRAP: case Terrain.SECRET_TRAP: case Terrain.INACTIVE_TRAP:
+					// 像暴风骤雨一样冲掉陷阱。净化时不能复原一个没有陷阱实体的地块。
+					ground = Terrain.EMPTY;
+					break;
+				case Terrain.WATER: case Terrain.EMPTY: case Terrain.EMPTY_DECO: case Terrain.EMPTY_SP:
+				case Terrain.GRASS: case Terrain.EMBERS: case Terrain.HIGH_GRASS: case Terrain.FURROWED_GRASS:
+					break;
+				default: return;
+			}
+			// 只铺一次，格内的正数记录熄灭时应恢复的地形。
+			GameScene.add(Blob.seed(cell, ground, FireWater.class));
+			Level.set(cell, Terrain.CUSTOM_DECO_EMPTY);
+			((DragonBossLevel)level).refreshFireWater(cell);
+		}
+
+		@Override
+		public boolean act() {
+			if (volume > 0) {
+				for (Char ch : Actor.chars()) {
+					if (!ch.flying && Dungeon.level.insideMap(ch.pos) && cur[ch.pos] > 0
+							&& volumeAt(ch.pos, DragonBreath.class) == 0) ignite(ch, 5);
+				}
+			}
+			spend(TICK);
+			return true;
+		}
+
+		@Override
+		public void clear(int cell) {
+			if (volume == 0 || cur[cell] == 0) return;
+			int ground = cur[cell];
+			super.clear(cell);
+			if (Dungeon.level.map[cell] == Terrain.CUSTOM_DECO_EMPTY) Level.set(cell, ground);
+			((DragonBossLevel)Dungeon.level).refreshFireWater(cell);
+		}
+
+		@Override
+		public void fullyClear() {
+			if (volume > 0) {
+				for (int i = 0; i < cur.length; i++) if (cur[i] > 0) clear(i);
+			}
+			super.fullyClear();
+		}
 	}
 }

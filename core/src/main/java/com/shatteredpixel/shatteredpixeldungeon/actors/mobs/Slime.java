@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -63,10 +64,8 @@ public class Slime extends Mob {
 		int dmg = info.getDamage();
 		float scaleFactor = AscensionChallenge.statModifier(this);
 		int scaledDmg = Math.round(dmg/scaleFactor);
-		if (scaledDmg >= 5){
-			//takes 5/6/7/8/9/10 dmg at 5/7/10/14/19/25 incoming dmg
-			scaledDmg = 4 + (int)(Math.sqrt(8*(scaledDmg - 4) + 1) - 1)/2;
-		}
+		// Takes 5/6/7/8/9/10 damage at 5/7/10/14/19/25 incoming damage.
+		scaledDmg = AttackBundle.slimeDamage(scaledDmg, 4);
 		dmg = (int)(scaledDmg*AscensionChallenge.statModifier(this));
 		super.damage(info.withResolvedDamage(dmg));
 	}

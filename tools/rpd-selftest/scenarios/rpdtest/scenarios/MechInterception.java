@@ -107,6 +107,8 @@ public class MechInterception implements Scenario {
 					"第一发被一血镜像挡住且没有溅射，第二发穿过原格命中右下十字");
 			h.check(mech().buffs(DwarfMech.Calibration.class).size() == 2, "两枚镜像各给一层校准");
 			PrimedBomb bomb = new PrimedBomb();
+			// 两发校准暴击足以击破35血炸弹。此处隔离爆炸，只验证活着的炸弹能否连续挡枪。
+			bomb.HP = bomb.HT = 60;
 			bomb.pos = start+w;
 			GameScene.add(bomb, 1);
 		});

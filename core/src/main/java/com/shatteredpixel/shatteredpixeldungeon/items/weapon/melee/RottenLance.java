@@ -132,6 +132,12 @@ public class RottenLance extends MeleeWeapon{// idea is from relic pd
     }
 
     @Override
+    protected float baseDelay(Char owner) {
+        // 预览不改写武器的攻击距离和耗时缓存。
+        return baseDelay(owner, owner != null && owner.buff(Root.class) != null ? 1.5f : 1f);
+    }
+
+    @Override
     public float delayFactor(Char owner) {
         syncMode(owner);
         return super.delayFactor(owner);

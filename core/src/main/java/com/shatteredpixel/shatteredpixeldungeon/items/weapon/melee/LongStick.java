@@ -25,18 +25,18 @@ public class LongStick extends MeleeWeapon {
         return 20 + lvl * 4;
     }
 
+    private float evasionBonus(Char owner) {
+        // 只读英雄的常态闪避，不用虚构的攻击者触发反击检查。
+        float bonus = owner instanceof Hero ? owner.defenseSkill(null) - ((Hero) owner).lvl
+                                           : owner.defenseSkill(new Rat());
+        return Math.min(1f, Math.max(0, bonus) * 0.01f);
+    }
+
     @Override
-    public float delayFactor( Char owner ) {
-        float Boost = 0;
-        Boost += owner.defenseSkill(new Rat());
-        if (owner instanceof Hero) {
-            Boost -= ((Hero) owner).lvl;
-        }
-        Boost = Math.max(Boost,0);
-        Boost *= 0.01f;
-        Boost = Math.min(1f,Boost);
-        float dF = baseDelay(owner) * (1f/speedMultiplier(owner)) - Boost;
-        return Math.max(dF,0.1f);
+    public float delayFactor(Char owner, boolean preview) {
+        float bonus = evasionBonus(owner);
+        float delay = baseDelay(owner) * (1f / speedMultiplier(owner)) - bonus;
+        return Math.max(delay, 0.1f);
     }
 
 
@@ -47,16 +47,8 @@ public class LongStick extends MeleeWeapon {
 
     @Override
     public float accuracyFactor(Char owner, Char target) {
-        float Boost = 0;
-        Boost += owner.defenseSkill(new Rat());
-        if (owner instanceof Hero) {
-            Boost -= ((Hero) owner).lvl;
-        }
-        Boost = Math.max(Boost,0);
-        Boost *= 0.01f;
-        Boost = Math.min(1f,Boost);
-
-        return super.accuracyFactor(owner,target) + Boost;
+        float bonus = evasionBonus(owner);
+        return super.accuracyFactor(owner,target) + bonus;
     }
 }
 

@@ -82,7 +82,7 @@ public class RegionalArmed implements Scenario {
 				int hp = mob.HP;
 				mob.attack(flower, 0f, 0f, Char.INFINITE_ACCURACY);
 				int loss = hp - mob.HP;
-				h.check(mob.buff(Burning.class) != null && (mob == scorpio ? loss >= 6 && loss <= 12 : loss == 0),
+				h.check(mob.buff(Burning.class) != null && (mob == scorpio ? loss >= 3 && loss <= 6 : loss == 0),
 						mob.getClass().getSimpleName() + " 受反弹伤害 " + loss);
 			}
 		});

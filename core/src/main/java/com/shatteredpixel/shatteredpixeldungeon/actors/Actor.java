@@ -229,6 +229,10 @@ public abstract class Actor implements Bundlable {
 		}
 	}
 
+	protected final boolean isCurrentActor() {
+		return current == this;
+	}
+
 	public static boolean processing(){
 		return current != null;
 	}

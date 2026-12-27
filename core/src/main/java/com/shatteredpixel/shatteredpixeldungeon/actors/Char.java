@@ -641,21 +641,7 @@ public abstract class Char extends Actor {
             acuRoll = Random.Float(acuStat);
         }
 
-        if (attacker.buff(Bless.class) != null) acuRoll *= blessingMultiplier(attacker);
-
-        // 命中修正取"加法叠加"：各效果的增减百分比直接相加，而不是连乘，
-        // 避免多个减益叠乘后命中率掉得过狠。怨魂缠身等通过 FlavourBuff 的钩子参与。
-        float accMod = 1f;
-        if (attacker.buff(Hex.class) != null) accMod -= 0.2f;
-        if (attacker.buff(Daze.class) != null) accMod -= 0.5f;
-        for (ChampionEnemy buff : attacker.buffs(ChampionEnemy.class)) {
-            accMod -= 1f - buff.evasionAndAccuracyFactor();
-        }
-        for (FlavourBuff buff : attacker.buffs(FlavourBuff.class)) {
-            accMod -= 1f - buff.evasionAndAccuracyFactor();
-        }
-        acuRoll *= Math.max(0f, accMod);
-        acuRoll *= AscensionChallenge.statModifier(attacker);
+        acuRoll = modifiedAccuracy(attacker, acuRoll);
 
         float defRoll;
         // 注定一抽：防御者闪避判定取最大值
@@ -674,7 +660,24 @@ public abstract class Char extends Actor {
                 ? 1.25f * RingOfBenediction.periodMultiplier(ch) : 1.25f;
     }
 
-    // 面板和实战共用闪避修正。只看属性时不掷骰，也不消耗注定一抽。
+    // 面板传入骰面上限，实战传入本次掷值。读取属性不能消耗注定一抽。
+    protected static float modifiedAccuracy(Char attacker, float acuRoll) {
+        if (attacker.buff(Bless.class) != null) acuRoll *= blessingMultiplier(attacker);
+
+        // 命中修正取加法叠加，以免多个减益连乘。
+        float accMod = 1f;
+        if (attacker.buff(Hex.class) != null) accMod -= 0.2f;
+        if (attacker.buff(Daze.class) != null) accMod -= 0.5f;
+        for (ChampionEnemy buff : attacker.buffs(ChampionEnemy.class)) {
+            accMod -= 1f - buff.evasionAndAccuracyFactor();
+        }
+        for (FlavourBuff buff : attacker.buffs(FlavourBuff.class)) {
+            accMod -= 1f - buff.evasionAndAccuracyFactor();
+        }
+        acuRoll *= Math.max(0f, accMod);
+        return acuRoll * AscensionChallenge.statModifier(attacker);
+    }
+
     protected static float modifiedEvasion(Char defender, Char attacker, float defRoll) {
         if (defender.buff(Bless.class) != null) defRoll *= attacker == defender ? 1.25f : blessingMultiplier(defender);
         // 闪避修正同样取加法叠加，规则见上。

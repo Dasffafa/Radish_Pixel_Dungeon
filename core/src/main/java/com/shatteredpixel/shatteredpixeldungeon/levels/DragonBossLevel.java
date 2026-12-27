@@ -1,32 +1,38 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
-import com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity;
-import com.shatteredpixel.shatteredpixeldungeon.levels.builders.FigureEightBuilder;
-import com.shatteredpixel.shatteredpixeldungeon.levels.painters.MiningLevelPainter;
-import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StandardRoom.SizeCategory;
-import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CaveRoom;
-import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
-import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.DragonBreath;
-import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Bones;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.DragonBreath;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.CaveDragon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.items.quest.DragonOrb;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.AquaBrew;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.DragonOrb;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfClairvoyance;
+import com.shatteredpixel.shatteredpixeldungeon.levels.builders.FigureEightBuilder;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
+import com.shatteredpixel.shatteredpixeldungeon.levels.painters.MiningLevelPainter;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CaveRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StandardRoom.SizeCategory;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
+import com.watabou.noosa.Group;
+import com.watabou.noosa.Image;
+import com.watabou.noosa.Tilemap;
+import com.watabou.noosa.Visual;
+import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
@@ -58,6 +64,7 @@ public class DragonBossLevel extends Level {
 
 	private int nest;
 	private final int[] cores = new int[8];
+	private FireWaterTiles fireWaterTiles;
 
 	@Override
 	public String tilesTex() {
@@ -96,19 +103,30 @@ public class DragonBossLevel extends Level {
 		nest = -1;
 		for (Room room : caverns) {
 			int cell = pointToCell(room.center());
-			if (distance(cell, up) <= 8) continue;
-			if (nest < 0 && room.minWidth() >= SizeCategory.LARGE.minDim && distance(cell, up) > 10) {
+			int dist = distance(cell, up);
+			if (dist <= 8) continue;
+			if (nest < 0 && room.minWidth() >= SizeCategory.LARGE.minDim && dist > 10) {
 				nest = cell;
 				for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
 					map[cell + y * width() + x] = Terrain.MINE_BOULDER;
 				}
 				map[cell] = Terrain.EMPTY;
 			} else {
+				// 龙核视野八格，入口补给与点火范围各占一圈。近房先向里挪，留不下九格再换房。
+				if (dist <= 10) {
+					int dx = cell % width() - up % width();
+					int dy = cell / width() - up / width();
+					int step = Math.abs(dx) == dist ? Integer.signum(dx) : Integer.signum(dy) * width();
+					cell += (11 - dist) * step;
+					if (!room.inside(cellToPoint(cell + step))) continue;
+				}
 				for (int offset : PathFinder.NEIGHBOURS9) map[cell + offset] = Terrain.EMPTY;
 				if (placed < cores.length) cores[placed++] = cell;
 				for (int offset : PathFinder.NEIGHBOURS8) {
 					int rock = cell + 2 * offset;
-					if (map[rock] == Terrain.EMPTY && Random.Int(4) == 0) map[rock] = Terrain.MINE_BOULDER;
+					if (map[rock] == Terrain.EMPTY && room.inside(cellToPoint(rock)) && Random.Int(4) == 0) {
+						map[rock] = Terrain.MINE_BOULDER;
+					}
 				}
 			}
 		}
@@ -120,7 +138,87 @@ public class DragonBossLevel extends Level {
 		MiningLevel.BorderWallsDarken walls = new MiningLevel.BorderWallsDarken();
 		walls.setRect(0, 0, width(), height());
 		customWalls.add(walls);
+		prepareFireWaterTiles();
 		return true;
+	}
+
+	@Override
+	public void restoreFromBundle(Bundle bundle) {
+		super.restoreFromBundle(bundle);
+		prepareFireWaterTiles();
+	}
+
+	private void prepareFireWaterTiles() {
+		for (CustomTilemap tiles : customTiles) {
+			if (tiles instanceof FireWaterTiles) {
+				fireWaterTiles = (FireWaterTiles)tiles;
+				return;
+			}
+		}
+		// 旧版龙窟没有单独的液面图层。
+		fireWaterTiles = new FireWaterTiles();
+		fireWaterTiles.setRect(0, 0, width(), height());
+		customTiles.add(fireWaterTiles);
+	}
+
+	public void refreshFireWater(int cell) {
+		fireWaterTiles.refresh(cell);
+		GameScene.updateMap(cell);
+	}
+
+	// 复用洞窟水面的四格纹理。在正常地面和角色之间绘制，不遮住道具和预警。
+	public static class FireWaterTiles extends CustomTilemap {
+		private int[] tiles;
+
+		{
+			texture = Assets.Environment.WATER_C;
+		}
+
+		private static void tintWater(Visual visual) {
+			visual.hardlight(4.5f, 0.78f, 0.35f);
+			visual.ra = 0.12f;
+		}
+
+		private int frame(int cell) {
+			if (Blob.volumeAt(cell, DragonBreath.FireWater.class) <= 0) return -1;
+			return (cell % tileW & 1) + (cell / tileW & 1) * 2;
+		}
+
+		@Override
+		public Tilemap create() {
+			Tilemap surface = super.create();
+			tiles = new int[tileW * tileH];
+			for (int i = 0; i < tiles.length; i++) tiles[i] = frame(i);
+			surface.map(tiles, tileW);
+			tintWater(surface);
+			Blob pools = Dungeon.level.blobs.get(DragonBreath.FireWater.class);
+			surface.visible = pools != null && pools.volume > 0;
+			return surface;
+		}
+
+		private void refresh(int cell) {
+			if (vis == null || tiles == null) return;
+			tiles[cell] = frame(cell);
+			vis.updateMapCell(cell);
+			vis.visible = Dungeon.level.blobs.get(DragonBreath.FireWater.class).volume > 0;
+		}
+
+		@Override
+		public Image image(int x, int y) {
+			Image image = super.image(x, y);
+			if (image != null) tintWater(image);
+			return image;
+		}
+
+		@Override
+		public String name(int x, int y) {
+			return Messages.get(DragonBossLevel.class, "fire_water");
+		}
+
+		@Override
+		public String desc(int x, int y) {
+			return Messages.get(DragonBossLevel.class, "fire_water_desc");
+		}
 	}
 
 	private int landing(Cavern room, int terrain) {
@@ -306,15 +404,29 @@ public class DragonBossLevel extends Level {
 
 	@Override
 	public boolean setCellToWater(boolean includeTraps, int cell) {
+		// 先移除液面，否则通用铺水逻辑会把它当成受保护的自定义地块。
+		Blob pools = blobs.get(DragonBreath.FireWater.class);
+		boolean covered = pools != null && pools.volume > 0 && pools.cur[cell] > 0;
+		if (covered) pools.clear(cell);
 		boolean changed = super.setCellToWater(includeTraps, cell);
 		if (water[cell] && blobs.containsKey(DragonBreath.class)) blobs.get(DragonBreath.class).clear(cell);
-		return changed;
+		return changed || (covered && water[cell]);
 	}
 
 	@Override
 	public void occupyCell(Char ch) {
 		super.occupyCell(ch);
-		if (Blob.volumeAt(ch.pos, DragonBreath.class) > 0) DragonBreath.ignite(ch, 5);
+		if (Blob.volumeAt(ch.pos, DragonBreath.class) > 0
+				|| (!ch.flying && Blob.volumeAt(ch.pos, DragonBreath.FireWater.class) > 0)) {
+			DragonBreath.ignite(ch, 5);
+		}
+	}
+
+	@Override
+	public Group addWallVisuals() {
+		super.addWallVisuals();
+		CavesLevel.addCavesVisuals(this, wallVisuals, true);
+		return wallVisuals;
 	}
 
 	@Override
@@ -326,6 +438,10 @@ public class DragonBossLevel extends Level {
 	public String tileDesc(int tile) {
 		if (tile == Terrain.MINE_BOULDER) return Messages.get(MiningLevel.class, "boulder_desc");
 		if (tile == Terrain.WALL) return Messages.get(MiningLevel.class, "wall_desc");
+		if (tile == Terrain.WALL_DECO) {
+			return Messages.get(CavesLevel.class, "wall_deco_desc") + "\n\n"
+					+ Messages.get(MiningLevel.class, "gold_extra_desc");
+		}
 		if (tile == Terrain.LOCKED_EXIT) return Messages.get(this, "exit_desc");
 		return super.tileDesc(tile);
 	}

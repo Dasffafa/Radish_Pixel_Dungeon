@@ -18,6 +18,7 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.PathFinder;
 
 public class BreakBallEntity extends Mob {
 
@@ -100,6 +101,41 @@ public class BreakBallEntity extends Mob {
 
 	public boolean isBrokenAfterFlight() {
 		return brokenAfterFlight;
+	}
+
+	private static boolean pursuingHero(Mob hunter, PathFinder.Path path) {
+		return path != null && !path.isEmpty() && hunter.state == hunter.HUNTING
+				&& hunter.alignment == Alignment.ENEMY && hunter.enemy == Dungeon.hero && hunter.enemySeen
+				&& hunter.canSeeEnemy(Dungeon.hero) && path.getLast() == Dungeon.hero.pos;
+	}
+
+	// 普通挡路者可能自行走开。破坏球不会让路，即使绕行很远也应先走能到达的路。
+	static boolean blocksShortcut(Mob hunter, PathFinder.Path shortcut) {
+		if (!pursuingHero(hunter, shortcut)) return false;
+		for (int cell : shortcut) {
+			if (hunter.fieldOfView[cell] && Actor.findChar(cell) instanceof BreakBallEntity) return true;
+		}
+		return false;
+	}
+
+	static BreakBallEntity blocking(Mob hunter, PathFinder.Path path) {
+		if (!pursuingHero(hunter, path) || hunter.target != Dungeon.hero.pos || hunter.rooted
+				|| Char.hasProp(hunter, Property.IMMOVABLE) || hunter.isCharmedBy(Dungeon.hero)) return null;
+
+		int cell = path.getFirst();
+		Char next = Actor.findChar(cell);
+		if (!(next instanceof BreakBallEntity) || next.alignment != Alignment.NEUTRAL
+				|| !Dungeon.level.adjacent(hunter.pos, cell) || !hunter.canSeeEnemy(next)
+				|| hunter.isCharmedBy(next) || next.isInvulnerable(hunter.getClass())
+				|| ((BreakBallEntity) next).brokenAfterFlight || BreakBallFlight.isFlying() || !hunter.canAttack(next)) return null;
+
+		// 忽略其他临时挡路的角色，保留体型和地形限制。只有封死所有路线的球才值得打。
+		boolean[] terrain = Dungeon.findPassable(hunter, Dungeon.level.passable, hunter.fieldOfView, false, true);
+		if (PathFinder.getStep(hunter.pos, hunter.target, terrain) != cell) return null;
+		for (Mob mob : Dungeon.level.mobs) {
+			if (mob instanceof BreakBallEntity && hunter.fieldOfView[mob.pos]) terrain[mob.pos] = false;
+		}
+		return PathFinder.getStep(hunter.pos, hunter.target, terrain) == -1 ? (BreakBallEntity) next : null;
 	}
 
 	public void shatter() {

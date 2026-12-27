@@ -64,6 +64,7 @@ public class BlobImmunity extends FlavourBuff {
 		immunities.add( Blizzard.class );
 		immunities.add( ConfusionGas.class );
 		immunities.add(DragonBreath.class);
+		immunities.add(DragonBreath.FireWater.class);
 		immunities.add(CorrosiveGas.class); typeImmunities.add(DamageType.CORROSIVE);
 		typeImmunities.add(DamageType.LIGHTNING);
 		typeImmunities.add(DamageType.FIRE);

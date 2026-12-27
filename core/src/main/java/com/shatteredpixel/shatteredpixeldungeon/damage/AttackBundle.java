@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.damage;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -59,11 +60,16 @@ public final class AttackBundle {
 	public final Item defenderWeapon;
 	public final Item defenderArmor;
 	public final Preparation preparation;
+	public final boolean rangedMobAttack;
 
 	private final DamageInfo primaryDamage;
 	private final List<PendingDamage> extraDamages = new ArrayList<>();
 	private int effectiveDamage;
 	private int primaryDealt;
+	private boolean resolvingProcs;
+	private long incoming;
+	private int fullDamage;
+	private int ceiling;
 
 	public AttackBundle(Char attacker, Char defender, DamageInfo primaryDamage,
 						Item attackerWeapon, Item defenderWeapon, Item defenderArmor,
@@ -75,6 +81,9 @@ public final class AttackBundle {
 		this.defenderWeapon = defenderWeapon;
 		this.defenderArmor = defenderArmor;
 		this.preparation = preparation;
+		// 防御触发可能先推开攻防双方，不能在命中事件里按结算后的位置推断远近。
+		this.rangedMobAttack = attacker instanceof Mob && (attackerWeapon instanceof MissileWeapon
+				|| attackerWeapon instanceof Wand || ((Mob) attacker).usesRangedAttack(defender));
 	}
 
 	public static AttackBundle active() {
@@ -137,7 +146,12 @@ public final class AttackBundle {
 		PhysicalEmpower empower = attacker.buff(PhysicalEmpower.class);
 		if (empower != null) empower.applyToHit(primaryDamage);
 		ForceField.Momentum momentum = attacker.buff(ForceField.Momentum.class);
-		effectiveDamage = foldPostProcessing(attacker, defender, primaryDamage);
+		resolvingProcs = true;
+		try {
+			effectiveDamage = foldPostProcessing(attacker, defender, primaryDamage);
+		} finally {
+			resolvingProcs = false;
+		}
 		if (momentum != null) momentum.finishHit(attackerWeapon);
 		ModEffects.addSpellDamage(this);
 		// 钢铁烈阳只加在主伤害上，不参加暴击、武器处理或术战追加伤害的计算。
@@ -153,15 +167,76 @@ public final class AttackBundle {
 	 */
 	public int applyToTarget() {
 		int hpBefore = defender.HP;
-		defender.damage(primaryDamage);
+		apply(primaryDamage);
 		primaryDealt = Math.max(0, hpBefore - defender.HP);
 		for (int i = 0; i < extraDamages.size(); i++) {
 			PendingDamage pending = extraDamages.get(i);
 			if (pending.target != null && pending.target.isAlive() && pending.info != null) {
-				pending.target.damage(pending.info);
+				if (pending.target == defender) apply(pending.info);
+				else pending.target.damage(pending.info);
 			}
 		}
+		incoming = 0;
 		return Math.max(0, hpBefore - defender.HP);
+	}
+
+	private void apply(DamageInfo info) {
+		AttackBundle previous = info.resolvingHit;
+		info.resolvingHit = this;
+		try {
+			defender.damage(info);
+		} finally {
+			info.resolvingHit = previous;
+		}
+	}
+
+	// 承伤超过阈值后，每多承受 1 点伤害，需要的额外伤害依次为 1、2、3……
+	// 使用浮点数做乘法，避免大额伤害在开方之前发生整数溢出。
+	public static int slimeDamage(long damage, int full) {
+		if (damage <= full) return (int) damage;
+		return full + (int) ((Math.sqrt(8d * (damage - full) + 1) - 1) / 2);
+	}
+
+	public static int limitLikeSlime(Char target, DamageInfo info, int damage, int full) {
+		return limitDamage(target, info, damage, full, Integer.MAX_VALUE, true);
+	}
+
+	// 机甲超额只计三分之一，且保留原有硬上限。
+	public static int limitDamage(Char target, DamageInfo info, int damage, int full, int max) {
+		return limitDamage(target, info, damage, full, max, false);
+	}
+
+	// 在护盾前按累计值取整，拆出多段附伤不能反复使用全额区间。
+	// 第一段有效伤害确定本次命中的两个阈值，后续阶段变化仍各自影响抗性和易伤。
+	private static int limitDamage(Char target, DamageInfo info, int damage, int full, int max, boolean likeSlime) {
+		if (damage <= 0 || info.ignoresDamageLimits()) return damage;
+		AttackBundle hit = info.resolvingHit;
+		if (hit == null) {
+			// 沉默的代价、电击飞镖等在 proc 中立即造成附伤，早于主伤害入账。
+			// 仅接纳同一命中的主目标，反伤和独立追击不占用这次额度。
+			AttackBundle current = active();
+			if (current != null && current.resolvingProcs
+					&& (info.getAttacker() == null || info.getAttacker() == current.attacker)) hit = current;
+		}
+		if (hit == null || hit.defender != target) return limited(damage, full, max, likeSlime);
+		if (hit.incoming == 0) {
+			// 慢速近战按常态攻击间隔放宽全额区间。与排山倒海共用前摇，不掷时速诅咒。
+			if (hit.attacker instanceof Hero && hit.attackerWeapon instanceof MeleeWeapon) {
+				float interval = ((Hero) hit.attacker).attackDelayWithWindup((MeleeWeapon) hit.attackerWeapon, true);
+				full = Math.round(full * Math.max(1f, interval));
+			}
+			hit.fullDamage = full;
+			hit.ceiling = max;
+		}
+		int before = limited(hit.incoming, hit.fullDamage, hit.ceiling, likeSlime);
+		hit.incoming += damage;
+		return limited(hit.incoming, hit.fullDamage, hit.ceiling, likeSlime) - before;
+	}
+
+	private static int limited(long damage, int full, int max, boolean likeSlime) {
+		if (likeSlime) return slimeDamage(damage, full);
+		long amount = damage <= full ? damage : full + (damage - full + 1) / 3;
+		return (int) Math.min(amount, max);
 	}
 
 	// ========== 主伤害包构建与后处理 ==========
@@ -348,7 +423,7 @@ public final class AttackBundle {
 			}
 		}
 
-		if (attacker.buff(RingOfTenacity.Tenacity.class) != null) {
+		if (RingOfTenacity.blocksRandomCrits(attacker)) {
 			chance = 0;
 		}
 

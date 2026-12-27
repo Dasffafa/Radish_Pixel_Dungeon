@@ -234,7 +234,8 @@ public class LegendaryFelon extends Prisoner {
 				state = CHARGING;
 				showWarning();
 				if (Dungeon.level.heroFOV[markedCell]) CellEmitter.get(markedCell).burst(EarthParticle.FACTORY, 6);
-				spend( TICK );
+				if (markedCell == Dungeon.hero.pos) Dungeon.hero.interrupt();
+				spendWarningAttack(TICK);
 				return true;
 			}
 			return super.act( enemyInFOV, justAlerted );

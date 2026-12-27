@@ -74,7 +74,7 @@ public class RegionalRoster implements Scenario {
 				new OversizedCrab(), new WoodSpirit(), new Wyvern(), new MD100(), new Phoenix(),
 				new FireCrystalFlower(), new HellFiend()};
 		int[][] floors = {{2, 3}, {4, 5}, {8, 9}, {10, 11}, {14, 15}, {16, 17},
-				{19, 21}, {21, 23}, {26, 27}, {27, 29}};
+				{19, 21}, {21, 23}, {26, 27}, {28, 29}};
 		h.world("每层抽取怪物，生成超大螃蟹时额外统计整轮出现概率", () -> {
 			String branch = Dungeon.branchId;
 			FloorLayout layout = Dungeon.layout;

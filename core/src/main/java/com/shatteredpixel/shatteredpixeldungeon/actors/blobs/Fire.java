@@ -34,13 +34,77 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.watabou.utils.Bundle;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 
 public class Fire extends Blob {
 
 	private boolean spreading;
 	private ArrayList<Runnable> pendingSeeds;
+
+	// 只有需要在下一回合追踪同一处火源的攻击才分配编号。灭火后同格的新火另计。
+	private int lastIgnition;
+	private int[] ignitions;
+	private BitSet fresh;
+
+	public int igniteNow(int cell, boolean wasBurning) {
+		if (ignitions == null) ignitions = new int[cur.length];
+		if (ignitions[cell] == 0) {
+			ignitions[cell] = ++lastIgnition;
+			// 旧火场的下一次行动可能不足一回合。只推迟新火的首轮蔓延和消耗。
+			if (!wasBurning && cooldown() < TICK) {
+				if (fresh == null) fresh = new BitSet();
+				fresh.set(cell);
+			}
+		}
+		int id = ignitions[cell];
+		burnCell(cell);
+		return id;
+	}
+
+	public boolean stillBurning(int cell, int id) {
+		return id != 0 && ignitions != null && ignitions[cell] == id && cur[cell] > 0;
+	}
+
+	private boolean spreadsFrom(int cell) {
+		return cur[cell] > 0 && (fresh == null || !fresh.get(cell));
+	}
+
+	private void forget(int cell) {
+		if (ignitions != null) ignitions[cell] = 0;
+		if (fresh != null) fresh.clear(cell);
+	}
+
+	@Override
+	public void clear(int cell) {
+		super.clear(cell);
+		forget(cell);
+	}
+
+	@Override
+	public void fullyClear() {
+		super.fullyClear();
+		ignitions = null;
+		fresh = null;
+	}
+
+	@Override
+	public void storeInBundle(Bundle bundle) {
+		super.storeInBundle(bundle);
+		if (lastIgnition > 0) bundle.put("last_ignition", lastIgnition);
+		if (volume > 0 && ignitions != null) bundle.put("ignitions", ignitions);
+		if (fresh != null && !fresh.isEmpty()) bundle.put("fresh_fire", fresh.toLongArray());
+	}
+
+	@Override
+	public void restoreFromBundle(Bundle bundle) {
+		super.restoreFromBundle(bundle);
+		if (bundle.contains("last_ignition")) lastIgnition = bundle.getInt("last_ignition");
+		if (bundle.contains("ignitions")) ignitions = bundle.getIntArray("ignitions");
+		if (bundle.contains("fresh_fire")) fresh = BitSet.valueOf(bundle.getLongArray("fresh_fire"));
+	}
 
 	@Override
 	public void seed(Level level, int cell, int amount) {
@@ -60,6 +124,7 @@ public class Fire extends Blob {
 			return super.act();
 		} finally {
 			spreading = false;
+			if (fresh != null) fresh.clear();
 			if (pendingSeeds != null) {
 				for (Runnable seed : pendingSeeds) seed.run();
 				pendingSeeds = null;
@@ -97,12 +162,19 @@ public class Fire extends Blob {
 					if (freeze != null && freeze.volume > 0 && freeze.cur[cell] > 0){
 						freeze.clear(cell);
 						off[cell] = cur[cell] = 0;
+						forget(cell);
+						continue;
+					}
+
+					if (fresh != null && fresh.get(cell)) {
+						volume += (off[cell] = cur[cell]);
 						continue;
 					}
 
 					burnCell( cell );
 
 					fire = cur[cell] - 1;
+					if (fire <= 0) forget(cell);
 					if (fire <= 0 && flamable[cell]) {
 
 						Dungeon.level.destroy( cell );
@@ -115,10 +187,10 @@ public class Fire extends Blob {
 				} else if (freeze == null || freeze.volume <= 0 || freeze.cur[cell] <= 0) {
 
 					if (flamable[cell]
-							&& (cur[cell-1] > 0
-							|| cur[cell+1] > 0
-							|| cur[cell-Dungeon.level.width()] > 0
-							|| cur[cell+Dungeon.level.width()] > 0)) {
+							&& (spreadsFrom(cell-1)
+							|| spreadsFrom(cell+1)
+							|| spreadsFrom(cell-Dungeon.level.width())
+							|| spreadsFrom(cell+Dungeon.level.width()))) {
 						fire = 4;
 						burnCell( cell );
 						area.union(i, j);

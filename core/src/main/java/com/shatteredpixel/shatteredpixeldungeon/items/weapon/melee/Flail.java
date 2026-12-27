@@ -71,6 +71,8 @@ public class Flail extends MeleeWeapon {
 	@Override
 	public float accuracyFactor(Char owner, Char target) {
 		SpinAbilityTracker spin = owner.buff(SpinAbilityTracker.class);
+		// 面板只读必中状态，不能移除旋转、改写增伤或安排击杀检查。
+		if (target == null) return spin == null ? super.accuracyFactor(owner, null) : Float.POSITIVE_INFINITY;
 		if (spin != null) {
 			Actor.add(new Actor() {
 				{ actPriority = VFX_PRIO; }

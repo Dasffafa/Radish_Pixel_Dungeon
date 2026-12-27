@@ -1,5 +1,8 @@
 package rpdtest.scenarios;
 
+import java.util.Arrays;
+import java.util.stream.IntStream;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots;
 import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
@@ -99,11 +102,32 @@ public class DragonRush implements Scenario {
 		DragonPowers.prime(h, "ROCKS", 0);
 		h.world("转阶段打断易伤石雨", () -> {
 			CaveDragon d = dragon();
+			// 排除先前随机撞墙自伤。75 × 1.33 取整为 100，无核时实扣 75 + 6。
+			h.require(d.cores() == 0 && d.HP > 300, "首阶段已拆除全部龙核");
+			d.HP = 380;
 			hit(d, 75);
-			h.check(d.buff(CaveDragon.Stunned.class) != null && pending(d).equals("null")
-					&& d.cores() == 1 && d.buff(CaveDragon.Heartbeat.class) != null, "取消预警，新核恢复心跳");
+			h.require(d.HP == 299 && d.paralysed == 0 && pending(d).equals("PHASE") && (int)Reflect.get(d, "windup") == 2
+					&& d.cores() == 0 && d.buff(CaveDragon.Heartbeat.class) == null, "转阶段取代普通石雨，补核前心跳仍然停止");
 			h.check((boolean)Reflect.get(d, "lastRain"), "保留上次石雨记录");
-			Buff.detach(d, CaveDragon.Stunned.class);
+		});
+		// 避开转阶段的随机落点，防止麻痹跳过下一次选招。
+		int safe = h.get(() -> {
+			CaveDragon d = dragon();
+			int[] area = Reflect.get(d, "area");
+			return IntStream.range(0, Dungeon.level.length())
+					.filter(cell -> Dungeon.level.distance(d.pos, cell) == 5 && Dungeon.level.passable[cell]
+							&& !Dungeon.level.pit[cell] && (Actor.findChar(cell) == null || cell == Dungeon.hero.pos))
+					.filter(cell -> Arrays.stream(area).noneMatch(p -> p == cell)).findFirst().orElseThrow();
+		});
+		move(h, safe);
+		advance(h, 1);
+		advance(h, 2);
+		h.world("转阶段恢复心跳并保留选招记录", () -> {
+			CaveDragon d = dragon();
+			h.check(pending(d).equals("null") && d.cores() == 2 && d.buff(CaveDragon.Heartbeat.class) != null
+					&& d.properties.contains(Char.Property.ACIDIC) && d.paralysed == 0, "释放完毕，两颗新核恢复心跳");
+			h.check((boolean)Reflect.get(d, "lastRain"), "转阶段不会抹去被打断的石雨记录");
+			Buff.detach(d, CaveDragon.Recovery.class);
 			Reflect.set(d, "pursue", false);
 			Reflect.call(d, "prepare", new Class[]{Char.class}, Dungeon.hero);
 			h.check(pending(d).equals("THROW") || pending(d).equals("BREATH"), "不会连续蓄力两次易伤石雨");

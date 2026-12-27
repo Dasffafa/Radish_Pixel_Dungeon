@@ -3,16 +3,23 @@ package com.shatteredpixel.shatteredpixeldungeon.effects;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.Group;
+import com.watabou.noosa.Halo;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.TextureFilm;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.PointF;
+import com.watabou.utils.SparseArray;
 
+import java.util.ArrayList;
+import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
+import java.util.function.IntSupplier;
 
 // 每行八帧。预警一直跟随蓄力，出招特效只负责表现，不占用角色行动或战斗随机数。
 public final class DragonEffects {
@@ -33,10 +40,32 @@ public final class DragonEffects {
 				DungeonTilemap.tileCenterToWorld(to)));
 	}
 
-	public static TargetedCell warning(int cell, BooleanSupplier valid, Sign sign, int from, int aim) {
+	// 同格只画最先结算的一组图案和数字，同回合优先保留巨龙的招式。这里只存读数，不持有角色或场景。
+	private static final WeakHashMap<Group, SparseArray<ArrayList<Reading>>> clocks = new WeakHashMap<>();
+
+	private static final class Reading {
+		int turns;
+		boolean core;
+	}
+
+	public static TargetedCell coreWarning(int cell, BooleanSupplier valid, int from, int center, int turns) {
+		return warning(cell, valid, Sign.FLAME, from, center, () -> turns, true);
+	}
+
+	public static TargetedCell warning(int cell, BooleanSupplier valid, Sign sign, int from, int aim, IntSupplier turns) {
+		return warning(cell, valid, sign, from, aim, turns, false);
+	}
+
+	private static TargetedCell warning(int cell, BooleanSupplier valid, Sign sign, int from, int aim,
+			IntSupplier turns, boolean core) {
 		return new TargetedCell(cell, 0xFFFFFF) {
+			final Reading reading = new Reading();
+			SparseArray<ArrayList<Reading>> board;
+			ArrayList<Reading> sameCell;
+			Image digit;
 			int last = -1;
 			{
+				reading.core = core;
 				texture(Assets.Effects.DRAGON_SIGNS);
 				if (sign == Sign.TUNNEL) angle = DragonEffects.angle(from, aim);
 				boolean fringe = sign == Sign.HEAT || sign == Sign.SMOKE || sign == Sign.WAKE;
@@ -56,10 +85,86 @@ public final class DragonEffects {
 			public void update() {
 				if (!valid.getAsBoolean()) {
 					killAndErase();
+					destroy();
 					return;
 				}
 				visible = Dungeon.level.heroFOV[cell];
-				if (visible) step();
+				reading.turns = visible ? turns.getAsInt() : -1;
+				if (!visible) return;
+				step();
+				// 预警可能在行动线程创建，同格登记、比较和移除都在渲染线程完成。
+				if (sameCell == null) {
+					board = clocks.computeIfAbsent(parent, group -> new SparseArray<>());
+					sameCell = board.get(cell);
+					if (sameCell == null) {
+						sameCell = new ArrayList<>(1);
+						board.put(cell, sameCell);
+					}
+					sameCell.add(reading);
+				}
+				if (digit == null && PixelScene.pixelFont != null) addDigit();
+			}
+
+			private boolean first() {
+				if (sameCell == null || reading.turns < 0) return false;
+				Reading next = null;
+				for (int i = 0; i < sameCell.size(); i++) {
+					Reading other = sameCell.get(i);
+					if (other.turns < 0) continue;
+					if (next == null || other.turns < next.turns
+							|| (other.turns == next.turns && next.core && !other.core)) next = other;
+				}
+				return next == reading;
+			}
+
+			@Override
+			public void draw() {
+				if (first() && valid.getAsBoolean() && Dungeon.level.heroFOV[cell]) super.draw();
+			}
+
+			// 墙沿会盖住上一格的下半部。特效层在墙沿之上、迷雾之下，更新时同格预警已经全部登记。
+			private void addDigit() {
+				digit = new Image(PixelScene.pixelFont.texture) {
+					int shown = -1;
+
+					@Override
+					public void update() {
+						int remaining = reading.turns;
+						visible = remaining > 0 && remaining <= 9 && first();
+						if (visible && shown != remaining) {
+							shown = remaining;
+							frame(PixelScene.pixelFont.get((char)('0' + shown)));
+							hardlight(shown == 1 ? 0xFFF7DF : 0x94E9FF);
+						}
+					}
+
+					@Override
+					public boolean isVisible() {
+						return super.isVisible() && valid.getAsBoolean() && Dungeon.level.heroFOV[cell]
+								&& turns.getAsInt() == shown;
+					}
+				};
+				// 左下角字面在脚下，独立于冲刺的旋转和飞石路径的透明度。
+				digit.camera = camera();
+				digit.x = x;
+				digit.y = y + DungeonTilemap.SIZE - 7;
+				digit.visible = false;
+				GameScene.effect(digit);
+			}
+
+			@Override
+			public void destroy() {
+				if (sameCell != null) {
+					sameCell.remove(reading);
+					if (sameCell.isEmpty()) board.remove(cell);
+					sameCell = null;
+				}
+				if (digit != null) {
+					digit.killAndErase();
+					digit.destroy();
+					digit = null;
+				}
+				super.destroy();
 			}
 		};
 	}
@@ -77,6 +182,7 @@ public final class DragonEffects {
 		final PointF start;
 		final PointF end;
 		float time;
+		int clipFrom = -1;
 		int last = -1;
 
 		Flash(Burst row, int from, int to, float delay, float duration, float size) {
@@ -104,6 +210,15 @@ public final class DragonEffects {
 			visible = time >= 0 && level.heroFOV[cell];
 			if (!visible) return;
 			float t = time / duration;
+			if (clipFrom != -1) {
+				int w = level.width();
+				int col = Math.round((clipFrom % w) * (1 - t) + (cell % w) * t);
+				int line = Math.round((clipFrom / w) * (1 - t) + (cell / w) * t);
+				if (!level.heroFOV[col + line * w]) {
+					visible = false;
+					return;
+				}
+			}
 			int f = Math.min(7, (int)(t * 8));
 			if (f != last) {
 				last = f;
@@ -138,6 +253,46 @@ public final class DragonEffects {
 		Flash strike = new Flash(Burst.CLAW, cell, cell, 0.11f, 0.31f, 0.9f);
 		strike.angle = angle(from, cell);
 		sprite.parent.add(strike);
+	}
+
+	// 探地符石只标记 mapped。已探索处留一点光，不开视野，不揭露周围的生物和地形。
+	public static void coreLight(CharSprite sprite) {
+		Level level = Dungeon.level;
+		Halo glow = new Halo(9, 0xFF9B34, 0.6f) {
+			int previous = -1;
+
+			@Override
+			public void update() {
+				if (Dungeon.level != level || !sprite.alive || sprite.parent == null || sprite.ch == null
+						|| sprite.ch.sprite != sprite || !level.mobs.contains(sprite.ch)) {
+					killAndErase();
+					return;
+				}
+				int cell = sprite.ch.pos;
+				visible = level.insideMap(cell) && (level.heroFOV[cell] || level.visited[cell] || level.mapped[cell]);
+				if (!visible) return;
+				if (cell != previous) {
+					previous = cell;
+					PointF center = DungeonTilemap.tileCenterToWorld(cell);
+					point(center.x, center.y - 2);
+				}
+				float pulse = (float)Math.sin(Game.timeTotal * 3f);
+				alpha(level.heroFOV[cell] ? 0.18f + 0.06f * pulse : 0.68f + 0.14f * pulse);
+			}
+		};
+		glow.visible = false;
+		GameScene.effectOverFog(glow);
+	}
+
+	public static void coreShot(CharSprite sprite, int from, int to) {
+		if (!seen(sprite, to) || from == to) return;
+		// 只在点燃中心时给出方向，不等动画结束，也不对沿途格子判定命中。
+		for (int i = 0; i < 3; i++) {
+			Flash flame = new Flash(Burst.JET, from, to, i * 0.045f, 0.26f, 0.78f - 0.14f * i);
+			flame.clipFrom = from;
+			flame.visible = false;
+			sprite.parent.add(flame);
+		}
 	}
 
 	public static void breath(CharSprite sprite, int from, int to, boolean wet) {

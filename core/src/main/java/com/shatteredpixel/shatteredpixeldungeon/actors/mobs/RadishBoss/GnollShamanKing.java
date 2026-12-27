@@ -97,13 +97,12 @@ public class GnollShamanKing extends Mob implements Callback {
     @Override
     public void restoreFromBundle( Bundle bundle ) {
         super.restoreFromBundle( bundle );
+        toughnessTriggered = bundle.getBoolean(CHECK_HP);
         if (state != SLEEPING) BossHealthBar.assignBoss(this);
-        if ((HP*2 <= HT) || toughnessTriggered) BossHealthBar.bleed(this,true);
+        if (HP * 2 < HT || toughnessTriggered) BossHealthBar.bleed(this, true);
 
         summonCooldownLimit = bundle.getInt(SUMMON_COOLDOWNLIMIT);
         summonCooldown = bundle.getInt(SUMMON_COOLDOWN);
-
-        toughnessTriggered = bundle.getBoolean(CHECK_HP);
     }
 
     @Override
@@ -184,45 +183,13 @@ public class GnollShamanKing extends Mob implements Callback {
 
     @Override
     public void damage(DamageInfo info) {
-        int finalDmg = calculateToughnessDamage(info.getDamage(), info.getSource());
-        super.damage(info.withResolvedDamage(finalDmg));
+        super.damage(GnollKing.withToughness(this, info));
         checkFirstHalfHealthTrigger();
         LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
         if (lock != null && !isImmune(info.getSource().getClass()) && !isInvulnerable(info.getSource().getClass())){
             lock.addTime(info.getDamage()*1f);
         }
 
-    }
-
-    /**
-     * 计算坚韧不拔被动的减伤后伤害
-     * @param originalDmg 原始伤害值
-     * @param src 伤害来源
-     * @return 减伤后的最终伤害
-     */
-    private int calculateToughnessDamage(int originalDmg, Object src) {
-        if (!isPhysicalDamage(originalDmg)) {
-            float baseReduction = 0.75f;
-
-            int lostHealth = HT - HP;
-            float extraReductionPercent = ((float) lostHealth / 10) * 2;
-            float totalReductionFactor = baseReduction * (1 - extraReductionPercent / 100);
-
-            float scaleFactor = AscensionChallenge.statModifier(this);
-            int scaledDmg = Math.round(originalDmg / scaleFactor);
-
-            int damageAfterScale = (int) (scaledDmg * scaleFactor);
-            int damageAfterToughness = Math.round(damageAfterScale * totalReductionFactor);
-
-            return Math.max(damageAfterToughness, 1);
-        } else {
-            return originalDmg;
-        }
-    }
-
-
-    private boolean isPhysicalDamage(Object src) {
-        return src instanceof Char;
     }
 
     private void checkFirstHalfHealthTrigger() {

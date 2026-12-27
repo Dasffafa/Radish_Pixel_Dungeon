@@ -218,13 +218,15 @@ public class Burning extends DamageOverTime implements Hero.Doom {
 
 	/** reignite 并携带一条伤害来源链（点燃者、点燃来源等）。 */
 	public void reignite( Char ch, float duration, List<?> chain ) {
-		// 地面火焰刷新同一次燃烧时没有新的施加者。
-		if (chain != null) {
-			setCauseChain(chain);
-			Object origin = chain.isEmpty() ? null : chain.get(0);
-			// 施加者可能在重载前已经死亡，死因文案不依赖其仍在本层。
-			fireSource = origin instanceof Phoenix || origin instanceof FireCrystalFlower ? origin.getClass() : null;
-		}
+		reignite(ch, duration, chain, false);
+	}
+
+	/** 按抗性结算后只补足不足的回合，保留较长燃烧的来源。 */
+	public void reigniteAtLeast(Char ch, float duration, Char attacker) {
+		reignite(ch, duration, java.util.Collections.singletonList(attacker), true);
+	}
+
+	private void reignite(Char ch, float duration, List<?> chain, boolean extendOnly) {
 		if (ch.isImmune(Burning.class)){
 			//TODO this only works for the hero, not others who can have brimstone+arcana effect
 			// e.g. prismatic image, shadow clone
@@ -259,6 +261,14 @@ public class Burning extends DamageOverTime implements Hero.Doom {
 			}
 		}
 
+		if (extendOnly && duration <= left) return;
+		// 地面火焰刷新同一次燃烧时没有新的施加者。
+		if (chain != null) {
+			setCauseChain(chain);
+			Object origin = chain.isEmpty() ? null : chain.get(0);
+			// 施加者可能在重载前已经死亡，死因文案不依赖其仍在本层。
+			fireSource = origin instanceof Phoenix || origin instanceof FireCrystalFlower ? origin.getClass() : null;
+		}
 		left = duration;
 	}
 

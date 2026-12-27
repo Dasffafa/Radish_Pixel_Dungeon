@@ -15,7 +15,6 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Endure;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
-import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
@@ -32,6 +31,8 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
+
+import java.util.ArrayList;
 
 public class Artillerist extends Mob {
     {
@@ -140,17 +141,16 @@ public class Artillerist extends Mob {
             targeting = true;
             shot = false;
             targetingPos = pos;
-            sprite.parent.add(new TargetedCell(enemy.pos, 0xFF0000));
-            for(int c: PathFinder.NEIGHBOURS4){
-                sprite.parent.add(new TargetedCell(enemy.pos + c, 0xFF0000));
-            }
             cellToFire = enemy.pos;
+            showShotWarning();
+            if (cellToFire == Dungeon.hero.pos || Math.abs(cellToFire - Dungeon.hero.pos) == 1
+                    || Math.abs(cellToFire - Dungeon.hero.pos) == Dungeon.level.width()) Dungeon.hero.interrupt();
             if (sprite instanceof ArtilleristSprite) {
                 ((ArtilleristSprite)sprite).targeting(cellToFire);
             } else if (sprite instanceof SnakeSprite) {
                 ((SnakeSprite)sprite).targeting(cellToFire);
             }
-            spend( attackDelay());
+            spendWarningAttack(attackDelay());
             return true;
         }
         else{
@@ -167,6 +167,20 @@ public class Artillerist extends Mob {
                 return true;
             }
         }
+    }
+
+    @Override
+    public void updateSpriteState() {
+        super.updateSpriteState();
+        showShotWarning();
+    }
+
+    private void showShotWarning() {
+        if (!targeting || shot || targetingPos != pos) return;
+        ArrayList<Integer> cells = new ArrayList<>();
+        cells.add(cellToFire);
+        for (int offset : PathFinder.NEIGHBOURS4) cells.add(cellToFire + offset);
+        showWarningCells(cells, () -> targeting && !shot && targetingPos == pos);
     }
 
     private static final String TARGETING     = "targeting";

@@ -137,7 +137,7 @@ public class MapRoutes implements Scenario {
 				Level l = Dungeon.level;
 				h.check(!l.activateTransition(Dungeon.hero, l.getTransition(LevelTransition.Type.REGULAR_EXIT)),
 						"出口可以接近但不能提前下楼");
-				hit(find(DragonCore.class), 200);
+				DragonLimits.breakCore(find(DragonCore.class));
 			});
 			int[] saved = h.get(() -> Dungeon.level.map.clone());
 			h.saveAndReload();
@@ -145,7 +145,9 @@ public class MapRoutes implements Scenario {
 				Level l = Dungeon.level;
 				h.check(l.locked && find(CaveDragon.class).cores() == 7 && Arrays.equals(saved, l.map),
 						"读档保存矿区、被摧毁的龙核和封门状态");
-				hit(find(CaveDragon.class), 5000);
+				CaveDragon dragon = find(CaveDragon.class);
+				dragon.HP = 1;
+				hit(dragon, 1);
 				h.check(!l.locked && l.map[l.entrance()] == Terrain.ENTRANCE && l.map[l.exit()] == Terrain.EXIT
 						&& reachable(l, l.entrance(), true)[l.exit()], "巨龙战后出口可达");
 			});

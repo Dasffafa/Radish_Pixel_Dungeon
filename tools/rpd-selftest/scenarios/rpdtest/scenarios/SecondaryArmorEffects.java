@@ -11,8 +11,11 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.secondary.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.utils.Random;
 import rpdtest.H;
+import rpdtest.Reflect;
 import rpdtest.Scenario;
 
 public class SecondaryArmorEffects implements Scenario {
@@ -37,16 +40,25 @@ public class SecondaryArmorEffects implements Scenario {
 			hero.belongings.weapon = null;
 			hero.STR = 30;
 			hero.HP = hero.HT = rat.HP = rat.HT = 5000;
+			Reflect.set(hero, "defenseSkill", 17);
 			int evasion = hero.defenseSkill(rat);
 			int base = hero.drRoll();
 			hero.belongings.secondaryArmor = new BlackBelt();
 			hero.belongings.secondaryArmor.blockMin = hero.belongings.secondaryArmor.blockMax = 3;
-			for (int deficit = 0; deficit <= 2; deficit++) {
+			String penalty = Messages.get(hero.belongings.secondaryArmor, "strength_penalty");
+			h.check(!penalty.contains("80%"), "不再宣称按比例降低闪避");
+			for (int deficit : new int[]{0, 1, 2, 9}) {
 				hero.STR = hero.belongings.secondaryArmor.STRReq() - deficit;
 				h.check(hero.drRoll() == base + 3, "力量缺口 " + deficit + "，次甲仍正常格挡");
-				h.check(hero.defenseSkill(rat) == Math.round(evasion * Math.pow(0.8, deficit)), "闪避逐级折减 " + deficit);
-				h.check(hero.belongings.secondaryArmor.desc().contains("80%") == (deficit > 0), "力量不足才显示代价");
+				int expected = Math.max(0, evasion - 2 * deficit);
+				h.check(hero.defenseSkill(rat) == expected && hero.currentEvasion() == expected,
+						"每缺一点力量扣两点闪避，最低为零，缺口 " + deficit);
+				h.check(hero.belongings.secondaryArmor.desc().contains(penalty) == (deficit > 0), "力量不足才显示代价");
 			}
+			hero.STR = hero.belongings.secondaryArmor.STRReq() - 2;
+			Buff.affect(hero, Quarterstaff.DefensiveStance.class, 1f);
+			h.check(hero.defenseSkill(rat) == 3 * evasion - 4, "次甲的固定扣减不随防御姿态倍增");
+			Buff.detach(hero, Quarterstaff.DefensiveStance.class);
 			h.check(hero.attackProc(rat, 80) == 80 && rat.buff(Cripple.class) == null, "未达标时不触发黑带");
 			hero.STR = 30;
 			h.check(hero.defenseSkill(rat) == evasion, "力量恢复时闪避立即恢复");

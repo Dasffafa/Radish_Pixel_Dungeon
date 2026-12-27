@@ -129,14 +129,8 @@ public class WndHero extends WndTabbed {
 	private class StatsTab extends Group {
 
 		private static final int GAP = 6;
-		//图形化布局行距, 比文本布局紧凑, 以便在同样高度内容纳更多条目
-		private static final int ICON_GAP = 3;
-
 		private float pos;
-
-		public StatsTab() {
-			initialize();
-		}
+		private float step;
 
 		public void initialize(){
 
@@ -177,7 +171,7 @@ public class WndHero extends WndTabbed {
 			infoButton.setRect(title.right(), 0, 16, 16);
 			add(infoButton);
 
-			pos = title.bottom() + 2*GAP;
+			pos = title.bottom() + GAP;
 
 			if (SPDSettings.graphicStats()) {
 				// 图形化属性栏（图标 + 数值布局）
@@ -188,11 +182,10 @@ public class WndHero extends WndTabbed {
 			}
 		}
 
-		private String evasionValue() {
-			float evasion = Dungeon.hero.currentEvasion();
-			if (evasion >= Char.INFINITE_EVASION) return "∞";
-			if (evasion > 0 && evasion < 0.01f) return "<0.01";
-			return String.format(Locale.ROOT, "%.2f", evasion).replaceFirst("\\.?0+$", "");
+		private String combatValue(float value, int infinite) {
+			if (value >= infinite) return "∞";
+			if (value > 0 && value < 0.01f) return "<0.01";
+			return String.format(Locale.ROOT, "%.2f", value).replaceFirst("\\.?0+$", "");
 		}
 
 		private String satietyValue() {
@@ -204,6 +197,8 @@ public class WndHero extends WndTabbed {
 		/** 原始布局：文本标签 + 数值，两列对齐 */
 		private void initializeOriginalLayout(){
 			Hero hero = Dungeon.hero;
+			boolean test = Dungeon.isChallenged(Challenges.TEST_MODE);
+			step = Math.min(test ? 10 : 12, (HEIGHT - pos - GAP) / (test ? 12 : 10));
 
 			int strBonus = hero.STR() - hero.STR;
 			if (strBonus > 0)           statSlot( Messages.get(this, "str"), hero.STR + " + " + strBonus );
@@ -212,7 +207,11 @@ public class WndHero extends WndTabbed {
 			if (hero.shielding() > 0)   statSlot( Messages.get(this, "health"), hero.HP + "+" + hero.shielding() + "/" + hero.HT );
 			else                        statSlot( Messages.get(this, "health"), (hero.HP) + "/" + hero.HT );
 			statSlot( Messages.get(this, "exp"), hero.exp + "/" + hero.maxExp() );
-			statSlot( Messages.get(this, "evasion"), evasionValue() );
+			textSlot(Messages.get(this, "accuracy"), combatValue(hero.currentAccuracy(), Char.INFINITE_ACCURACY),
+					0, WIDTH / 2f);
+			textSlot(Messages.get(this, "evasion"), combatValue(hero.currentEvasion(), Char.INFINITE_EVASION),
+					WIDTH / 2f, WIDTH / 2f);
+			pos += step;
 			float c=hero.critSkill();
 			int cd=hero.critDamage_shown();
 			statSlot(Messages.get(this,"crit"),c+"%");
@@ -247,18 +246,26 @@ public class WndHero extends WndTabbed {
 
 		}
 
+		private RenderedTextBlock statText(String text, float width) {
+			RenderedTextBlock txt = PixelScene.renderTextBlock(text, 8);
+			if (txt.width() > width) txt.zoom(width / txt.width() / PixelScene.defaultZoom);
+			add(txt);
+			return txt;
+		}
+
+		private void textSlot(String label, String value, float left, float width) {
+			float split = width * 0.55f;
+			RenderedTextBlock name = statText(label, split - 2);
+			RenderedTextBlock number = statText(value, width - split - 1);
+			name.setPos(left, pos);
+			number.setPos(left + split, pos);
+			PixelScene.align(name);
+			PixelScene.align(number);
+		}
+
 		private void statSlot( String label, String value ) {
-
-			RenderedTextBlock txt = PixelScene.renderTextBlock( label, 8 );
-			txt.setPos(0, pos);
-			add( txt );
-
-			txt = PixelScene.renderTextBlock( value, 8 );
-			txt.setPos(WIDTH * 0.55f, pos);
-			PixelScene.align(txt);
-			add( txt );
-
-			pos += (Dungeon.isChallenged(Challenges.TEST_MODE) ? 2 : 4) + txt.height();
+			textSlot(label, value, 0, WIDTH);
+			pos += step;
 		}
 
 		private void statSlot( String label, int value ) {
@@ -268,15 +275,13 @@ public class WndHero extends WndTabbed {
 		/** 图形化布局：属性图标 + 数值，两列排布，鼠标悬停图标可看到属性名 */
 		private void initializeIconLayout(){
 			Hero hero = Dungeon.hero;
-			pos -= 3;
+			// 双行职业名或测试模式占用更多高度，只压缩行距，保留 12×12 的图标。
+			int rows = Dungeon.isChallenged(Challenges.TEST_MODE) ? 8 : 7;
+			step = Math.min(16, (HEIGHT - pos) / rows);
 
-			// 力量与闪避
 			int strBonus = hero.STR() - hero.STR;
 			String strValue = hero.STR + (strBonus != 0 ? " " + (strBonus > 0 ? "+" : "-") + Math.abs(strBonus) : "");
-			statSlot(Icons.ABILITY_STR, Messages.get(this, "str"), strValue, 0, false);
-			Image evasion = MobStats.evasionIcon();
-			evasion.scale.set(12f / evasion.width());
-			statSlot(evasion, Messages.get(this, "evasion"), evasionValue(), WIDTH/2f, true);
+			statSlot(Icons.ABILITY_STR, Messages.get(this, "str"), strValue, 0, true);
 
 			// —— 生命（独占一行） ——
 			String healthValue = hero.HP + (hero.shielding() > 0 ? "+" + hero.shielding() : "") + "/" + hero.HT;
@@ -285,7 +290,10 @@ public class WndHero extends WndTabbed {
 			statSlot(Icons.ABILITY_HUNGER, M.L(HeroStat.class, "satiety"), satietyValue(), 0, false);
 			statSlot(Icons.ABILITY_EXP, Messages.get(this, "exp"), hero.exp + "/" + hero.maxExp(), WIDTH/2f, true);
 
-			pos += 3;
+			statSlot(Icons.ABILITY_ACCURACY, Messages.get(this, "accuracy"),
+					combatValue(hero.currentAccuracy(), Char.INFINITE_ACCURACY), 0, false);
+			statSlot(Icons.ABILITY_EVASION, Messages.get(this, "evasion"),
+					combatValue(hero.currentEvasion(), Char.INFINITE_EVASION), WIDTH / 2f, true);
 
 			// —— 暴击率 | 暴击倍率 ——
 			statSlot(Icons.ABILITY_CRIT, Messages.get(this, "crit"), hero.critSkill() + "%", 0, false);
@@ -308,8 +316,6 @@ public class WndHero extends WndTabbed {
 			} else {
 				statSlot(Icons.ABILITY_SEED, Messages.get(this, "dungeon_seed"), DungeonSeed.convertToCode(Dungeon.seed), 0, true);
 			}
-
-			pos += 3;
 
 			// —— 游戏时间 | 回合数 ——
 			// 仅在测试模式显示，与文本布局保持一致
@@ -335,28 +341,20 @@ public class WndHero extends WndTabbed {
 		 * @param enter   是否结束本行；true 时把 pos 推进到下一行
 		 */
 		private void statSlot( Icons type, String tooltip, String value, float xStart, boolean enter ){
-
-			statSlot(Icons.get(type), tooltip, value, xStart, enter);
-		}
-
-		private void statSlot(Image icon, String tooltip, String value, float xStart, boolean enter) {
-			IconButton iconBtn = new IconButton(icon) {
+			IconButton iconBtn = new IconButton(Icons.get(type)) {
 				@Override
 				protected String hoverText() {
 					return tooltip;
 				}
 			};
-			iconBtn.setSize( 12, 12 );
-			RenderedTextBlock txt = PixelScene.renderTextBlock( value, 8 );
-			iconBtn.setPos( 3 + xStart, pos + (txt.height() - 12) / 2 );
+			iconBtn.setRect(3 + xStart, pos, 12, 12);
 			add( iconBtn );
-			txt.setPos( WIDTH * 0.145f + xStart, pos + (6 - txt.height()) );
+			float width = xStart == 0 && enter ? WIDTH : WIDTH / 2f;
+			RenderedTextBlock txt = statText(value, width - 19);
+			txt.setPos(18 + xStart, pos + (12 - txt.height()) / 2f);
 			PixelScene.align( txt );
-			add( txt );
 
-			if (enter) {
-				pos += Math.max( iconBtn.height(), txt.height() ) + ICON_GAP;
-			}
+			if (enter) pos += step;
 		}
 
 		private void statSlot( Icons type, String tooltip, int value, float xStart, boolean enter ) {

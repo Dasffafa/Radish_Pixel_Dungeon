@@ -342,7 +342,16 @@ public class WandOfGnollKing extends DamageWand{
 
         @Override
         public int defenseSkill(Char enemy) {
+            if (alignment == Alignment.ALLY && enemy != null && enemy == Dungeon.hero) return 0;
             return 4 + Dungeon.scalingDepth();
+        }
+
+        @Override
+        public boolean surprisedBy(Char enemy, boolean attacking) {
+            if (alignment == Alignment.ALLY && enemy != null && enemy == Dungeon.hero) {
+                return !attacking || enemy.canSurpriseAttack();
+            }
+            return super.surprisedBy(enemy, attacking);
         }
 
         @Override

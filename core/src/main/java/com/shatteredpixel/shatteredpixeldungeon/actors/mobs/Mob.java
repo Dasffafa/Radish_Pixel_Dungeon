@@ -145,6 +145,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.SnakeSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.GameMath;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
@@ -153,6 +154,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.function.BooleanSupplier;
 
 public abstract class Mob extends Char {
 
@@ -773,7 +775,8 @@ public abstract class Mob extends Char {
 					//otherwise, check if other characters are forcing us to take a very slow route
 					// and don't try to go around them yet in response, basically assume their blockage is temporary
 					PathFinder.Path ignoreChars = Dungeon.findPath(this, target, Dungeon.level.passable, fieldOfView, false);
-					if (ignoreChars != null && (full == null || full.size() > 2*ignoreChars.size())){
+					if (ignoreChars != null && (full == null || (full.size() > 2*ignoreChars.size()
+							&& !BreakBallEntity.blocksShortcut(this, ignoreChars)))){
 						//check if first cell of shorter path is valid. If it is, use new shorter path. Otherwise do nothing and wait.
 						path = ignoreChars;
 						if (!Dungeon.level.passable[ignoreChars.getFirst()]
@@ -824,6 +827,48 @@ public abstract class Mob extends Char {
 		if (Dungeon.hero.buff(TimekeepersHourglass.timeFreeze.class) != null
 				|| Dungeon.hero.buff(Swiftthistle.TimeBubble.class) != null)
 			sprite.add( CharSprite.State.PARALYSED );
+	}
+
+	// 和水晶尖塔一样，每次重新瞄准只计算一次。极慢动作结束前仍保留一次躲避机会。
+	protected static float warningDelay(float base) {
+		return GameMath.gate(base, (int) Math.ceil(Dungeon.hero.cooldown()), 3*base);
+	}
+
+	protected final void spendWarningTurn() {
+		spendConstant(warningDelay(TICK));
+		postpone(Dungeon.hero.cooldown());
+	}
+
+	protected final void spendWarningAttack(float delay) {
+		spend(warningDelay(delay));
+		postpone(Dungeon.hero.cooldown());
+	}
+
+	// 只用于会跟着施法者位移的危险区域。固定落点的招式不需要重新瞄准。
+	public interface MovingWarning {
+		void refreshWarning();
+	}
+
+	private volatile int cellWarningId;
+
+	// 默认红框按秒淡出。需要玩家走位的标记随本次瞄准结束，重建精灵时替换旧标记。
+	protected final void showWarningCells(Iterable<Integer> cells, BooleanSupplier warningValid) {
+		final int id = ++cellWarningId;
+		Level level = Dungeon.level;
+		if (level == null || sprite == null || sprite.parent == null) return;
+		for (int cell : cells) {
+			if (!level.insideMap(cell)) continue;
+			TargetedCell warning = new TargetedCell(cell, 0xFF0000) {
+				@Override
+				public void update() {
+					if (id != cellWarningId || Dungeon.level != level || !level.mobs.contains(Mob.this)
+							|| !warningValid.getAsBoolean()) killAndErase();
+					else visible = level.heroFOV[cell];
+				}
+			};
+			warning.visible = level.heroFOV[cell];
+			sprite.parent.addToBack(warning);
+		}
 	}
 
 	public float attackDelay() {
@@ -981,6 +1026,11 @@ public abstract class Mob extends Char {
 
 	public Char getEnemy(){
 		return enemy;
+	}
+
+	/** 只区分走普通攻击结算的射击。长柄、精英额外触及距离仍属近战。 */
+	public boolean usesRangedAttack(Char target) {
+		return false;
 	}
 
 	@Override
@@ -1774,6 +1824,37 @@ public abstract class Mob extends Char {
 		//prevents rare infinite loop cases
 		private boolean recursing = false;
 
+		// 普攻动画结束时默认攻击 enemy。清障只打面前这颗球，不改变追击对象。
+		protected boolean attackBall(BreakBallEntity ball) {
+			CharSprite attacker = sprite;
+			if (attacker != null && (attacker.visible || ball.sprite != null && ball.sprite.visible)) {
+				attacker.attack(ball.pos, () -> {
+					attacker.idle();
+					hitBall(ball);
+					next();
+				});
+				return false;
+			}
+			hitBall(ball);
+			return true;
+		}
+
+		private void hitBall(BreakBallEntity ball) {
+			if (!isActive() || Dungeon.level == null || !Dungeon.level.mobs.contains(Mob.this)) return;
+			// 有些怪物从 enemy 读取距离和状态来计算伤害或耗时。清障期间这两项都按球结算。
+			Char pursued = enemy;
+			enemy = ball;
+			try {
+				if (ball.isActive() && Dungeon.level.mobs.contains(ball) && Dungeon.level.adjacent(pos, ball.pos)) {
+					attack(ball);
+				}
+				Invisibility.dispel(Mob.this);
+				spend(attackDelay());
+			} finally {
+				if (enemy == ball) enemy = pursued;
+			}
+		}
+
 		@Override
 		public boolean act( boolean enemyInFOV, boolean justAlerted ) {
 			enemySeen = enemyInFOV;
@@ -1823,6 +1904,11 @@ public abstract class Mob extends Char {
 							recursing = false;
 							return result;
 						}
+					}
+
+					if (lure == -1) {
+						BreakBallEntity ball = BreakBallEntity.blocking(Mob.this, path);
+						if (ball != null) return attackBall(ball);
 					}
 
 					spend( TICK );

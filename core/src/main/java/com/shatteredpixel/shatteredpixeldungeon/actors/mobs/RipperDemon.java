@@ -269,6 +269,8 @@ public class RipperDemon extends Mob {
 					return moveSprite( oldPos,  pos );
 
 				} else {
+					BreakBallEntity ball = BreakBallEntity.blocking(RipperDemon.this, path);
+					if (ball != null) return attackBall(ball);
 					spend( TICK );
 					if (!enemyInFOV) {
 						sprite.showLost();

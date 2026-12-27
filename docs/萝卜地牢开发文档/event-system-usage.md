@@ -114,6 +114,12 @@ if (event.isCancelled()) {
 
 订阅伤害事件时务必判空 `Dungeon.hero`、`Dungeon.level`、`heroFOV`、`target.pos` 范围。
 
+## 踩踏高草与藤蔓陷阱
+
+`HeroTrampleGrassEvent` 在英雄踩过高草或枯草时触发。事件订阅者如需区分两种草，应检查本格地形。
+
+复春步伐在 `Level.occupyCell` 尝试生成高草。若本次高草被荒芜之地替换为枯草，只把本次踩踏的设陷资格传给 `HighGrass.trample`，不重抽概率或补发掉落和迷彩。原有枯草、被动回复失效和复春计数耗尽时不产生该资格。藤蔓延迟生效时保留地格上新种的植物。见 `Feedback_RejuvenatedVine`、`Feedback_BarrenGrass` 和 `VineMarker`。
+
 ## 消耗品使用
 
 绝望的冒险者在英雄成功使用消耗品时获得 5 回合激素涌动，连续使用刷新时间。用掉物品的回合也计入持续时间。按物品的实际结算位置选择一个入口。

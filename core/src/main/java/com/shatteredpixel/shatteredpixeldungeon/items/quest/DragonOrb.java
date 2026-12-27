@@ -1,5 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.quest;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.events.ItemUseEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Muramasa;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
@@ -46,6 +48,12 @@ public class DragonOrb extends Item {
 	}
 
 	@Override
+	public String desc() {
+		boolean limited = Dungeon.hero != null && Challenges.limitsHealing(Dungeon.hero);
+		return super.desc() + "\n\n" + Messages.get(this, limited ? "limited" : "absorb");
+	}
+
+	@Override
 	public void execute(Hero hero, String action) {
 		// 默认动作可能只转身，转完以后再检查朝向已经来不及了。
 		boolean blocked = AC_USE.equals(action)
@@ -53,7 +61,7 @@ public class DragonOrb extends Item {
 		super.execute(hero, action);
 		if (!AC_USE.equals(action) || blocked || !hero.belongings.contains(this) || quantity() <= 0) return;
 		consumeOne(hero);
-		hero.heal(Math.round(hero.HT / 4f));
+		hero.heal(Challenges.limitsHealing(hero) ? 1 : Math.round(hero.HT / 4f));
 		Buff.affect(hero, FireImbue.class).ensureDuration(10f);
 		hero.sprite.operate(hero.pos);
 		hero.spendAndNext(1f);

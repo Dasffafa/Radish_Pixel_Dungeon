@@ -1,5 +1,6 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Adrenaline;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -40,7 +41,8 @@ public class DragonOrbActions implements Scenario {
 				&& Dungeon.hero.HP == 100 && Dungeon.hero.buff(FireImbue.class) == null
 				&& mob.buff(Adrenaline.class) == null), "圆球第一次使用只转身");
 		h.useAndWait(orb, DragonOrb.AC_USE);
-		h.check(h.get(() -> orb.quantity() == 2 && Dungeon.hero.HP == 150 && mob.buff(Adrenaline.class) != null),
+		h.check(h.get(() -> orb.quantity() == 2 && Dungeon.hero.HP == 150 && mob.buff(Adrenaline.class) != null
+				&& orb.info().contains("四分之一")),
 				"面朝正面时自用一颗并触发消耗联动");
 		h.detach(mob, Adrenaline.class);
 		h.throwAt(orb, Arena.c(11, 10));
@@ -50,5 +52,17 @@ public class DragonOrbActions implements Scenario {
 		h.throwAt(orb, core.pos);
 		h.check(h.get(() -> !Dungeon.hero.belongings.contains(orb) && !Dungeon.level.mobs.contains(core)
 				&& mob.buff(Adrenaline.class) != null), "击碎龙核算作真正消耗宝珠");
+		DragonOrb limited = h.give(new DragonOrb());
+		h.give(new DragonOrb());
+		h.world("开启伤痛难愈，清除已有火焰之力并转回正面", () -> {
+			Dungeon.challenges |= Challenges.DAMAGE_NO;
+			Buff.detach(Dungeon.hero, FireImbue.class);
+			Dungeon.hero.sphereAngle(0f);
+		});
+		h.setHeroHP(100, 200);
+		h.useAndWait(limited, DragonOrb.AC_USE);
+		h.check(h.get(() -> limited.quantity() == 1 && Dungeon.hero.HP == 101
+				&& Dungeon.hero.buff(FireImbue.class) != null && limited.info().contains("1点")
+				&& !limited.info().contains("四分之一")), "伤痛难愈下消耗一颗宝珠，只回 1 点并获得火焰之力，说明吻合");
 	}
 }

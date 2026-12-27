@@ -84,10 +84,12 @@ public class Bestiary {
 		
 		// ====== 主线怪物表 ======
 		int ruleDepth = Dungeon.layout.rules(depth);
-		ArrayList<Class<? extends Mob>> mobs = getMainMobs(ruleDepth);
+		boolean expanded = Dungeon.layout == FloorLayout.EXPANDED && Branches.MAIN.equals(Dungeon.branchId)
+				&& depth > 0 && depth < Dungeon.layout.last && !Dungeon.layout.boss(depth);
+		// 扩展主线的第四、五层折回同一规则层。第四层保留一个较早的怪物名额，末层才用完整的收尾阵容。
+		ArrayList<Class<? extends Mob>> mobs = getMainMobs(ruleDepth, expanded && Dungeon.layout.floor(depth) == 4);
 		// 经典档不追加新怪，也不为稀有螃蟹额外取随机数。
-		if (Dungeon.layout == FloorLayout.EXPANDED && Branches.MAIN.equals(Dungeon.branchId)
-				&& depth > 0 && depth < Dungeon.layout.last && !Dungeon.layout.boss(depth)) {
+		if (expanded) {
 			if (ruleDepth == 2 || ruleDepth == 3) mobs.add(SewerRabbit.class);
 			if (ruleDepth == 4) mobs.add(RottingCorpse.class);
 			if (ruleDepth == 7 || ruleDepth == 8) mobs.add(DesperateAdventurer.class);
@@ -96,8 +98,10 @@ public class Bestiary {
 			if (ruleDepth == 14) mobs.add(Wyvern.class);
 			if (ruleDepth >= 16 && ruleDepth <= 18) mobs.add(MD100.class);
 			if (ruleDepth == 18 || ruleDepth == 19) mobs.add(Phoenix.class);
+			// 火晶花只在 26、27 层，避开 28 层起的巨型蝎子与地狱恶鬼。
+			if (ruleDepth == 23) mobs.remove(Scorpio.class);
 			if (ruleDepth == 22 || ruleDepth == 23) mobs.add(FireCrystalFlower.class);
-			if (ruleDepth == 23 || ruleDepth == 24) mobs.add(HellFiend.class);
+			if (ruleDepth == 24) mobs.add(HellFiend.class);
 		}
 		return mobs;
 	}
@@ -125,7 +129,7 @@ public class Bestiary {
 	}
 	
 	// ====== 主线怪物表 ======
-	private static ArrayList<Class<? extends Mob>> getMainMobs(int depth) {
+	private static ArrayList<Class<? extends Mob>> getMainMobs(int depth, boolean transition) {
 		switch(depth){
 
 			// Sewers
@@ -149,12 +153,12 @@ public class Bestiary {
 						Swarm.class,
 						Crab.class, Mayfly.class, Dog.class, Goblin.class));
 			case 4: case 5:
-				//1x gnoll, 1x swarm, 2x crab, 2x slime
 				return new ArrayList<>(Arrays.asList(
 						Gnoll.class,
 						Swarm.class,
 						Crab.class, Crab.class,
-						Slime.class, Slime.class, Mayfly.class, Dog.class, Dog.class, Goblin.class, Goblin.class));
+						Slime.class, transition ? Gnoll.class : Slime.class,
+						Mayfly.class, Dog.class, Dog.class, Goblin.class, Goblin.class));
 
 			// Prison
 			case 6:
@@ -179,13 +183,13 @@ public class Bestiary {
 						Guard.class, Guard.class,
 						Necromancer.class, Prisoner.class, Jailer.class, Torturer.class, Grudge.class));
 			case 9: case 10:
-				//1x skeleton, 1x thief, 2x DM-100, 2x guard, 2x necromancer
 				return new ArrayList<>(Arrays.asList(
 						Skeleton.class,
 						Thief.class,
 						DM100.class, DM100.class,
 						Guard.class, Guard.class,
-						Necromancer.class, Necromancer.class, Torturer.class, Grudge.class));
+						Necromancer.class, transition ? Skeleton.class : Necromancer.class,
+						Torturer.class, Grudge.class));
 
 			// Caves
 			case 11:
@@ -210,13 +214,13 @@ public class Bestiary {
 						Spinner.class, Spinner.class,
 						DM200.class, GnollZealot.class, Drake.class, StoneSpirit.class));
 			case 14: case 15:
-				//1x bat, 1x brute, 2x shaman, 2x spinner, 2x DM-300
 				return new ArrayList<>(Arrays.asList(
 						Bat.class,
 						Brute.class,
 						Shaman.random(), Shaman.random(),
 						Spinner.class, Spinner.class,
-						DM200.class, DM200.class, GnollZealot.class, Drake.class, StoneSpirit.class));
+						DM200.class, transition ? Brute.class : DM200.class,
+						GnollZealot.class, Drake.class, StoneSpirit.class));
 
 			// City
 			case 16:
@@ -241,12 +245,12 @@ public class Bestiary {
 						Monk.class, Monk.class,
 						Golem.class, Artillerist.class, ClusteredSkeleton.class, RoyalGuard.class, ShieldMage.class));
 			case 19: case 20:
-				//1x elemental, 2x warlock, 2x monk, 3x golem
 				return new ArrayList<>(Arrays.asList(
 						Elemental.random(),
 						Warlock.class, Warlock.class,
 						Monk.class, Monk.class,
-						Golem.class, Golem.class, Golem.class, ClusteredSkeleton.class, RoyalGuard.class, ShieldMage.class));
+						Golem.class, Golem.class, transition ? Ghoul.class : Golem.class,
+						ClusteredSkeleton.class, RoyalGuard.class, ShieldMage.class));
 
 			// Halls
 			case 21:
@@ -266,11 +270,11 @@ public class Bestiary {
 						Eye.class, Eye.class,
 						Scorpio.class, Deminion.class, Gorgon.class, Deviloon.class, DemonLord.class));
 			case 24: case 25: case 26:
-				//1x succubus, 2x evil eye, 3x scorpio
 				return new ArrayList<>(Arrays.asList(
 						Succubus.class,
 						Eye.class, Eye.class,
-						Scorpio.class, Scorpio.class, Scorpio.class, Gorgon.class, DemonLord.class));
+						Scorpio.class, Scorpio.class, transition ? Deminion.class : Scorpio.class,
+						Gorgon.class, DemonLord.class));
 		}
 		
 	}
@@ -283,7 +287,7 @@ public class Bestiary {
 			return;
 		}
 		
-		// 扩层后倒数两个普通层共用怪物表，跨区怪只在首领前一层尝试生成。
+		// 跨区怪只在首领前一层尝试生成。
 		if (!Dungeon.layout.boss(depth + 1)) return;
 
 		switch (Dungeon.layout.rules(depth)){
