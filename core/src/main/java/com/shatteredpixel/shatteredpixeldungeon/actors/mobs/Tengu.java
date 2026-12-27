@@ -484,6 +484,7 @@ public class Tengu extends Mob {
 	public boolean useAbility(){
 		boolean abilityUsed = false;
 		int abilityToUse = -1;
+		boolean stronger = Dungeon.isChallenged(Challenges.STRONGER_BOSSES);
 		
 		while (!abilityUsed){
 			
@@ -491,7 +492,7 @@ public class Tengu extends Mob {
 				abilityToUse = BOMB_ABILITY;
 			} else if (abilitiesUsed == 1){
 				abilityToUse = SHOCKER_ABILITY;
-			} else if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) {
+			} else if (stronger) {
 				abilityToUse = Random.Int(2)*2; //0 or 2, can't roll fire ability with challenge
 			} else {
 				abilityToUse = Random.Int(3);
@@ -502,26 +503,26 @@ public class Tengu extends Mob {
 				switch (abilityToUse){
 					case BOMB_ABILITY : default:
 						abilityUsed = throwBomb(Tengu.this, enemy);
-						//if Tengu cannot use his bomb ability first, use fire instead.
-						if (abilitiesUsed == 0 && !abilityUsed){
-							abilityToUse = FIRE_ABILITY;
-							abilityUsed = throwFire(Tengu.this, enemy);
-						}
 						break;
 					case FIRE_ABILITY:
 						abilityUsed = throwFire(Tengu.this, enemy);
 						break;
 					case SHOCKER_ABILITY:
 						abilityUsed = throwShocker(Tengu.this, enemy);
-						//if Tengu cannot use his shocker ability second, use fire instead.
-						if (abilitiesUsed == 1 && !abilityUsed){
-							abilityToUse = FIRE_ABILITY;
-							abilityUsed = throwFire(Tengu.this, enemy);
-						}
 						break;
 				}
+				// 前两次为指定投掷。此后绝命只抽两种投掷，另一种也无落点时才沿用喷火兜底。
+				if (!abilityUsed && (abilitiesUsed < 2 || stronger &&
+						(abilityToUse == BOMB_ABILITY ? shockerCell(this, enemy) : bombCell(this, enemy)) == -1)) {
+					abilityToUse = FIRE_ABILITY;
+					abilityUsed = throwFire(this, enemy);
+					if (!abilityUsed) {
+						spend(TICK);
+						return true;
+					}
+				}
 				//always use the fire ability with the bosses challenge
-				if (abilityUsed && abilityToUse != FIRE_ABILITY && Dungeon.isChallenged(Challenges.STRONGER_BOSSES)){
+				if (abilityUsed && abilityToUse != FIRE_ABILITY && stronger){
 					throwFire(Tengu.this, enemy);
 				}
 			}
@@ -529,7 +530,7 @@ public class Tengu extends Mob {
 		}
 		
 		//spend 1 less turn if seriously behind on ability uses
-		if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)){
+		if (stronger){
 			if (targetAbilityUses() - abilitiesUsed >= 4) {
 				//spend no time
 			} else {
@@ -552,8 +553,7 @@ public class Tengu extends Mob {
 	//***Bomb Ability***
 	//******************
 	
-	//returns true if bomb was thrown
-	public static boolean throwBomb(final Char thrower, final Char target){
+	private static int bombCell(Char thrower, Char target){
 		
 		int targetCell = -1;
 		
@@ -572,11 +572,12 @@ public class Tengu extends Mob {
 			}
 		}
 		
-		if (targetCell == -1){
-			return false;
-		}
-		
-		final int finalTargetCell = targetCell;
+		return targetCell;
+	}
+
+	public static boolean throwBomb(final Char thrower, final Char target){
+		final int finalTargetCell = bombCell(thrower, target);
+		if (finalTargetCell == -1) return false;
 		throwingChar = thrower;
 		final BombAbility.BombItem item = new BombAbility.BombItem();
 		thrower.sprite.zap(finalTargetCell);
@@ -918,8 +919,7 @@ public class Tengu extends Mob {
 	//***Shocker Ability***
 	//*********************
 	
-	//returns true if shocker was thrown
-	public static boolean throwShocker(final Char thrower, final Char target){
+	private static int shockerCell(Char thrower, Char target){
 		
 		int targetCell = -1;
 		
@@ -934,17 +934,19 @@ public class Tengu extends Mob {
 						break;
 					}
 				}
-				if (validTarget && Dungeon.level.trueDistance(cell, thrower.pos) < Dungeon.level.trueDistance(targetCell, thrower.pos)){
+				if (validTarget && (targetCell == -1 ||
+						Dungeon.level.trueDistance(cell, thrower.pos) < Dungeon.level.trueDistance(targetCell, thrower.pos))){
 					targetCell = cell;
 				}
 			}
 		}
 		
-		if (targetCell == -1){
-			return false;
-		}
-		
-		final int finalTargetCell = targetCell;
+		return targetCell;
+	}
+
+	public static boolean throwShocker(final Char thrower, final Char target){
+		final int finalTargetCell = shockerCell(thrower, target);
+		if (finalTargetCell == -1) return false;
 		throwingChar = thrower;
 		final ShockerAbility.ShockerItem item = new ShockerAbility.ShockerItem();
 		thrower.sprite.zap(finalTargetCell);

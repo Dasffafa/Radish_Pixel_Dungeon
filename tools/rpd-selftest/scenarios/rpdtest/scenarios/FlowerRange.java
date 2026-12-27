@@ -51,7 +51,7 @@ public class FlowerRange implements Scenario {
 			Level.set(hero.pos, Terrain.ENTRANCE);
 		});
 		h.placeHero(Arena.c(9, 10));
-		h.world("九格外", () -> check(h, flower, false, false, "超出自身视距不能反击"));
+		h.world("九格外", () -> check(h, flower, false, false, "超出八格射程不能反击"));
 		h.placeHero(Arena.c(10, 10));
 		Arena.dummy(h, Arena.c(14, 10));
 		h.world("生物截断弹道", () -> check(h, flower, false, false, "穿不过沿途怪物"));

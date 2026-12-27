@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Light;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -16,6 +17,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision;
+import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfAggression;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -78,10 +80,28 @@ public class Deminion extends Mob {
                 .setFloatingTextIcon(FloatingText.CRIT_NO_BLOCK);
     }
 
+    // 只在本次飞行动画内保留目标。中途失去这朵花时不能改为隔墙直击。
+    private FireCrystalFlower pendingFlower;
+
     private void zap() {
         spend( 1f );
 
         Invisibility.dispel(this);
+        FireCrystalFlower flower = pendingFlower;
+        pendingFlower = null;
+        if (!isActive() || enemy == null || !enemy.isActive()) return;
+        if (flower != null) {
+            if (canGuide(enemy) && canGuideThrough(flower)) {
+                if (hit(this, flower, true)) {
+                    int dmg = Math.round(AscensionChallenge.statModifier(this));
+                    flower.damage(DamageInfo.of(dmg, DamageType.MAGICAL, this, new FlowerBolt()));
+                } else if (flower.sprite != null) {
+                    flower.sprite.showStatus(CharSprite.NEUTRAL, flower.defenseVerb());
+                }
+            }
+            return;
+        }
+
         if (hit( this, enemy, true )) {
 
             int dmg = Random.NormalIntRange( 1, 1 );
@@ -104,31 +124,69 @@ public class Deminion extends Mob {
         }
     }
 
-    @Override
-    protected boolean canAttack( Char enemy ) {
-        // 相邻、挑战装备的武器距离、精英（索敌 / 巨型）的额外攻击距离都由父类判定
-        return super.canAttack( enemy )
-                || new Ballistica( pos, enemy.pos, Ballistica.MAGIC_BOLT).collisionPos == enemy.pos;
+    static class FlowerBolt {}
+
+    private boolean canGuide(Char target) {
+        return target == Dungeon.hero && alignment == Alignment.ENEMY && fieldOfView != null
+                && target.buff(Sigil.class) != null && buff(Amok.class) == null
+                && !isCharmedBy(target) && canSeeEnemy(target);
     }
 
-    protected boolean doAttack(Char enemy ) {
+    private boolean canGuideThrough(FireCrystalFlower flower) {
+        return flower.alignment == Alignment.ENEMY && flower.isActive() && flower.paralysed == 0
+                && flower.buff(StoneOfAggression.Aggression.class) == null
+                && !flower.isCharmedBy(Dungeon.hero) && !flower.isCharmedBy(this) && !isCharmedBy(flower)
+                && canSeeEnemy(flower) && Dungeon.level.heroFOV[flower.pos]
+                && new Ballistica(pos, flower.pos, Ballistica.MAGIC_BOLT).collisionPos == flower.pos
+                && flower.canFireAt(Dungeon.hero);
+    }
 
-        // 弹道被挡住还能进到这里，说明是靠父类的攻击距离够到的，和相邻一样走普通攻击
-        if (Dungeon.level.adjacent( pos, enemy.pos )
-                || new Ballistica( pos, enemy.pos, Ballistica.MAGIC_BOLT).collisionPos != enemy.pos) {
+    // 直射受阻才借花。选总路程最短的一条，同长时按格号取，避免读档后改变选择。
+    private FireCrystalFlower guideFor(Char target) {
+        if (!canGuide(target)) return null;
+        FireCrystalFlower best = null;
+        float length = Float.MAX_VALUE;
+        for (Mob mob : Dungeon.level.mobs) {
+            if (!(mob instanceof FireCrystalFlower) || !canGuideThrough((FireCrystalFlower) mob)) continue;
+            float via = Dungeon.level.trueDistance(pos, mob.pos) + Dungeon.level.trueDistance(mob.pos, target.pos);
+            if (best == null || via < length || (via == length && mob.pos < best.pos)) {
+                best = (FireCrystalFlower) mob;
+                length = via;
+            }
+        }
+        return best;
+    }
 
-            return super.doAttack( enemy );
+    private boolean directShot(Char target) {
+        return new Ballistica(pos, target.pos, Ballistica.MAGIC_BOLT).collisionPos == target.pos;
+    }
 
-        } else {
+    @Override
+    protected boolean canAttack(Char enemy) {
+        return super.canAttack(enemy) || directShot(enemy) || guideFor(enemy) != null;
+    }
 
-            if (sprite != null && (sprite.visible || enemy.sprite.visible)) {
-                sprite.zap( enemy.pos );
-                return false;
-            } else {
-                zap();
+    @Override
+    protected boolean doAttack(Char enemy) {
+        pendingFlower = null;
+        if (Dungeon.level.adjacent(pos, enemy.pos)) return super.doAttack(enemy);
+        if (!directShot(enemy)) {
+            // 长柄武器和精英词缀能直接够到时，仍按普通攻击结算。
+            if (super.canAttack(enemy)) return super.doAttack(enemy);
+            pendingFlower = guideFor(enemy);
+            if (pendingFlower == null) {
+                spend(TICK);
                 return true;
             }
         }
+
+        Char aim = pendingFlower == null ? enemy : pendingFlower;
+        if (sprite != null && (sprite.visible || (aim.sprite != null && aim.sprite.visible))) {
+            sprite.zap(aim.pos);
+            return false;
+        }
+        zap();
+        return true;
     }
 
     public void onZapComplete() {
