@@ -286,6 +286,7 @@ public final class DragonEffects {
 
 	public static void coreShot(CharSprite sprite, int from, int to) {
 		if (!seen(sprite, to) || from == to) return;
+		Sample.INSTANCE.play(Assets.Sounds.BURNING, 0.32f, 1.25f);
 		// 只在点燃中心时给出方向，不等动画结束，也不对沿途格子判定命中。
 		for (int i = 0; i < 3; i++) {
 			Flash flame = new Flash(Burst.JET, from, to, i * 0.045f, 0.26f, 0.78f - 0.14f * i);

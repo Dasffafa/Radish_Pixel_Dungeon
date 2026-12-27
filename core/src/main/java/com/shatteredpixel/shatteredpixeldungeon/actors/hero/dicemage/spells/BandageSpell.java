@@ -46,21 +46,20 @@ public class BandageSpell extends DiceMageSpell {
 
         int heal = Random.IntRange(5, 9);
         int shield = Random.IntRange(5, 9);
-        int count = 0;
         for (Char ch : Dungeon.level.mobs) {
             if (ch.alignment != Char.Alignment.ALLY && ch != hero) continue;
             if (!Dungeon.level.heroFOV[ch.pos]) continue;
-            ch.HP = Math.min(ch.HT, ch.HP + heal);
+            if (ch.heal(heal, false) > 0) {
+                CellEmitter.center(ch.pos).start(Speck.factory(Speck.HEALING), 0.12f, 3);
+            }
             Buff.affect(ch, Barrier.class).incShield(shield);
-            CellEmitter.center(ch.pos).start(Speck.factory(Speck.HEALING), 0.12f, 3);
             CellEmitter.center(ch.pos).burst(SparkParticle.FACTORY, 3);
-            count++;
         }
         // hero counts as an ally
-        hero.HP = Math.min(hero.HT, hero.HP + heal);
+        if (hero.heal(heal, false) > 0) {
+            CellEmitter.center(hero.pos).start(Speck.factory(Speck.HEALING), 0.12f, 3);
+        }
         Buff.affect(hero, Barrier.class).incShield(shield);
-        CellEmitter.center(hero.pos).start(Speck.factory(Speck.HEALING), 0.12f, 3);
-        count++;
 
         startCooldown(hero, COOLDOWN);
         hero.spendAndNext(1f);

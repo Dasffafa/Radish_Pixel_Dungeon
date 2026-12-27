@@ -14,7 +14,6 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BloodParticle;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Random;
 
@@ -45,10 +44,16 @@ public class DrainSpell extends DiceMageSpell {
 
 
     private boolean hasBlood(Char ch) {
-        if (ch == null || ch == Dungeon.hero) return false;
+        if (ch == null || ch == Dungeon.hero || !ch.isAlive() || ch.HP <= 0) return false;
+        if (ch.isInvulnerable(DrainSpell.class)) return false;
         if (ch instanceof MirrorImage) return false;
         if (Char.hasProp(ch, Char.Property.INORGANIC)) return false;
         if (Char.hasProp(ch, Char.Property.IMMOVABLE)) return false;
+        return true;
+    }
+
+    @Override
+    protected boolean requiresHealing() {
         return true;
     }
 
@@ -68,10 +73,9 @@ public class DrainSpell extends DiceMageSpell {
                 int heal = Random.IntRange(19, 38);
                 target.damage(new DamageInfo(target.HP, DamageType.TRUE, hero, null, DrainSpell.this));
                 CellEmitter.center(target.pos).burst(BloodParticle.BURST, 12);
-                int oldHP = hero.HP;
-                hero.HP = Math.min(hero.HT, hero.HP + heal);
-                hero.sprite.showStatus(CharSprite.POSITIVE, "+%d", hero.HP - oldHP);
-                CellEmitter.center(hero.pos).start(Speck.factory(Speck.HEALING), 0.12f, 3);
+                if (hero.heal(heal) > 0) {
+                    CellEmitter.center(hero.pos).start(Speck.factory(Speck.HEALING), 0.12f, 3);
+                }
                 hero.spendAndNext(1f);
             }
 

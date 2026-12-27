@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.StormCloud;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Doom;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Sheep;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
@@ -414,18 +415,20 @@ public class PrisonBossLevel extends Level {
 				
 				int tenguPos = pointToCell(tenguCellCenter);
 				
-				//if something is occupying Tengu's space, try to put him in an adjacent cell
-				if (Actor.findChar(tenguPos) != null){
+				// 先让到相邻空格，九格都占满时只挤掉正中间的羊。
+				Char occupant = Actor.findChar(tenguPos);
+				if (occupant != null){
 					ArrayList<Integer> candidates = new ArrayList<>();
 					for (int i : PathFinder.NEIGHBOURS8){
-						if (Actor.findChar(tenguPos + i) == null){
+						if (passable[tenguPos + i] && Actor.findChar(tenguPos + i) == null){
 							candidates.add(tenguPos + i);
 						}
 					}
 					
 					if (!candidates.isEmpty()){
 						tenguPos = Random.element(candidates);
-					//if there are no adjacent cells, wait and do nothing
+					} else if (occupant instanceof Sheep) {
+						occupant.die(null);
 					} else {
 						return;
 					}
@@ -436,14 +439,14 @@ public class PrisonBossLevel extends Level {
 				set(pointToCell(tenguCellDoor), Terrain.LOCKED_DOOR);
 				GameScene.updateMap(pointToCell(tenguCellDoor));
 
-				//moves intelligent allies with the hero, preferring closer pos to cell door
+				// 先给天狗占位，避免归队的伙伴选到同一格。
 				int doorPos = pointToCell(tenguCellDoor);
 				Mob.holdAllies(this, doorPos);
-				Mob.restoreAllies(this, Dungeon.hero.pos, doorPos);
 				
 				tengu.state = tengu.HUNTING;
 				tengu.pos = tenguPos;
 				GameScene.add( tengu, Actor.TICK );
+				Mob.restoreAllies(this, Dungeon.hero.pos, doorPos);
 				tengu.notice();
 				
 				state = State.FIGHT_START;

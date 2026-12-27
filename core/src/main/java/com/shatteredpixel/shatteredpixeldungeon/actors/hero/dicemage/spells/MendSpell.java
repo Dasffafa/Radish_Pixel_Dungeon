@@ -10,11 +10,19 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 
 /**
- * 愈合（紧急学派 L1）：将血量设置为50，冷却500回合；前往新区域前设置值衰减3。
+ * 愈合（紧急学派 L1）：至多恢复至50点，每次施法后上限降低3点。
  */
 public class MendSpell extends DiceMageSpell {
 
     private static final float COOLDOWN = 500f;
+
+    @Override
+    public String desc() {
+        MagicPoint mp = MagicPoint.inst();
+        if (mp == null) return super.desc();
+        return super.desc() + "\n\n" + (mp.healValue() > 0
+                ? Messages.get(this, "limit", mp.healValue()) : Messages.get(this, "exhausted"));
+    }
 
     @Override
     public Talent school() {
@@ -38,6 +46,11 @@ public class MendSpell extends DiceMageSpell {
 
 
     @Override
+    protected boolean requiresHealing() {
+        return true;
+    }
+
+    @Override
     protected void onCast(Hero hero) {
         MagicPoint mp = hero.buff(MagicPoint.class);
         if (mp == null) return;
@@ -48,16 +61,14 @@ public class MendSpell extends DiceMageSpell {
         }
         if (!spendMagic(hero)) return;
 
-        int oldHP = hero.HP;
-        // 「把血量设置为 N」只往上补：血量已经高于 N 时提示的是「不会生效」，不能反过来把血拉低到 N
-        hero.HP = Math.max(hero.HP, Math.min(healValue, hero.HT));
-        CellEmitter.center(hero.pos).start(Speck.factory(Speck.HEALING), 0.12f, 3);
+        // 只补到指定值，不降低当前生命。
+        int healed = hero.heal(healValue - hero.HP, false);
         mp.decayHealValue();
         startCooldown(hero, COOLDOWN);
-        int healed = hero.HP - oldHP;
         if (healed > 0) {
+            CellEmitter.center(hero.pos).start(Speck.factory(Speck.HEALING), 0.12f, 3);
         } else {
-            GLog.i(Messages.get(this, "no_heal", Math.max(0, mp.healValue())));
+            GLog.i(Messages.get(this, "no_heal", mp.healValue()));
         }
         hero.spendAndNext(1f);
     }

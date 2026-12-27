@@ -10,9 +10,12 @@ import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.AlchemyScene;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.watabou.noosa.Game;
+import com.watabou.utils.Signal;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -41,8 +44,19 @@ public class CatalystEnergy implements Scenario {
 		h.drink(h.give(new PotionOfMindVision()));
 		balance(h, "未升级手环喝药", 1, 0);
 		h.world("强化一次", () -> bracer.level(1));
-		h.read(h.give(new ScrollOfMagicMapping()));
-		balance(h, "读卷轴", 2, 0.2f);
+		ArrayList<String> logs = new ArrayList<>();
+		Signal.Listener<String> monitor = line -> { logs.add(line); return false; };
+		h.world("监听手环提示", () -> GLog.update.add(monitor));
+		try {
+			h.read(h.give(new ScrollOfMagicMapping()));
+			balance(h, "读卷轴", 2, 0.2f);
+			String message = Messages.get(CatalystBracer.class, "energy_gain");
+			h.check(logs.contains(message) && !message.contains("%") && !message.matches(".*[0-9].*"),
+					"提示只写吸收了残余能量，仍累计小数");
+			h.screenshot("energy-log");
+		} finally {
+			h.world("停止监听", () -> GLog.update.remove(monitor));
+		}
 
 		ScrollOfUpgrade upgrade = h.give(new ScrollOfUpgrade());
 		h.use(upgrade, Scroll.AC_READ);

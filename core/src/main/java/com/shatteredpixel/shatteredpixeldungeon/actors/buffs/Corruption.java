@@ -39,13 +39,14 @@ public class Corruption extends AllyBuff {
 
 	//corrupted enemies are usually fully healed and cleansed of most debuffs
 	public static void corruptionHeal(Char target){
-		target.heal(target.HT);
 		for (Buff buff : target.buffs()) {
 			if (buff.type == Buff.buffType.NEGATIVE
 					&& !(buff instanceof SoulMark)) {
 				buff.detach();
 			}
 		}
+		// 腐化本身会净化禁疗，须在负面效果清除后再恢复生命。
+		target.heal(target.HT);
 	}
 
 	@Override

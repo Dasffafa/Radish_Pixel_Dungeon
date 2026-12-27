@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HealingBlocked;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -249,18 +250,20 @@ public class Peddler extends NPC {
 		final int price = PeddlerCatalog.profile( variant ).servicePrice;
 
 		if (Dungeon.gold < price) {
-			GLog.w( Messages.get( Peddler.class, "service_poor", price ) );
+			GLog.w( Messages.get( Peddler.class, "service_poor", Dungeon.gold, price ) );
 			return;
 		}
 
+		boolean wounded = hero.HP < hero.HT;
 		if (!PeddlerCatalog.applyService( variant, hero )) {
+			if (wounded && HealingBlocked.preventsUse(hero)) return;
 			GLog.i( Messages.get( Peddler.class, "service_idle" ) );
 			return;
 		}
 
 		Dungeon.gold -= price;
 		com.shatteredpixel.shatteredpixeldungeon.items.armor.CountessDress.onGoldChanged();
-		GLog.p( Messages.get( Peddler.class, "service_done", price ) );
+		GLog.p( Messages.get( Peddler.class, wounded && hero.HP == hero.HT ? "service_done" : "service_cleanse", price ) );
 	}
 	@Override
 	public void storeInBundle( Bundle bundle ) {

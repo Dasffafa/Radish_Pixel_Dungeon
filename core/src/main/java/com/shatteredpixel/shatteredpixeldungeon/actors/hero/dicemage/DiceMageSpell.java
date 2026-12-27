@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HealingBlocked;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicPoint;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
@@ -133,11 +134,17 @@ public abstract class DiceMageSpell implements Hero.Doom {
     // 确认之后还有选格 / 目标校验，取消或目标无效时法术没放出去，不能白扣法杖充能
     private boolean wandDrainConfirmed = false;
 
+    /** 只有单纯为施法者立即回血的法术才会被禁疗阻止。群疗和护盾逐目标结算。 */
+    protected boolean requiresHealing() {
+        return false;
+    }
+
     public void cast() {
         Hero hero = Dungeon.hero;
         if (hero == null) return;
 
         wandDrainConfirmed = false;
+        if (requiresHealing() && HealingBlocked.preventsUse(hero)) return;
 
         if (!canCast()) {
             GLog.w(Messages.get(DiceMageSpell.class, "no_mp"));
@@ -158,6 +165,7 @@ public abstract class DiceMageSpell implements Hero.Doom {
     public void continueCast(Hero hero) {
         if (hero == null) return;
         if (!canCast()) return;
+        if (requiresHealing() && HealingBlocked.preventsUse(hero)) return;
         wandDrainConfirmed = true;
         onCast(hero);
     }
@@ -171,6 +179,11 @@ public abstract class DiceMageSpell implements Hero.Doom {
         return mp.getIntPoints() >= mpCost();
     }
     protected boolean spendMagic(Hero hero) {
+        // 法杖确认或选目标后，必须先重查再扣充能、魔力或献祭友军。
+        if (requiresHealing() && HealingBlocked.preventsUse(hero)) {
+            wandDrainConfirmed = false;
+            return false;
+        }
         MagicPoint mp = hero.buff(MagicPoint.class);
         if (mp != null && wandDrainConfirmed && !mp.infiniteMana()
                 && mp.getIntPoints() < mpCost() && mp.canAfford(mpCost())) {

@@ -812,7 +812,7 @@ public class WndJournal extends WndTabbed {
 					try {
 						iconID = buff.icon();
 						title = Messages.titleCase(buff.name());
-						desc = buff.desc();
+						desc = buff.journalDesc();
 					} catch (Exception e) {
 						continue;
 					}
@@ -1033,7 +1033,7 @@ public class WndJournal extends WndTabbed {
 				icon = new Image(sprite);
 				if (seen) {
 					title = Messages.titleCase(mob.name());
-					desc = mob.description();
+					desc = mob.journalDesc();
 					if (MobBestiary.encounterCount(entityCls) > 1){
 						desc += "\n\n" + Messages.get(CatalogTab.class, "enemy_count", MobBestiary.encounterCount(entityCls));
 					}
@@ -1357,7 +1357,7 @@ public class WndJournal extends WndTabbed {
 		try {
 			iconID = buff.icon();
 			title = Messages.titleCase(buff.name());
-			desc = buff.desc();
+			desc = buff.journalDesc();
 		} catch (Exception e) {
 			return;
 		}

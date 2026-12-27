@@ -59,6 +59,11 @@ public class RoyalGuard extends Mob {
     }
 
     @Override
+    public String journalDesc() {
+        return super.description();
+    }
+
+    @Override
     public String description() {
         String held = equipment() == null ? Messages.get(this, "unarmed")
                 : Messages.get(this, "equipment", equipment().name());

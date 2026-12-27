@@ -1250,7 +1250,8 @@ public abstract class Char extends Actor {
      */
     public int heal(int amount, boolean showText) {
         // 虹卫在消散倒计时内仍可被治疗，倒计时结束后不再接受治疗。
-        if (amount <= 0 || HP >= HT || !(isAlive() || this instanceof PrismaticImage && isActive())) return 0;
+        if (amount <= 0 || HP >= HT || HealingBlocked.isBlocked(this)
+                || !(isAlive() || this instanceof PrismaticImage && isActive())) return 0;
         int before = HP;
         HP = Math.min(HT, HP + amount);
         int healed = HP - before;

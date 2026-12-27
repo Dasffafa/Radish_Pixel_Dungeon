@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HealingBlocked;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -70,6 +71,8 @@ public class Dewdrop extends Item {
 	}
 
 	public static boolean consumeDew(int quantity, Hero hero, boolean force){
+		// 水袋尚有空间时仍可收集。满袋时只允许清走挡在楼梯上的露珠。
+		if (force ? HealingBlocked.isBlocked(hero) : HealingBlocked.preventsUse(hero)) return force;
 		//20 drops for a full heal
 		int heal = Math.round( (Dungeon.isChallenged(Challenges.DAMAGE_NO) ? 1 : hero.HT * 0.05f * quantity ) );
 

@@ -84,6 +84,11 @@ public class HellFiend extends RegionalMob implements IncomingDamageModifier, Bu
 	}
 
 	@Override
+	public String journalDesc() {
+		return super.description();
+	}
+
+	@Override
 	public String description() {
 		return super.description() + "\n\n" + (guards > 0
 				? Messages.get(this, "guard", guards) : Messages.get(this, "broken"));

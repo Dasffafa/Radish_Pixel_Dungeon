@@ -64,20 +64,22 @@ public class Mastery extends Buff {
 			return;
 		}
 
-		Item weapon = attacker.attackingWeapon();
+		int bonus = bonus(attacker.attackingWeapon());
+		if (bonus > 0) {
+			info.addStackMultModifier(1f + bonus / 100f, "mastery");
+		}
+	}
+
+	private int bonus(Item weapon) {
 		int tier;
 		if (weapon instanceof MeleeWeapon) {
 			tier = ((MeleeWeapon) weapon).tier;
 		} else if (weapon instanceof MissileWeapon) {
 			tier = ((MissileWeapon) weapon).tier;
 		} else {
-			return;
+			return 0;
 		}
-
-		int bonus = Math.max(0, 10 - tier);
-		if (bonus > 0) {
-			info.addStackMultModifier(1f + bonus * doses / 100f, "mastery");
-		}
+		return Math.max(0, 10 - tier) * doses;
 	}
 
 	@Override
@@ -87,6 +89,9 @@ public class Mastery extends Buff {
 
 	@Override
 	public String desc() {
-		return Messages.get(this, "desc", doses);
+		String text = Messages.get(this, "desc", doses);
+		int current = target == null ? 0 : bonus(target.attackingWeapon());
+		if (current > 0) text += "\n" + Messages.get(this, "weapon_bonus", current);
+		return text;
 	}
 }

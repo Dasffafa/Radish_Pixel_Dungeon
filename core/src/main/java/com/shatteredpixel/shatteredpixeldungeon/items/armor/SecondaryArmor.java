@@ -71,6 +71,13 @@ public abstract class SecondaryArmor extends EquipableItem {
 	}
 
 	@Override
+	public int value() {
+		// 次要护甲的固有等级始终可见。临时加成与尚未发现的诅咒不影响标价。
+		int price = 20 * tier * (1 + Math.max(0, level()));
+		return cursedKnown && cursed ? price / 2 : price;
+	}
+
+	@Override
 	public boolean isEquipped(Hero hero) {
 		return hero.belongings.secondaryArmor() == this;
 	}

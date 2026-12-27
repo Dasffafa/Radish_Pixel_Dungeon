@@ -346,13 +346,18 @@ public class DragonBossLevel extends Level {
 				|| map[cell] == Terrain.WALL || map[cell] == Terrain.WALL_DECO);
 	}
 
-	public void excavate(int center, int radius) {
-		boolean changed = false;
+	// 本次开凿是否在视野内破坏了至少一格岩壁。一次移动只播放一次破岩声。
+	public boolean excavate(int center, int radius) {
+		boolean changed = false, visible = false;
 		for (int y = -radius; y <= radius; y++) for (int x = -radius; x <= radius; x++) {
 			int cell = center + y * width() + x;
-			if (distance(center, cell) <= radius && breakRock(cell)) changed = true;
+			if (distance(center, cell) <= radius && breakRock(cell)) {
+				changed = true;
+				visible |= heroFOV[cell];
+			}
 		}
 		if (changed) Dungeon.observe();
+		return visible;
 	}
 
 	private boolean breakRock(int cell) {
@@ -374,9 +379,9 @@ public class DragonBossLevel extends Level {
 			if (!insideMap(cell) || nearStairs(cell)) continue;
 			if (breakRock(cell)) continue;
 			if (Actor.findChar(cell) != null || heaps.get(cell) != null || plants.get(cell) != null
-					|| traps.get(cell) != null || !passable[cell] || water[cell]) continue;
+					|| traps.get(cell) != null || !passable[cell]) continue;
 			if (map[cell] != Terrain.EMPTY && map[cell] != Terrain.EMPTY_DECO
-					&& map[cell] != Terrain.GRASS && map[cell] != Terrain.EMBERS) continue;
+					&& map[cell] != Terrain.GRASS && map[cell] != Terrain.EMBERS && map[cell] != Terrain.WATER) continue;
 			// 避免新岩石把角色原本仅有的出口堵死。
 			boolean trapped = false;
 			for (int offset : PathFinder.NEIGHBOURS8) {

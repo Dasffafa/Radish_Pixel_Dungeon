@@ -18,7 +18,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scythe;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.GiantWormSprite;
 import com.watabou.utils.Random;
 
@@ -52,13 +51,11 @@ public class GiantWorm extends Mob{
 
         damage = super.attackProc( enemy, damage );
 
-        int healthSteal = 1;
-        HP += healthSteal;
-        int overflow = HP - HT;
-        if(overflow > 0) Buff.affect(this,Barrier.class).setShield(overflow);
-        HP = Math.min(HP,HT);
-        this.sprite.emitter().burst(Speck.factory(Speck.HEALING), healthSteal);
-        this.sprite.showStatus(CharSprite.POSITIVE, "+%dHP", healthSteal);
+        if (HP == HT) {
+            Buff.affect(this, Barrier.class).setShield(1);
+        } else if (heal(1) > 0) {
+            sprite.emitter().burst(Speck.factory(Speck.HEALING), 1);
+        }
         return damage;
     }
 

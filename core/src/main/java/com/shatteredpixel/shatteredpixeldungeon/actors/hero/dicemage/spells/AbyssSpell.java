@@ -52,7 +52,7 @@ public class AbyssSpell extends DiceMageSpell {
                     GLog.w(Messages.get(AbyssSpell.this, "invalid_target"));
                     return;
                 }
-                if (target.HP >= target.HT / 2) {
+                if (2L * target.HP >= target.HT) {
                     GLog.w(Messages.get(AbyssSpell.this, "not_half"));
                     return;
                 }

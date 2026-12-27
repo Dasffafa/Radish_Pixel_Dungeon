@@ -154,6 +154,11 @@ public class Goblin extends Mob {
     }
 
     @Override
+    public String journalDesc() {
+        return super.description();
+    }
+
+    @Override
     public String description() {
         return super.description() + (StoneRemain > 0 ? "\n\n" + Messages.get(this, "stone_remain") : "");
     }

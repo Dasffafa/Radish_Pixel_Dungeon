@@ -49,8 +49,8 @@ public class WndCombo extends Window {
 		String titleKey=combo.isFinish?"finish_title":"title";
 		RenderedTextBlock title = PixelScene.renderTextBlock(Messages.titleCase(Messages.get(this, titleKey)), 9);
 		title.hardlight(TITLE_COLOR);
-		title.setPos((width-title.width())/2, pos);
 		title.maxWidth(width - MARGIN * 2);
+		title.setPos((width-title.width())/2, pos);
 		add(title);
 
 		pos = title.bottom() + 3*MARGIN;

@@ -28,8 +28,8 @@ public class WndBerserk extends Window {
         float pos = MARGIN;
         RenderedTextBlock title = PixelScene.renderTextBlock(Messages.titleCase(Messages.get(this, "title")), 9);
         title.hardlight(TITLE_COLOR);
-        title.setPos((width-title.width())/2, pos);
         title.maxWidth(width - MARGIN * 2);
+        title.setPos((width-title.width())/2, pos);
         add(title);
 
         pos = title.bottom() + 3*MARGIN;

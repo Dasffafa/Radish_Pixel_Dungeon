@@ -965,21 +965,18 @@ public abstract class Mob extends Char {
 
 				if (restoration > 0) {
 					Buff.affect(Dungeon.hero, Hunger.class).affectHunger(restoration*Dungeon.hero.pointsInTalent(Talent.SOUL_EATER)/3f);
-					int preHp=Dungeon.hero.HP;
 
 					if(hero.hasTalent(Talent.DESPERATE_POWER)){
 						float mulRate =mul4DesperatePower(this);
 						restoration = (int)(restoration * mulRate);
 					}
 
-					Dungeon.hero.HP = (int) Math.ceil(Math.min(Dungeon.hero.HT, Dungeon.hero.HP + (restoration * 0.4f)));
-
-					Dungeon.hero.sprite.showStatus(CharSprite.POSITIVE, "+%dHP", Dungeon.hero.HP-preHp);
-					if (Dungeon.hero.buff(AfterGlow.Warmth.class)!=null){
-						Dungeon.hero.buff(AfterGlow.Warmth.class).getWarmth();
+					if (hero.heal((int) Math.ceil(restoration * 0.4f)) > 0) {
+						if (hero.buff(AfterGlow.Warmth.class) != null) {
+							hero.buff(AfterGlow.Warmth.class).getWarmth();
+						}
+						hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 1);
 					}
-
-					Dungeon.hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 1);
 				}
 
 			}
@@ -1163,7 +1160,7 @@ public abstract class Mob extends Char {
 					Dungeon.hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(exp), FloatingText.EXPERIENCE);
 				}
 
-				float Rbelief = Dungeon.hero.lvl <= maxLvl ? 1f+0.2f*Dungeon.ruleDepth()/5f : 0f;
+				float Rbelief = Dungeon.hero.lvl <= maxLvl ? 1f+0.2f*Dungeon.floorScalingDepth()/5f : 0f;
 				Belief belief = hero.buff(Belief.class);
 				if (belief != null && hero.belongings.getItem(com.shatteredpixel.shatteredpixeldungeon.items.quest.SmallWoodenCross.class) != null) {
 					belief.getBelief(Rbelief);
@@ -1239,7 +1236,7 @@ public abstract class Mob extends Char {
 					}
 				}
 			}
-			int needTotal = Dungeon.ruleDepth();
+			int needTotal = Dungeon.floorScalingDepth();
 			if(hero.lvl <= needTotal){
 				switch (hero.pointsInTalent(Talent.EXP_IMPOTION)){
 					case 1:
@@ -1271,18 +1268,14 @@ public abstract class Mob extends Char {
 			if(hero.buff(Talent.Rain_Grace_Cooldown.class) == null){
 				for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])){
 					if (Dungeon.level.heroFOV[mob.pos] && mob != this){
-						//按被治疗者自己的生命上限封顶（原来比的是死掉这只怪的 HT，满血的怪会被加到超过上限）
-						int heal = Math.min( hero.pointsInTalent(Talent.RAIN_GRACE), mob.HT - mob.HP );
-						if (heal > 0) {
-							mob.HP += heal;
+						if (mob.heal(hero.pointsInTalent(Talent.RAIN_GRACE)) > 0) {
 							mob.sprite.emitter().start( Speck.factory( Speck.HEALING ), 0.4f, 4 );
-							mob.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(heal), FloatingText.HEALING);
 						}
 					}
 				}
-				int effect = Math.min( hero.HT - hero.HP,hero.pointsInTalent(Talent.RAIN_GRACE));
-				hero.heal(effect);
-				hero.sprite.emitter().start( Speck.factory( Speck.HEALING ), 0.4f, 4 );
+				if (hero.heal(hero.pointsInTalent(Talent.RAIN_GRACE)) > 0) {
+					hero.sprite.emitter().start( Speck.factory( Speck.HEALING ), 0.4f, 4 );
+				}
 				Buff.affect(hero, Talent.Rain_Grace_Cooldown.class, 5f);
 			}
 		}
@@ -1531,6 +1524,11 @@ public abstract class Mob extends Char {
 		return Messages.get(this, "desc");
 	}
 
+	// 图鉴用的是临时实例。携带随机装备、倒计时等场上信息的怪物可以只展示通用介绍。
+	public String journalDesc() {
+		return description();
+	}
+
 	public String info(){
 		String desc = description();
 
@@ -1737,17 +1735,19 @@ public abstract class Mob extends Char {
 				target = Dungeon.level.randomDestination( Mob.this );
 			}
 
-			if (alignment == Alignment.ENEMY && Dungeon.isChallenged(Challenges.SWARM_INTELLIGENCE)) {
-				for (Mob mob : Dungeon.level.mobs) {
-					if (mob.paralysed <= 0
-							&& Dungeon.level.distance(pos, mob.pos) <= 8
-							&& mob.state != mob.HUNTING && !(mob instanceof Drake)) {
-						mob.beckon(target);
-					}
-				}
-			}
+			if (enemyInFOV) alertSwarm();
 
 			spend(TIME_TO_WAKE_UP);
+		}
+	}
+
+	private void alertSwarm() {
+		if (alignment != Alignment.ENEMY || !Dungeon.isChallenged(Challenges.SWARM_INTELLIGENCE)) return;
+		for (Mob mob : Dungeon.level.mobs) {
+			if (mob.alignment == Alignment.ENEMY && mob.paralysed <= 0 && mob.state != mob.HUNTING
+					&& !(mob instanceof Drake) && Dungeon.level.distance(pos, mob.pos) <= 8) {
+				mob.beckon(target);
+			}
 		}
 	}
 
@@ -1781,15 +1781,7 @@ public abstract class Mob extends Char {
 			state = HUNTING;
 			target = enemy.pos;
 
-			if (alignment == Alignment.ENEMY && Dungeon.isChallenged( Challenges.SWARM_INTELLIGENCE )) {
-				for (Mob mob : Dungeon.level.mobs) {
-					if (mob.paralysed <= 0
-							&& Dungeon.level.distance(pos, mob.pos) <= 8
-							&& mob.state != mob.HUNTING && !(mob instanceof Drake)) {
-						mob.beckon( target );
-					}
-				}
-			}
+			alertSwarm();
 
 			return true;
 		}

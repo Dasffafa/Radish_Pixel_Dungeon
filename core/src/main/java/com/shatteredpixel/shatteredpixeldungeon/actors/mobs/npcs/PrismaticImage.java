@@ -238,7 +238,7 @@ public class PrismaticImage extends NPC {
 		}
 		if (to_heal>1.2f){
 			to_heal/=1.3f;
-			HP=Math.min(HT,HP+Math.round(to_heal));
+			heal(Math.round(to_heal), false);
 		}
 		return super.attackProc( enemy, damage );
 	}

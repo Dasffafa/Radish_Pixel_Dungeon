@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs.rector;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.VitaeBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -31,9 +32,9 @@ public class RectorSkills extends Item {
         public String desc() {
             String desc = "";
             if(Dungeon.hero.hasSubClass(HeroSubClasses.BATTLEPREIST)){
-                desc += Messages.get(this, "desc_plus", WandOfCorret.baseSmiteDamage());
+                desc += Messages.get(this, "desc_plus", WandOfCorret.smiteDamage());
             } else {
-                desc += Messages.get(this, "desc", WandOfCorret.baseSmiteDamage());
+                desc += Messages.get(this, "desc", WandOfCorret.smiteDamage());
             }
             return desc;
         }
@@ -42,7 +43,22 @@ public class RectorSkills extends Item {
     public static class LIGHTIMUEE extends RectorSkills {
         public static int baseVitae(boolean battlePriest) {
             int perRegion = battlePriest ? 12 : 8;
-            return Dungeon.ruleDepth() < 5 ? perRegion / 2 : Dungeon.ruleDepth() / 5 * perRegion;
+            return Dungeon.floorScalingDepth() < 5 ? perRegion / 2 : Dungeon.floorScalingDepth() / 5 * perRegion;
+        }
+
+        static int vitae(boolean battlePriest) {
+            int base = baseVitae(battlePriest);
+            // 保持原有的低血量临时生命加成，生命坚壁由 VitaeBuff 统一计入。
+            return Belief.desperatePrayer(1) ? (base + 8) * 3 / 2 : base;
+        }
+
+        static int stamina() {
+            int duration = Dungeon.floorScalingDepth() + 10;
+            return Belief.desperatePrayer(1) ? Math.round(duration * 1.5f) : duration;
+        }
+
+        static int adrenaline() {
+            return Dungeon.floorScalingDepth() / 5 * 4;
         }
 
         {
@@ -63,22 +79,21 @@ public class RectorSkills extends Item {
 
         @Override
         public String desc() {
-            String desc = "";
-            int level = baseVitae(false);
-
-            if(Dungeon.hero.hasSubClass(HeroSubClasses.BATTLEPREIST)){
-                desc += Messages.get(this, "desc_plus", baseVitae(true), Dungeon.ruleDepth()+10,Dungeon.ruleDepth()/5 * 4);
-            }  else {
-                desc += Messages.get(this, "desc",level, Dungeon.ruleDepth()+10);
-            }
-
-            return desc;
+            boolean battle = Dungeon.hero.hasSubClass(HeroSubClasses.BATTLEPREIST);
+            int amount = VitaeBuff.withTalentBonus(vitae(battle));
+            return battle ? Messages.get(this, "desc_plus", amount, stamina(), adrenaline())
+                    : Messages.get(this, "desc", amount, stamina());
         }
     }
 
     public static class CLEAN extends RectorSkills {
         {
             image = ItemSpriteSheet.CLEAN;
+        }
+
+        @Override
+        public String desc() {
+            return Belief.desperatePrayer(2) ? Messages.get(this, "empowered") : super.desc();
         }
     }
 

@@ -24,7 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
-import com.watabou.noosa.TextureFilm;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 
 /**
  * 禁疗 Buff - 阻止任何形式的生命恢复
@@ -55,16 +55,15 @@ public class HealingBlocked extends FlavourBuff {
 		return target.buff(HealingBlocked.class) != null;
 	}
 
-	/**
-	 * 对目标附加禁疗效果
-	 */
+	/** 仅用于拒绝主动选择的即时治疗。自动回复静默跳过，带其他效果的行动照常结算。 */
+	public static boolean preventsUse(Char target) {
+		if (!isBlocked(target)) return false;
+		GLog.w(Messages.get(HealingBlocked.class, "cannot_heal"));
+		return true;
+	}
+
 	public static void block(Char target, float duration) {
-		HealingBlocked buff = target.buff(HealingBlocked.class);
-		if (buff != null) {
-			// 如果已有禁疗buff，延长持续时间（叠加）
-			buff.spend(duration);
-		} else {
-			Buff.affect(target, HealingBlocked.class, duration);
-		}
+		// affect 会累加时长，每次追加都应计算抗性和酊剂的减时。
+		Buff.affect(target, HealingBlocked.class, duration);
 	}
 }

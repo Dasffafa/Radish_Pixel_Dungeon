@@ -122,8 +122,7 @@ public class Goo extends Mob {
 			sprite.idle();
 		}
 
-		if (Dungeon.level.water[pos] && HP < HT) {
-			HP += healInc;
+		if (Dungeon.level.water[pos] && heal(healInc, Dungeon.level.heroFOV[pos]) > 0) {
 			Statistics.qualifiedForBossChallengeBadge = false;
 
 			LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
@@ -132,9 +131,6 @@ public class Goo extends Mob {
 				else                                                    lock.removeTime(healInc*1.5f);
 			}
 
-			if (Dungeon.level.heroFOV[pos] ){
-				sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString(healInc), FloatingText.HEALING );
-			}
 			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) && healInc < 3) {
 				healInc++;
 			}
@@ -145,7 +141,6 @@ public class Goo extends Mob {
 				} else if (sprite instanceof SnakeSprite) {
 					((SnakeSprite)sprite).spray(false);
 				}
-				HP = Math.min(HP, HT);
 			}
 		} else {
 			healInc = 1;

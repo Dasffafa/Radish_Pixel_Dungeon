@@ -258,7 +258,7 @@ public class SpiritHawk extends ArmorAbility {
 
 		@Override
 		public String description() {
-			String message = Messages.get(this, "desc", (int)timeRemaining);
+			String message = super.description();
 			if (Actor.chars().contains(this)){
 				message += "\n\n" + Messages.get(this, "desc_remaining", (int)timeRemaining);
 				if (dodgesUsed < 2*Dungeon.hero.pointsInTalent(Talent.SWIFT_SPIRIT)){

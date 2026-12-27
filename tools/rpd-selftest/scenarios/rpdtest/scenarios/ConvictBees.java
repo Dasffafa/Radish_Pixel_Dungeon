@@ -18,7 +18,7 @@ import rpdtest.Scenario;
 public class ConvictBees implements Scenario {
 	@Override
 	public String describe() {
-		return "重犯副本按主线入口层召唤蜜蜂，读档、返回主线和登顶挑战各保留原本的层级";
+		return "重犯副本沿用主线入口的战斗强度，副本层号独立，登顶挑战仍优先";
 	}
 
 	@Override
@@ -31,13 +31,15 @@ public class ConvictBees implements Scenario {
 		travel(h, Branches.CONVICT, 1);
 		h.require(h.get(() -> Dungeon.level instanceof ConvictLevel), "进入实际的重犯竞技场");
 		h.check(h.get(() -> InterlevelScene.lastRegion == 2), "重犯副本使用监狱过场");
+		h.world("重犯牢房", () -> MiningScaling.checkHazards(h, 8));
 		shatter(h, "副本", 8);
 		h.saveAndReload();
 		h.check(h.get(() -> InterlevelScene.lastRegion == 2), "读档仍使用监狱过场");
-		h.check(h.get(() -> Dungeon.depth == 1 && Dungeon.scalingDepth() == 1
+		h.check(h.get(() -> Dungeon.depth == 1 && Dungeon.ruleDepth() == 1 && Dungeon.scalingDepth() == 8
 				&& Branches.CONVICT.equals(Dungeon.branchId)
 				&& Dungeon.level.mobs.stream().anyMatch(m -> m instanceof Bee && m.HT == 40)),
-				"重读副本第一层，保存的蜜蜂仍有 40 生命上限，不更改全局层数");
+				"重读副本第一层，战斗强度按原第八层，蜜蜂仍有 40 生命上限");
+		h.world("重读重犯牢房", () -> MiningScaling.checkHazards(h, 8));
 		shatter(h, "重新读档", 8);
 		Beecomb comb = new Beecomb();
 		h.world("装备已充能的蜂巢", () -> {

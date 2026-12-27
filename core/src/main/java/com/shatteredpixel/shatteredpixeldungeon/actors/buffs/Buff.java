@@ -37,6 +37,8 @@ import com.watabou.utils.Reflection;
 
 import java.util.HashSet;
 import java.util.HashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class Buff extends Actor {
 	private static int restoreDepth;
@@ -202,6 +204,27 @@ public class Buff extends Actor {
 
 	public String desc(){
 		return Messages.get(this, "desc");
+	}
+
+	// 图鉴里的状态没有目标。约定把剩余回合、层数等实况另起一段，混排时另写 journal_desc。
+	private static final Pattern VALUE = Pattern.compile("%(?:\\d+\\$)?[-+0,(]*\\d*(?:\\.\\d+)?[sdf]");
+
+	public String journalDesc() {
+		if (Messages.isAvailable(getClass(), "journal_desc")) {
+			return Messages.get(this, "journal_desc");
+		}
+		return journalText("desc");
+	}
+
+	protected String journalText(String key) {
+		String text = Messages.get(this, key);
+		if (text.isEmpty() || text.equals(Messages.NO_TEXT_FOUND)) return desc();
+
+		Matcher value = VALUE.matcher(text.replace("%%", "  "));
+		if (!value.find()) return text;
+		int split = text.lastIndexOf("\n\n", value.start());
+		if (split <= 0) return desc();
+		return text.substring(0, split).trim().replace("%%", "%");
 	}
 
 	//to handle the common case of showing how many turns are remaining in a buff description.

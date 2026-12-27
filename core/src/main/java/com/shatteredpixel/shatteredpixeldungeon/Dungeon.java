@@ -607,8 +607,13 @@ public class Dungeon {
 		return layout.boss(depth);
 	}
 
-	// 宝库保存为 vault:1，环境强度跟随这一局小恶魔所在的主线楼层。
+	// 支线楼梯、钥匙和存档仍用局部层号，战斗强度按入口的主线进度计算。
 	public static int floorScalingDepth() {
+		// 重犯牢房入口固定在原第 8 层（扩层后第 9 层），不依赖刚创建或正在读档的地图。
+		if (Branches.CONVICT.equals(branchId)) return 8;
+		if (Branches.MINING.equals(branchId) && Blacksmith.Quest.entranceDepth() > 0) {
+			return layout.rules(Blacksmith.Quest.entranceDepth());
+		}
 		if (Branches.VAULT.equals(branchId) && Imp.Quest.entranceDepth > 0) {
 			return layout.rules(Imp.Quest.entranceDepth);
 		}

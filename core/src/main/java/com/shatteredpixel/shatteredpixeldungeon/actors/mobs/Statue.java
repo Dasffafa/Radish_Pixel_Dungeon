@@ -92,8 +92,8 @@ public class Statue extends Mob {
 		w.enchant( Enchantment.random() );
 		mobEquipment.weapon = w;
 
-		HP = HT = 15 + Dungeon.ruleDepth() * 5;
-		defenseSkill = 4 + Dungeon.ruleDepth();
+		HP = HT = 15 + Dungeon.floorScalingDepth() * 5;
+		defenseSkill = 4 + Dungeon.floorScalingDepth();
 	}
 
 	@Override
@@ -106,13 +106,13 @@ public class Statue extends Mob {
 
 	@Override
 	public int attackSkill( Char target ) {
-		return 9 + Dungeon.ruleDepth();
+		return 9 + Dungeon.floorScalingDepth();
 	}
 
 	@Override
 	public int drRoll() {
 		if (wieldsCircleSword()) return 0;
-		return Random.NormalIntRange(0, Dungeon.ruleDepth() + weapon().defenseFactor(this));
+		return Random.NormalIntRange(0, Dungeon.floorScalingDepth() + weapon().defenseFactor(this));
 	}
 
 

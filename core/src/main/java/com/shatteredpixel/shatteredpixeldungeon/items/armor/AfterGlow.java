@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HealingBlocked;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -31,7 +32,7 @@ public class AfterGlow extends Armor{
         public float storeHealth=0f;
         @Override
         public boolean act(){
-            if (storeHealth>=1){
+            if (storeHealth >= 1 && !HealingBlocked.isBlocked(target)) {
                 int amount=(int)storeHealth;
                 storeHealth-=amount;
                 if (target instanceof Hero){

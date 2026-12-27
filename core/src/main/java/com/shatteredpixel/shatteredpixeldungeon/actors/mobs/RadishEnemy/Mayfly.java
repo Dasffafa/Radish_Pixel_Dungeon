@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HealingBlocked;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
@@ -100,14 +101,11 @@ public class Mayfly extends Mob {
 //        }
 //        isAlone = true;
         if(!allyNearby() && HP < HT){
-            int Heal = Random.NormalIntRange(0,1);
-            this.HP += Heal;
-            this.HP = Math.min(HP, HT);
-            this.sprite.emitter().burst(Speck.factory(Speck.HEALING), 1);
-            if(Heal>0)
-                this.sprite.showStatus(CharSprite.POSITIVE, "+%dHP", Heal);
+            if (heal(Random.NormalIntRange(0, 1)) > 0) {
+                sprite.emitter().burst(Speck.factory(Speck.HEALING), 1);
+            }
         } else if (this.buff(Corruption.class)!=null || this.buff(ScrollOfSirensSong.Enthralled.class)!= null) {
-            if(Dungeon.hero != null){
+            if (Dungeon.hero != null && !HealingBlocked.isBlocked(Dungeon.hero)) {
                 if(isInRange(Dungeon.hero.pos) && fieldOfView[Dungeon.hero.pos]
                         && new Ballistica(pos, Dungeon.hero.pos, Ballistica.MAGIC_BOLT).collisionPos == Dungeon.hero.pos){
                     int healthHalo = HealRoll();
@@ -123,6 +121,7 @@ public class Mayfly extends Mob {
                         || mob.alignment != alignment
                         || mob.HP <= 0
                         || mob.HP >= mob.HT
+                        || HealingBlocked.isBlocked(mob)
                         || !isInRange(mob.pos)
                         || !fieldOfView[mob.pos]
                         || new Ballistica(pos, mob.pos, Ballistica.MAGIC_BOLT).collisionPos != mob.pos) {

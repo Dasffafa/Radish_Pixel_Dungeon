@@ -36,10 +36,11 @@ public class CureHerb extends Item {
             hero.busy();
             hero.spend( Actor.TICK );
             consumeOne(hero);
-            hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 1);
-            hero.heal(Math.min(15, hero.HT-hero.HP));
-            if (hero.buff(AfterGlow.Warmth.class)!=null){
-                hero.buff(AfterGlow.Warmth.class).getWarmth();
+            if (hero.heal(15) > 0) {
+                hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 1);
+                if (hero.buff(AfterGlow.Warmth.class) != null) {
+                    hero.buff(AfterGlow.Warmth.class).getWarmth();
+                }
             }
             Buff.affect(hero, Healing.class).setHeal(10, 0, 1);
         }

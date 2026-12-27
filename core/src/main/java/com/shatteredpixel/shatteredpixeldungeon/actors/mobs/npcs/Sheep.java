@@ -48,16 +48,20 @@ public class Sheep extends NPC {
 	@Override
 	protected boolean act() {
 		if (initialized) {
-			HP = 0;
-
-			destroy();
-			sprite.die();
-
+			die(null);
 		} else {
 			initialized = true;
 			spend( lifespan + Random.Float(-2, 2) );
 		}
 		return true;
+	}
+
+	// 首领让羊腾出落点和羊自然消散一样，不触发击杀天赋、掉落或死亡事件。
+	@Override
+	public void die(Object cause) {
+		if (!isAlive()) return;
+		destroy();
+		if (sprite != null) sprite.die();
 	}
 
 	@Override
@@ -90,16 +94,20 @@ public class Sheep extends NPC {
 	}
 
 	private static final String LIFESPAN = "lifespan";
+	private static final String INITIALIZED = "initialized";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put(LIFESPAN, lifespan);
+		bundle.put(INITIALIZED, initialized);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
-		lifespan = bundle.getInt(LIFESPAN);
+		lifespan = bundle.getFloat(LIFESPAN);
+		// 旧档没有单独保存开关。开始计时后，剩余寿命已经计入 Actor 的行动时间。
+		initialized = bundle.contains(INITIALIZED) ? bundle.getBoolean(INITIALIZED) : time > 0;
 	}
 }

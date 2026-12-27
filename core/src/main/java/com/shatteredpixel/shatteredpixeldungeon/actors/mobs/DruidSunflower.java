@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HealingBlocked;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.DruidSunflowerSprite;
 import com.watabou.utils.Bundle;
@@ -59,30 +60,30 @@ public class DruidSunflower extends Mob {
 	public int attackProc( Char enemy, int damage ) {
 		damage = super.attackProc( enemy, damage );
 		// 吸取等量生命；自身满血则分给盟友
-		int heal = Math.min( damage, Math.max( 0, HT - HP ) );
-		if (heal > 0) {
-			HP += heal;
-		}
-		int left = damage - heal;
+		int ownShare = Math.min( damage, Math.max( 0, HT - HP ) );
+		// 仅分配真正溢出的部分，自己被禁疗时也不把被阻止的治疗转送给友军。
+		heal(ownShare, false);
+		int left = damage - ownShare;
 		if (left > 0 && allyHealing < 200) {
 			left = Math.min( left, 200 - allyHealing );
 			java.util.ArrayList<Char> allies = new java.util.ArrayList<>();
 			for (Char ch : Actor.chars()) {
 				if (ch.alignment == Alignment.ALLY && ch != this && ch.isAlive()
-						&& ch.HP < ch.HT) {
+						&& ch.HP < ch.HT && !HealingBlocked.isBlocked(ch)) {
 					allies.add( ch );
 				}
 			}
 			allies.sort( java.util.Comparator.comparingInt( Char::id ) );
 			while (left > 0 && !allies.isEmpty()) {
 				int share = Math.max( 1, left / allies.size() );
+				int before = left;
 				for (Char ch : allies) {
-					int give = Math.min( left, Math.min( share, ch.HT - ch.HP ) );
-					ch.HP += give;
+					int give = ch.heal(Math.min(left, share), false);
 					left -= give;
 					allyHealing += give;
 					if (left == 0) break;
 				}
+				if (left == before) break;
 				allies.removeIf( ch -> ch.HP >= ch.HT );
 			}
 		}

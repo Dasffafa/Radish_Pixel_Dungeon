@@ -40,19 +40,18 @@ public class SootheSpell extends DiceMageSpell {
         if (!spendMagic(hero)) return;
 
         int heal = Random.IntRange(5, 9);
-        int count = 0;
         for (Char ch : Dungeon.level.mobs) {
             if (ch.alignment != Char.Alignment.ALLY) continue;
             if (!Dungeon.level.heroFOV[ch.pos]) continue;
-            ch.HP = Math.min(ch.HT, ch.HP + heal);
+            if (ch.heal(heal, false) > 0) {
+                CellEmitter.center(ch.pos).start(Speck.factory(Speck.HEALING), 0.12f, 3);
+            }
             MagicSootheRegen.apply(ch);
-            CellEmitter.center(ch.pos).start(Speck.factory(Speck.HEALING), 0.12f, 3);
-            count++;
         }
-        hero.HP = Math.min(hero.HT, hero.HP + heal);
+        if (hero.heal(heal, false) > 0) {
+            CellEmitter.center(hero.pos).start(Speck.factory(Speck.HEALING), 0.12f, 3);
+        }
         MagicSootheRegen.apply(hero);
-        CellEmitter.center(hero.pos).start(Speck.factory(Speck.HEALING), 0.12f, 3);
-        count++;
 
         hero.spendAndNext(1f);
     }

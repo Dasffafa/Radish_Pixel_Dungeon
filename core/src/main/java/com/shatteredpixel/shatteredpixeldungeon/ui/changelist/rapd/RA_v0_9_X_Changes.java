@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_49_Changes(changeInfos);
         add_v09_48_Changes(changeInfos);
         add_v09_47_Changes(changeInfos);
         add_v09_46_Changes(changeInfos);
@@ -69,6 +70,22 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_49_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.49", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+        changes = group(changeInfos, "rpd0949_journey");
+        entry(changes, new ItemSprite(ItemSpriteSheet.PICKAXE), "rpd0949_floor", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_EARTHROOT), "rpd0949_routes", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.WAND_FIREBOLT), "rpd0949_lair", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.WAND_BLAST_WAVE), "rpd0949_sheep", 1);
+        changes = group(changeInfos, "rpd0949_skills");
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARTIFACT_SPELLBOOK), "rpd0949_words", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_SUNGRASS), "rpd0949_recovery", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.MAGES_STAFF), "rpd0949_moves", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARMOR_SCALE), "rpd0949_trade", 1);
     }
 
     public static void add_v09_48_Changes(ArrayList<ChangeInfo> changeInfos) {

@@ -37,7 +37,9 @@
 
 - `Dungeon.depth` 是当前分支的真实层号。文件名、分支往返、传送、钥匙、地标和记录都用真实层号。支线仍从 1 开始。
 - 用 `Dungeon.layout.at(原层号)` 定位单次事件、商店等固定节点。区序号 `region(depth)` 从 0 起，区内层数 `floor(depth)` 从 1 起，首领用 `boss(depth)`，终点用 `last`。
-- 用 `Dungeon.ruleDepth()` 查沿用原进度的数值表。主线新增普通楼层和本区第 4 层共享旧表的一行，因此按此值判断单次事件会重复发放。涉及宝库或登顶时要分别检查 `floorScalingDepth()` 和 `scalingDepth()`。
+- 用 `Dungeon.ruleDepth()` 查沿用原进度的数值表。主线新增普通楼层和本区第 4 层共享旧表的一行，因此按此值判断单次事件会重复发放。这个方法仍返回支线的局部层号。
+- 固定陷阱、普通召唤物和按层结算的技能使用 `Dungeon.floorScalingDepth()`。重犯牢房取原第 8 层。铁匠矿洞和小恶魔宝库取本局入口，再按布局折回原进度。旧档缺少入口时保留局部层号。登顶后需要提高强度的毒气、燃烧、蜜蜂等使用 `Dungeon.scalingDepth()`，挑战期间为 26。用 `ConvictBees`、`MiningScaling`、`ImpVaultFloor` 和 `ImpVaultEffects` 对照进门前、进门后和读档后的表现。
+- 扩展主线普通层按区域基础房间数与首批怪物数生成。首层先放 8 只，经验不够升到 2 级才补第 9 只。特殊房间的守卫不计入这项保证。经典布局和支线保留原配额。见 `FloorBudget`。
 - 力量药水、升级卷轴和奥术刻笔按区计数，新增普通楼层参与分配。分支随机种子步距在旧档中保留 30，新档为 32，避免主线终点与其他分支的索引重叠。
 - 改动后至少运行 `MainFloorRoute`、`MainFloorState`、`MainFloorChallenge`，并交替载入没有布局字段的旧档和包含布局字段的新档，验证跨区、支线返回和重载。
 

@@ -16,7 +16,7 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Random;
 
 /**
- * 毒芹（自然学派 L1）：造成3-7绿毒伤害并附加等量中毒层数。冷却10回合。
+ * 毒芹（自然学派 L1）：造成3-7点毒素伤害并附加不衰减的毒。冷却10回合。
  */
 public class HemlockSpell extends DiceMageSpell {
 
@@ -59,8 +59,11 @@ public class HemlockSpell extends DiceMageSpell {
                 int dmg = Random.IntRange(3, 7) + strBonusDamage(hero);
                 target.damage(DamageInfo.poison(dmg, HemlockSpell.this));
                 if (target.isAlive()) {
-                    Buff.affect(target, NonDecayingPoison.class).set(dmg);
-                    CellEmitter.center(target.pos).burst(PoisonParticle.SPLASH, 8);
+                    NonDecayingPoison poison = Buff.affect(target, NonDecayingPoison.class);
+                    if (poison.target == target) {
+                        poison.set(dmg);
+                        CellEmitter.center(target.pos).burst(PoisonParticle.SPLASH, 8);
+                    }
                 }
                 startCooldown(hero, COOLDOWN);
                 hero.spendAndNext(1f);

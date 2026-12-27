@@ -57,17 +57,16 @@ public class Healing extends Buff {
 			return true;
 		}
 
+		int amount = healingThisTick();
 		if (target instanceof Hero) {
-			com.shatteredpixel.shatteredpixeldungeon.items.toys.TieredToyEffects.heal((Hero) target, healingThisTick());
+			com.shatteredpixel.shatteredpixeldungeon.items.toys.TieredToyEffects.heal((Hero) target, amount);
 			if (target.HP == target.HT) ((Hero) target).resting = false;
-		} else if (target.HP < target.HT) {
-				target.HP = Math.min(target.HT, target.HP + healingThisTick());
-				target.sprite.showStatusWithIcon(
-						CharSprite.POSITIVE, Integer.toString(healingThisTick()), FloatingText.HEALING);
+		} else {
+			target.heal(amount);
 		}
 
-		healingLeft -= healingThisTick();
-		
+		healingLeft -= amount;
+
 		if (healingLeft <= 0){
 			if (target instanceof Hero) {
 				((Hero) target).resting = false;

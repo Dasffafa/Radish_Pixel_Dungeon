@@ -17,7 +17,8 @@ public class Feedback_Mastery implements Scenario {
 		mastery.modifyOutgoingAttackDamage(Dungeon.hero, null, info);
 		h.check(Math.abs(info.getStackMultiplicatives().get(0).getValue() - (1 + doses * 0.09f)) < 0.0001f,
 				"匕首每瓶增加9%伤害，瓶数 " + doses);
-		h.check(mastery.desc().contains(doses + " ×"), "状态栏显示层数");
+		h.check(mastery.desc().contains(String.valueOf(doses)) && mastery.desc().contains(doses * 9 + "%")
+				&& !mastery.desc().contains("×"), "状态栏显示层数与当前匕首的伤害加成");
 	}
 
 	public void run(H h) {

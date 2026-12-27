@@ -606,7 +606,7 @@ public class Wheelchair extends Artifact {
             if (charge < chargeCap && !cursed && target.buff(MagicImmune.class) == null) {
                 // 充能速度：每 (80 - 2*level) 回合恢复1充能
                 float chargeGain = 1f / Math.max(1, 80 - 2 * level());
-                chargeGain *= RingOfEnergy.artifactChargeMultiplier(target);
+                chargeGain *= RingOfEnergy.timedArtifactChargeMultiplier(target);
 
                 partialCharge += chargeGain;
 

@@ -938,10 +938,8 @@ public final class CardEffects {
 			}
 			// 锦上添花按击杀次数恢复生命。
 			int heal = hero.pointsInTalent(Talent.EXTRA_BLESSING);
-			if (heal > 0 && hero.isAlive() && hero.HP < hero.HT) {
-				int amount = Math.min(hero.HT - hero.HP, Math.round(hero.HT * (0.02f + 0.01f * heal)));
-				hero.HP += amount;
-				hero.sprite.showStatus(CharSprite.POSITIVE, "+" + amount);
+			if (heal > 0) {
+				hero.heal(Math.round(hero.HT * (0.02f + 0.01f * heal)));
 			}
 		}
 	}

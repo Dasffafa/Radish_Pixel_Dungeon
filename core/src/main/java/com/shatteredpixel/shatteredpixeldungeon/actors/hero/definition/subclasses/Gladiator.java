@@ -23,13 +23,13 @@ public class Gladiator extends HeroSubClass {
 	}
 
 	@Override public void onAttackProc(Hero hero, Char enemy, int damage, boolean hit, boolean wasEnemy) {
-		if (hit && wasEnemy){
+		if (hit && wasEnemy && hero.isAlive()){
 			Buff.affect(hero, Combo.class).hit();
 		}
 	}
 
 	@Override public void onDefenseProc(Hero hero, Char enemy, int damage) {
-		if (hero.hasTalent(Talent.DEFENSIVE_STRIKE)){
+		if (hero.isAlive() && hero.hasTalent(Talent.DEFENSIVE_STRIKE)){
 			if (Random.Float() < 0.25F * hero.pointsInTalent(Talent.DEFENSIVE_STRIKE))
 				Buff.affect(hero, Combo.class).hit();
 		}

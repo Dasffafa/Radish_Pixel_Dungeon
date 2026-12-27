@@ -9,6 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
@@ -45,9 +46,11 @@ public class ImpVaultFloor implements Scenario {
 				&& (PixelScene.align(icon.y + icon.height()) <= depth.y || icon.x + icon.width() <= depth.x), "挑战图标和数量不遮挡层号");
 	}
 
-	private void checkScaling(H h) {
-		int depth = 18;
-		h.check(Branches.VAULT.equals(Dungeon.branchId) && Dungeon.depth == 1 && Imp.Quest.entranceDepth == 21
+	private void checkScaling(H h, int entrance) {
+		// 新局城市有四个可选入口，新增的第 23 层沿用第 22 层的强度。
+		int depth = Math.min(19, entrance - 3);
+		int poison = depth == 17 ? 19 : depth == 18 ? 20 : 21;
+		h.check(Branches.VAULT.equals(Dungeon.branchId) && Dungeon.depth == 1 && Imp.Quest.entranceDepth == entrance
 				&& Dungeon.scalingDepth() == depth, "保存局部层号，读档恢复入口强度");
 		Burning burning = new Burning();
 		Reflect.set(burning, "left", 20f);
@@ -68,9 +71,9 @@ public class ImpVaultFloor implements Scenario {
 		trap.set(Dungeon.hero.pos);
 		h.require(Dungeon.level.traps.get(trap.pos) == null, "中心无陷阱");
 		Dungeon.level.traps.put(trap.pos, trap);
-		h.check(Reflect.<Integer>call(trap, "poisonAmount", new Class<?>[0]) == 20, "固定毒镖按入口强度");
+		h.check(Reflect.<Integer>call(trap, "poisonAmount", new Class<?>[0]) == poison, "固定毒镖按入口强度");
 		Buff.affect(Dungeon.hero, AscensionChallenge.class);
-		h.check(Dungeon.scalingDepth() == 26 && Reflect.<Integer>call(trap, "poisonAmount", new Class<?>[0]) == 20,
+		h.check(Dungeon.scalingDepth() == 26 && Reflect.<Integer>call(trap, "poisonAmount", new Class<?>[0]) == poison,
 				"登顶挑战不改变固定陷阱强度");
 		Dungeon.level.traps.remove(trap.pos);
 		h.check(Reflect.<Integer>call(trap, "poisonAmount", new Class<?>[0]) == 25, "回收陷阱按登顶强度");
@@ -78,7 +81,11 @@ public class ImpVaultFloor implements Scenario {
 	}
 
 	public void run(H h) {
-		ImpVault.enter(h, "CAVERN", 20);
+		h.newGame(HeroClasses.WARRIOR, "CAVERN");
+		ImpVault.openEntrance(h, 20);
+		int entrance = h.get(() -> Dungeon.depth);
+		h.require(entrance >= 20 && entrance <= 23, "新局小恶魔出现在城市的委托层");
+		ImpVault.confirmEntrance(h);
 		h.placeHero(h.get(() -> Dungeon.level.pointToCell(((VaultLevel)Dungeon.level).finalRoom().center())));
 		h.world("模拟启用新手引导的设备载入宝库", () -> {
 			Dungeon.challenges |= Challenges.NO_FOOD;
@@ -92,7 +99,7 @@ public class ImpVaultFloor implements Scenario {
 		h.world("检查支线强度与贴图", () -> {
 			h.check(Dungeon.level.tilesTex().equals(Assets.Environment.TILES_VAULT)
 					&& new CityLevel().tilesTex().equals(Assets.Environment.TILES_CITY), "宝库和主线城市图集隔离");
-			checkScaling(h);
+			checkScaling(h, entrance);
 			Languages language = Messages.lang();
 			try {
 				for (Languages lang : new Languages[]{Languages.CHINESE, Languages.ENGLISH}) {

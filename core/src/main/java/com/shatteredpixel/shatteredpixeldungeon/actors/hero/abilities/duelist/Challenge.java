@@ -269,8 +269,7 @@ public class Challenge extends ArmorAbility {
 						hpToHeal = (int)Math.round(hpToHeal * (1f - Math.pow(0.707f, Dungeon.hero.pointsInTalent(Talent.INVIGORATING_VICTORY))));
 						hpToHeal += 5*Dungeon.hero.pointsInTalent(Talent.INVIGORATING_VICTORY);
 						hpToHeal = Math.min(hpToHeal, Dungeon.hero.HT - Dungeon.hero.HP);
-						if (hpToHeal > 0){
-							Dungeon.hero.heal(hpToHeal);
+						if (Dungeon.hero.heal(hpToHeal) > 0){
 							Dungeon.hero.sprite.emitter().start( Speck.factory( Speck.HEALING ), 0.33f, 6 );
 						}
 					}

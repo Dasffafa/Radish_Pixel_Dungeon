@@ -7,7 +7,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility_neutral;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MoveCount;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
@@ -83,9 +82,7 @@ public class CloakOfConcealment extends Artifact{
                     Invisibility.dispel();
                 } else if (target.invisible == 0) {
                     Buff.detach(target, Disposed.class);
-                    float toGain=RingOfEnergy.artifactChargeMultiplier(target);
-                    if (target.buff(MoveCount.class)!=null)
-                        toGain*=target.buff(MoveCount.class).chargeMultiplier(Dungeon.hero);
+                    float toGain=RingOfEnergy.timedArtifactChargeMultiplier(target);
                     // 小数部分攒起来而不是四舍五入：四舍五入时 1.5 倍以下的加成（+0、+1 的能量之戒、
                     // 低层数的动能天赋）完全不起作用，到 1.5 倍又直接变成翻倍
                     partialCharge += toGain;

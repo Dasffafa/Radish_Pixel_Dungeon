@@ -290,23 +290,22 @@ public class WandOfWarding extends Wand {
 				this.wandLevel = wandLevel;
 			}
 
-			int heal;
+			int amount;
 			switch(tier){
 				default:
 					return;
 				case 4:
-					heal = Math.round(9 * healFactor);
+					amount = Math.round(9 * healFactor);
 					break;
 				case 5:
-					heal = Math.round(12 * healFactor);
+					amount = Math.round(12 * healFactor);
 					break;
 				case 6:
-					heal = Math.round(16 * healFactor);
+					amount = Math.round(16 * healFactor);
 					break;
 			}
 
-			HP = Math.min(HT, HP+heal);
-			if (sprite != null) sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(heal), FloatingText.HEALING);
+			heal(amount);
 
 		}
 
@@ -445,6 +444,11 @@ public class WandOfWarding extends Wand {
 				}
 			});
 			return true;
+		}
+
+		@Override
+		public String journalDesc() {
+			return super.description();
 		}
 
 		@Override

@@ -291,8 +291,12 @@ public abstract class Scroll extends Item {
 			updateQuickslot();
 		}*/
 		if (curUser.hasTalent(Talent.ENERGIZING_UPGRADE)){
+			float charge = 0.34f + 0.33f * curUser.pointsInTalent(Talent.ENERGIZING_UPGRADE);
+			if (toDouble || this instanceof ScrollOfUpgrade || this instanceof ScrollOfTransmutation) {
+				charge *= 2;
+			}
 			for (Wand.Charger c : curUser.buffs(Wand.Charger.class)){
-				c.gainCharge((toDouble?2:1)*(0.34f+0.33f*curUser.pointsInTalent(Talent.ENERGIZING_UPGRADE)));
+				c.gainCharge(charge);
 			}
 		}
 

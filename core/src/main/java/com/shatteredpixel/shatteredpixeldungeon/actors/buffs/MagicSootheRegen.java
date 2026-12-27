@@ -6,7 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.utils.Bundle;
 
 /**
- * 抚慰（医疗学派 L3）：自然生命恢复提升 0.2/回合，持续 500 回合或直到下层。
+ * 抚慰（医疗学派 L3）：自然生命恢复提升 0.2/回合，持续 500 回合。
  */
 public class MagicSootheRegen extends Buff {
 
@@ -23,11 +23,11 @@ public class MagicSootheRegen extends Buff {
 
     @Override
     public boolean act() {
-        if (target.HP < target.HT) {
+        if (target.HP < target.HT && !HealingBlocked.isBlocked(target)) {
             acc += HEAL_PER_TURN;
             int toHeal = (int) acc;
             if (toHeal > 0) {
-                target.HP = Math.min(target.HT, target.HP + toHeal);
+                target.heal(toHeal, false);
                 acc -= toHeal;
             }
         }

@@ -48,6 +48,16 @@ public abstract class AlchemyMaterial extends Item {
 	}
 
 	@Override
+	public int value() {
+		return 15 * quantity;
+	}
+
+	@Override
+	public int energyVal() {
+		return 3 * quantity;
+	}
+
+	@Override
 	public String desc() {
 		StringBuilder text = new StringBuilder(super.desc());
 		for (Formula formula : FORMULAS) {

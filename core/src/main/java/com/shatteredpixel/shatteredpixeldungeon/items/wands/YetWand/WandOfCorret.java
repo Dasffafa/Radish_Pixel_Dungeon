@@ -66,10 +66,9 @@ public class WandOfCorret extends DamageWand {
         return 12 + Dungeon.floorScalingDepth();
     }
 
-    //绝望祷言（生命低于四分之一时惩击效用 1.5 倍）在这里结算，生命条件和光能灌注那边用的是同一个写法
-    private static int smiteDamage(){
+    public static int smiteDamage() {
         int damage = baseSmiteDamage();
-        if (hero.hasTalent(Talent.NOHOPE_LANG) && hero.HP < hero.HT/4) {
+        if (Belief.desperatePrayer(1)) {
             damage = Math.round(damage * 1.5f);
         }
         return damage;

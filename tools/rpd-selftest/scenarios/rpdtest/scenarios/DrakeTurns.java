@@ -63,8 +63,9 @@ public class DrakeTurns implements Scenario {
 				Messages.setup(language);
 				String desc = Messages.get(Drake.class, "desc");
 				boolean zh = language == Languages.CHINESE;
-				h.check(EnchantmentText.readable(desc, zh) && desc.contains(zh ? "裂缝" : "fissure")
-						&& !desc.contains("\\n"), language + " 亚龙说明与裂缝线索");
+				h.check(EnchantmentText.readable(desc, zh) && desc.contains(zh ? "埋在地底睡觉" : "sleep buried underground")
+						&& desc.contains(zh ? "起床气" : "foul temper") && !desc.contains("\\n"),
+						language + " 亚龙保留潜伏线索与起床气的原文");
 			}
 		});
 		int start = h.heroPos();

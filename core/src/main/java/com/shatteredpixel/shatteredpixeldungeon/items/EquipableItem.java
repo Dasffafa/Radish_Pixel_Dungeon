@@ -40,9 +40,23 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Random;
 import java.util.ArrayList;
 
 public abstract class EquipableItem extends Item {
+
+	// 以升级前的等级计算，升级预览与实际掷骰共用。硬化先于附魔或刻印损耗。
+	public static int upgradeLossChance(int level, boolean hardened) {
+		int start = hardened ? 6 : 4;
+		if (level < start) return 0;
+		if (level >= start + 4) return 100;
+		return 10 << (level - start);
+	}
+
+	protected boolean rollUpgradeLoss(boolean hardened) {
+		int chance = upgradeLossChance(level(), hardened);
+		return chance > 0 && Random.Float(10) < chance / 10f;
+	}
 
 	// 主手与护甲共用。黄金萝卜在调用前锁定等级，神赐之礼则先保底再叠加临时加成。
 	protected static int effectiveGearLevel(Hero hero, int base, boolean ready) {

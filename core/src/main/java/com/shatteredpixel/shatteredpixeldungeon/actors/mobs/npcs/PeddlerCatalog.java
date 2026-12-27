@@ -215,13 +215,7 @@ public final class PeddlerCatalog {
 	public static boolean applyService( int variant, Hero hero ) {
 		if (variant != 5) return false;
 
-		boolean did = false;
-
-		// 回满生命
-		if (hero.HP < hero.HT) {
-			hero.HP = hero.HT;
-			did = true;
-		}
+		boolean did = hero.heal(hero.HT, false) > 0;
 
 		// 清掉几种常见负面状态（清掉任意一种也算"做了事"，照样该收费）
 		if (cleanse( hero, Poison.class )) did = true;

@@ -85,34 +85,40 @@ public class Combo extends Buff implements ActionIndicator.Action {
 		else                icon.resetColor();
 	}
 
+	private int vigilance() {
+		return Dungeon.hero == null ? 0 : Dungeon.hero.pointsInTalent(Talent.KEEP_VIGILANCE);
+	}
+
+	private float comboDuration() {
+		switch (vigilance()) {
+			case 1: return 6;
+			case 2: return 15;
+			default: return 4;
+		}
+	}
+
 	@Override
 	public float iconFadePercent() {
-		float time;
-		int point=Dungeon.hero.pointsInTalent(Talent.KEEP_VIGILANCE);
-		switch (point){
-			case 1:
-				time=6;
-				break;
-			case 2:
-				time=15;
-				break;
-			case 3:
-				time=999;
-				break;
-			default:
-				time=4;
-				break;
-		}
-		return Math.max(0, (time- comboTime)/time);
+		return vigilance() >= 3 ? 0 : Math.max(0, 1 - comboTime / comboDuration());
 	}
 
 	@Override
 	public String iconTextDisplay() {
-		return Integer.toString((int)comboTime);
+		return vigilance() >= 3 ? "" : Integer.toString((int)comboTime);
 	}
 
 	//战技自己发起的攻击正在结算
 	private boolean moveAttacking = false;
+	private Char crushTarget;
+
+	@Override
+	public void modifyOutgoingAttackDamage(Char attacker, Char defender, DamageInfo info) {
+		// 只替换震击的这次主伤害，不能让随后触发的追击也穿甲。
+		if (crushTarget != null && defender == crushTarget) {
+			crushTarget = null;
+			if (info.getType() == DamageType.PHYSICAL) info.setType(DamageType.PHYSICAL_NO_ARMOR);
+		}
+	}
 
 	public void hit() {
 		//角斗士「命中 +1 连击」的子职业钩子挂在 Hero.attackProc 里，战技自己的 hero.attack() 也会经过它。
@@ -121,21 +127,7 @@ public class Combo extends Buff implements ActionIndicator.Action {
 		if (moveAttacking) return;
 		count++;
 		if(count%2==1)couldUseTime++;
-		int point=Dungeon.hero.pointsInTalent(Talent.KEEP_VIGILANCE);
-		switch (point){
-			case 1:
-				comboTime=6;
-				break;
-			case 2:
-				comboTime=15;
-				break;
-			case 3:
-				comboTime=999;
-				break;
-			default:
-				comboTime=4;
-				break;
-		}
+		comboTime = comboDuration();
 
 		if (count >0&&couldUseTime>0) {
 
@@ -162,7 +154,7 @@ public class Combo extends Buff implements ActionIndicator.Action {
 
 	@Override
 	public boolean act() {
-		comboTime-=TICK;
+		if (vigilance() < 3) comboTime -= TICK;
 		spend(TICK);
 		if (comboTime <= 0) {
 			detach();
@@ -172,7 +164,12 @@ public class Combo extends Buff implements ActionIndicator.Action {
 
 	@Override
 	public String desc() {
-		return Messages.get(this, "desc", count, dispTurns(comboTime));
+		String info = Messages.get(this, "desc", count, dispTurns(comboTime));
+		if (vigilance() >= 3) {
+			int end = info.lastIndexOf("\n\n");
+			return (end > 0 ? info.substring(0, end + 2) : "") + Messages.get(this, "held");
+		}
+		return info;
 	}
 
 	private boolean crushUsed = false;
@@ -263,7 +260,8 @@ public class Combo extends Buff implements ActionIndicator.Action {
 	public enum ComboMove {
 		CRUSH, PARRY,  CLEAVE,FURY, SPURT,FINISH,CALM;
 		public String desc(int count,boolean isFinish){
-			String key=isFinish?".finish_desc":".desc";
+			if (!isFinish) return Messages.get(this, name()+".desc");
+			String key=".finish_desc";
 			switch (this){
 				case CRUSH:
 					return Messages.get(this, name()+key, count*15);
@@ -295,7 +293,7 @@ public class Combo extends Buff implements ActionIndicator.Action {
 	// 角斗士4-4 武器大师：设置连击数
 	public void setComboCount(int newCount) {
 		count = Math.max(0, newCount);
-		comboTime = 4f; // 重置连击计时
+		comboTime = comboDuration();
 		if (couldUseTime > 0 && count > 0) ActionIndicator.setAction(this);
 		else ActionIndicator.clearAction(this);
 		BuffIndicator.refreshHero();
@@ -321,9 +319,14 @@ public class Combo extends Buff implements ActionIndicator.Action {
 	public void useMove(ComboMove move){
 		if (move == ComboMove.PARRY){
 			parryUsed = true;
-			comboTime = 5f;
+			// 格挡本身消耗次数；即使这一回合没有敌人攻击，也已使用战技。
+			if (!isFinish) consumeMove();
+			comboTime = Math.max(comboTime, 5f);
 			Invisibility.dispel();
-			Buff.affect(target, ParryTracker.class, Actor.TICK).SetFinish(isFinish);
+			ParryTracker parry = Buff.affect(target, ParryTracker.class, Actor.TICK);
+			parry.isFinish = isFinish;
+			// 格挡占用一回合，奖励资格按出招时判断，正常结束时再发放。
+			parry.defenseRank = isFinish ? takeDefense() : 0;
 			((Hero)target).spendAndNext(TICK);
 			Dungeon.hero.busy();
 			Dungeon.hero.onOperateComplete();
@@ -337,16 +340,49 @@ public class Combo extends Buff implements ActionIndicator.Action {
 		}else if (move==ComboMove.CALM){
 			int heal =Math.round(count*0.02f* (target.HT-target.HP));
 			PotionOfHealing.cure(target);
-			Buff.affect(target, Healing.class).setHeal(heal, 0, 1);
+			if (heal > 0) Buff.affect(target, Healing.class).setHeal(heal, 0, 1);
 			Dungeon.hero.sprite.operate(Dungeon.hero.pos);
-			detach();
-			ActionIndicator.clearAction(Combo.this);
+			completeFinisher(0);
 			((Hero)target).spendAndNext(TICK);
 		}else {
 			moveBeingUsed = move;
 			GameScene.selectCell(listener);
 		}
 	}
+	private void consumeMove() {
+		couldUseTime--;
+		if (couldUseTime <= 0) ActionIndicator.clearAction(this);
+		if (Dungeon.hero.hasTalent(Talent.LETHAL_DEFENSE)) Buff.affect(target, LethalDefense.class).resetTime();
+	}
+
+	private int takeDefense() {
+		LethalDefense defense = target.buff(LethalDefense.class);
+		if (defense == null) return 0;
+		defense.detach();
+		return ((Hero) target).pointsInTalent(Talent.LETHAL_DEFENSE);
+	}
+
+	// 终结技的最后一击才结算返还。按新连击数计算战技次数，返还不算额外命中。
+	private void completeFinisher(int refund) {
+		completeFinisher(refund, -1);
+	}
+
+	private void completeFinisher(int refund, int rank) {
+		if (!target.isAlive() || target.buff(Combo.class) != this) return;
+		if (rank < 0) rank = takeDefense();
+		if (rank > 0) {
+			Buff.affect(target, Adrenaline.class, rank >= 3 ? 3 : 2);
+			refund += Math.min(2, rank);
+		}
+		if (refund <= 0) {
+			detach();
+		} else {
+			resetCombo();
+			couldUseTime = (refund + 1) / 2;
+			setComboCount(refund);
+		}
+	}
+
 	public void resetCombo(){
 		crushUsed = false;
 		parryUsed = false;
@@ -359,15 +395,40 @@ public class Combo extends Buff implements ActionIndicator.Action {
 	public static class ParryTracker extends FlavourBuff{
 		{ actPriority = HERO_PRIO+1;}
 
+		private static final String DEFENSE_RANK = "defense_rank";
 		boolean isFinish;
-		public void SetFinish( boolean finish){
-			isFinish=finish;
-		}
+		private int defenseRank;
 		public void parry(){
 			if(!isFinish){
 				detach();
 			}
 		}
+
+		@Override
+		public boolean act() {
+			// 格挡可能反击多次，也可能无人出手，只在正常结束时结算一次。
+			Combo combo = target.buff(Combo.class);
+			if (isFinish && combo != null && combo.isFinish) {
+				isFinish = false;
+				combo.completeFinisher(0, defenseRank);
+			}
+			return super.act();
+		}
+
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put(ISFINISH, isFinish);
+			bundle.put(DEFENSE_RANK, defenseRank);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			isFinish = bundle.getBoolean(ISFINISH);
+			defenseRank = bundle.contains(DEFENSE_RANK) ? bundle.getInt(DEFENSE_RANK) : -1;
+		}
+
 		@Override
 		public void detach() {
 			if (isFinish) {
@@ -384,12 +445,13 @@ public class Combo extends Buff implements ActionIndicator.Action {
 		public Char enemy;
 		@Override
 		public boolean act() {
-			if (target.buff(Combo.class) != null) {
+			final Combo combo = target.buff(Combo.class);
+			if (combo != null && target.isAlive() && enemy != null && enemy.isActive()) {
 				moveBeingUsed = ComboMove.PARRY;
 				target.sprite.attack(enemy.pos, new Callback() {
 					@Override
 					public void call() {
-						target.buff(Combo.class).doAttack(enemy);
+						if (enemy.isActive()) combo.doAttack(enemy);
 						next();
 					}
 				});
@@ -406,11 +468,21 @@ public class Combo extends Buff implements ActionIndicator.Action {
 	//战技自己的攻击：结算期间屏蔽子职业钩子的那一次 hit()
 	private boolean moveAttack(Hero hero, Char enemy, float dmgMulti, float dmgBonus, float accMulti) {
 		moveAttacking = true;
+		if (moveBeingUsed == ComboMove.CRUSH) crushTarget = enemy;
 		try {
 			return hero.attack(enemy, dmgMulti, dmgBonus, accMulti);
 		} finally {
+			crushTarget = null;
 			moveAttacking = false;
 		}
+	}
+
+	// 攻击中的反伤或复活可能移除原连击，动画回调不能继续出招或给新连击记账。
+	private boolean interrupted(Hero hero) {
+		if (!hero.isAlive()) return true;
+		if (hero.buff(Combo.class) == this) return false;
+		if (moveBeingUsed != ComboMove.PARRY) hero.spendAndNext(hero.attackDelay());
+		return true;
 	}
 
 	private void doAttack(final Char enemy) {
@@ -418,9 +490,9 @@ public class Combo extends Buff implements ActionIndicator.Action {
 
 		boolean wasAlly = enemy.alignment == target.alignment;
 		Hero hero = (Hero) target;
+		if (interrupted(hero)) return;
 
 		float dmgMulti = 1f;
-		int dmgBonus = 0;
 		float accMulti=1f;
 
 
@@ -428,7 +500,6 @@ public class Combo extends Buff implements ActionIndicator.Action {
 		switch (moveBeingUsed) {
 			case CRUSH:
 				dmgMulti =isFinish?count*0.15f:0.6f;
-				dmgBonus+=enemy.drRoll();
 				accMulti=Char.INFINITE_ACCURACY;
 				break;
 			case PARRY:
@@ -447,55 +518,41 @@ public class Combo extends Buff implements ActionIndicator.Action {
 
 				break;
 		}
-		if (moveAttack(hero, enemy, dmgMulti, dmgBonus, accMulti)){
-			//special on-hit effects
-			switch (moveBeingUsed) {
-				case CRUSH:
-					WandOfBlastWave.BlastWave.blast(enemy.pos);
-					PathFinder.buildDistanceMap(enemy.pos, BArray.not(Dungeon.level.solid, null), isFinish?3:1);
-					for (Char ch : Actor.chars()) {
-						if (ch != enemy && ch.alignment == Char.Alignment.ENEMY
-								&& PathFinder.distance[ch.pos] < Integer.MAX_VALUE) {
-							int aoeHit = Math.round(target.damageRoll() * 0.15f * count);
-							if (ch.buff(Vulnerable.class) != null) aoeHit *= 1.33f;
-							if (DwarfKing.throneBoss(ch)){
-								// 重击溅射不属于王座挑战的直接攻击。
-								ch.damage(DamageInfo.of(aoeHit, DamageType.PHYSICAL, target, this));
-							} else {
-								ch.damage(DamageInfo.of(aoeHit, DamageType.PHYSICAL, target, target));
-							}
-							ch.sprite.bloodBurstA(enemy.sprite.center(), aoeHit);
-							ch.sprite.flash();
+		boolean landed = moveAttack(hero, enemy, dmgMulti, 0, accMulti);
+		if (interrupted(hero)) return;
+		if (landed) {
+			if (moveBeingUsed == ComboMove.CRUSH) {
+				WandOfBlastWave.BlastWave.blast(enemy.pos);
+				PathFinder.buildDistanceMap(enemy.pos, BArray.not(Dungeon.level.solid, null), isFinish?3:1);
+				for (Char ch : Actor.chars()) {
+					if (ch != enemy && ch.alignment == Char.Alignment.ENEMY
+							&& PathFinder.distance[ch.pos] < Integer.MAX_VALUE) {
+						int aoeHit = Math.round(target.damageRoll() * dmgMulti);
+						// 溅射不属于王座挑战的直接攻击，脆弱等承伤修正在 damage 内统一结算。
+						Object source = DwarfKing.throneBoss(ch) ? this : target;
+						ch.damage(DamageInfo.of(aoeHit, DamageType.PHYSICAL_NO_ARMOR, target, source));
+						if (interrupted(hero)) return;
+						ch.sprite.bloodBurstA(enemy.sprite.center(), aoeHit);
+						ch.sprite.flash();
 
-							if (!ch.isAlive()) {
-								if (hero.hasTalent(Talent.LETHAL_DEFENSE) && hero.buff(BrokenSeal.WarriorShield.class) != null) {
-									BrokenSeal.WarriorShield shield = hero.buff(BrokenSeal.WarriorShield.class);
-									shield.supercharge(Math.round(shield.maxShield() * hero.pointsInTalent(Talent.LETHAL_DEFENSE) / 3f));
-								}
+						if (!ch.isAlive()) {
+							if (hero.hasTalent(Talent.LETHAL_DEFENSE) && hero.buff(BrokenSeal.WarriorShield.class) != null) {
+								BrokenSeal.WarriorShield shield = hero.buff(BrokenSeal.WarriorShield.class);
+								shield.supercharge(Math.round(shield.maxShield() * hero.pointsInTalent(Talent.LETHAL_DEFENSE) / 3f));
 							}
 						}
 					}
-				case FURY:
-					if (!isFinish)hit();
-					break;
-				default:
-					hit();
-					break;
+				}
 			}
+			if (!isFinish) hit();
 		}
 		Invisibility.dispel();
 		//Post-attack behaviour
 		if(isFinish){
 			switch(moveBeingUsed) {
 				case CLEAVE:
-					if (!enemy.isAlive() || (!wasAlly && enemy.alignment == target.alignment)) {
-						Combo.this.resetCombo();
-						count = count / 2 - 1;
-						hit();
-						couldUseTime = (count + 1) / 2;
-					} else {
-						cleaveUsed=true;
-					}
+					boolean defeated = !enemy.isAlive() || (!wasAlly && enemy.alignment == target.alignment);
+					completeFinisher(defeated ? count / 2 : 0);
 					hero.spendAndNext(hero.attackDelay());
 					break;
 				case PARRY:
@@ -511,15 +568,13 @@ public class Combo extends Buff implements ActionIndicator.Action {
 							}
 						});
 					} else {
-						detach();
+						completeFinisher(0);
 						Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG);
-						ActionIndicator.clearAction(Combo.this);
 						hero.spendAndNext(hero.attackDelay());
 					}
 					break;
 				default:
-					detach();
-					ActionIndicator.clearAction(Combo.this);
+					completeFinisher(0);
 					hero.spendAndNext(hero.attackDelay());
 					break;
 			}
@@ -543,7 +598,10 @@ public class Combo extends Buff implements ActionIndicator.Action {
 						target.sprite.attack(enemy.pos, new Callback() {
 							@Override
 							public void call() {
-								if (moveAttack(hero, enemy, 0.75f, 0, 0.85f)){
+								if (interrupted(hero)) return;
+								boolean hitAgain = moveAttack(hero, enemy, 0.75f, 0, 0.85f);
+								if (interrupted(hero)) return;
+								if (hitAgain) {
 									hit();
 								}
 								hero.spendAndNext(hero.attackDelay());
@@ -556,35 +614,12 @@ public class Combo extends Buff implements ActionIndicator.Action {
 				default:
 					break;
 			}
-			couldUseTime--;
-			if (couldUseTime<=0)ActionIndicator.clearAction(Combo.this);
+			if (moveBeingUsed != ComboMove.PARRY) consumeMove();
 		}
 		if (!enemy.isAlive() || (!wasAlly && enemy.alignment == target.alignment)) {
 			if (hero.hasTalent(Talent.LETHAL_DEFENSE) && hero.buff(BrokenSeal.WarriorShield.class) != null){
 				BrokenSeal.WarriorShield shield = hero.buff(BrokenSeal.WarriorShield.class);
 				shield.supercharge(Math.round(shield.maxShield() * hero.pointsInTalent(Talent.LETHAL_DEFENSE)/3f));
-			}
-		}
-
-		if( !isFinish && Dungeon.hero.hasTalent(Talent.LETHAL_DEFENSE)){
-			Buff.affect( target , LethalDefense.class );
-			Dungeon.hero.buff(LethalDefense.class).resetTime();
-		}else if(isFinish && Dungeon.hero.buff(LethalDefense.class)!=null){
-			Dungeon.hero.buff(LethalDefense.class).detach();
-			int point = Dungeon.hero.pointsInTalent(Talent.LETHAL_DEFENSE);
-			switch (point){
-				case 1:
-					Buff.affect(target,Adrenaline.class,2);
-					count++;
-					break;
-				case 2:
-					Buff.affect(target,Adrenaline.class,2);
-					count+=2;
-					break;
-				case 3:
-					Buff.affect(target, Adrenaline.class,3);
-					count+=2;
-					break;
 			}
 		}
 
@@ -638,12 +673,10 @@ public class Combo extends Buff implements ActionIndicator.Action {
 				});
 				if (isFinish){
 					Buff.affect(hero, Adrenaline.class,count/2);
-					detach();
-					ActionIndicator.clearAction(Combo.this);
+					completeFinisher(0);
 				}else {
 					spurtUsed =true;
-					couldUseTime--;
-					if (couldUseTime<=0)ActionIndicator.clearAction(Combo.this);
+					consumeMove();
 				}
 			}else {
 				if(couldAttak&&hero.canAttack(enemy)){

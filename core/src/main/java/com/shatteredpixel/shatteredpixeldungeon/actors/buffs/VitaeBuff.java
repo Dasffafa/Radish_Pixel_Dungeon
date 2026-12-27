@@ -17,10 +17,13 @@ public class VitaeBuff extends Buff{
         return vitae;
     }
 
-    public void addVitae(int amount){
+    public static int withTalentBonus(int amount) {
         int points = Dungeon.hero.pointsInTalent(Talent.VITAE_BOOST);
-        int bonus = points <= 2 ? points : 0;
-        vitae += amount + bonus;
+        return amount + (points <= 2 ? points : 0);
+    }
+
+    public void addVitae(int amount){
+        vitae += withTalentBonus(amount);
         maxVitae = vitae;
     }
 

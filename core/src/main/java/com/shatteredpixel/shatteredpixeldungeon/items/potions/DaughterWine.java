@@ -25,7 +25,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
 import com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
@@ -55,13 +54,7 @@ public class DaughterWine extends Potion {
 		identify();
 
 		int limit = Dungeon.isChallenged(Challenges.DAMAGE_NO) ? 1 : HEAL;
-		int healed = Math.min(limit, hero.HT - hero.HP);
-		if (healed > 0) {
-			hero.HP += healed;
-			if (hero.sprite != null) {
-				hero.sprite.showStatus(CharSprite.POSITIVE, "+" + healed);
-			}
-		}
+		hero.heal(limit);
 		Buff.affect( hero, AdrenalineSurge.class ).reset( 2, 1000f );
 
 		GLog.p( Messages.get(this, "drink") );

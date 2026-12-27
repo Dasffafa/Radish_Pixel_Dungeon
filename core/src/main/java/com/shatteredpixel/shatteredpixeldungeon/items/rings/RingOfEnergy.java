@@ -64,6 +64,10 @@ public class RingOfEnergy extends Ring {
 		return (float)Math.pow(1.15, getBuffedBonus(target, Energy.class));
 	}
 
+	public static float timedArtifactChargeMultiplier(Char target) {
+		return artifactChargeMultiplier(target) * Talent.naturalChargeMultiplier(target);
+	}
+
 	public static float artifactChargeMultiplier( Char target ){
 		float bonus = (float)Math.pow(1.15, getBuffedBonus(target, Energy.class));
 

@@ -353,12 +353,8 @@ public class ElementalBlast extends ArmorAbility {
 											healing -= shielding;
 											Buff.affect(mob, Barrier.class).setShieldAndShow(shielding);
 										}
-										mob.HP += healing;
-
-										mob.sprite.emitter().burst(Speck.factory(Speck.HEALING), 4);
-
-										if (healing > 0) {
-											mob.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(healing), FloatingText.HEALING);
+										if (mob.heal(healing) > 0) {
+											mob.sprite.emitter().burst(Speck.factory(Speck.HEALING), 4);
 										}
 									} else {
 										if (!mob.properties().contains(Char.Property.UNDEAD)) {

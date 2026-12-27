@@ -99,9 +99,9 @@ public class WandOfTransfusion extends DamageWand {
 					Buff.affect(ch, Barrier.class).setShieldAndShow(shielding);
 				}
 				
-				ch.heal(healing);
-				
-				ch.sprite.emitter().burst(Speck.factory(Speck.HEALING), 2 + buffedLvl() / 2);
+				if (ch.heal(healing) > 0) {
+					ch.sprite.emitter().burst(Speck.factory(Speck.HEALING), 2 + buffedLvl() / 2);
+				}
 				
 				if (!freeCharge) {
 					damageHero(selfDmg);

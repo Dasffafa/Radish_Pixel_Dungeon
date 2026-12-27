@@ -6,8 +6,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MoveCount;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
@@ -218,8 +218,6 @@ public class MagneticCrown extends Artifact {
     private void addCharge(Hero hero, float amount) {
         if (charge >= chargeCap || cursed || amount <= 0 || hero.buff(MagicImmune.class) != null) return;
         amount *= RingOfEnergy.artifactChargeMultiplier(hero);
-        MoveCount moves = hero.buff(MoveCount.class);
-        if (moves != null) amount *= moves.chargeMultiplier(hero);
         partialCharge += amount;
         while (partialCharge >= 1f && charge < chargeCap) {
             charge++;
@@ -256,7 +254,7 @@ public class MagneticCrown extends Artifact {
                 Hero hero = (Hero) target;
                 if (!cursed) {
                     curseTurns = 0;
-                    addCharge(hero, 1f / (50f - level()));
+                    addCharge(hero, Talent.naturalChargeMultiplier(hero) / (50f - level()));
                 } else if (isCursed() && hero == Dungeon.hero && hero.isAlive() && isEquipped(hero)
                         && ++curseTurns >= CURSE_INTERVAL) {
                     curseTurns = 0;

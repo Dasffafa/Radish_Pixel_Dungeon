@@ -15,6 +15,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AnkhInvulnerability
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionHero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Light;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Stamina;
@@ -78,6 +79,10 @@ public class Belief extends Buff implements ActionIndicator.Action {
     {
         type = buffType.POSITIVE;
         revivePersists = true;
+    }
+
+    public static boolean desperatePrayer(int rank) {
+        return hero != null && hero.pointsInTalent(Talent.NOHOPE_LANG) >= rank && hero.HP <= hero.HT / 4;
     }
 
     public enum SkillList {
@@ -190,30 +195,19 @@ public class Belief extends Buff implements ActionIndicator.Action {
                 if(hero.pointsInTalent(Talent.IRON_SUN)>=2){
                     Buff.affect(hero, Barrier.class).setShield( hero.lvl );
                 }
-                if (hero.hasTalent(Talent.NOHOPE_LANG) && Dungeon.hero.HP < Dungeon.hero.HT/4){
-                    int originStamina = 10 + Dungeon.ruleDepth()/5 - 1;
-                    int originVitae = RectorSkills.LIGHTIMUEE.baseVitae(false) + 8;
-
-                    int originVitaePlus = RectorSkills.LIGHTIMUEE.baseVitae(true) + 8;
-                    int adrenaline =  Dungeon.ruleDepth()/5 * 4 - 1 ;
-
-                    if(hero.hasSubClass(HeroSubClasses.BATTLEPREIST)){
-                        Buff.affect(hero, VitaeBuff.class).setVitae((int) (originVitaePlus * 1.5f));
-                        Buff.affect(target, Adrenaline.class,adrenaline);
-                    } else {
-                        Buff.affect(hero, VitaeBuff.class).addVitae((int) (originVitae * 1.5f));
+                boolean battle = hero.hasSubClass(HeroSubClasses.BATTLEPREIST);
+                int vitae = RectorSkills.LIGHTIMUEE.vitae(battle);
+                if (battle) {
+                    Buff.affect(hero, VitaeBuff.class).setVitae(vitae);
+                    int duration = RectorSkills.LIGHTIMUEE.adrenaline();
+                    if (duration > 0) {
+                        Buff.affect(hero, Adrenaline.class, duration - (hero.buff(Adrenaline.class) == null ? 1 : 0));
                     }
-
-                    Buff.affect(hero, Stamina.class,originStamina  * 1.5f);
                 } else {
-                    if(hero.hasSubClass(HeroSubClasses.BATTLEPREIST)){
-                        Buff.affect(hero, VitaeBuff.class).setVitae(RectorSkills.LIGHTIMUEE.baseVitae(true));
-                        Buff.affect(target, Adrenaline.class,Dungeon.ruleDepth()/5 * 4-1);
-                    } else {
-                        Buff.affect(hero, VitaeBuff.class).addVitae(RectorSkills.LIGHTIMUEE.baseVitae(false));
-                    }
-                    Buff.affect(hero, Stamina.class, Dungeon.ruleDepth()+10-1);
+                    Buff.affect(hero, VitaeBuff.class).addVitae(vitae);
                 }
+                // 面板已计入当前回合。再施放时延长完整时长，不能重复扣掉这一回合。
+                Buff.affect(hero, Stamina.class, RectorSkills.LIGHTIMUEE.stamina() - (hero.buff(Stamina.class) == null ? 1 : 0));
                 GLog.p(Messages.get(Belief.class, "lightimuee_success"));
                 break;
             case CLEAN:
@@ -223,11 +217,9 @@ public class Belief extends Buff implements ActionIndicator.Action {
                 curUser = hero;
                 // 绝望祷言：+1 只强化惩戒和光能灌注，净化和祷告的强化是 +2 的内容。
                 // 这里和下面的祷告原来都只判断「有没有点」，点 1 级就全拿到了，第 2 级等于白点。
-                if (hero.pointsInTalent(Talent.NOHOPE_LANG) >= 2 && Dungeon.hero.HP < Dungeon.hero.HT/4){
-                    ArrayList<Item> items = hero.belongings.getAllItems(Item.class);
-                    for (Item w : items.toArray(new Item[0])){
-                       w.cursed = false;
-                    }
+                if (desperatePrayer(2)) {
+                    ScrollOfRemoveCurse.uncurse(hero, hero.belongings.getAllItems(Item.class).toArray(new Item[0]));
+                    Buff.detach(hero, Degrade.class);
                     Buff.prolong( curUser, Light.class, 200f);
                     Buff.prolong( curUser, Bless.class, 40f);
                 } else {
@@ -247,23 +239,13 @@ public class Belief extends Buff implements ActionIndicator.Action {
                 if(hero.pointsInTalent(Talent.IRON_SUN)>=2){
                     Buff.affect(hero, Barrier.class).setShield( hero.lvl );
                 }
-                if (hero.pointsInTalent(Talent.NOHOPE_LANG) >= 2 && Dungeon.hero.HP < Dungeon.hero.HT/4){
+                if (desperatePrayer(2)) {
                     grantPrayer();
                 }
                 grantPrayer();
-                switch (hero.pointsInTalent(Talent.LIGHT_WASH)){
-                    case 1:
-                        hero.HP = Math.min(hero.HP+3, hero.HT);
-                        hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 3);
-                    break;
-                    case 2:
-                        hero.HP = Math.min(hero.HP+6, hero.HT);
-                        hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 6);
-                        break;
-                    case 3:
-                        hero.HP = Math.min(hero.HP+9, hero.HT);
-                        hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 9);
-                        break;
+                int healed = hero.heal(3 * hero.pointsInTalent(Talent.LIGHT_WASH), false);
+                if (healed > 0) {
+                    hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), healed);
                 }
                 break;
             case BATTLE:
@@ -319,11 +301,8 @@ public class Belief extends Buff implements ActionIndicator.Action {
                 GLog.p(Messages.get(Belief.class, "experience_success",expGain));
                 break;
             case 2:
-                ArrayList<Item> belongingsItems = hero.belongings.getAllItems(Item.class);
-                for (Item w : belongingsItems.toArray(new Item[0])){
-                    ScrollOfRemoveCurse.uncurse( hero, w );
-                    Sample.INSTANCE.play( Assets.Sounds.RAY );
-                }
+                ScrollOfRemoveCurse.uncurse(hero, hero.belongings.getAllItems(Item.class).toArray(new Item[0]));
+                Sample.INSTANCE.play(Assets.Sounds.RAY);
                 new Flare( 6, 32 ).color(0x111111, true).show( hero.sprite, 2f );
                 GLog.p(Messages.get(Belief.class, "curse_remove_success"));
                 break;
@@ -332,9 +311,11 @@ public class Belief extends Buff implements ActionIndicator.Action {
                 int healed = hero.heal(hero.HT / 3);
                 if (healed > 0) {
                     Buff.prolong(hero, Bless.class, healed);
+                    new Flare( 6, 32 ).color(0xFF1493, true).show( hero.sprite, 2f );
+                    GLog.p(Messages.get(Belief.class, "heal_success"));
+                } else {
+                    GLog.i(Messages.get(Belief.class, "no_healing"));
                 }
-                new Flare( 6, 32 ).color(0xFF1493, true).show( hero.sprite, 2f );
-                GLog.p(Messages.get(Belief.class, "heal_success"));
                 break;
         }
     }

@@ -443,7 +443,7 @@ public abstract class Elemental extends Mob {
 		public String description() {
 			String desc = super.description();
 
-			if (alignment == Alignment.ALLY || summonedALly){
+			if (summonedALly){
 				desc += " " + Messages.get(this, "desc_ally");
 			} else {
 				desc += " " + Messages.get(this, "desc_boss");

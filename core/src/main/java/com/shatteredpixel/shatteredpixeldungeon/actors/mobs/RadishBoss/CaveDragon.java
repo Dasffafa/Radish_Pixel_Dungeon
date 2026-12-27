@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ConeAOE;
@@ -48,6 +49,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.BossSp
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
@@ -88,6 +90,11 @@ public class CaveDragon extends ChargingBoss {
 	@Override
 	public int attackSkill(Char victim) {
 		return 20;
+	}
+
+	@Override
+	public void hitSound(float pitch) {
+		Sample.INSTANCE.play(Assets.Sounds.HIT_SLASH, 0.86f, pitch * 0.78f);
 	}
 
 	@Override
@@ -434,9 +441,7 @@ public class CaveDragon extends ChargingBoss {
 				detach();
 				return true;
 			}
-			int gain = Math.min(healingPerTurn(count), dragon.HT - dragon.HP);
-			if (dragon.HP > 0 && gain > 0) {
-				dragon.HP += gain;
+			if (dragon.HP > 0 && dragon.heal(healingPerTurn(count), false) > 0) {
 				if (dragon.sprite != null && dragon.sprite.visible) dragon.sprite.emitter().burst(Speck.factory(Speck.HEALING), count);
 			}
 			if (count < 8) ticks = 0;
@@ -678,9 +683,11 @@ public class CaveDragon extends ChargingBoss {
 				burrow();
 				break;
 			case THROW:
+				boolean visible = false;
 				for (int source : points) {
-					if (isActive() && Dungeon.level.map[source] == Terrain.MINE_BOULDER) throwStone(source);
+					if (isActive() && Dungeon.level.map[source] == Terrain.MINE_BOULDER) visible |= throwStone(source);
 				}
+				if (visible) Sample.INSTANCE.playDelayed(Assets.Sounds.HIT_CRUSH, 0.16f, 0.78f, 0.76f);
 				break;
 			case BREATH:
 				breathe();
@@ -733,7 +740,9 @@ public class CaveDragon extends ChargingBoss {
 	}
 
 	private void excavate(int cell, int radius) {
-		if (Dungeon.level instanceof DragonBossLevel) ((DragonBossLevel) Dungeon.level).excavate(cell, radius);
+		if (Dungeon.level instanceof DragonBossLevel && ((DragonBossLevel) Dungeon.level).excavate(cell, radius)) {
+			Sample.INSTANCE.play(Assets.Sounds.ROCKS, 0.56f, 1.1f);
+		}
 	}
 
 	private boolean rock(int cell) {
@@ -787,7 +796,8 @@ public class CaveDragon extends ChargingBoss {
 		boolean crash = stop < path.dist && rock(path.path.get(stop));
 		int from = pos, to = path.path.get(crash ? stop : stop - 1);
 		if (from == to) return;
-		excavate(to, crash ? 2 : 1);
+		// 潜地冲刺自带一声撞击，沿途破岩不再叠加移动音效。
+		if (Dungeon.level instanceof DragonBossLevel) ((DragonBossLevel) Dungeon.level).excavate(to, crash ? 2 : 1);
 		if (!Dungeon.level.passable[to] || Actor.findChar(to) != null) return;
 		move(to, false);
 		if (sprite != null && isActive()) {
@@ -800,22 +810,24 @@ public class CaveDragon extends ChargingBoss {
 		}
 	}
 
-	private void throwStone(int source) {
+	private boolean throwStone(int source) {
 		Level.set(source, Terrain.EMPTY_DECO);
 		GameScene.updateMap(source);
 		int end = new Ballistica(source, aim, Ballistica.PROJECTILE).collisionPos;
-		if (sprite != null && sprite.parent != null && Dungeon.level.heroFOV[end]) {
+		boolean visible = sprite != null && sprite.parent != null && Dungeon.level.heroFOV[end];
+		if (visible) {
 			((MissileSprite) sprite.parent.recycle(MissileSprite.class)).reset(source, end, new GnollGeomancer.Boulder(), null);
 			DragonEffects.impact(sprite, end, false, 0.16f);
 		}
 		Char ch = Actor.findChar(end);
-		if (ch == null || ch.alignment == alignment) return;
+		if (ch == null || ch.alignment == alignment) return visible;
 		boolean strong = cores() >= 4;
 		strike(ch, strong ? combatRoll(9, 18) : combatRoll(6, 12), Skill.THROW);
 		if (ch.isActive()) {
 			Buff.prolong(ch, Blindness.class, 3f);
 			if (strong) Buff.prolong(ch, Vertigo.class, 3f);
 		}
+		return visible;
 	}
 
 	@Override

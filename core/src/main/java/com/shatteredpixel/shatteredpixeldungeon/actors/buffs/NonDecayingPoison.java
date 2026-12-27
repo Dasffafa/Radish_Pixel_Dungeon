@@ -2,6 +2,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.utils.Bundle;
 
 /** Fixed-strength poison used by Hemlock; its strength does not decay. */
@@ -20,9 +21,18 @@ public class NonDecayingPoison extends Poison {
     @Override
     public boolean act() {
         if (!target.isAlive()) { detach(); return true; }
-        target.damage(new DamageInfo(Math.max(1, strength / 2), DamageType.POISON, null, null, this));
+        target.damage(new DamageInfo(damagePerTurn(), DamageType.POISON, null, null, this));
         spend(TICK);
         return true;
+    }
+
+    private int damagePerTurn() {
+        return Math.max(1, strength / 2);
+    }
+
+    @Override
+    public String desc() {
+        return Messages.get(this, "desc", damagePerTurn());
     }
 
     @Override public String iconTextDisplay() { return ""; }

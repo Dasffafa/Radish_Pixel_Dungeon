@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
@@ -342,51 +343,36 @@ public class WndUpgrade extends Window {
             }
         }
 
-        // various messages relating to enchantments and curses
         if (!(upgrader instanceof MagicalInfusion)) {
-
-            if ((toUpgrade instanceof Weapon && ((Weapon) toUpgrade).hasGoodEnchant())
-                    || (toUpgrade instanceof Armor && ((Armor) toUpgrade).hasGoodGlyph())) {
-                int lossChance;
-                if ((toUpgrade instanceof Weapon && ((Weapon) toUpgrade).enchantHardened)
-                        || (toUpgrade instanceof Armor && ((Armor) toUpgrade).glyphHardened)) {
-                    lossChance = Math.min(100, 10 * (int) Math.pow(2, levelFrom - 6));
-                } else {
-                    lossChance = Math.min(100, 10 * (int) Math.pow(2, levelFrom - 4));
-                }
-
-                if (lossChance >= 10) {
-                    String warn;
-                    if (toUpgrade instanceof Weapon) {
-                        if (((Weapon) toUpgrade).enchantHardened) {
-                            warn = Messages.get(this, "harden", lossChance);
-                        } else {
-                            warn = Messages.get(this, "enchant", lossChance);
-                        }
-                    } else {
-                        if (((Armor) toUpgrade).glyphHardened) {
-                            warn = Messages.get(this, "harden", lossChance);
-                        } else {
-                            warn = Messages.get(this, "glyph", lossChance);
-                        }
-                    }
-                    bottom = addMessage(warn, CharSprite.WARNING, bottom);
+            Weapon weapon = toUpgrade instanceof Weapon ? (Weapon) toUpgrade : null;
+            Armor armor = toUpgrade instanceof Armor ? (Armor) toUpgrade : null;
+            boolean hardened = weapon != null && weapon.enchantHardened || armor != null && armor.glyphHardened;
+            boolean protectedByTalent = weapon != null && weapon.preservesEnchantOnUpgrade();
+            boolean good = weapon != null && weapon.hasGoodEnchant() || armor != null && armor.hasGoodGlyph();
+            boolean curse = toUpgrade.cursedKnown && (weapon != null && weapon.hasCurseEnchant()
+                    || armor != null && armor.hasCurseGlyph());
+            if (!protectedByTalent && (good || hardened && curse)) {
+                int lossChance = EquipableItem.upgradeLossChance(levelFrom, hardened);
+                if (lossChance > 0) {
+                    String key = hardened ? "harden" : weapon != null ? "enchant" : "glyph";
+                    String warning = lossChance == 100 ? Messages.get(this, key + "_lost")
+                            : Messages.get(this, key, lossChance);
+                    bottom = addMessage(warning, CharSprite.WARNING, bottom);
                 }
             }
 
-            if ((toUpgrade.cursed
-                    || (toUpgrade instanceof Weapon && ((Weapon) toUpgrade).hasCurseEnchant())
-                    || (toUpgrade instanceof Armor && ((Armor) toUpgrade).hasCurseGlyph()))
-                    && toUpgrade.cursedKnown) {
+            // 解除穿戴限制和抹去诅咒附魔是两件事。硬化损耗当次不会再抹去附魔。
+            boolean bound = toUpgrade.cursedKnown && toUpgrade.cursed;
+            if (bound || curse) {
+                boolean protectedCurse = curse && (hardened || protectedByTalent);
+                String key;
+                if (protectedCurse) key = bound ? "weaken_only" : "curse_stays";
+                else if (curse) key = bound ? "cursed_weaken" : "remove_curse";
+                else key = weapon != null || armor != null ? "unbind" : "cursed";
+                bottom = addMessage(Messages.get(this, key),
+                        protectedCurse && !bound ? CharSprite.WARNING : CharSprite.POSITIVE, bottom);
 
-                if (toUpgrade.cursed && (toUpgrade instanceof Weapon && ((Weapon) toUpgrade).hasCurseEnchant())
-                        || (toUpgrade instanceof Armor && ((Armor) toUpgrade).hasCurseGlyph())){
-                    bottom = addMessage(Messages.get(this, "cursed_weaken"), CharSprite.POSITIVE, bottom);
-                } else {
-                    bottom = addMessage(Messages.get(this, "cursed"), CharSprite.POSITIVE, bottom);
-                }
-
-                if (curseInfused) {
+                if (curseInfused && !protectedCurse) {
                     bottom = addMessage(Messages.get(this, "curse_infusion"), CharSprite.WARNING, bottom);
                 }
             }

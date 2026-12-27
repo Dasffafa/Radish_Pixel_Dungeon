@@ -344,10 +344,12 @@ public class WandOfLivingEarth extends DamageWand {
 				this.wandLevel = wandLevel;
 				HT = 16 + 8 * wandLevel;
 			}
-			if (HP != 0){
-				sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(healthToAdd), FloatingText.HEALING);
+			if (HP == 0) {
+				// 刚召唤时设置初始生命，此时还不是存活的角色。
+				HP = Math.min(HT, healthToAdd);
+			} else {
+				heal(healthToAdd);
 			}
-			HP = Math.min(HT, HP + healthToAdd);
 			//half of hero's evasion
 			defenseSkill = (hero.lvl + 4)/2;
 		}
@@ -376,8 +378,13 @@ public class WandOfLivingEarth extends DamageWand {
 		}
 
 		@Override
+		public String journalDesc() {
+			return super.description();
+		}
+
+		@Override
 		public String description() {
-			return Messages.get(this, "desc", wandLevel, 3 + 3*wandLevel);
+			return journalDesc() + "\n\n" + Messages.get(this, "defense", wandLevel, 3 + 3*wandLevel);
 		}
 		
 		{

@@ -486,51 +486,34 @@ abstract public class Weapon extends KindOfWeapon {
 		return 0;
 	}
 	
+	public boolean preservesEnchantOnUpgrade() {
+		return Dungeon.hero != null && Dungeon.hero.hasSubClass(HeroSubClasses.LITTLE_KNIGHT)
+				&& Dungeon.hero.pointsInTalent(Talent.WET_ENCHANT) >= 3;
+	}
+
 	@Override
-		public Item upgrade() {
-			return upgrade(false);
+	public Item upgrade() {
+		return upgrade(false);
+	}
+
+	public Item upgrade(boolean enchant) {
+		if (enchantment instanceof Refined) return this;
+
+		if (enchant) {
+			if (enchantment == null) enchant();
+		} else if (enchantment != null && !preservesEnchantOnUpgrade()) {
+			if (enchantHardened) {
+				if (rollUpgradeLoss(true)) enchantHardened = false;
+			} else if (hasCurseEnchant()) {
+				if (Random.Int(3) == 0) enchant(null);
+			} else if (rollUpgradeLoss(false)) {
+				enchant(null);
+			}
 		}
 
-		public Item upgrade(boolean enchant ) {
-
-			// 精制附魔：性能更好，但无法再升级
-			if (enchantment instanceof Refined) {
-				return this;
-			}
-
-			if (enchant){
-				if (enchantment == null){
-					enchant();
-				}
-			} else if (enchantment != null) {
-				// 小骑士濡湿附魔+3天赋：升级不移除附魔
-				boolean wontLose = false;
-                if (Dungeon.hero != null && Dungeon.hero.hasSubClass(HeroSubClasses.LITTLE_KNIGHT)) {
-					wontLose = Dungeon.hero.pointsInTalent(Talent.WET_ENCHANT) >= 3;
-				}
-			
-				if (!wontLose) {
-					//chance to lose harden buff is 10/20/40/80/100% when upgrading from +6/7/8/9/10
-					if (enchantHardened){
-						if (level() >= 6 && Random.Float(10) < Math.pow(2, level()-6)){
-							enchantHardened = false;
-						}
-
-					//chance to remove curse is a static 33%
-					} else if (hasCurseEnchant()) {
-						if (Random.Int(3) == 0) enchant(null);
-
-					//otherwise chance to lose enchant is 10/20/40/80/100% when upgrading from +4/5/6/7/8
-					} else if (level() >= 4 && Random.Float(10) < Math.pow(2, level()-4)){
-						enchant(null);
-					}
-				}
-			}
-		
-			cursed = false;
-
-			return super.upgrade();
-		}
+		cursed = false;
+		return super.upgrade();
+	}
 	
 	@Override
 	public String name() {

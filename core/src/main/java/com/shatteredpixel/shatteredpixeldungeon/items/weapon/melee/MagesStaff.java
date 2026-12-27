@@ -348,35 +348,26 @@ public class MagesStaff extends MeleeWeapon {
 
 	@Override
 	public int proc(Char attacker, Char defender, int damage) {
-		// 线路串联：手持老魔杖时近战伤害翻倍
-		if (attacker instanceof Hero
-				&& ((Hero) attacker).hasSubClass(HeroSubClasses.ARTIFICER)
-				&& ((Hero) attacker).pointsInTalent(Talent.CIRCUIT_CHAIN) > 0) {
+		if (!(attacker instanceof Hero)) return super.proc(attacker, defender, damage);
+
+		Hero hero = (Hero) attacker;
+		if (hero.hasSubClass(HeroSubClasses.ARTIFICER) && hero.hasTalent(Talent.CIRCUIT_CHAIN)) {
 			damage *= 2;
 		}
-		if (attacker instanceof Hero && ((Hero) attacker).hasTalent(Talent.MYSTICAL_CHARGE)){
-			Hero hero = (Hero) attacker;
+		if (hero.hasTalent(Talent.MYSTICAL_CHARGE)){
 			ArtifactRecharge.chargeArtifacts(hero, hero.pointsInTalent(Talent.MYSTICAL_CHARGE)/2f);
 		}
 
-		//短棍格斗-T1
-        if ((wand != null && attacker instanceof Hero && ((Hero)attacker).hasSubClass(HeroSubClasses.BATTLEMAGE))
-                || hero.pointsInTalent(Talent.MAGIC_STICK) >= 1) {
-			if (wand.curCharges < wand.maxCharges) wand.partialCharge += 0.5f;
-			ScrollOfRecharging.charge(attacker);
-			wand.onHit(this, attacker, defender, damage, true);
-		}
-
-		//短棍格斗-T2
-		if (hero.pointsInTalent(Talent.MAGIC_STICK) >= 2){
+		// 旧档的短棍格斗与战斗法师共用下方的杖芯效果，单次命中只能结算一次。
+		int legacy = hero.pointsInTalent(Talent.MAGIC_STICK);
+		if (legacy >= 2){
 			if(Random.Int(100) <= 15 &&
 					hero.buff(AfterImage.AnotabsoluteEvasion.class) == null){
 				Buff.affect(hero, AfterImage.AnotabsoluteEvasion.class);
 			}
 		}
 
-		//短棍格斗-T3
-		if (hero.pointsInTalent(Talent.MAGIC_STICK) >= 3){
+		if (legacy >= 3){
 			if(Random.Float() <= 0.3f){
 				switch (Random.Int(5)){
 					case 2:
@@ -395,29 +386,23 @@ public class MagesStaff extends MeleeWeapon {
 			}
 		}
 
-		// 战法4-3 老魔杖闪避：近战攻击后概率获得闪避机动，物理伤害加成
 		if (hero.hasTalent(Talent.WAND_DODGE) && wand != null) {
 			int points = hero.pointsInTalent(Talent.WAND_DODGE);
-			// 闪避概率：+2:15%, +3:20%, +4:25%
-			int dodgeChance = 10 + points * 5;
-			if (Random.Int(100) < dodgeChance && hero.buff(AfterImage.AnotabsoluteEvasion.class) == null) {
+			if (Random.Int(100) < 5 + points * 5 && hero.buff(AfterImage.AnotabsoluteEvasion.class) == null) {
 				Buff.affect(hero, AfterImage.AnotabsoluteEvasion.class);
 			}
-			// 物理伤害加成：+2:4, +3:6, +4:8
-			int bonusDamage = points * 2;
-			damage += bonusDamage;
+			damage += points * 2;
 		}
 
 		Talent.EmpoweredStrikeTracker empoweredStrike = attacker.buff(Talent.EmpoweredStrikeTracker.class);
 		if (empoweredStrike != null){
-			damage = Math.round( damage * (1f + Dungeon.hero.pointsInTalent(Talent.EMPOWERED_STRIKE)/6f));
+			damage = Math.round( damage * (1f + hero.pointsInTalent(Talent.EMPOWERED_STRIKE)/6f));
 		}
 
-		if (wand != null &&
-                attacker instanceof Hero && ((Hero)attacker).hasSubClass(HeroSubClasses.BATTLEMAGE)) {
+		if (wand != null && (hero.hasSubClass(HeroSubClasses.BATTLEMAGE) || legacy >= 1)) {
 			if (wand.curCharges < wand.maxCharges) wand.partialCharge += 0.5f;
-			ScrollOfRecharging.charge((Hero)attacker);
-			wand.onHit(this, attacker, defender, damage);
+			ScrollOfRecharging.charge(hero);
+			wand.onHit(this, hero, defender, damage, true);
 		}
 
 		if (empoweredStrike != null){

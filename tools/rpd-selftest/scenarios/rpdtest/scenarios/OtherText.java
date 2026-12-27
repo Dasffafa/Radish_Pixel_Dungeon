@@ -34,8 +34,12 @@ public class OtherText implements Scenario {
 		boolean zh = language == Languages.CHINESE;
 		Deminion.Sigil sigil = new Deminion.Sigil();
 		sigil.extendDuration(6);
-		h.check(readable(sigil.desc(), zh) && sigil.desc().contains("50%") && sigil.desc().contains("30%")
-				&& sigil.desc().contains(sigil.iconTextDisplay()), language + " 恶魔烙印百分号和计时");
+		String mark = sigil.journalDesc();
+		h.check(readable(mark, zh) && mark.contains(zh ? "脖子背后" : "back of your neck")
+				&& !mark.matches("(?s).*[0-9%].*") && !mark.contains(zh ? "火晶花" : "fire crystal"),
+				language + " 烙印保留原稿，不列出联动");
+		h.check(sigil.desc().startsWith(mark + "\n\n") && sigil.desc().contains(sigil.iconTextDisplay())
+				&& !sigil.desc().contains("%"), language + " 战斗中烙印另起一段显示倒计时");
 		h.check(readable(new Fury().desc(), zh) && new Fury().desc().contains("50%"), language + " 愤怒");
 		h.check(readable(Talent.GATHER.desc(), zh) && Talent.GATHER.desc().contains("75%"), language + " 聚集");
 		h.check(readable(new Talent.HIGHGRSS_SPEED().desc(), zh), language + " 高草加速");

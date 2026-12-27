@@ -160,6 +160,11 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 	}
 
 	@Override
+	public String journalDesc() {
+		return super.description();
+	}
+
+	@Override
 	public String description() {
 		String text = super.description() + "\n\n";
 		if (payload != null) text += Messages.get(this, "glow_" + payload.name()) + "\n";

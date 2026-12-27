@@ -370,6 +370,11 @@ public class Berserk extends Buff implements ActionIndicator.Action {
 	}
 
 	@Override
+	public String journalDesc() {
+		return journalText("angered_desc");
+	}
+
+	@Override
 	public String desc() {
 		float dispDamage = ((int)damageFactor(10000) / 100f) - 100f;
 		switch (state){

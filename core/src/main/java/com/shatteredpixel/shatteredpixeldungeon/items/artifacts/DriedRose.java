@@ -20,6 +20,7 @@
  */
 
 package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HealingBlocked;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.RegionBoss;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
@@ -38,7 +39,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MoveCount;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
@@ -323,8 +323,7 @@ public class DriedRose extends Artifact {
 			}
 		} else if (ghost.HP < ghost.HT) {
 			int heal = Math.round((1 + level()/3f)*amount);
-			ghost.HP = Math.min( ghost.HT, ghost.HP + heal);
-			ghost.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(heal), FloatingText.HEALING);
+			ghost.heal(heal);
 			updateQuickslot();
 		}
 	}
@@ -415,14 +414,13 @@ public class DriedRose extends Artifact {
 				//heals to full over 500 turns
 				LockedFloor lock = target.buff(LockedFloor.class);
 				if (ghost.HP < ghost.HT && (lock == null || lock.regenOn())) {
-					float toGain=(ghost.HT / 500f) * RingOfEnergy.artifactChargeMultiplier(target);
-					if (target.buff(MoveCount.class)!=null)
-						toGain*=target.buff(MoveCount.class).chargeMultiplier(Dungeon.hero);
+					if (HealingBlocked.isBlocked(ghost)) return true;
+					float toGain=(ghost.HT / 500f) * RingOfEnergy.timedArtifactChargeMultiplier(target);
 					partialCharge += toGain;
 					updateQuickslot();
 
 					if (partialCharge > 1) {
-						ghost.HP++;
+						ghost.heal(1, false);
 						partialCharge--;
 					}
 				} else {
@@ -440,7 +438,7 @@ public class DriedRose extends Artifact {
 					&& target.buff(MagicImmune.class) == null
 					&& (lock == null || lock.regenOn())) {
 				//500 turns to a full charge
-				partialCharge += (1/5f * RingOfEnergy.artifactChargeMultiplier(target));
+				partialCharge += (1/5f * RingOfEnergy.timedArtifactChargeMultiplier(target));
 				if (partialCharge > 1){
 					charge++;
 					partialCharge--;

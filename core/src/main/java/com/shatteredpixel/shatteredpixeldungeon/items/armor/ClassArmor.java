@@ -118,6 +118,7 @@ abstract public class ClassArmor extends Armor {
 		classArmor.tier = armor.tier;
 		classArmor.augment = armor.augment;
 		classArmor.inscribe( armor.glyph );
+		classArmor.glyphHardened = armor.glyphHardened;
 		classArmor.cursed = armor.cursed;
 		classArmor.curseInfusionBonus = armor.curseInfusionBonus;
 		classArmor.masteryPotionBonus = armor.masteryPotionBonus;
@@ -229,6 +230,7 @@ abstract public class ClassArmor extends Armor {
 								tier = armor.tier;
 								augment = armor.augment;
 								inscribe( armor.glyph );
+								glyphHardened = armor.glyphHardened;
 								cursed = armor.cursed;
 								curseInfusionBonus = armor.curseInfusionBonus;
 								masteryPotionBonus = armor.masteryPotionBonus;

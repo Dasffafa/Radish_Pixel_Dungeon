@@ -34,6 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CounterBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Haste;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicPoint;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MoveCount;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PhysicalEmpower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Recharging;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RevealedArea;
@@ -1452,20 +1453,24 @@ public class Talent {
 		Buff.affect(hero, ProvokedAngerTracker.class, 5f);
 	}
 
+	// 只修正法杖和神器按回合积攒的充能，不影响直接补充、经验奖励或圣杯回血。
+	public static float naturalChargeMultiplier(Char owner) {
+		if (!(owner instanceof Hero)) return 1f;
+		Hero hero = (Hero) owner;
+		float rate = 1f - 0.15f * hero.pointsInTalent(SUPERSTITION);
+		MoveCount moves = hero.buff(MoveCount.class);
+		return moves == null ? rate : rate * moves.chargeMultiplier(hero);
+	}
+
 	public static void onFoodEaten( Hero hero, float foodVal, Item foodSource ){
 		EventManager.emit(new HeroEatFoodEvent(hero, foodVal, foodSource));
-		if (hero.hasTalent(HEARTY_MEAL)){
-			//3/5 HP healed, when hero is below 25% health
-			if (hero.HP <= hero.HT/4) {
-				hero.HP = Math.min(hero.HP + 1 + 2 * hero.pointsInTalent(HEARTY_MEAL), hero.HT);
-				hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 1+hero.pointsInTalent(HEARTY_MEAL));
-				//2/3 HP healed, when hero is below 50% health
-			} else if (hero.HP <= hero.HT/2){
-				hero.HP = Math.min(hero.HP + 1 + hero.pointsInTalent(HEARTY_MEAL), hero.HT);
-				hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), hero.pointsInTalent(HEARTY_MEAL));
+		if (hero.hasTalent(HEARTY_MEAL) && hero.HP <= hero.HT/2) {
+			int points = hero.pointsInTalent(HEARTY_MEAL);
+			boolean critical = hero.HP <= hero.HT/4;
+			if (hero.heal(1 + (critical ? 2 : 1) * points, false) > 0) {
+				hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), critical ? 1 + points : points);
 			}
 		}
-
 		//餐前祈祷
 		if (hero.hasTalent(PRAYER_BEFORE_MEALS)){
 			Belief belief = Dungeon.hero.buff(Belief.class);
@@ -1734,12 +1739,8 @@ public class Talent {
 
 		if (hero.hasTalent(THIRSTY_BLADE) && hero.buff(ThirstyBladeCooldown.class) == null){
 			int restoration = Math.round(dmg* hero.pointsInTalent(THIRSTY_BLADE)*0.02f);
-			if (restoration > 0) {
-				int preHp=hero.HP;
-				hero.HP = Math.min(hero.HT, hero.HP + restoration);
-				hero.sprite.showStatus(CharSprite.POSITIVE, "+%dHP", hero.HP-preHp);
+			if (hero.heal(restoration) > 0) {
 				hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 1);
-				// 添加20回合冷却
 				Buff.affect(hero, ThirstyBladeCooldown.class, 20f);
 			}
 		}

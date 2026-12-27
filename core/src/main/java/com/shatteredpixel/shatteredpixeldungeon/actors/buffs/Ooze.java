@@ -113,7 +113,7 @@ public class Ooze extends Buff {
                 } else {
                         detach();
                 }
-                if (Dungeon.level.water[target.pos]) {
+                if (!target.flying && Dungeon.level.water[target.pos]) {
                         detach();
                 }
                 return true;

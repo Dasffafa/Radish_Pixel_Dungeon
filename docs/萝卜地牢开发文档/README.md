@@ -21,6 +21,7 @@ AI Agent 应先读项目根目录的 `AGENTS.md`，再按任务查阅本目录�
 | `enchantment-curse-sop.md` | 附魔与诅咒开发检查项 |
 | `PD-生物开发原则.md` | 生物、NPC 与 Boss 的可复用开发原则 |
 | [区域与首领配乐](dungeon-music.md) | 选曲、原配乐兼容与音频验证 |
+| [prose.md](prose.md) | 物品、怪物、状态和天赋的介绍与实战说明 |
 | `changelog_docs.md` | Changelog 撰写指南 |
 
 未实现的架构重构方案和功能设想见 `../萝卜地牢进度文档/重构计划/` 与 `../萝卜地牢进度文档/待办/`。

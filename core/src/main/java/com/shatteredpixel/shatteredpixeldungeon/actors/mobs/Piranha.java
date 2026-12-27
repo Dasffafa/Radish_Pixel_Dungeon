@@ -60,8 +60,8 @@ public class Piranha extends Mob {
 	public Piranha() {
 		super();
 		
-		HP = HT = 10 + Dungeon.ruleDepth() * 5;
-		defenseSkill = 10 + Dungeon.ruleDepth() * 2;
+		HP = HT = 10 + Dungeon.floorScalingDepth() * 5;
+		defenseSkill = 10 + Dungeon.floorScalingDepth() * 2;
 	}
 	
 	@Override
@@ -77,17 +77,17 @@ public class Piranha extends Mob {
 	
 	@Override
 	public int damageRoll() {
-		return Char.combatRoll( Dungeon.ruleDepth(), 4 + Dungeon.ruleDepth() * 2 );
+		return Char.combatRoll( Dungeon.floorScalingDepth(), 4 + Dungeon.floorScalingDepth() * 2 );
 	}
 	
 	@Override
 	public int attackSkill( Char target ) {
-		return 20 + Dungeon.ruleDepth() * 2;
+		return 20 + Dungeon.floorScalingDepth() * 2;
 	}
 	
 	@Override
 	public int drRoll() {
-		return super.drRoll() + Char.combatRoll(0, Dungeon.ruleDepth());
+		return super.drRoll() + Char.combatRoll(0, Dungeon.floorScalingDepth());
 	}
 
 	@Override

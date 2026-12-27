@@ -81,10 +81,10 @@ public class MagicalSleep extends Buff {
 					to_heal*=RingOfBenediction.periodMultiplier(target);
 				}
 			}
-			partial_heal+=to_heal;
+			if (!HealingBlocked.isBlocked(target)) partial_heal += to_heal;
 
 			while (partial_heal>=1f){
-				target.HP = Math.min(target.HP+1, target.HT);
+				target.heal(1, false);
 				partial_heal-=1f;
 			}
 			if (target instanceof  Hero) ((Hero) target).resting = true;

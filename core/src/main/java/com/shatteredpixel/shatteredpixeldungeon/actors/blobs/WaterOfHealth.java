@@ -108,11 +108,8 @@ public class WaterOfHealth extends WellWater {
 		hero.belongings.uncurseEquipped();
 		hero.buff( Hunger.class ).satisfy( Hunger.STARVING );
 
-		if (Dungeon.isChallenged(Challenges.DAMAGE_NO)){
-			hero.heal(Math.min( 1 , hero.HT ));
-			hero.sprite.emitter().start( Speck.factory( Speck.HEALING ), 0.4f, 4 );
-		} else {
-			hero.heal(hero.HT);
+		int healed = hero.heal(Dungeon.isChallenged(Challenges.DAMAGE_NO) ? 1 : hero.HT);
+		if (healed > 0) {
 			hero.sprite.emitter().start( Speck.factory( Speck.HEALING ), 0.4f, 4 );
 		}
 
@@ -120,7 +117,7 @@ public class WaterOfHealth extends WellWater {
 
 		Dungeon.hero.interrupt();
 
-		GLog.p( Messages.get(this, "procced") );
+		GLog.p( Messages.get(this, healed > 0 && hero.HP == hero.HT ? "procced" : "refreshed") );
 
 		return true;
 	}

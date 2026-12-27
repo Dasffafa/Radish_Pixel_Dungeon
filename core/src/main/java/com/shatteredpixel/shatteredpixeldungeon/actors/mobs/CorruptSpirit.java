@@ -25,7 +25,7 @@ public class CorruptSpirit extends Mob {
 	{
 		spriteClass = WraithSprite.class;
 
-		HP = HT = 10 + Dungeon.ruleDepth() * 2;
+		HP = HT = 10 + Dungeon.floorScalingDepth() * 2;
 		EXP = 0;
 		maxLvl = -2;
 
@@ -134,7 +134,7 @@ public class CorruptSpirit extends Mob {
 		int spawned = 0;
 		for (int i = 0; i < spawnPositions.size() && spawned < count; i++) {
 			CorruptSpirit spirit = new CorruptSpirit();
-			int level = Dungeon.ruleDepth();
+			int level = Dungeon.floorScalingDepth();
 			spirit.adjustStats(level);
 			spirit.HP = spirit.HT;
 			spirit.pos = spawnPositions.get(i);

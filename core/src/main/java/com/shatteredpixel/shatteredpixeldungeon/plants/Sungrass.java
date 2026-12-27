@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Healing;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HealingBlocked;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
@@ -89,6 +90,11 @@ public class Sungrass extends Plant {
 		public boolean act() {
 			if (target.pos != pos) {
 				detach();
+				return true;
+			}
+			if (HealingBlocked.isBlocked(target)) {
+				spend(STEP);
+				return true;
 			}
 
 			//for the hero, full heal takes ~50/93/111/120 turns at levels 1/10/20/30

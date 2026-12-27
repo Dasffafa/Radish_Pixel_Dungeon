@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SacrificialFire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.EbonyMimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GoldenMimic;
@@ -42,6 +43,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Ghost;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branch;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Torch;
@@ -133,6 +135,12 @@ public abstract class RegularLevel extends Level {
 		
 	}
 
+	// 扩层后每区已有五个普通楼层。经典布局和支线继续沿用各自的旧配额。
+	private static boolean expandedMainFloor() {
+		return Dungeon.layout == FloorLayout.EXPANDED && Branches.MAIN.equals(Dungeon.branchId)
+				&& Dungeon.depth > 0 && Dungeon.depth < Dungeon.layout.last && !Dungeon.layout.boss(Dungeon.depth);
+	}
+
 	protected ArrayList<Room> initRooms() {
 		ArrayList<Room> initRooms = new ArrayList<>();
 		initRooms.add(roomEntrance = EntranceRoom.createEntrance());
@@ -151,17 +159,10 @@ public abstract class RegularLevel extends Level {
 			roomExit = null;
 		}
 
-		// 区域难度和原有掉落表使用同一进度
-		int region = (Dungeon.ruleDepth() - 1) / 5 + 1;
-
-		// 每区平均房间数增加：1/1/2/2/2
-		int roomIncrement = 0;
-		if (region >= 3) roomIncrement = 2;
-		else if (region >= 1) roomIncrement = 1;
-
-		//force max special rooms and add one more for large levels
 		int standards = standardRooms(feeling == Feeling.LARGE);
-		standards += roomIncrement;
+		if (!expandedMainFloor()) {
+			standards += Dungeon.ruleDepth() >= 11 ? 2 : 1;
+		}
 
 		if (feeling == Feeling.LARGE) {
 			standards = (int) Math.ceil(standards * 1.5f);
@@ -277,10 +278,16 @@ public abstract class RegularLevel extends Level {
 	
 	@Override
 	protected void createMobs() {
-		//on floor 1, 8 pre-set mobs are created so the player can get level 2.
-		int mobsToSpawn = Dungeon.depth == 1 ? 8-1 : mobLimit();//一层只生成 7 个怪物 配合额外两个达到一层额外一个
-
-		mobsToSpawn += 2;
+		boolean expanded = expandedMainFloor();
+		int mobsToSpawn;
+		int firstFloorExpNeeded = 0;
+		if (Dungeon.depth == 1) {
+			mobsToSpawn = expanded ? 8 : 9;
+			if (expanded) firstFloorExpNeeded = Hero.maxExp(1);
+		} else {
+			mobsToSpawn = mobLimit();
+			if (!expanded) mobsToSpawn += 2;
+		}
 
 		ArrayList<Room> stdRooms = new ArrayList<>();
 		for (Room room : rooms) {
@@ -326,6 +333,14 @@ public abstract class RegularLevel extends Level {
 			if (tries >= 0) {
 				mobsToSpawn--;
 				mobs.add(mob);
+				// 首层不会补怪。六只一轮中只有一条蛇，八只可能凑不齐升到二级的经验。
+				if (firstFloorExpNeeded > 0) {
+					firstFloorExpNeeded -= mob.EXP;
+					if (mobsToSpawn == 0 && firstFloorExpNeeded > 0) {
+						mobsToSpawn = 1;
+						firstFloorExpNeeded = 0;
+					}
+				}
 				mob = null;
 
 				//chance to add a second mob to this room, except on floor 1

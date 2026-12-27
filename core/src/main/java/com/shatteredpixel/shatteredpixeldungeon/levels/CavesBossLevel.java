@@ -37,6 +37,7 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM300;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Pylon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Sheep;
 import com.shatteredpixel.shatteredpixeldungeon.effects.BlobEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
@@ -277,32 +278,62 @@ public class CavesBossLevel extends Level {
 		super.occupyCell(ch);
 	}
 
+	private int bossLanding(int entrance) {
+		ArrayList<Integer> free = new ArrayList<>();
+		ArrayList<Integer> sheep = new ArrayList<>();
+		for (Point p : mainArena.getPoints()) {
+			int cell = pointToCell(p);
+			// 封门时入口会变成墙，相邻格原有的 2×2 空间不一定还在。
+			if (distance(cell, entrance) <= 1 || !openSpace[cell] || !passable[cell]
+					|| map[cell] == Terrain.EMPTY_SP) continue;
+			Char occupant = Actor.findChar(cell);
+			if (occupant == null) free.add(cell);
+			else if (occupant instanceof Sheep) sheep.add(cell);
+		}
+		if (!free.isEmpty()) return Random.element(free);
+		return sheep.isEmpty() ? -1 : Random.element(sheep);
+	}
+
 	@Override
 	public void seal() {
+		if (locked) return;
+
+		// 先确认楼梯上的角色、物品和首领都有去处。场地满时留到下次靠近电塔再试，
+		// 否则这个回合退不出去，连羊群自己的消失倒计时也无法推进。
+		int entrance = entrance();
+		Heap heap = heaps.get(entrance);
+		Char ch = Actor.findChar(entrance);
+		ArrayList<Integer> neighbors = new ArrayList<>();
+		ArrayList<Integer> free = new ArrayList<>();
+		for (int offset : PathFinder.NEIGHBOURS8) {
+			int cell = entrance + offset;
+			if (!passable[cell]) continue;
+			neighbors.add(cell);
+			if (Actor.findChar(cell) == null) free.add(cell);
+		}
+		if (heap != null && neighbors.isEmpty() || ch != null && free.isEmpty()) return;
+		int moveTo = ch == null ? -1 : Random.element(free);
+		int landing = bossLanding(entrance);
+		if (landing == -1) return;
+
 		super.seal();
 		Statistics.qualifiedForBossChallengeBadge = true;
-
-		int entrance = entrance();
-		set( entrance, Terrain.WALL );
-
-		Heap heap = Dungeon.level.heaps.get( entrance );
-		while (heap != null && !heap.isEmpty()) {
-			int n;
-			do {
-				n = entrance + PathFinder.NEIGHBOURS8[Random.Int(8)];
-			} while (!Dungeon.level.passable[n]);
-			Heap dropped = Dungeon.level.drop(heap.pickUp(), n);
-			dropped.seen = heap.seen;
+		set(entrance, Terrain.WALL);
+		if (ch != null) {
+			ch.pos = moveTo;
+			if (ch.sprite != null) ch.sprite.place(moveTo);
 		}
 
-		Char ch = Actor.findChar( entrance );
-		if (ch != null) {
-			int n;
-			do {
-				n = entrance + PathFinder.NEIGHBOURS8[Random.Int( 8 )];
-			} while (!Dungeon.level.passable[n]);
-			ch.pos = n;
-			ch.sprite.place(n);
+		Char occupant = Actor.findChar(landing);
+		if (occupant instanceof Sheep) occupant.die(null);
+		DM300 boss = new DM300();
+		boss.state = boss.WANDERING;
+		boss.pos = landing;
+		GameScene.add(boss);
+
+		while (heap != null && !heap.isEmpty()) {
+			Heap dropped = drop(heap.pickUp(), Random.element(neighbors));
+			dropped.seen = heap.seen;
 		}
 
 		GameScene.updateMap( entrance );
@@ -311,13 +342,6 @@ public class CavesBossLevel extends Level {
 		CellEmitter.get( entrance ).start( Speck.factory( Speck.ROCK ), 0.07f, 10 );
 		PixelScene.shake( 3, 0.7f );
 		Sample.INSTANCE.play( Assets.Sounds.ROCKS );
-
-		DM300 boss = new DM300();
-		boss.state = boss.WANDERING;
-		do {
-			boss.pos = pointToCell(Random.element(mainArena.getPoints()));
-		} while (!openSpace[boss.pos] || map[boss.pos] == Terrain.EMPTY_SP || Actor.findChar(boss.pos) != null);
-		GameScene.add( boss );
 
 		Game.runOnRenderThread(new Callback() {
 			@Override

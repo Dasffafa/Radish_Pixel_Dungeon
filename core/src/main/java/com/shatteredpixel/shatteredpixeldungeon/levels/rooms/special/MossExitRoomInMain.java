@@ -63,7 +63,8 @@ public class MossExitRoomInMain extends SpecialRoom {
                 "moss:main-3", Branches.MOSS, 2);
         level.transitions.add(gate);
         com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialStairs.add(level, gate).oneWay();
-        Painter.set(level, entranceCell, Terrain.EMPTY);
+        // 出口由独立贴图绘制，下面保留可通行地面，避免铺草、铺水或埋陷阱。
+        Painter.set(level, entranceCell, Terrain.CUSTOM_DECO_EMPTY);
 
         OneWayPortalVisual vis = new OneWayPortalVisual();
         vis.pos(center.x, center.y);
@@ -109,7 +110,12 @@ public class MossExitRoomInMain extends SpecialRoom {
                 transition.destDepth = 2;
                 transition.type = LevelTransition.Type.BRANCH_ENTRANCE;
                 SpecialStairs.add(level, transition).oneWay();
-                Painter.set(level, transition.cell(), Terrain.EMPTY);
+                // 旧档可能先按高草构建视野和通行表，改地形时同步更新这些标记。
+                // 正常楼梯读档时保留蛛网等地表效果重新建立的标记。
+                int cell = transition.cell();
+                if (level.map[cell] != Terrain.CUSTOM_DECO_EMPTY || level.traps.get(cell) != null) {
+                    Level.set(cell, Terrain.CUSTOM_DECO_EMPTY, level);
+                }
                 return;
             }
         }

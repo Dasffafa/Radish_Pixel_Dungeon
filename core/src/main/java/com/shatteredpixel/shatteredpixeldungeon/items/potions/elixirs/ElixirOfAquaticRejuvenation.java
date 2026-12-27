@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HealingBlocked;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.AfterGlow;
@@ -76,7 +77,8 @@ public class ElixirOfAquaticRejuvenation extends Elixir {
 		@Override
 		public boolean act() {
 
-			if (!target.flying && Dungeon.level.water[target.pos] && target.HP < target.HT){
+			if (!target.flying && Dungeon.level.water[target.pos] && target.HP < target.HT
+					&& !HealingBlocked.isBlocked(target)) {
 				float healAmt = target.HT/50f;
 				if (target == Dungeon.hero ){
 					Buff ben=Dungeon.hero.buff(RingOfBenediction.Benediction.class);

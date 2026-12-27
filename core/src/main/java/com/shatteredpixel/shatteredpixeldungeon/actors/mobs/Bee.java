@@ -27,8 +27,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
-import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.BeeSprite;
 import com.watabou.utils.Bundle;
@@ -84,17 +82,7 @@ public class Bee extends Mob {
 	}
 	
 	public void spawnForSummon() {
-		int depth = Dungeon.scalingDepth();
-		if (Branches.CONVICT.equals(Dungeon.branchId) && Dungeon.level != null) {
-			// 支线层号独立，召唤强度按返程楼梯对应的主线层计算，登顶挑战的层级优先。
-			for (LevelTransition stair : Dungeon.level.transitions) {
-				if (stair.direction == LevelTransition.Direction.UP && Branches.MAIN.equals(stair.destBranch)) {
-					depth = Math.max(depth, Dungeon.layout.rules(stair.destDepth));
-					break;
-				}
-			}
-		}
-		spawn(depth);
+		spawn(Dungeon.scalingDepth());
 	}
 
 	public void spawn( int level ) {
