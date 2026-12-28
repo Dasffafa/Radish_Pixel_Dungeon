@@ -1082,7 +1082,7 @@ public abstract class Char extends Actor {
 
         if (!damageType.ignoresShields()) {
             for (ShieldBuff s : buffs(ShieldBuff.class)) {
-                dmg = s.absorbDamage(dmg);
+                dmg = s.absorbIncomingDamage(dmg);
                 if (dmg == 0) break;
             }
 

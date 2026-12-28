@@ -28,9 +28,7 @@ import com.watabou.noosa.TextureFilm;
 public class DruidBearSprite extends MobSprite {
 
 	{
-		shadowWidth  = 1.2f;
-		shadowHeight = 1.2f;
-		shadowOffset = 1.2f;
+		shadowWidth = 0.85f;
 	}
 
 	public DruidBearSprite() {

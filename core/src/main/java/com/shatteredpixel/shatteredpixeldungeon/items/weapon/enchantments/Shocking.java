@@ -86,19 +86,23 @@ public class Shocking extends Weapon.Enchantment {
 	
 	public static void arc( Char attacker, Char defender, int dist, ArrayList<Char> affected, ArrayList<Lightning.Arc> arcs ) {
 		
+		// 各次寻路共用距离表。先收齐当前落点的分支，再从下一个落点继续传电。
+		boolean[] passable = BArray.not(Dungeon.level.solid, null);
+		int start = affected.size();
 		affected.add(defender);
-		
-		defender.sprite.centerEmitter().burst(SparkParticle.FACTORY, 3);
-		defender.sprite.flash();
-		
-		PathFinder.buildDistanceMap( defender.pos, BArray.not( Dungeon.level.solid, null ), dist );
-		for (int i = 0; i < PathFinder.distance.length; i++) {
-			if (PathFinder.distance[i] < Integer.MAX_VALUE) {
-				Char n = Actor.findChar(i);
-				if (n != null && n != attacker && !affected.contains(n)) {
-					arcs.add(new Lightning.Arc(defender.sprite.center(), n.sprite.center()));
-					arc(attacker, n, (Dungeon.level.water[n.pos] && !n.flying) ? 2 : 1, affected, arcs);
-				}
+		for (int i = start; i < affected.size(); i++) {
+			Char from = affected.get(i);
+			from.sprite.centerEmitter().burst(SparkParticle.FACTORY, 3);
+			from.sprite.flash();
+
+			int range = from == defender ? dist : (Dungeon.level.water[from.pos] && !from.flying ? 2 : 1);
+			PathFinder.buildDistanceMap(from.pos, passable, range);
+			for (int cell = 0; cell < PathFinder.distance.length; cell++) {
+				if (PathFinder.distance[cell] == Integer.MAX_VALUE) continue;
+				Char next = Actor.findChar(cell);
+				if (next == null || next == attacker || affected.contains(next)) continue;
+				affected.add(next);
+				arcs.add(new Lightning.Arc(from.sprite.center(), next.sprite.center()));
 			}
 		}
 	}

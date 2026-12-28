@@ -165,12 +165,16 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 		showWarning();
 	}
 
+	protected int[] warningCells() {
+		return area;
+	}
+
 	protected final void showWarning() {
 		final int id = ++warningId;
 		final Level level = Dungeon.level;
 		if (pending == null || sprite == null || sprite.parent == null || level == null) return;
 		BooleanSupplier valid = () -> warningId == id && isAlive() && Dungeon.level == level && level.mobs.contains(this);
-		for (int cell : area) {
+		for (int cell : warningCells()) {
 			if (!level.insideMap(cell)) continue;
 			TargetedCell warning = warning(cell, valid);
 			warning.visible = level.heroFOV[cell];

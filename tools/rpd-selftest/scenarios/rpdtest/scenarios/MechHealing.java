@@ -103,11 +103,15 @@ public class MechHealing implements Scenario {
 				for (boolean primed : new boolean[]{false, true}) {
 					hero.HP = ally.HP = 10;
 					mech.HP = 600;
+					DwarfMech.Shredded pressure = Buff.affect(hero, DwarfMech.Shredded.class);
+					Buff.affect(hero, Poison.class).set(5);
 					Buff.affect(mech, Poison.class).set(5);
 					Buff.affect(mech, Weakness.class, 5f);
 					Buff.affect(mech, Blindness.class, 5f);
 					h.require(mech.buff(Poison.class) != null && mech.buff(Weakness.class) != null, "确实挂有负面效果");
 					detonate(primed);
+					h.check(hero.buff(DwarfMech.Shredded.class) == pressure && pressure != null
+							&& hero.buff(Poison.class) == null, "再生炸弹解毒但保留巨兽威压，预热 " + primed);
 					int expected = (challenge ? 18 : 94) / (primed ? 2 : 1);
 					h.check(remaining(hero) == expected && remaining(ally) == (primed ? 47 : 94),
 							"伤痛难愈 " + challenge + " 预热 " + primed + "，英雄 " + remaining(hero) + "，盟友 " + remaining(ally));

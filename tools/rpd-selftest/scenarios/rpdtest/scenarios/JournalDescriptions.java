@@ -98,8 +98,8 @@ public class JournalDescriptions implements Scenario {
 					String imprint = new Deminion().journalDesc();
 					String mark = zh ? "_烙印_" : "_brand_";
 					h.check(imprint.contains(mark) && imprint.indexOf(mark) == imprint.lastIndexOf(mark)
-							&& new FireCrystalFlower().journalDesc().contains(zh ? "_使与它同阵营的所有恶魔受益_" : "_lend strength to every demon on its side_"),
-							"只标出首个烙印，花的说明标出同阵营限制");
+							&& new FireCrystalFlower().journalDesc().contains(zh ? "_使所有恶魔敌人受益_" : "_lend strength to every hostile demon_"),
+							"只标出首个烙印，火晶花保留原稿对恶魔敌人的提示");
 				}
 			} finally {
 				Messages.setup(old);

@@ -95,8 +95,8 @@ public class MechInterception implements Scenario {
 			int[] area = ((int[]) Reflect.get(mech(), "area")).clone();
 			Arrays.sort(area);
 			int[] floor = {hero-w, hero-1, hero, hero+1, hero+w, hero+w+1, hero+w+2};
-			h.check(Dungeon.level.solid[hero+2*w+1] && Arrays.equals(area, floor) && marks() == floor.length,
-					"镜像不改变预警形状，底部实心墙格除外");
+			h.check(Dungeon.level.solid[hero+2*w+1] && Arrays.equals(area, floor) && marks() == floor.length + 1,
+					"镜像不改变预警形状，底部实心墙格显示但不参与伤害");
 		});
 		h.screenshot("intercept");
 		int before = h.get(() -> Dungeon.hero.HP);

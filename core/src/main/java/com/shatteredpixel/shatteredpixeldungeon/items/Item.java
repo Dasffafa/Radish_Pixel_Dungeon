@@ -221,14 +221,19 @@ public class Item implements Bundlable {
 	}
 	
 	public void execute( Hero hero, String action ) {
+		executeItemAction(hero, action);
+	}
+
+	// 自定义动作要区分能继续使用和被拦截（例如圆球只转了身）。
+	protected final boolean executeItemAction(Hero hero, String action) {
 		if (painted && (AC_DROP.equals(action)
-				|| AC_THROW.equals(action) && !MagicPaper.canThrowPainting(this))) return;
+				|| AC_THROW.equals(action) && !MagicPaper.canThrowPainting(this))) return false;
 
 		// func 4 Muramasa mania
 		// DoggingDog on 20250419
-		if(Dungeon.hero.buff(Muramasa.MuramasaMania.class)!=null && Dungeon.hero !=null){
+		if (hero.buff(Muramasa.MuramasaMania.class) != null) {
 			GLog.n(Messages.get(Muramasa.MuramasaMania.class,"mania"));
-			return;
+			return false;
 		}
 		//
 
@@ -254,7 +259,7 @@ public class Item implements Bundlable {
 		// 圆球皮肤：使用物品前需旋转到默认正前方（丢弃/投掷不在此列，此处仅拦截默认使用动作）
 		if (hero.isSphereSkin() && action != null && action.equals(defaultAction())) {
 			if (hero.sphereRotateTo( 0f )) {
-				return;
+				return false;
 			}
 		}
 		
@@ -271,6 +276,7 @@ public class Item implements Bundlable {
 			}
 			
 		}
+		return true;
 	}
 
 	//can be overridden if default action is variable

@@ -63,7 +63,10 @@ public class TrapHack {
 	}
 
 	public static int terrainFlags(Level level, int cell, int terrain) {
-		if (terrain == Terrain.TRAP && isHacked(level.traps.get(cell))) return Terrain.flags[Terrain.EMPTY];
+		if (terrain == Terrain.TRAP) {
+			Trap trap = level.traps.get(cell);
+			if (isHacked(trap) || trap instanceof DragonScaleTrap) return Terrain.flags[Terrain.EMPTY];
+		}
 		return Terrain.flags[terrain];
 	}
 
@@ -201,6 +204,7 @@ public class TrapHack {
 	}
 
 	public static boolean canTrigger(Trap trap, Char ch) {
+		if (trap instanceof DragonScaleTrap && ch != null && (ch.flying || ch.alignment != Char.Alignment.ENEMY)) return false;
 		if (ch == null) return true;
 		if (isHacked(trap)) {
 			if (ch.alignment != Char.Alignment.ENEMY) return false;

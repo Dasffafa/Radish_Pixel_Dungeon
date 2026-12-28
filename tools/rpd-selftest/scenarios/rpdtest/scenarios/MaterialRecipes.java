@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
 import com.shatteredpixel.shatteredpixeldungeon.items.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.AlchemyMaterial.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.*;
@@ -17,11 +18,13 @@ import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportat
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.PhaseShift;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfBlast;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingStone;
+import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.AlchemyScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.ui.Component;
 import com.watabou.utils.Reflection;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickRecipe;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoItem;
@@ -35,7 +38,7 @@ import java.util.Collections;
 import java.util.HashSet;
 
 public class MaterialRecipes implements Scenario {
-	public String describe() { return "六种怪物材料的配方查询、挑战消耗、炼金指南及药剂挎带"; }
+	public String describe() { return "六种怪物材料的配方、挑战费用、炼金指南与绒布袋"; }
 
 	private void verify(H h, AlchemyMaterial material, Item other, int cost, Class<?> result, int amount) {
 		String label = material.name() + " + " + other.getClass().getSimpleName();
@@ -49,14 +52,13 @@ public class MaterialRecipes implements Scenario {
 		h.check(recipe.energyCost(items) == cost && sample.getClass() == result && sample.quantity() == amount
 				&& material.quantity() == 1 && other.quantity() == 2, label + " 预览与能量");
 		Dungeon.challenges |= Challenges.ALCHEMY_APPRENTICE;
-		h.check(recipe.energyCost(items) == cost + 2 && material.desc().contains(String.valueOf(cost + 2)),
+		h.check(recipe.energyCost(items) == cost + 2,
 				label + " 炼金学徒只加价一次");
 		HeroSubClass subClass = Dungeon.hero.subClass;
 		Dungeon.hero.subClass = HeroSubClasses.ARTIFICER;
 		h.check(recipe.energyCost(items) == cost, label + " 工匠抵消学徒加价");
 		Dungeon.challenges = 0;
-		h.check(recipe.energyCost(items) == Math.max(0, cost - 2)
-				&& material.desc().contains(String.valueOf(Math.max(0, cost - 2))), label + " 工匠的费用最低为零");
+		h.check(recipe.energyCost(items) == Math.max(0, cost - 2), label + " 工匠的费用最低为零");
 		Dungeon.hero.subClass = subClass;
 		Collections.reverse(items);
 		h.check(Recipe.findRecipes(items).contains(recipe), label + " 反序放入");
@@ -80,13 +82,13 @@ public class MaterialRecipes implements Scenario {
 			ArrayList<Item> unknown = new ArrayList<>(Arrays.asList(new LifeDew(), new PotionOfHealing()));
 			h.require(!unknown.get(1).isIdentified(), "配料未鉴定");
 			h.check(Recipe.findRecipes(unknown).isEmpty(), "不能通过试配透露药剂种类");
-			verify(h, new LifeDew(), new PotionOfHealing(), 2, PotionOfShielding.class, 1);
+			verify(h, new LifeDew(), new PotionOfHealing(), 0, PotionOfShielding.class, 1);
 			verify(h, new LifeDew(), new Bomb(), 3, RegrowthBomb.class, 1);
-			verify(h, new SoulThread(), new PotionOfMindVision(), 2, PotionOfMagicalSight.class, 1);
+			verify(h, new SoulThread(), new PotionOfMindVision(), 0, PotionOfMagicalSight.class, 1);
 			verify(h, new SoulThread(), new ScrollOfTeleportation(), 6, PhaseShift.class, 6);
 			verify(h, new ChargedCoil(), new PotionOfParalyticGas(), 6, ShockingBrew.class, 1);
 			verify(h, new ChargedCoil(), new Bomb(), 2, ShockBomb.class, 1);
-			verify(h, new StoneMarrow(), new PotionOfParalyticGas(), 2, PotionOfEarthenArmor.class, 1);
+			verify(h, new StoneMarrow(), new PotionOfParalyticGas(), 0, PotionOfEarthenArmor.class, 1);
 			verify(h, new StoneMarrow(), new ThrowingStone(), 4, StoneOfBlast.class, 1);
 			verify(h, new DragonBlood(), new PotionOfLiquidFlame(), 8, ElixirOfDragonsBlood.class, 1);
 			verify(h, new DragonBlood(), new Bomb(), 1, Firebomb.class, 1);
@@ -108,12 +110,20 @@ public class MaterialRecipes implements Scenario {
 				}
 			}
 			h.check(rows.size() == 12, "手册中12个配方组合可见");
-			PotionBandolier bag = new PotionBandolier();
-			h.require(bag.collect(), "获得药剂挎带");
+			PotionBandolier bandolier = new PotionBandolier();
+			h.require(bandolier.collect(), "获得药剂挎带");
+			VelvetPouch bag = Dungeon.hero.belongings.getItem(VelvetPouch.class);
+			if (bag == null) {
+				bag = new VelvetPouch();
+				h.require(bag.collect(), "获得绒布袋");
+			}
 			for (AlchemyMaterial material : materials()) {
-				h.check(material.isIdentified() && !material.isUpgradable() && !Shopkeeper.canSell(material)
-						&& material.energyVal() == 0, material.name() + " 只能炼金");
-				h.check(material.collect() && bag.contains(material), "自动装入药剂挎带");
+				h.check(material.isIdentified() && !material.isUpgradable() && Shopkeeper.canSell(material)
+						&& material.energyVal() == 3, material.name() + " 可出售和提炼");
+				h.check(material.collect() && bag.contains(material) && !bandolier.canHold(material),
+						material.name() + " 自动装入绒布袋");
+				h.check(Catalog.MISC_CONSUMABLES.items().contains(material.getClass()) && Catalog.isSeen(material.getClass()),
+						material.name() + " 拾取后记入消耗品图鉴");
 			}
 		});
 		h.saveAndReload();
@@ -122,11 +132,17 @@ public class MaterialRecipes implements Scenario {
 			for (AlchemyMaterial material : materials()) {
 				h.world("材料说明", () -> {
 					Item actual = Dungeon.hero.belongings.getItem(material.getClass());
-					h.require(actual != null, "挎带中的材料读档可取");
+					h.require(actual != null && Dungeon.hero.belongings.getItem(VelvetPouch.class).contains(actual),
+							"绒布袋中的材料读档可取");
 					String text = actual.desc();
-					h.check(!actual.name().isEmpty() && text.split("\n\n").length == 3 && !text.contains("!!!")
-							&& !text.contains("NTF")
-							&& !text.contains("%"), lang + " 两条配方 " + actual.name());
+					String expected = Messages.get(actual, "desc");
+					if (actual instanceof LifeDew) expected += "\n\n" + Messages.get(actual, "healing");
+					h.check(!actual.name().isEmpty() && text.split("\n\n").length == 2
+							&& text.equals(expected) && !text.contains("!!!")
+							&& !text.contains("NTF") && !text.contains("%")
+							&& actual.actions(Dungeon.hero).contains(AlchemyMaterial.AC_USE)
+							&& !actual.actionName(AlchemyMaterial.AC_USE, Dungeon.hero).contains("!!!"),
+							lang + " 仅说明来历和用法，配方留在炼金手册 " + actual.name());
 					GameScene.show(new WndInfoItem(actual));
 				});
 				h.frames(5);
@@ -135,7 +151,8 @@ public class MaterialRecipes implements Scenario {
 			}
 		}
 		h.world("在炼金釜中实际合成", () -> {
-			Dungeon.energy = 9;
+			Dungeon.energy = 2;
+			h.require(new PotionOfHealing().identify().collect(), "药剂放入挎带");
 			Bomb bomb = new Bomb();
 			bomb.level(2);
 			h.require(bomb.collect(), "带入强化炸弹");
@@ -154,11 +171,29 @@ public class MaterialRecipes implements Scenario {
 		h.check(h.get(() -> {
 			Reflect.call(Game.scene(), "combine", new Class[]{int.class}, 0);
 			ShockBomb result = Dungeon.hero.belongings.getItem(ShockBomb.class);
-			return result != null && result.level() == 2 && Dungeon.energy == 7
+			return result != null && result.level() == 2 && Dungeon.energy == 0
 					&& Dungeon.hero.belongings.getItem(ChargedCoil.class) == null;
-		}), "挎带中取出线圈，扣2能量，保留炸弹强化");
+		}), "绒布袋中取出线圈，扣2能量，保留炸弹强化");
 		h.frames(8);
 		h.screenshot("coil-result");
+		h.get(() -> {
+			Dungeon.challenges |= Challenges.ALCHEMY_APPRENTICE;
+			AlchemyScene scene = (AlchemyScene) Game.scene();
+			scene.populate(new ArrayList<>(Arrays.asList(new LifeDew(), new PotionOfHealing())), Dungeon.hero.belongings);
+			Component[] buttons = Reflect.get(scene, "combines");
+			h.check(buttons[0].visible && !buttons[0].active, "学徒零能量不可炼制");
+			Dungeon.challenges = 0;
+			Reflect.call(scene, "updateState", new Class<?>[0]);
+			h.check(buttons[0].visible && buttons[0].active, "普通零能量可炼制");
+			return true;
+		});
+		h.frames(5);
+		h.screenshot("free-preview");
+		h.check(h.get(() -> {
+			Reflect.call(Game.scene(), "combine", new Class[]{int.class}, 0);
+			return Dungeon.energy == 0 && Dungeon.hero.belongings.getItem(LifeDew.class) == null
+					&& Dungeon.hero.belongings.getItem(PotionOfShielding.class) != null;
+		}), "零能量炼成，消耗凝露且能量不透支");
 	}
 
 	private AlchemyMaterial[] materials() {

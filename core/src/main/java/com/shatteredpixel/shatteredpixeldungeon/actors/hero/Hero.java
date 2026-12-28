@@ -3142,18 +3142,23 @@ public class Hero extends Char {
 	}
 
 	public String expProgress() {
-		return formatExp(expTenths()) + "/" + maxExp();
+		return exp + "/" + maxExp();
+	}
+
+	// 面板与击杀浮字均显示计入上次余数后，这次能入账的整数点数。
+	public int killExpPoints(int tenths) {
+		return (tenths + expRemainder) / 10;
 	}
 
 	public void earnKillExp(int base, Mob mob) {
 		int tenths = mob.experienceTenths(base);
-		if (tenths > 0 && sprite != null) {
-			sprite.showStatusWithIcon(CharSprite.POSITIVE, formatExp(tenths), FloatingText.EXPERIENCE);
+		int points = killExpPoints(tenths);
+		if (points > 0 && sprite != null) {
+			sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(points), FloatingText.EXPERIENCE);
 		}
 		// 杀怪升级按十分之一点累积。装备充能、鉴定和天赋仍按原经验触发。
-		tenths += expRemainder;
-		expRemainder = tenths % 10;
-		earnExp(base, mob.getClass(), tenths / 10);
+		expRemainder = (tenths + expRemainder) % 10;
+		earnExp(base, mob.getClass(), points);
 	}
 
 	public void earnExp( int exp, Class source ) {

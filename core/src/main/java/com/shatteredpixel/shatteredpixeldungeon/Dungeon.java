@@ -175,14 +175,6 @@ public class Dungeon {
 		LORE_HALLS,
 		LORE_STORS,
 
-		// 同种炼金材料由多种怪物共享一次掉落。
-		MATERIAL_LIFE_DEW,
-		MATERIAL_SOUL_THREAD,
-		MATERIAL_CHARGED_COIL,
-		MATERIAL_STONE_MARROW,
-		MATERIAL_DRAGON_BLOOD,
-		MATERIAL_EMBER_HEART,
-
 		// 入口补给另算。封门复活会重建巨龙，龙核奖励仍按同一局计数。
 		DRAGON_ORB;
 
@@ -673,6 +665,10 @@ public class Dungeon {
 		PathFinder.setMapSize(level.width(), level.height());
 		
 		Dungeon.level = level;
+		// 旧档可能刚打完典狱长，控制器还在地上。
+		if (level instanceof WardenBossLevel && ((WardenBossLevel) level).bossDead()) {
+			Statistics.controllerReadyAt = Math.max(0, Statistics.controllerReadyAt);
+		}
 		com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors.applyLevelFlags(level);
 
 		hero.pos = pos;
@@ -1064,6 +1060,10 @@ public class Dungeon {
 		Morello.refreshWands(hero);
 
 		Statistics.restoreFromBundle( bundle );
+		// 旧档只有典狱长层会生成控制器。过了监狱就补记，避免漏掉暂存宝库、遗失或留在地上的控制器。
+		if (!bundle.contains(Statistics.CONTROLLER_READY) && Statistics.deepestFloor > layout.at(10)) {
+			Statistics.controllerReadyAt = 0;
+		}
 		Generator.restoreFromBundle( bundle );
 
 		generatedLevels.clear();

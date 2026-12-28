@@ -73,7 +73,7 @@ public class ScrollOfTeleportation extends Scroll {
 	//传送相关的空间碎片免疫只在这一处判定：直接调用 appear() 的外部来源也要先过这个方法，
 	//不要在各调用点自己去问 SpaceFragment，否则又会出现有的入口免疫、有的入口漏掉的情况。
 	public static boolean blocksExternalTeleport( Char ch ){
-		if (!SpaceFragment.blocksPassiveDisplacement( ch )){
+		if (!SpaceFragment.isWorn( ch )){
 			return false;
 		}
 		if (ch == Dungeon.hero){

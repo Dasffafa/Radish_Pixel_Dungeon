@@ -13,12 +13,35 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCleansing.Cleanse;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.SoulRend;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.utils.Signal;
 import rpdtest.H;
+import rpdtest.Reflect;
 import rpdtest.Scenario;
+
+import java.util.ArrayList;
+import java.util.Map;
 
 import static rpdtest.scenarios.RegionBossSupport.*;
 
 public class MechControl implements Scenario {
+	private static void checkOrder(H h) {
+		h.frames(6);
+		h.check(h.get(() -> {
+			for (BuffIndicator bar : Reflect.<BuffIndicator[]>getStatic(BuffIndicator.class, "bossInstances")) {
+				if (bar == null) continue;
+				Map<Buff, ?> buttons = Reflect.get(bar, "buffButtons");
+				if (!buttons.containsKey(mech().passiveStatus())) continue;
+				ArrayList<Buff> order = new ArrayList<>(buttons.keySet());
+				return order.size() > 2 && order.get(0) == mech().passiveStatus()
+						&& order.get(1) == mech().buff(DwarfMech.Overdrive.class);
+			}
+			return false;
+		}), "已有屏障时也先显示护盾准备中、狂暴，再显示防护状态");
+	}
+
 	public String describe() { return "机甲受击、停机计时暂停、被动护盾与狂暴顺序"; }
 
 	private static DwarfMech mech() { return find(DwarfMech.class); }
@@ -65,14 +88,36 @@ public class MechControl implements Scenario {
 		h.check(h.get(() -> !mech().sprite.paused), "解控后操作员继续检修动画");
 		advance(h, 2f);
 		h.check(h.get(() -> mech().exposed() && !mech().raging()), "停机最后同刻仍让玩家先行动");
-		advance(h, 0.25f);
+		ArrayList<String> log = new ArrayList<>();
+		Signal.Listener<String> listener = line -> {
+			if (line.startsWith(GLog.WARNING)) log.add(line);
+			return false;
+		};
+		h.get(() -> { GLog.update.add(listener); return null; });
+		try {
+			advance(h, 0.25f);
+		} finally {
+			h.get(() -> { GLog.update.remove(listener); return null; });
+		}
+		int rage = log.indexOf(GLog.WARNING + Messages.get(DwarfMech.class, "enraged"));
+		int shield = log.indexOf(GLog.WARNING + Messages.get(DwarfMech.class, "shield"));
+		h.check(rage >= 0 && shield > rage, "先报狂暴，后报开盾");
 		h.check(h.get(() -> !mech().exposed() && mech().paralysed == 0 && mech().raging()
 				&& mech().buff(DwarfMech.Overdrive.class).cooldown() == 9.75f), "完整停机结束后再狂暴");
+		h.check(h.get(() -> {
+			DwarfMech.Overdrive overdrive = mech().buff(DwarfMech.Overdrive.class);
+			return overdrive.desc().equals(Messages.get(overdrive, "desc", Messages.decimalFormat("#.##", 9.75f)))
+					&& overdrive.iconTextDisplay().equals("10");
+		}), "狂暴说明显示实际剩余 9.75 回合，图标显示 10");
 		h.check(h.get(() -> !mech().sprite.paused), "重启后可正常播放攻击动画");
 		h.check(h.get(() -> mech().buff(Cleanse.class).cooldown() == 4.75f
-				&& mech().buff(BlobImmunity.class).cooldown() == 4.75f && mech().shielding() > 50),
-				"狂暴开盾叠加护盾值，净化与气体免疫只刷新到五回合");
+				&& mech().buff(BlobImmunity.class).cooldown() == 4.75f
+				&& mech().shielding() >= 49 && mech().shielding() <= 50),
+				"狂暴开盾只刷新到 50 点，净化与气体免疫只刷新到五回合");
 		h.screenshot("restart");
+		checkOrder(h);
+		h.saveAndReload();
+		checkOrder(h);
 		MechBattle.reenter(h);
 		h.world("就绪时中魔法睡眠", () -> {
 			Buff.affect(mech(), MagicalSleep.class);

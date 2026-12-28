@@ -13,6 +13,7 @@ import static com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.LOCKED_DOO
 import static com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.WALL;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -366,6 +367,7 @@ public class WardenBossLevel extends Level {
 
 	public void onBossDeath() {
 		bossDead = true;
+		Statistics.controllerReadyAt = Math.max(0, Statistics.controllerReadyAt);
 		for (Mob mob : new ArrayList<>(mobs)) {
 			if (mob instanceof WardenPrototype) {
 				mob.alignment = Char.Alignment.NEUTRAL;

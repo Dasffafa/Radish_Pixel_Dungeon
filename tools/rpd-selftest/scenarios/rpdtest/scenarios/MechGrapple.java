@@ -8,6 +8,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.PrimedBomb;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Chains;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.watabou.noosa.Gizmo;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -141,5 +144,27 @@ public class MechGrapple implements Scenario {
 		h.check(h.get(() -> Dungeon.hero.invisible > 0 && Dungeon.hero.pos == old+3 && mech().pos == old+w
 				&& Dungeon.level.solid[old+2*w] && pending(mech()).equals("null")), "勾中大门后把机甲拉到墙前，不能穿墙");
 		h.screenshot("door");
+
+		MechBattle.reenter(h);
+		aim(h, old, 0);
+		int target = old - w;
+		h.world("预警后让雕像拦住射线", () -> {
+			CityBossLevel.Mech room = (CityBossLevel.Mech) Dungeon.level;
+			int[] positions = Reflect.get(room.statues, "positions");
+			Level.set(positions[0], Terrain.EMPTY_DECO, room);
+			positions[0] = target;
+			Level.set(target, Terrain.STATUE, room);
+			GameScene.updateMap();
+		});
+		advance(h, 1);
+		h.frames(18);
+		h.check(h.get(() -> mech().pos == start && Dungeon.hero.pos == old
+				&& ((CityBossLevel.Mech) Dungeon.level).statues.contains(start + w)
+				&& Dungeon.level.map[target] == Terrain.EMPTY_DECO && pending(mech()).equals("null")),
+				"勾爪拉回沿途的雕像，机甲和玩家留在原地");
+		h.screenshot("hook-statue");
+		h.saveAndReload();
+		h.check(h.get(() -> ((CityBossLevel.Mech) Dungeon.level).statues.contains(start + w)
+				&& Dungeon.level.solid[start + w] && Dungeon.level.passable[target]), "勾回的雕像跨档保持位置和通行性");
 	}
 }

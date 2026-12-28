@@ -1,6 +1,7 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
@@ -75,5 +76,13 @@ public class MechShieldStatus implements Scenario {
 		check(h, "charging", 14);
 		advance(h, 14f);
 		check(h, "restored", 0);
+		h.world("残余屏障只刷新", () -> {
+			for (int before : new int[]{20, 50, 70}) {
+				Buff.detach(mech(), Barrier.class);
+				Buff.affect(mech(), Barrier.class).setShield(before);
+				Reflect.call(mech(), "shield", new Class[0]);
+				h.check(mech().shielding() == Math.max(50, before), "原有 " + before + " 点，不叠加或扣除已有屏障");
+			}
+		});
 	}
 }

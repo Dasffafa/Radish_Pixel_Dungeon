@@ -77,6 +77,8 @@ public class Statistics {
 	public static int gnoll_boss = 0;
 	public static boolean gnollMustBoss = false;
 	public static boolean DM300MustBoss = false;
+	// 负数表示典狱长尚未落败。解锁后按本局的总回合计时，丢下或换一台控制器也不重置。
+	public static float controllerReadyAt = -1;
 	
 	public static void reset() {
 
@@ -85,6 +87,7 @@ public class Statistics {
 		gnoll_boss = 0;
 		gnollMustBoss = false;
 		DM300MustBoss = false;
+		controllerReadyAt = -1;
 
 		RectorGetHP = false;
 		
@@ -178,6 +181,8 @@ public class Statistics {
 	private static final String DM300_MUST		            = "dm300_must";
 	private static final String GETRECTOR_HP		        = "getrector_hp";
 	
+	static final String CONTROLLER_READY = "controller_ready";
+
 	public static void storeInBundle( Bundle bundle ) {
 		bundle.put( GOLD,	goldCollected );
 			bundle.put( DEEPEST,	deepestFloor );
@@ -226,6 +231,7 @@ public class Statistics {
 		bundle.put(GNOLL_BOSS, gnoll_boss);
 		bundle.put(GNOLL_BOSS_KILL, gnollMustBoss);
 		bundle.put(DM300_MUST,DM300MustBoss);
+		bundle.put(CONTROLLER_READY, controllerReadyAt);
 
 		bundle.put(GETRECTOR_HP, RectorGetHP);
 
@@ -284,6 +290,7 @@ public class Statistics {
 		gnoll_boss = bundle.getInt(GNOLL_BOSS);
 		gnollMustBoss = bundle.getBoolean(GNOLL_BOSS_KILL);
 		DM300MustBoss = bundle.getBoolean(DM300_MUST);
+		controllerReadyAt = bundle.contains(CONTROLLER_READY) ? bundle.getFloat(CONTROLLER_READY) : -1;
 
 		RectorGetHP	   = bundle.getBoolean(GETRECTOR_HP);
 

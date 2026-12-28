@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.bags;
 
+import com.shatteredpixel.shatteredpixeldungeon.items.AlchemyMaterial;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.MetalPart;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.GooBlob;
@@ -39,7 +40,7 @@ public class VelvetPouch extends Bag {
 	public boolean canHold( Item item ) {
 		if (item instanceof Plant.Seed || item instanceof Runestone
 				|| item instanceof GooBlob || item instanceof MetalShard
-				|| item instanceof MetalPart){
+				|| item instanceof MetalPart || item instanceof AlchemyMaterial){
 			return super.canHold(item);
 		} else {
 			return false;

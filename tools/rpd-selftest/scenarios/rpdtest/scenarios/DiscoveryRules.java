@@ -39,18 +39,18 @@ public class DiscoveryRules implements Scenario {
 				Catalog.setSeen(item);
 				Catalog.countUse(item);
 				Dungeon.hero.belongings.weapon = new PaperCutter();
-				Catalog.recoverPaperCutter();
+				Catalog.recoverOwnedEntries();
 			});
 			h.check(h.get(() -> Catalog.isSeen(item) && cat.totalSeen() == cat.totalItems()), "测试模式图鉴全开");
 			h.world("退出测试", () -> Dungeon.challenges &= ~Challenges.TEST_MODE);
 			h.check(h.get(() -> !Catalog.isSeen(item) && cat.totalSeen() == before
 					&& Catalog.useCount(item) == 0), "测试模式不污染普通图鉴");
-			h.world("未鉴定裁纸刀", Catalog::recoverPaperCutter);
+			h.world("未鉴定裁纸刀", Catalog::recoverOwnedEntries);
 			h.check(h.get(() -> !Catalog.isSeen(PaperCutter.class)), "测试模式和未鉴定武器不补记");
 			h.world("旧档已鉴定裁纸刀", () -> {
 				Dungeon.hero.belongings.weapon.identify(false);
-				Catalog.recoverPaperCutter();
-				Catalog.recoverPaperCutter();
+				Catalog.recoverOwnedEntries();
+				Catalog.recoverOwnedEntries();
 			});
 			h.check(h.get(() -> Catalog.isSeen(PaperCutter.class) && cat.totalSeen() == before + 1), "旧档仅补记一次");
 			h.world("普通模式发现", () -> Catalog.setSeen(item));

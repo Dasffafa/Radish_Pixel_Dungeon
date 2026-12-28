@@ -47,6 +47,7 @@ public class BuffIndicator extends Component {
 	// 与普通状态共用计数和查看窗口。没有生效的被动能力时返回 null。
 	public interface PassiveStatus {
 		Buff passiveStatus();
+		default Buff priorityBuff() { return null; }
 	}
 
 	//transparent icon
@@ -226,8 +227,10 @@ public class BuffIndicator extends Component {
 	protected void layout() {
 
 		ArrayList<Buff> newBuffs = new ArrayList<>();
+		Buff status = null, priority = null;
 		if (ch instanceof PassiveStatus) {
-			Buff status = ((PassiveStatus) ch).passiveStatus();
+			status = ((PassiveStatus) ch).passiveStatus();
+			priority = ((PassiveStatus) ch).priorityBuff();
 			if (status != null) newBuffs.add(status);
 		}
 		for (Buff buff : ch.buffs()) {
@@ -270,6 +273,13 @@ public class BuffIndicator extends Component {
 				BuffButton icon = new BuffButton(buff, large);
 				add(icon);
 				buffButtons.put( buff, icon );
+			}
+		}
+
+		// 刷新旧屏障不会重新插入按钮。只调整显示次序，保留各状态的实际结算顺序。
+		if (priority != null && buffButtons.containsKey(priority)) {
+			for (Buff buff : newBuffs) {
+				if (buff != status && buff != priority) buffButtons.put(buff, buffButtons.remove(buff));
 			}
 		}
 

@@ -356,7 +356,7 @@ public static void onHeroCleave(CharFinalDamageEvent event) {
 - `AttackBlockedEvent`（目标无敌时，出手已发生，未进入命中判定，不触发闪避附魔）
 - `AttackMissEvent`（未命中时，若需记录原目标和位置，须早于逆转的补伤）
 - `AttackEvent`（命中后、结算前，可取消）
-- `AttackHitEvent`（伤害结算后、血花前）
+- `AttackHitEvent`（伤害结算后、血花前）。`WeaponHitEffect` 按本次攻击的 `WeaponFamily` 播放命中效果。已有族的新武器在 `WeaponFamily` 登记即可。新增武器族时在 `drawFrame` 核对轨迹，避免在 `proc` 里重复播放。斩舰刀由 `SceneCutEffect` 单独处理。
 - `CharUnprocedDamageEvent` / `CharFinalDamageEvent`（承伤管线前/后）
 - `ShieldBreakEvent`（护盾被击破时）
 

@@ -27,15 +27,18 @@ import com.shatteredpixel.shatteredpixeldungeon.items.quest.VaultBeacon;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.items.AlchemyMaterial;
 import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.Ankh;
 import com.shatteredpixel.shatteredpixeldungeon.items.ArcaneResin;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Dewdrop;
 import com.shatteredpixel.shatteredpixeldungeon.items.EnergyCrystal;
+import com.shatteredpixel.shatteredpixeldungeon.items.FlashCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Honeypot;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown;
 import com.shatteredpixel.shatteredpixeldungeon.items.LiquidMetal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Stylus;
@@ -273,7 +276,9 @@ public enum Catalog {
 				TrinketCatalyst.class, Stylus.class, Torch.class, Honeypot.class, Ankh.class,
 				CorpseDust.class, Embers.class, CeremonialCandle.class, DarkGold.class, DwarfToken.class, EscapeCrystal.class, ImpStatue.class, VaultBeacon.class,
 				GooBlob.class, TengusMask.class, MetalShard.class, KingsCrown.class,
-				LiquidMetal.class, ArcaneResin.class,
+				LiquidMetal.class, ArcaneResin.class, FlashCrystal.class,
+				AlchemyMaterial.LifeDew.class, AlchemyMaterial.SoulThread.class, AlchemyMaterial.ChargedCoil.class,
+				AlchemyMaterial.StoneMarrow.class, AlchemyMaterial.DragonBlood.class, AlchemyMaterial.EmberHeart.class,
 				SealShard.class, BrokenStaff.class, CloakScrap.class, BowFragment.class, BrokenHilt.class, RemainTool.class);
 
 	}
@@ -326,13 +331,13 @@ public enum Catalog {
 		return Dungeon.hero != null && Dungeon.isChallenged(Challenges.TEST_MODE);
 	}
 
-	public static void recoverPaperCutter() {
-		if (Dungeon.hero == null || !Dungeon.hero.isAlive() || isSeen(PaperCutter.class)) return;
-		for (PaperCutter cutter : Dungeon.hero.belongings.getAllItems(PaperCutter.class)) {
-			if (cutter.isIdentified()) {
-				setSeen(PaperCutter.class);
-				return;
-			}
+	// 旧档可能在图鉴收录这些物品前就已获得它们。只补记仍持有且已鉴定的物品。
+	public static void recoverOwnedEntries() {
+		if (Dungeon.hero == null || !Dungeon.hero.isAlive() || previewAll()) return;
+		for (Item item : Dungeon.hero.belongings) {
+			if (!(item instanceof PaperCutter || item instanceof AlchemyMaterial || item instanceof FlashCrystal)) continue;
+			if (Dungeon.hero.belongings.lostInventory() && !item.keptThroughLostInventory()) continue;
+			if (item.isIdentified() && !isSeen(item.getClass())) setSeen(item.getClass());
 		}
 	}
 

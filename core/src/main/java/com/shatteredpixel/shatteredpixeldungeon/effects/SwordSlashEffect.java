@@ -27,9 +27,7 @@ import com.watabou.utils.PointF;
  * 素材: effects/cc0/sword_slash.png (CC0, tbbk, OpenGameArt)。
  * 3x3 网格，每格 64x47，共 9 帧。
  *
- * 默认接在 {@link com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword}、
- * {@link com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.KillBoatSword} 命中时，
- * 以及 {@link com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Brute} 攻击时。
+ * 普通斩击由 WeaponHitEffect 播放，斩舰刀保留独立演出。
  * 可在测试模式工具 {@code EffectTester} 中开关、预览并微调朝向。
  */
 public class SwordSlashEffect extends MovieClip {
@@ -59,12 +57,13 @@ public class SwordSlashEffect extends MovieClip {
 		listener = a -> killAndErase();
 	}
 
-	/** 游戏内调用：在 defender 身上、朝向 attacker -> defender 的方向播放。 */
-	public static void showOn( Char attacker, Char defender ) {
-		if (!enabled) {
-			return;
-		}
-		previewOn( attacker, defender );
+	void reset(PointF center, float size, float degrees) {
+		revive();
+		play(anim, true);
+		scale.set(size);
+		x = center.x - width / 2f;
+		y = center.y - height / 2f;
+		angle = degrees;
 	}
 
 	/** 工具预览调用：不受开关影响。 */
@@ -86,11 +85,7 @@ public class SwordSlashEffect extends MovieClip {
 			return;
 		}
 		SwordSlashEffect e = new SwordSlashEffect();
-		e.scale.set( scale );
-		e.origin.set( e.width / 2f, e.height / 2f );
-		e.x = center.x - e.width / 2f;
-		e.y = center.y - e.height / 2f;
-		e.angle = angleDeg;
+		e.reset(center, scale, angleDeg);
 		parent.add( e );
 	}
 }

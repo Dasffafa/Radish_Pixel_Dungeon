@@ -43,6 +43,7 @@ public class Levitation extends FlavourBuff {
 	public boolean attachTo( Char target ) {
 		if (super.attachTo( target )) {
 			target.flying = true;
+			Buff.detach(target, FirmFooting.class);
 			Roots.detach( target, Roots.class );
 			return true;
 		} else {

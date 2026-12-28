@@ -29,6 +29,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.BranchStairsVisual;
 import com.badlogic.gdx.Gdx;
 import com.shatteredpixel.shatteredpixeldungeon.effects.EnchantmentEffect;
 import com.shatteredpixel.shatteredpixeldungeon.effects.ImpactBurst;
+import com.shatteredpixel.shatteredpixeldungeon.effects.WeaponHitEffect;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SceneDetails;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
@@ -252,8 +253,7 @@ public class GameScene extends PixelScene {
 		// 引导开关属于设备。旧档或导入的存档可能已离开初始层，无法再拾书解锁界面。
 		if (SPDSettings.intro() && !canFinishIntro()) SPDSettings.intro(false);
 
-		// 旧档鉴定裁纸刀时图鉴还没有对应条目。
-		Catalog.recoverPaperCutter();
+		Catalog.recoverOwnedEntries();
 
 		DungeonMusic.enter();
 
@@ -1297,6 +1297,10 @@ public class GameScene extends PixelScene {
 	
 	public static EnchantmentEffect enchantmentEffect() {
 		return scene == null || scene.effects == null ? null : (EnchantmentEffect) scene.effects.recycle(EnchantmentEffect.class);
+	}
+
+	public static WeaponHitEffect weaponHitEffect() {
+		return scene == null || scene.effects == null ? null : (WeaponHitEffect) scene.effects.recycle(WeaponHitEffect.class);
 	}
 
 	public static ImpactBurst impactBurst() {

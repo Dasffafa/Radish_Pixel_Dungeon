@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses;
 
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -35,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.HeroIcon;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.BArray;
@@ -359,12 +361,14 @@ public class Druid extends HeroSubClass {
 					knockBack( ch, hero.pos );
 				}
 			}
-			// 火焰要交给 GameScene.add 登记才会进回合循环；只 seed 的话本层第一次起火时当回合不烧，
-			// 要等别处起火或读档才突然烧起来。地图最外圈不放火：Fire 在边界行上演算会数组越界。
+			// 施法本身就会消耗一轮火焰。重叠时只续到三轮，保留更久的火。
 			if (Dungeon.level.insideMap( pos )) {
-				GameScene.add( Blob.seed( pos, 1, FirestormFire.class ) );
+				int duration = 3 - Blob.volumeAt( pos, FirestormFire.class );
+				if (duration > 0) GameScene.add( Blob.seed( pos, duration, FirestormFire.class ) );
 			}
-			CellEmitter.get( pos ).burst( Speck.factory( Speck.INFERNO ), 4 );
+			if (Dungeon.level.heroFOV[pos]) {
+				CellEmitter.get( pos ).burst( Speck.factory( Speck.INFERNO ), 4 );
+			}
 		}
 		com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter.get( hero.pos ).burst(
 				com.shatteredpixel.shatteredpixeldungeon.effects.Speck.factory( com.shatteredpixel.shatteredpixeldungeon.effects.Speck.INFERNO ), 6 );
@@ -385,6 +389,7 @@ public class Druid extends HeroSubClass {
 		f.remainingBolts = 5 + (hero.pointsInTalent( Talent.ELEMENTAL_MASTERY ) >= 2 ? 3 : 0);
 		f.depth = Dungeon.depth;
 		f.branch = Dungeon.branchId;
+		f.fx( true );
 		return true;
 	}
 
@@ -397,7 +402,7 @@ public class Druid extends HeroSubClass {
 		Hero hero = (Hero) event.getAttacker();
 		Char defender = event.getDefender();
 		ThunderField field = hero.buff( ThunderField.class );
-		if (field != null && defender.isAlive() && defender.alignment == Char.Alignment.ENEMY
+		if (field != null && field.turns > 0 && defender.isAlive() && defender.alignment == Char.Alignment.ENEMY
 				&& onCastFloor( field.depth, field.branch ) && field.inRange( defender )) {
 			field.strike( hero, defender );
 		}
@@ -442,9 +447,9 @@ public class Druid extends HeroSubClass {
 
 	private static final int FIRESTORM_SEGMENT = 3;
 	private static final int FIRESTORM_SPLITS = 3;
-	private static final double FIRESTORM_SPLIT_ANGLE = Math.toRadians( 30 );
+	private static final double FIRESTORM_SPLIT_ANGLE = Math.toRadians( 45 );
 
-	/** 火风暴烧到的格子：一格宽的火束，每走 3 格向左右 30° 各分出一支，最多分 3 次；遇实心格的那一支停下。 */
+	// 每段末尾保留原方向并向两侧分叉。交叠格只结算一次。
 	public static java.util.ArrayList<Integer> firestormCells( int from, int target ) {
 		java.util.LinkedHashSet<Integer> cells = new java.util.LinkedHashSet<>();
 		if (from != target) {
@@ -483,6 +488,7 @@ public class Druid extends HeroSubClass {
 		}
 		if (splits < FIRESTORM_SPLITS) {
 			double cx = last % w + 0.5, cy = last / w + 0.5;
+			firestormBranch( cx, cy, angle, splits + 1, cells );
 			firestormBranch( cx, cy, angle - FIRESTORM_SPLIT_ANGLE, splits + 1, cells );
 			firestormBranch( cx, cy, angle + FIRESTORM_SPLIT_ANGLE, splits + 1, cells );
 		}
@@ -555,13 +561,51 @@ public class Druid extends HeroSubClass {
 		public int cell = -1;
 		public int turns = 0;
 		private int remainingBolts = 5;
+		private Image cloud;
+
+		private boolean placed() {
+			return Dungeon.level != null && cell >= 0 && cell < Dungeon.level.length()
+					&& (depth == -1 || onCastFloor( depth, branch ));
+		}
+
+		private boolean visibleCloud() {
+			return placed() && Dungeon.level.heroFOV != null && Dungeon.level.heroFOV[cell];
+		}
+
+		@Override
+		public void fx( boolean on ) {
+			if (cloud != null) {
+				cloud.killAndErase();
+				cloud = null;
+			}
+			// 首次附加时落点尚未设置。重施和读档时都按当前落点重建。
+			if (!on || turns <= 0 || remainingBolts <= 0 || !placed()) return;
+			cloud = new Image( Assets.Interfaces.SURFACE, 88, 20, 49, 22 ) {
+				private float elapsed;
+
+				@Override
+				public void update() {
+					super.update();
+					visible = visibleCloud();
+					if (!visible) return;
+					elapsed += Game.elapsed;
+					float glow = 0.1f * (float) Math.sin( 4f * elapsed );
+					hardlight( 0.44f + glow, 0.6f + glow, 0.87f + glow );
+				}
+			};
+			cloud.scale.set( 0.6f );
+			cloud.point( DungeonTilemap.tileCenterToWorld( cell ).offset( -cloud.width()/2, -14 - cloud.height()/2 ) );
+			cloud.alpha( 0.92f );
+			cloud.visible = visibleCloud();
+			GameScene.effect( cloud );
+		}
 		// 施放时所在的楼层与分支，-1 表示还没有记录（旧存档）
 		public int depth = -1;
 		public String branch = null;
 
 		@Override
 		public boolean act() {
-			if (cell < 0 || turns <= 0 || remainingBolts <= 0 || Dungeon.level == null) {
+			if (turns <= 0 || remainingBolts <= 0 || !placed()) {
 				detach();
 				return true;
 			}
@@ -570,20 +614,20 @@ public class Druid extends HeroSubClass {
 				depth = Dungeon.depth;
 				branch = Dungeon.branchId;
 			}
-			if (!onCastFloor( depth, branch )) {
-				detach();
-				return true;
-			}
 			turns--;
 			Hero hero = Dungeon.hero;
-			for (com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob mob
-					: Dungeon.level.mobs.toArray( new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob[0] )) {
+			for (Mob mob : Dungeon.level.mobs.toArray( new Mob[0] )) {
 				if (remainingBolts <= 0) {
 					break;
 				}
 				if (mob.alignment == Char.Alignment.ENEMY && mob.isAlive() && inRange( mob )) {
 					strike( hero, mob );
 				}
+			}
+			if (remainingBolts <= 0) return true;
+			if (turns == 0) {
+				detach();
+				return true;
 			}
 			spend( TICK );
 			return true;
@@ -598,6 +642,9 @@ public class Druid extends HeroSubClass {
 			remainingBolts--;
 			ArrayList<Char> reached = new ArrayList<>();
 			ArrayList<Lightning.Arc> arcs = new ArrayList<>();
+			if (visibleCloud() && first.sprite != null && first.sprite.visible) {
+				arcs.add( new Lightning.Arc( DungeonTilemap.tileCenterToWorld( cell ).offset( 0, -12 ), first.sprite.center() ) );
+			}
 			java.util.HashSet<Char> seen = new java.util.HashSet<>();
 			reached.add( first );
 			seen.add( first );
@@ -609,7 +656,7 @@ public class Druid extends HeroSubClass {
 					if (ch.isAlive() && ch.alignment == Char.Alignment.ENEMY
 							&& PathFinder.distance[ch.pos] < Integer.MAX_VALUE && seen.add( ch )) {
 						reached.add( ch );
-						if (from.sprite != null && ch.sprite != null) {
+						if (from.sprite != null && from.sprite.visible && ch.sprite != null && ch.sprite.visible) {
 							arcs.add( new Lightning.Arc( from.sprite.center(), ch.sprite.center() ) );
 						}
 					}

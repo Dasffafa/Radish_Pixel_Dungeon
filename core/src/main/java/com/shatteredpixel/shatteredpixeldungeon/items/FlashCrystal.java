@@ -30,6 +30,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
+import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -167,6 +168,7 @@ public class FlashCrystal extends Item {
 					|| !curUser.belongings.contains(FlashCrystal.this)) return;
 
 			consumeOne(curUser);
+			Catalog.countUse(FlashCrystal.class);
 
 			curUser.sprite.operate(curUser.pos);
 			Sample.INSTANCE.play(Assets.Sounds.TELEPORT);

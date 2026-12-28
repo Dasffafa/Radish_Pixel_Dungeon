@@ -298,15 +298,8 @@ public class Bomb extends Item {
 					continue;
 				}
 
-				int dmg = Char.combatRoll(5 + Dungeon.scalingDepth(), 10 + Dungeon.scalingDepth()*2);
-
-				//伤害上升50%
-				dmg *= 1.5f;
-
-				//those not at the center of the blast take less damage
-				if (ch.pos != cell){
-					dmg = Math.round(dmg*0.67f);
-				}
+				int min = minRoll();
+				int dmg = blastDamage(Char.combatRoll(min, 2 * min), ch.pos == cell);
 
 				hit(ch, dmg, DamageType.PHYSICAL_NO_ARMOR, this, true);
 
@@ -415,16 +408,43 @@ public class Bomb extends Item {
 		return temporary() ? 0 : 20 * quantity;
 	}
 	
+	private static int minRoll() {
+		return 5 + Dungeon.scalingDepth();
+	}
+
+	private static int blastDamage(int roll, boolean center) {
+		int damage = (int) (roll * 1.5f);
+		return center ? damage : Math.round(damage * 0.67f);
+	}
+
+	// 震爆符石没有炸弹的强化等级，也不享受爆破手的投弹加成。
+	public static String blastDesc() {
+		return blastDesc(0, false);
+	}
+
+	private static String blastDesc(int level, boolean thrown) {
+		if (Dungeon.level == null) return "";
+		int min = minRoll();
+		return "\n\n" + Messages.get(Bomb.class, "damage",
+				preview(min, true, level, thrown), preview(2 * min, true, level, thrown),
+				preview(min, false, level, thrown), preview(2 * min, false, level, thrown));
+	}
+
+	private static int preview(int roll, boolean center, int level, boolean thrown) {
+		return GrenadierBombs.explosionDamage(Dungeon.hero, null, blastDamage(roll, center), thrown, thrown, level);
+	}
+
 	@Override
 	public String desc() {
-		if (temporary()) return super.desc() + "\n\n" + Messages.get(Bomb.class, "temporary",
+		String text = super.desc();
+		boolean grenade = GrenadierBombs.active(Dungeon.hero) && fuse == null;
+		if (getClass() == Bomb.class || getClass() == DoubleBomb.class) {
+			text += blastDesc(level(), grenade);
+		}
+		if (temporary()) return text + "\n\n" + Messages.get(Bomb.class, "temporary",
 				Math.max(0, (int) Math.ceil(expiresAt - Statistics.duration - Actor.now())));
-		if (GrenadierBombs.active(Dungeon.hero) && fuse == null)
-			return super.desc() + "\n\n" + Messages.get(Bomb.class, "grenadier", level());
-		if (fuse == null)
-			return super.desc()+ "\n\n" + Messages.get(this, "desc_fuse");
-		else
-			return super.desc() + "\n\n" + Messages.get(this, "desc_burning");
+		if (grenade) return text + "\n\n" + Messages.get(Bomb.class, "grenadier", level());
+		return text + "\n\n" + Messages.get(this, fuse == null ? "desc_fuse" : "desc_burning");
 	}
 
 	private static final String FUSE = "fuse";

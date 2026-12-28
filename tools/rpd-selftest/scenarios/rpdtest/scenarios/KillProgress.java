@@ -33,8 +33,13 @@ public class KillProgress implements Scenario {
 				Dungeon.layout = FloorLayout.CLASSIC;
 				h.check(next.experienceTenths(1) == 10, "五层一区旧档不变");
 				Dungeon.layout = FloorLayout.EXPANDED;
+				h.check(Dungeon.hero.killExpPoints(9) == 0 && Dungeon.hero.killExpPoints(45) == 4,
+						"无余数时只预告这次能获得的整点");
 				next.die(Dungeon.hero);
-				h.check(Dungeon.hero.expProgress().equals("1.9/10"), "小额经验没有截断");
+				h.check(Dungeon.hero.expProgress().equals("1/10") && Dungeon.hero.expTenths() == 19,
+						"面板显示整数，后台保留九成经验");
+				h.check(Dungeon.hero.killExpPoints(9) == 1 && Dungeon.hero.killExpPoints(45) == 5,
+						"击杀显示下一次实际增加的整数点数，预览不消耗余数");
 			} finally {
 				Dungeon.depth = depth;
 				Dungeon.layout = FloorLayout.EXPANDED;
@@ -44,6 +49,8 @@ public class KillProgress implements Scenario {
 		h.world("跨档结转", () -> {
 			Hero hero = Dungeon.hero;
 			h.check(hero.expTenths() == 19, "读档保留小数");
+			h.check(hero.expProgress().equals("1/10") && hero.killExpPoints(9) == 1,
+					"读档后整数进度与下一次击杀预览不变");
 			GamesInProgress.setUnknown(GamesInProgress.curSlot);
 			GamesInProgress.Info info = GamesInProgress.check(GamesInProgress.curSlot);
 			h.check(info != null && info.exp == 1 && info.expRemainder == 9, "存档列表保留小数");

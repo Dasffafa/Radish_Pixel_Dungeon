@@ -79,7 +79,7 @@ public class PotionOfHealing extends Potion {
 		Buff.detach( ch, DwarfMech.Shredded.class );
 	}
 
-	private static void cureAilments( Char ch ) {
+	public static void cureAilments( Char ch ) {
 		Buff.detach( ch, Poison.class );
 		Buff.detach( ch, Cripple.class );
 		Buff.detach( ch, Weakness.class );

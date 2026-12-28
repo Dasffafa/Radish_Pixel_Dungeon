@@ -100,6 +100,9 @@ public class MechStatuesCase implements Scenario {
 			arrange(edge, throne + 3, throne + 4, throne - 4);
 			room().statues.push(edge - 1, new int[]{edge});
 			room().statues.push(throne + 2, new int[]{throne + 3});
+			room().statues.pull(edge, edge + 1);
+			room().statues.pull(throne + 3, throne + 4);
+			room().statues.pull(edge, Dungeon.hero.pos);
 			h.check(statue(edge) && statue(throne + 3) && statue(throne + 4), "墙和另一座雕像都不能被挤开");
 		});
 

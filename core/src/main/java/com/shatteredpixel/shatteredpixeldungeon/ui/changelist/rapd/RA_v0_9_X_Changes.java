@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_54_Changes(changeInfos);
         add_v09_53_Changes(changeInfos);
         add_v09_52_Changes(changeInfos);
         add_v09_51_Changes(changeInfos);
@@ -74,6 +75,24 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_54_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.54", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        changes = group(changeInfos, "rpd0954_supplies");
+        entry(changes, new ItemSprite(ItemSpriteSheet.LIFE_DEW), "rpd0954_quick", 3);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SOUL_THREAD), "rpd0954_bag", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.STONE_MARROW), "rpd0954_formula", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CONTROLLER), "rpd0954_device", 1);
+
+        changes = group(changeInfos, "rpd0954_field");
+        entry(changes, new ItemSprite(ItemSpriteSheet.WAND_FIREBOLT), "rpd0954_druid", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CHARGED_COIL), "rpd0954_mech", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SPEAR), "rpd0954_hit", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.STONE_BLAST), "rpd0954_stats", 1);
     }
 
     public static void add_v09_53_Changes(ArrayList<ChangeInfo> changeInfos) {

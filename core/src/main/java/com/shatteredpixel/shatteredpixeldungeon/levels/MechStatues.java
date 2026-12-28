@@ -43,9 +43,27 @@ public final class MechStatues {
 	}
 
 	public boolean contains(int cell) {
-		if (cell < 0 || level.map[cell] != Terrain.STATUE) return false;
+		if (!level.insideMap(cell) || level.map[cell] != Terrain.STATUE) return false;
 		for (int pos : positions) if (pos == cell) return true;
 		return false;
+	}
+
+	private boolean canMoveTo(int to) {
+		return level.insideMap(to) && level.insideArena(to) && (Terrain.flags[level.map[to]] & Terrain.SOLID) == 0
+				&& !level.pit[to] && Actor.findChar(to) == null;
+	}
+
+	public void pull(int cell, int to) {
+		if (!contains(cell) || !canMoveTo(to)) return;
+		for (int i = 0; i < positions.length; i++) {
+			if (positions[i] != cell) continue;
+			int[] from = positions.clone();
+			positions[i] = to;
+			ArrayList<Integer> moves = new ArrayList<>();
+			moves.add(i);
+			move(from, moves);
+			return;
+		}
 	}
 
 	public void push(int center, int[] area) {
@@ -55,16 +73,17 @@ public final class MechStatues {
 		for (int cell : area) {
 			if (!contains(cell) || !level.adjacent(cell, center)) continue;
 			int to = cell + (cell - center);
-			if (!level.insideArena(to) || (Terrain.flags[level.map[to]] & Terrain.SOLID) != 0
-					|| level.pit[to] || Actor.findChar(to) != null) continue;
+			if (!canMoveTo(to)) continue;
 			for (int i = 0; i < from.length; i++) {
 				if (from[i] != cell) continue;
 				positions[i] = to;
 				moves.add(i);
 			}
 		}
-		if (moves.isEmpty()) return;
+		if (!moves.isEmpty()) move(from, moves);
+	}
 
+	private void move(int[] from, ArrayList<Integer> moves) {
 		for (int i : moves) {
 			int cell = from[i], to = positions[i];
 			Char body = Actor.findChar(cell);

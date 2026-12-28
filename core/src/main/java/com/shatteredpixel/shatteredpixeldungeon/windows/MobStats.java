@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.PrimedBomb;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.MechStatue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
@@ -163,7 +164,9 @@ class MobStats extends Button {
 		float delay = mob.mobEquipment.weapon == null ? mob.attackDelay() : 0f;
 		entry(mob instanceof MechStatue ? "0" : delay > 0 && delay < Float.POSITIVE_INFINITY ? number(1f / delay) : "?");
 		entry(mob.mobEquipment.armor == null ? number(mob.speed()) : "?");
-		entry(mob.EXP > 0 && mob.maxLvl > 0 ? number(mob.experienceTenths(mob.EXP) / 10f) + "/" + mob.maxLvl : "0");
+		int tenths = mob.experienceTenths(mob.EXP);
+		int points = Dungeon.hero == null ? tenths / 10 : Dungeon.hero.killExpPoints(tenths);
+		entry(mob.EXP > 0 && mob.maxLvl > 0 ? points + "/" + mob.maxLvl : "0");
 	}
 
 	// 面板和攻击走同一倍率，既不试掷伤害，也不改动图鉴共用的原始数据。

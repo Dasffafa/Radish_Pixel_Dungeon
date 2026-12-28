@@ -79,7 +79,7 @@ public class RegrowthBomb extends Bomb {
 							PotionOfHealing.heal(ch, 20 + (ch.HT - ch.HP) * 15 / 100);
 						}
 					} else if (ch.alignment == Dungeon.hero.alignment) {
-						PotionOfHealing.cure(ch);
+						PotionOfHealing.cureAilments(ch);
 						int amount = PotionOfHealing.healingAmount(ch);
 						PotionOfHealing.heal(ch, regular ? amount : amount / 2);
 					}

@@ -358,7 +358,8 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		Buff.detach(this, Feint.AfterImage.FeintConfusion.class);
 		if (asleep && state == SLEEPING) state = HUNTING;
 		Buff.prolong(this, BlobImmunity.class, 5f);
-		Buff.affect(this, Barrier.class).incShieldAndShow(50);
+		Buff.affect(this, Barrier.class).setShieldAndShow(50);
+		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
 		GLog.w(Messages.get(this, "shield"));
 	}
 
@@ -459,11 +460,11 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 			if (mech.isActive()) {
 				mech.properties.add(Property.INORGANIC);
 				mech.properties.add(Property.HEADLESS);
-				mech.shield();
 				int duration = 5 + 5 * mech.phase;
 				Buff.prolong(mech, Overdrive.class, duration);
+				GLog.w(Messages.get(mech, "enraged"));
+				mech.shield();
 				if (mech.sprite != null) mech.sprite.idle();
-				GLog.w(Messages.get(mech, "enraged", duration));
 			}
 			return true;
 		}
@@ -473,6 +474,17 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		@Override
 		public String icon() {
 			return BuffIndicator.FURY;
+		}
+
+		// 机甲的计时器在玩家之前行动，不能套用普通状态额外显示的一回合。
+		@Override
+		public String desc() {
+			return Messages.get(this, "desc", dispTurns(Math.max(0, cooldown())));
+		}
+
+		@Override
+		public String iconTextDisplay() {
+			return Integer.toString((int) Math.ceil(Math.max(0, cooldown())));
 		}
 	}
 
@@ -500,6 +512,11 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	@Override
 	public Buff passiveStatus() {
 		return shieldStatus;
+	}
+
+	@Override
+	public Buff priorityBuff() {
+		return buff(Overdrive.class);
 	}
 
 	private class ShieldStatus extends Buff {
@@ -699,18 +716,28 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		return centers;
 	}
 
+	// 预警补全墙和雕像上的十字，伤害仍使用起手时记录的非实心格。
+	@Override
+	protected int[] warningCells() {
+		return pending == Skill.GUN && points.length > 0 ? gunArea(true) : super.warningCells();
+	}
+
+	private int[] gunArea(boolean includeSolid) {
+		LinkedHashSet<Integer> cells = new LinkedHashSet<>();
+		for (int center : points) {
+			if (includeSolid || !Dungeon.level.solid[center]) cells.add(center);
+			for (int offset : PathFinder.NEIGHBOURS4) {
+				int cell = center + offset;
+				if (Dungeon.level.insideMap(cell) && (includeSolid || !Dungeon.level.solid[cell])) cells.add(cell);
+			}
+		}
+		return cells(cells);
+	}
+
 	private void aimGun(int target) {
 		aim = target;
 		points = gunCenters(target);
-		LinkedHashSet<Integer> cells = new LinkedHashSet<>();
-		for (int center : points) {
-			if (!Dungeon.level.solid[center]) cells.add(center);
-			for (int offset : PathFinder.NEIGHBOURS4) {
-				int cell = center + offset;
-				if (Dungeon.level.insideMap(cell) && !Dungeon.level.solid[cell]) cells.add(cell);
-			}
-		}
-		area = cells(cells);
+		area = gunArea(false);
 		if (bursts == 3) prime(Skill.GUN, 1, aim, points, area);
 		else {
 			repeat(Skill.GUN);
@@ -783,6 +810,7 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		int impact;
 		int landing;
 		Char caught;
+		boolean statue;
 	}
 
 	private HookLine traceHook() {
@@ -798,6 +826,12 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		for (int i = 1; i < ray.path.size(); i++) {
 			int cell = ray.path.get(i);
 			line.impact = cell;
+			// 封路后雕像同时有地形和可攻击的实体，勾爪始终沿用地形的移动规则。
+			if (Dungeon.level instanceof CityBossLevel.Mech && ((CityBossLevel.Mech) Dungeon.level).statues.contains(cell)) {
+				line.statue = true;
+				line.landing = ray.path.get(1);
+				break;
+			}
 			Char ch = Actor.findChar(cell);
 			if (ch != null && ch.isActive()) {
 				line.caught = ch;
@@ -828,6 +862,12 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	private void hook() {
 		HookLine line = hookLine == null ? traceHook() : hookLine;
 		hookLine = null;
+		if (line.statue) {
+			if (Dungeon.level instanceof CityBossLevel.Mech) {
+				((CityBossLevel.Mech) Dungeon.level).statues.pull(line.impact, line.landing);
+			}
+			return;
+		}
 		if (line.caught == null) {
 			pull(this, line.landing);
 			return;

@@ -123,6 +123,11 @@ public abstract class ShieldBuff extends Buff {
 		if (target != null) target.needsShieldUpdate = true;
 	}
 	
+	// 只有受伤管线经过这里。护盾衰减和主动消耗仍直接调用 absorbDamage。
+	public int absorbIncomingDamage(int damage) {
+		return absorbDamage(damage);
+	}
+
 	//returns the amount of damage leftover
 	public int absorbDamage( int dmg ){
 		if (shielding >= dmg){

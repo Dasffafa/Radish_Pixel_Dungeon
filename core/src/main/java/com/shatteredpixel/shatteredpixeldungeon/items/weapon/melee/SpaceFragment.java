@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FirmFooting;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
@@ -55,9 +56,9 @@ public class SpaceFragment extends MeleeWeapon {
                 || hero.belongings.secondWep instanceof SpaceFragment;
     }
 
-    /** 是否免疫来自外部的位移。 */
+    // 普通推拉同时检查空间碎片和岩髓，传送只检查空间碎片。
     public static boolean blocksPassiveDisplacement(Char ch) {
-        return isWorn(ch);
+        return isWorn(ch) || FirmFooting.braced(ch);
     }
 
     /**
