@@ -271,8 +271,8 @@ public class WardenPrototype extends Mob implements Callback {
 					activateByHero();
 				}
 			}
-			//未激活的机体不动、不攻击
-			spend( TICK );
+			// 停机时只处理控制器倒数，和英雄操作终端使用同一种计时。
+			spendConstant(TICK);
 			return true;
 		}
 

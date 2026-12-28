@@ -35,6 +35,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ElmoParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.watabou.noosa.audio.Sample;
@@ -54,6 +55,11 @@ public class VaultFlameTraps extends Blob {
 		if (afterTriggerCooldowns != null) {
 			for (int i = 0; i < afterTriggerCooldowns.length; i++) {
 				if (afterTriggerCooldowns[i] > -1) {
+					// 火井被拆掉或地形被替换后，旧计时器不能继续在空地上点火。
+					if (!(Dungeon.level.traps.get(i) instanceof VaultLevel.VaultFlameTrap)) {
+						afterTriggerCooldowns[i] = -1;
+						continue;
+					}
 					if (curCooldowns[i] <= 0) {
 						curCooldowns[i] = afterTriggerCooldowns[i];
 					}
@@ -78,7 +84,7 @@ public class VaultFlameTraps extends Blob {
 		for (int i = area.left; i < area.right; i++) {
 			for (int j = area.top; j < area.bottom; j++) {
 				cell = i + j* Dungeon.level.width();
-				if (cur[cell] > 0) {
+				if (cur[cell] > 0 && Dungeon.level.traps.get(cell) instanceof VaultLevel.VaultFlameTrap) {
 
 					Char ch = Actor.findChar( cell );
 					if (ch != null && !ch.isImmune(getClass())) {

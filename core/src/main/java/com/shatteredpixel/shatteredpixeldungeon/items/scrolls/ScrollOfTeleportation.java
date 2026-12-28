@@ -33,6 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SpaceFragment;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SpecialRoom;
@@ -145,12 +146,16 @@ public class ScrollOfTeleportation extends Scroll {
 	public static boolean teleportChar( Char ch, Class source ) {
 
 		if (!(Dungeon.level instanceof RegularLevel)){
-			return teleportInNonRegularLevel( ch, false );
+			return teleportWithinReach( ch, false );
 		}
 
 		if (Char.hasProp(ch, Char.Property.IMMOVABLE) || ch.isImmune(source)){
 			GLog.w( Messages.get(ScrollOfTeleportation.class, "no_tele") );
 			return false;
+		}
+
+		if (inLockedVault()){
+			return teleportWithinReach( ch, false );
 		}
 
 		int count = 20;
@@ -187,8 +192,8 @@ public class ScrollOfTeleportation extends Scroll {
 
 	public static boolean teleportPreferringUnseen( Hero hero ){
 
-		if (!(Dungeon.level instanceof RegularLevel)){
-			return teleportInNonRegularLevel( hero, true );
+		if (!(Dungeon.level instanceof RegularLevel) || inLockedVault()){
+			return teleportWithinReach( hero, true );
 		}
 
 		RegularLevel level = (RegularLevel) Dungeon.level;
@@ -259,9 +264,14 @@ public class ScrollOfTeleportation extends Scroll {
 
 	}
 
+	// 宝库按普通楼层生成，但巨型元素锁门后，整层选房间会把角色送出战场。
+	private static boolean inLockedVault(){
+		return Dungeon.level instanceof VaultLevel && Dungeon.level.locked;
+	}
+
 	//teleports to a random pathable location on the floor
 	//prefers not seen(optional) > not visible > visible
-	private static boolean teleportInNonRegularLevel(Char ch, boolean preferNotSeen ){
+	private static boolean teleportWithinReach(Char ch, boolean preferNotSeen ){
 
 		if (Char.hasProp(ch, Char.Property.IMMOVABLE)){
 			GLog.w( Messages.get(ScrollOfTeleportation.class, "no_tele") );

@@ -21,6 +21,24 @@ import rpdtest.Scenario;
 public class BallHeap implements Scenario {
 	public String describe() { return "地面破坏球长按菜单与蓄力，取消不拆堆，打飞保留原球属性"; }
 
+	private void examine(H h, int cell) {
+		h.examine(cell);
+		WndCellContents info = h.findWindow(WndCellContents.class);
+		h.require(info != null, "放大镜显示地面物品");
+		h.screenshot("examine");
+		h.world("放大镜只供查看", () -> {
+			List<Gizmo> rows = Reflect.get(info, "members");
+			int items = 0;
+			for (Gizmo row : rows) if (row instanceof RedButton) {
+				String label = ((RedButton) row).text();
+				h.check(!label.equals(Messages.get(BreakBall.class, "ac_knock")), "没有打飞按钮");
+				items++;
+			}
+			h.check(items > 0, "保留物品条目");
+		});
+		h.closeWindows();
+	}
+
 	private void swing(H h, int cell, int side, float charge) {
 		int listeners = h.get(BallLanding::scrollListeners);
 		h.input("长按物品", () -> {
@@ -74,6 +92,7 @@ public class BallHeap implements Scenario {
 		h.require(heap != null && heap.peek() == item && h.get(BreakBall::findEntity) == null, "落地时是散落物品");
 		float before = h.now();
 		float life = h.get(item::durabilityLeft);
+		examine(h, cell);
 		swing(h, cell, 1, 0);
 		swing(h, cell, -1, 1);
 		h.check(h.get(() -> heap.peek() == item && item.durabilityLeft() == life && BreakBall.findEntity() == null)
@@ -91,6 +110,7 @@ public class BallHeap implements Scenario {
 			BreakBallEntity entity = BreakBall.findEntity();
 			h.require(entity != null && entity.getSourceItem() != null, "实体保留原球");
 			BreakBall ball = entity.getSourceItem();
+			h.check(entity.HP == 35 && entity.HT == 35, "三级球获得额外生命");
 			h.check(heap.peek() == item && item.quantity() == 1 && item.durabilityLeft() == life, "原堆只少一颗");
 			h.check(ball != item && ball.level() == 3 && ball.variant == item.variant && ball.baseStrReq == item.baseStrReq
 					&& ball.quantity() == 1 && Math.abs(life - ball.durabilityLeft() - ball.durabilityPerUse()) < 0.01f,
@@ -103,6 +123,7 @@ public class BallHeap implements Scenario {
 			heap.type = Heap.Type.HEAP;
 		});
 		h.require(h.get(() -> BreakBall.findEntity().pos == cell), "轻击后实体与物品堆同格");
+		examine(h, cell);
 		swing(h, cell, 1, 0.65f);
 		h.check(h.get(() -> BreakBall.findEntity().pos != cell && heap.peek() == item && item.durabilityLeft() == life),
 				"从多对象检视打飞实体，不碰下面的球");

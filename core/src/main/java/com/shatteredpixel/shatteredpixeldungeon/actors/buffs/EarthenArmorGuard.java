@@ -34,7 +34,7 @@ public class EarthenArmorGuard extends Buff {
 
 	@Override
 	public boolean act() {
-		if (!target.isAlive() || target.buff(Barkskin.class) == null) {
+		if (!target.isAlive() || !Barkskin.hasEarthenArmor(target)) {
 			detach();
 		} else {
 			Buff.affect(target, Barrier.class).incShield(1);

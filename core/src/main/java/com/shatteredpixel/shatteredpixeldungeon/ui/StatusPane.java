@@ -44,7 +44,12 @@ import com.watabou.utils.GameMath;
 
 public class StatusPane extends Component {
 
+	// 桌面状态栏在原有两格上方再接一格，沿用当前主题的槽框。
+	private static final int EXTRA_ROW = 11;
+	public static final int LARGE_HEIGHT = 39 + EXTRA_ROW;
+
 	private NinePatch bg;
+	private NinePatch healthFrame;
 	private Image avatar;
 	private Button heroInfo;
 	public static float talentBlink;
@@ -114,6 +119,10 @@ public class StatusPane extends Component {
 		if (large)  bg = new NinePatch( asset, 0, 64, 41, 39, 33, 0, 4, 0 );
 		else        bg = new NinePatch( asset, 0, 0, 128, 36, 85, 0, 45, 0 );
 		add( bg );
+		if (large) {
+			healthFrame = new NinePatch(asset, 29, 81, 12, 13, 4, 0, 4, 0);
+			add(healthFrame);
+		}
 
 		heroInfo = new Button(){
 			@Override
@@ -156,7 +165,7 @@ public class StatusPane extends Component {
 		else        hp = new Image(asset, 0, 36, 50, 4);
 		add( hp );
 
-		hungerBar = new ColorBlock[4];
+		hungerBar = new ColorBlock[large ? 9 : 4];
 		for (int i = 0; i < hungerBar.length; i++) {
 			hungerBar[i] = new ColorBlock(1, 1, 0xFF4CAF50);
 			add(hungerBar[i]);
@@ -220,10 +229,10 @@ public class StatusPane extends Component {
 	@Override
 	protected void layout() {
 
-		height = large ? 39 : 32;
+		height = large ? LARGE_HEIGHT : 32;
 
 		bg.x = x;
-		bg.y = y;
+		bg.y = y + (large ? EXTRA_ROW : 0);
 		if (large)  bg.size( 160, bg.height );
 		else        bg.size( width, bg.height );
 
@@ -231,7 +240,7 @@ public class StatusPane extends Component {
 		avatar.y = bg.y - avatar.height / 2f + (large ? 15 : 16);
 		PixelScene.align(avatar);
 
-		heroInfo.setRect( x, y+(large ? 0 : 1), 30, large ? 40 : 30 );
+		heroInfo.setRect( x, bg.y+(large ? 0 : 1), 30, large ? 39 : 30 );
 
 		compass.x = avatar.x + avatar.width / 2f - compass.origin.x;
 		compass.y = avatar.y + avatar.height / 2f - compass.origin.y;
@@ -239,10 +248,13 @@ public class StatusPane extends Component {
 
 		if (large) {
 			exp.x = x + 30;
-			exp.y = y + 31;
+			exp.y = bg.y + 30;
+			healthFrame.x = x + 29;
+			healthFrame.y = y + 17;
+			healthFrame.size(131, 13);
 
 			hp.x = shieldedHP.x = rawShielding.x = x + 30;
-			hp.y = shieldedHP.y = rawShielding.y = y + 16;
+			hp.y = shieldedHP.y = rawShielding.y = healthFrame.y + 2;
 
 			vitae.x = hp.x;
 			vitae.y = hp.y;
@@ -259,7 +271,7 @@ public class StatusPane extends Component {
 			expText.y = exp.y;
 			PixelScene.align(expText);
 
-			heroInfoOnBar.setRect(heroInfo.right(), y + 16, 130, 23);
+			heroInfoOnBar.setRect(heroInfo.right(), healthFrame.y, 130, bottom() - healthFrame.y);
 
 			buffs.setRect(x + 31, y, 128, 16);
 
@@ -290,10 +302,10 @@ public class StatusPane extends Component {
 
 		for (int i = 0; i < hungerBar.length; i++) {
 			hungerBar[i].x = hp.x;
-			hungerBar[i].y = hp.y + hp.height + 1 + i;
+			hungerBar[i].y = (large ? bg.y + 19 : hp.y + hp.height + 1) + i;
 		}
-		hungerText.scale.set(PixelScene.align(0.5f));
-		hungerText.y = barTextY(hungerBar[0].y, hungerBar.length, hungerText);
+		hungerText.scale.set(hpText.scale.y);
+		hungerText.y = hungerBar[0].y + (hpText.y - hp.y);
 		alignHungerText();
 
 		counter.point(busy.center());
@@ -353,12 +365,12 @@ public class StatusPane extends Component {
 			alignHungerText();
 		}
 
-		float width = capacity > 0 ? (large ? 125f : 45f) * satiety / capacity : 0;
+		float width = capacity > 0 ? (large ? hp.width : 45f) * satiety / capacity : 0;
 		boolean hungry = capacity - satiety >= Hunger.HUNGRY;
 		int top = hungry ? 0xFFE766 : 0x69C96C;
 		int bottom = hungry ? 0xC29820 : 0x2E7937;
 		for (int i = 0; i < hungerBar.length; i++) {
-			hungerBar[i].scale.x = Math.max(0f, width - i);
+			hungerBar[i].scale.x = large ? width : Math.max(0f, width - i);
 			hungerBar[i].color(ColorMath.interpolate(top, bottom, (float)i / (hungerBar.length - 1)));
 		}
 	}
@@ -430,7 +442,7 @@ public class StatusPane extends Component {
 		else vitaeText.text("");
 
 		if (large) {
-			exp.scale.x = (128 / exp.width) * Dungeon.hero.exp / Dungeon.hero.maxExp();
+			exp.scale.x = (128 / exp.width) * Dungeon.hero.expTenths() / (10 * Dungeon.hero.maxExp());
 			hpText.measure();
 			hpText.x = hp.x + (128 - hpText.width())/2f;
 			vitaeText.measure();
@@ -438,14 +450,14 @@ public class StatusPane extends Component {
 
 			if (Dungeon.hero.subClass == HeroSubClasses.DICE_MAGE) {
 				MagicPoint mp = Dungeon.hero.buff(MagicPoint.class);
-				expText.text("MP " + (mp == null ? 0 : mp.getIntPoints()) + " | " + Dungeon.hero.exp + "/" + Dungeon.hero.maxExp());
+				expText.text("MP " + (mp == null ? 0 : mp.getIntPoints()) + " | " + Dungeon.hero.expProgress());
 			} else {
-				expText.text(Dungeon.hero.exp + "/" + Dungeon.hero.maxExp());
+				expText.text(Dungeon.hero.expProgress());
 			}
 			expText.measure();
 			expText.x = hp.x + (128 - expText.width())/2f;
 		} else {
-			exp.scale.x = (width / exp.width) * Dungeon.hero.exp / Dungeon.hero.maxExp();
+			exp.scale.x = (width / exp.width) * Dungeon.hero.expTenths() / (10 * Dungeon.hero.maxExp());
 		}
 
 		if (Dungeon.hero.lvl != lastLvl) {
@@ -455,7 +467,7 @@ public class StatusPane extends Component {
 				level.text( "lv. " + lastLvl );
 				level.measure();
 				level.x = x + (30f - level.width()) / 2f;
-				level.y = y + 33f - level.baseLine() / 2f;
+				level.y = bg.y + 33f - level.baseLine() / 2f;
 			} else {
 				level.text( Integer.toString( lastLvl ) );
 				level.measure();
@@ -486,6 +498,7 @@ public class StatusPane extends Component {
 	public void alpha( float value ){
 		value = GameMath.gate(0, value, 1f);
 		bg.alpha(value);
+		if (healthFrame != null) healthFrame.alpha(value);
 		avatar.alpha(value);
 		rawShielding.alpha(0.5f*value);
 		shieldedHP.alpha(value);

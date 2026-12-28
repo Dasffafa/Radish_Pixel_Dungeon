@@ -26,7 +26,7 @@ public class MossLanding implements Scenario {
 		void test(H h, RegularLevel level, int cell) {
 			ArrayList<Room> rooms = new ArrayList<>();
 			Room room = level.room(cell);
-			h.require(room instanceof MossExitRoomInMain, "找到三层苔藓出口房");
+			h.require(room instanceof MossExitRoomInMain, "找到主线的苔藓出口房");
 			rooms.add(room);
 			// 在真实房间内把两种覆盖率分别拉满，避免测试依赖地图恰好刷草。
 			int base = level.map[cell];
@@ -43,7 +43,7 @@ public class MossLanding implements Scenario {
 	private static void check(H h, int cell) {
 		h.world("检查出口", () -> {
 			Level level = Dungeon.level;
-			LevelTransition t = level.requireTransition("moss:main-3");
+			LevelTransition t = level.requireTransition(Dungeon.mossRoute.exitLink);
 			h.check(t.cell() == cell && SpecialStairs.of(level, t).oneWay
 					&& t.direction == LevelTransition.Direction.UP, "保留单向出口及其位置");
 			h.check(level.map[cell] == Terrain.CUSTOM_DECO_EMPTY && level.passable[cell]
@@ -54,8 +54,8 @@ public class MossLanding implements Scenario {
 
 	public void run(H h) {
 		h.newGame(HeroClasses.WARRIOR, Arena.SEED);
-		h.gotoLevel(3, null);
-		int cell = h.get(() -> Dungeon.level.requireTransition("moss:main-3").cell());
+		h.gotoLevel(Dungeon.mossRoute.exit, null);
+		int cell = h.get(() -> Dungeon.level.requireTransition(Dungeon.mossRoute.exitLink).cell());
 		check(h, cell);
 		h.world("正常生成及构造旧档高草", () -> {
 			new Coverage().test(h, (RegularLevel) Dungeon.level, cell);

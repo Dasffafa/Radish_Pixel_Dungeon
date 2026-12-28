@@ -46,6 +46,11 @@ public class BreakBallEntity extends Mob {
 	public BreakBallEntity( BreakBall source ) {
 		super();
 		setSourceItem( source );
+		// 仅放下新球时计算。读档沿用场上剩余生命，不受临时投武加成影响。
+		if (source != null) {
+			HT += 5 * Math.max(0, source.level());
+			HP = HT;
+		}
 	}
 
 	public void setSourceItem( BreakBall source ) {

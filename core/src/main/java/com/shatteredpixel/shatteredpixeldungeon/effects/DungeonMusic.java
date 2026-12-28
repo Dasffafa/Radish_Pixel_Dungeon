@@ -23,6 +23,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Warden;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogDzewa;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultBossElemental;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.ConvictLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.LastLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
@@ -158,6 +159,7 @@ public final class DungeonMusic {
 		if (found != null) return found;
 		// 封门时可能还未见到首领，读档后也可能暂时没有血条。
 		if (level.locked) {
+			if (level instanceof SewerBossLevel.Crocodile) return Theme.CROCODILE;
 			if (level instanceof ConvictLevel) return Theme.FELON;
 			if (level instanceof CavesBossLevel) return Theme.DM300;
 		}

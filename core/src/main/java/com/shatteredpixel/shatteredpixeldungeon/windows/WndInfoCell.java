@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
@@ -88,12 +89,22 @@ public class WndInfoCell extends Window {
 
 	private static String terrainName(int cell) {
 		int tile = Dungeon.level.map[cell];
+		Trap trap = Dungeon.level.traps.get(cell);
+		if (trap instanceof Trap.Vent && trap.visible) return trap.name();
 		// 危险感知只揭示陷阱，不改变底层地形。标题和检视列表按同一个可见状态判断。
 		if (tile == Terrain.TRAP || tile == Terrain.SECRET_TRAP) {
-			Trap trap = Dungeon.level.traps.get(cell);
 			tile = trap != null && trap.visible ? Terrain.TRAP : Terrain.EMPTY;
 		}
 		return Dungeon.level.tileName(tile);
+	}
+
+	static String terrainDesc(int cell) {
+		if (Dungeon.level instanceof CityBossLevel.Mech && ((CityBossLevel.Mech) Dungeon.level).statues.contains(cell)) {
+			return Messages.get(CityBossLevel.Mech.class, "statue_desc");
+		}
+		Trap trap = Dungeon.level.traps.get(cell);
+		if (trap instanceof Trap.Vent && trap.visible) return trap.desc();
+		return Dungeon.level.tileDesc(Dungeon.level.map[cell]);
 	}
 
 	public static String cellName(int cell) {
@@ -103,7 +114,6 @@ public class WndInfoCell extends Window {
 
 	public WndInfoCell(int cell) {
 		CellVisual visual = new CellVisual(cell);
-		int tile = Dungeon.level.map[cell];
 		IconTitle titlebar = new IconTitle();
 		titlebar.icon(visual.image != null ? visual.image : terrainImage(cell));
 		String cellLabel = visual.name != null ? visual.name : terrainName(cell);
@@ -115,7 +125,7 @@ public class WndInfoCell extends Window {
 		}
 		titlebar.label(cellLabel);
 
-		String desc = visual.desc != null ? visual.desc : Dungeon.level.tileDesc(tile);
+		String desc = visual.desc != null ? visual.desc : terrainDesc(cell);
 		if (stair != null) {
 			String blocked = SpecialStairs.blockMessage(stair);
 			if (blocked != null) {

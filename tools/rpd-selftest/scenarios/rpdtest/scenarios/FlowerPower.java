@@ -69,14 +69,22 @@ public class FlowerPower implements Scenario {
 			check(h, demon, true, "一朵放逐后还有一朵");
 			Buff.affect(near, Corruption.class);
 			check(h, demon, false, "最后一朵转为友军");
+			check(h, scorpio, true, "友方花只为友方恶魔提供增幅");
 			check(h, Actor.findChar(chest.pos), false, "拟态怪的增幅也一并移除");
 		});
+		h.saveAndReload();
 		FireCrystalFlower last = h.spawn(new FireCrystalFlower(), Arena.c(9, 12));
 		h.world("最后一朵凋零", () -> {
 			Char demon = Actor.findChar(first.pos);
+			Char scorpio = Actor.findChar(later.pos);
 			check(h, demon, true, "新花重新生效");
+			Buff.detach(scorpio, CrystalPower.class);
+			check(h, scorpio, true, "读档后双方光环共存且仍无法驱散");
 			last.die(Dungeon.hero);
 			check(h, demon, false, "最后一朵死亡");
+			check(h, scorpio, true, "敌方花消失不影响友方");
+			((FireCrystalFlower) Actor.findChar(near.pos)).banish();
+			check(h, scorpio, false, "友方最后一朵放逐后失效");
 		});
 	}
 }

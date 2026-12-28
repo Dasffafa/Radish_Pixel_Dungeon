@@ -541,14 +541,25 @@ public class SPDSettings extends GameSettings {
 		return getBoolean( KEY_STATS_UI, true );
 	}
 
+	// 旧设置只作两个新开关各自的默认值，修改其中一个不会改变另一个的默认值。
 	public static final String KEY_WEAPON_INDICATORS = "weapon_indicators";
+	public static final String KEY_WEAPON_ROLLS = "weapon_rolls";
+	public static final String KEY_WEAPON_MATCHUPS = "weapon_matchups";
 
-	public static void weaponIndicators(boolean value) {
-		put(KEY_WEAPON_INDICATORS, value);
+	public static void weaponRolls(boolean value) {
+		put(KEY_WEAPON_ROLLS, value);
 	}
 
-	public static boolean weaponIndicators() {
-		return getBoolean(KEY_WEAPON_INDICATORS, true);
+	public static boolean weaponRolls() {
+		return getBoolean(KEY_WEAPON_ROLLS, getBoolean(KEY_WEAPON_INDICATORS, true));
+	}
+
+	public static void weaponMatchups(boolean value) {
+		put(KEY_WEAPON_MATCHUPS, value);
+	}
+
+	public static boolean weaponMatchups() {
+		return getBoolean(KEY_WEAPON_MATCHUPS, getBoolean(KEY_WEAPON_INDICATORS, true));
 	}
 
 

@@ -53,7 +53,7 @@ public class ShadowDancer extends HeroSubClass {
 
 	@Override
 	public Talent[] subclassT4() {
-		return new Talent[]{ Talent.DEATHBLOW, Talent.LIGHT_CLOAK };
+		return new Talent[0];
 	}
 
 	@Override

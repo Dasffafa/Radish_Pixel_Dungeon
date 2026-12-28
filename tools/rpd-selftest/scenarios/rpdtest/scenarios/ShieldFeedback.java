@@ -5,8 +5,13 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BarkskinToyBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.DeferredShield;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal.WarriorShield;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -22,7 +27,7 @@ import rpdtest.Reflect;
 import rpdtest.Scenario;
 
 public class ShieldFeedback implements Scenario {
-	public String describe() { return "注魂、祝福之戒与奥术护盾实际增量飘字"; }
+	public String describe() { return "护盾实际增量飘字、树肤限制与紧急防护的触发条件"; }
 
 	@Override
 	public void run(H h) {
@@ -90,6 +95,36 @@ public class ShieldFeedback implements Scenario {
 			seal.incShield();
 			h.check(hero.shielding() == 1, "卸下树肤后恢复加盾");
 		});
+		checkEmergency(h);
+	}
+
+	private static void checkEmergency(H h) {
+		h.world("紧急防护只响应扣血的物理伤害", () -> {
+			Hero hero = Dungeon.hero;
+			hero.talents.get(1).put(Talent.EMERGENCY_PROTECTION, 2);
+			int before = hero.HP;
+			hero.damage(new DamageInfo(1, DamageType.PHYSICAL));
+			h.check(hero.HP == before && hero.buff(DeferredShield.class) == null, "伤害完全被盾吸收");
+			Hunger hunger = hero.buff(Hunger.class);
+			hunger.affectHunger(-hunger.getMaxHunger() - 10);
+			h.check(hero.HP < before && hero.buff(DeferredShield.class) == null, "挨饿损失生命不触发");
+			hunger.satisfy(hunger.getMaxHunger());
+			hero.damage(new DamageInfo(5, DamageType.FIRE));
+			h.check(hero.buff(DeferredShield.class) == null, "火焰不触发");
+			hero.damage(new DamageInfo(5, DamageType.PHYSICAL));
+			h.check(hero.buff(DeferredShield.class) != null, "物理伤害预备护盾");
+			Buff.affect(hero, Barrier.class).setShield(4);
+		});
+		h.rest(1);
+		h.world("区分两种护盾", () -> {
+			Barrier normal = Dungeon.hero.buff(Barrier.class);
+			Barrier brief = Dungeon.hero.buff(DeferredShield.instantBarrier.class);
+			h.check(normal != null && brief != null && brief.shielding() == 4
+					&& !brief.name().equals(normal.name()), "短效盾和奥术屏障分别显示");
+		});
+		h.rest(1);
+		h.check(h.get(() -> Dungeon.hero.buff(DeferredShield.instantBarrier.class) == null
+				&& Dungeon.hero.buff(Barrier.class) != null), "短效盾到期不移除普通护盾");
 	}
 
 	private static void zap(Rat enemy, WandOfTransfusion wand) {

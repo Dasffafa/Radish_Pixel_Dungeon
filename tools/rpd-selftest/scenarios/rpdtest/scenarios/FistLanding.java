@@ -31,11 +31,11 @@ public class FistLanding implements Scenario {
 		move(h, middle);
 		Arena.dummy(h, middle - 1);
 		Arena.dummy(h, middle + 1);
-		h.world("古神降到七成生命", () -> {
+		h.world("古神降到首次召唤阈值", () -> {
 			YogDzewa eye = find(YogDzewa.class);
 			h.require((int)Reflect.get(eye, "phase") == 1, "古神已苏醒");
 			eye.damage(DamageInfo.trueDamage(301, Dungeon.hero));
-			h.require(eye.HP == 700, "到达第一阶段末尾");
+			h.require(eye.HP == 1700, "到达第一阶段末尾");
 		});
 		h.frames(12);
 		check(h, "召唤");

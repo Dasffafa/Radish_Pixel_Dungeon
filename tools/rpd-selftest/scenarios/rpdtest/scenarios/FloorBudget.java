@@ -82,10 +82,10 @@ public class FloorBudget implements Scenario {
 				for (Mob mob : level.mobs) if (mob.alignment == Char.Alignment.ENEMY
 						&& (mob instanceof Rat || mob instanceof Snake || mob instanceof GiantWorm)) {
 					foes++;
-					xp += mob.EXP;
+					xp += mob.experienceTenths(mob.EXP);
 				}
-				h.check(foes >= 8 && foes <= 9 && xp >= Hero.maxExp(1) && Dungeon.hero.exp == 0,
-						"首层只靠击败敌人升级 " + i + "，" + foes + " 只，经验 " + xp);
+				h.check(foes >= 8 && foes <= 9 && xp >= Hero.maxExp(1) * 10 && Dungeon.hero.expTenths() == 0,
+						"首层只靠击败敌人升级 " + i + "，" + foes + " 只，经验 " + Hero.formatExp(xp));
 				eight |= foes == 8;
 				nine |= foes == 9;
 			}

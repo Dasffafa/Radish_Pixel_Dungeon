@@ -50,6 +50,7 @@ public class MainFloorChallenge implements Scenario {
 						CrossLevelChallenge shift = next.buff(CrossLevelChallenge.class);
 						if (shift != null) {
 							h.check(shift.direction == direction, "跨区方向 " + direction);
+						h.check(next.spawnPower() == (direction == 1 ? 1.125f : 1f), "强度跟随怪物来源区");
 							h.check(CrossLevelChallenge.statModifier(next) == (direction == 1 ? 0.7f : 1.3f), "强度修正");
 							return;
 						}
@@ -64,7 +65,9 @@ public class MainFloorChallenge implements Scenario {
 				int remaining = Reflect.<java.util.List<?>>get(Dungeon.level, "mobsToSpawn").size();
 				h.require(remaining > 0, "尚有同一组待生成的怪物");
 				for (int i = 0; i < remaining; i++) {
-					CrossLevelChallenge buff = Dungeon.level.createMob().buff(CrossLevelChallenge.class);
+					Mob other = Dungeon.level.createMob();
+					CrossLevelChallenge buff = other.buff(CrossLevelChallenge.class);
+					h.check(other.spawnPower() == (direction == 1 ? 1.125f : 1f), "读档后来源区 " + i);
 					h.check(buff != null && buff.direction == direction, "保留方向 " + i);
 				}
 				Dungeon.challenges &= ~Challenges.SNAKE_BITE;

@@ -65,24 +65,16 @@ public class PotionOfDivineInspiration extends ExoticPotion {
 		}
 
 		boolean[] enabled = new boolean[5];
-		enabled[1] = enabled[2] = enabled[3] = enabled[4] = true;
-
 		DivineInspirationTracker tracker = hero.buff(DivineInspirationTracker.class);
-
-		if (tracker != null){
-			boolean allBoosted = true;
-			for (int i = 1; i <= 4; i++){
-				if (tracker.isBoosted(i)){
-					enabled[i] = false;
-				} else {
-					allBoosted = false;
-				}
-			}
-
-			if (allBoosted){
-				GLog.w(Messages.get(this, "no_more_points"));
-				return;
-			}
+		boolean any = false;
+		for (int tier = 1; tier <= 4; tier++){
+			enabled[tier] = (tracker == null || !tracker.isBoosted(tier))
+					&& hero.talentPointsSpent(tier) + hero.talentPointsAvailable(tier) < hero.talentPointCapacity(tier);
+			any |= enabled[tier];
+		}
+		if (!any){
+			GLog.w(Messages.get(this, "no_more_points"));
+			return;
 		}
 
 		GameScene.show(new WndOptions(
@@ -103,7 +95,7 @@ public class PotionOfDivineInspiration extends ExoticPotion {
 			protected void onSelect(int index) {
 				super.onSelect(index);
 
-				if (index != -1){
+				if (index != -1 && enabled(index)){
 					Buff.affect(curUser, DivineInspirationTracker.class).setBoosted(index+1);
 
 					if (!identifiedByUse) {

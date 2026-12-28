@@ -408,6 +408,27 @@ public class Necromancer extends Mob {
 			HP = 20;
 		}
 
+		// 聚合骷髅散架后也会留下这种骷髅。读档后的首次行动前，召唤者只持有编号。
+		private boolean hasSummoner() {
+			if (Dungeon.level == null) return false;
+			for (Mob mob : Dungeon.level.mobs) {
+				if (!(mob instanceof Necromancer) || mob.alignment != alignment) continue;
+				Necromancer owner = (Necromancer) mob;
+				if (owner.mySkeleton == this || (owner.storedSkeletonID != -1 && owner.storedSkeletonID == id())) return true;
+			}
+			return false;
+		}
+
+		@Override
+		public String name() {
+			return hasSummoner() ? super.name() : Messages.get(this, "unbound_name");
+		}
+
+		@Override
+		public String description() {
+			return hasSummoner() ? super.description() : Messages.get(this, "unbound_desc");
+		}
+
 		@Override
 		public float spawningWeight() {
 			return 0;

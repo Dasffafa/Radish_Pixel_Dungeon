@@ -28,6 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
@@ -49,7 +50,9 @@ import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.particles.Emitter;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 
 public class WndImp extends Window{
 
@@ -263,9 +266,18 @@ public class WndImp extends Window{
 
 	public static void chooseStatue(Imp imp) {
 		if (!Imp.Quest.pendingStatue || !Dungeon.level.mobs.contains(imp)) return;
-		GameScene.show(new WndOptions(imp.sprite(), Messages.titleCase(imp.name()),
-				Imp.Quest.reward == null ? Messages.get(WndImp.class, "statue_empty")
-						: Messages.get(WndImp.class, "statue_choice", Imp.Quest.reward.title()),
+		String message = Imp.Quest.reward == null ? Messages.get(WndImp.class, "statue_empty")
+				: Messages.get(WndImp.class, "statue_choice", Imp.Quest.reward.title());
+		Hero player = Dungeon.hero;
+		if (canGainPotential() && player.heroClass != HeroClasses.JUMBLE) {
+			ArrayList<LinkedHashMap<Talent, Integer>> preview = new ArrayList<>();
+			Talent.initT4Talents(player.heroClass, player.subClass, preview);
+			int capacity = Talent.totalRanks(preview.get(3).keySet());
+			if (capacity < Talent.tierLevelThresholds[5] - Talent.tierLevelThresholds[4] + Hero.IMP_BONUS_POINTS) {
+				message += "\n\n" + Messages.get(WndImp.class, "statue_limit", capacity);
+			}
+		}
+		GameScene.show(new WndOptions(imp.sprite(), Messages.titleCase(imp.name()), message,
 				Messages.get(WndImp.class, "return_statue"), Messages.get(WndImp.class, "kill_imp"),
 				Messages.get(WndImp.class, "later")) {
 			@Override

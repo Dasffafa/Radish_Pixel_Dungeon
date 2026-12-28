@@ -86,7 +86,8 @@ public class NamelessSword extends MeleeWeapon {
 
 	private static void strike(Char attacker, Char target, Item weapon) {
 		if (!(weapon instanceof NamelessSword) || !firstStrike(attacker, target)) return;
-		Ballistica line = trace(attacker.pos, target.pos);
+		// 攻击距离已由 canAttack 判定。索敌精英等效果可以让首击越过遮挡。
+		Ballistica line = new Ballistica(attacker.pos, target.pos, Ballistica.STOP_TARGET);
 		((Mob) target).struckByNameless = true;
 		if (line.dist < 1) return;
 		int damage = scarDamage(weapon.buffedLvl());
@@ -113,6 +114,7 @@ public class NamelessSword extends MeleeWeapon {
 			if (edges == null) edges = new int[cur.length];
 			for (int i = 1; i <= line.dist; i++) {
 				int cell = line.path.get(i);
+				if (i < line.dist && Dungeon.level.solid[cell]) continue;
 				if (damage > cur[cell]) seed(Dungeon.level, cell, damage - cur[cell]);
 				edges[cell] |= edge(line.path.get(i - 1) - cell);
 				if (i < line.dist) edges[cell] |= edge(line.path.get(i + 1) - cell);

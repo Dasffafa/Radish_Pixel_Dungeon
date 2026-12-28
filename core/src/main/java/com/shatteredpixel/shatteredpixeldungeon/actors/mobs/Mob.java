@@ -85,6 +85,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.FireCrys
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.DirectableAlly;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.PrismaticImage;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.GnollShamanKing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.GnollKing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ai.AIModifier;
@@ -135,6 +136,8 @@ import com.shatteredpixel.shatteredpixeldungeon.journal.MobBestiary;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -183,6 +186,14 @@ public abstract class Mob extends Char {
 	public int EXP = 1;
 	public int maxLvl = Hero.MAX_LEVEL-1;
 
+	// 六层一区多一层普通楼。首层不补怪，保留清完第一批就能升级的经验。
+	public int experienceTenths(int base) {
+		if (Dungeon.layout != FloorLayout.EXPANDED || (Dungeon.depth == 1 && Branches.MAIN.equals(Dungeon.branchId))
+				|| hasProp(this, Property.BOSS) || hasProp(this, Property.BOSS_MINION)
+				|| (Dungeon.hero != null && Dungeon.hero.buff(AscensionChallenge.class) != null)) return 10 * base;
+		return 9 * base;
+	}
+
 	protected Char enemy;
 	protected int enemyID = -1; //used for save/restore
 	protected boolean enemySeen;
@@ -191,6 +202,30 @@ public abstract class Mob extends Char {
 	protected static final float TIME_TO_WAKE_UP = 1f;
 
 	protected boolean firstAdded = true;
+	private boolean strengthened;
+
+	// 只标记从普通出怪表抽出的敌人，不改变同类的首领随从、任务角色和玩家召唤物。
+	public final void strengthenForRegion() {
+		if (firstAdded && alignment == Alignment.ENEMY && !hasProp(this, Property.BOSS)
+				&& !hasProp(this, Property.MINIBOSS) && !hasProp(this, Property.BOSS_MINION)
+				&& !hasProp(this, Property.NPC)) strengthened = true;
+	}
+
+	protected final void inheritRegion(Mob other) {
+		if (strengthened) other.strengthenForRegion();
+	}
+
+	public final float spawnPower() {
+		return strengthened ? 1.125f : 1f;
+	}
+
+	private int spawnHealth() {
+		if (!strengthened) return HT;
+		float target = HT * spawnPower();
+		int rounded = Math.round(target / 5) * 5;
+		// 能落在 10%~15% 内才取五的倍数，避免 20 点生命直接跳到 25。
+		return rounded * 100 >= HT * 110 && rounded * 100 <= HT * 115 ? rounded : Math.round(target);
+	}
 	public final MobEquipment mobEquipment = new MobEquipment(this);
 
 	public boolean eyeAttack = false;
@@ -215,7 +250,7 @@ public abstract class Mob extends Char {
 			float crossLevelMod = com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CrossLevelChallenge.statModifier(this);
 			
 			// Apply both modifiers
-			HT = Math.round(HT * ascensionMod * crossLevelMod);
+			HT = Math.round(spawnHealth() * ascensionMod * crossLevelMod);
 			HP = Math.round(HT * percent);
 			float might = RingOfMight.HTMultiplier(this);
 			if (might != 1f) {
@@ -231,6 +266,7 @@ public abstract class Mob extends Char {
 	private static final String SEEN	= "seen";
 	private static final String TARGET	= "target";
 	private static final String MAX_LVL	= "max_lvl";
+	private static final String STRENGTHENED = "strengthened";
 
 	private static final String EYEATTACK = "eye_attack";
 
@@ -282,6 +318,7 @@ public abstract class Mob extends Char {
 		bundle.put( SEEN, enemySeen );
 		bundle.put( TARGET, target );
 		bundle.put( MAX_LVL, maxLvl );
+		if (strengthened) bundle.put(STRENGTHENED, true);
 		bundle.put(EYEATTACK, eyeAttack);
 
 		if (enemy != null) {
@@ -323,6 +360,7 @@ public abstract class Mob extends Char {
 		target = bundle.getInt( TARGET );
 
 		if (bundle.contains(MAX_LVL)) maxLvl = bundle.getInt(MAX_LVL);
+		strengthened = bundle.getBoolean(STRENGTHENED);
 
 		if (bundle.contains(ENEMY_ID)) {
 			enemyID = bundle.getInt(ENEMY_ID);
@@ -1159,10 +1197,6 @@ public abstract class Mob extends Char {
 					exp = Math.round(10 * spawningWeight());
 				}
 
-				if (exp > 0) {
-					Dungeon.hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(exp), FloatingText.EXPERIENCE);
-				}
-
 				float Rbelief = Dungeon.hero.lvl <= maxLvl ? 1f+0.2f*Dungeon.floorScalingDepth()/5f : 0f;
 				Belief belief = hero.buff(Belief.class);
 				if (belief != null && hero.belongings.getItem(com.shatteredpixel.shatteredpixeldungeon.items.quest.SmallWoodenCross.class) != null) {
@@ -1183,7 +1217,7 @@ public abstract class Mob extends Char {
 				if (exp == 0 && Dungeon.level instanceof VaultLevel && Dungeon.hero.belongings.ring() != null) {
 					Dungeon.hero.belongings.ring().onHeroGainExp(0.2f, Dungeon.hero);
 				}
-				Dungeon.hero.earnExp(hero.rectorDeadKngithDeadMode ? 0 : exp, getClass());
+				hero.earnKillExp(hero.rectorDeadKngithDeadMode ? 0 : exp, this);
 
 				if (Dungeon.hero.hasSubClass(HeroSubClasses.MONK)){
 					Buff.affect(Dungeon.hero, MonkEnergy.class).gainEnergy(this);
@@ -1270,7 +1304,7 @@ public abstract class Mob extends Char {
 		if (hero.hasTalent(Talent.RAIN_GRACE) && cause == hero && alignment == Alignment.ENEMY){
 			if(hero.buff(Talent.Rain_Grace_Cooldown.class) == null){
 				for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])){
-					if (Dungeon.level.heroFOV[mob.pos] && mob != this){
+					if (Dungeon.level.heroFOV[mob.pos] && mob != this && !DwarfMech.closedCockpit(mob)){
 						if (mob.heal(hero.pointsInTalent(Talent.RAIN_GRACE)) > 0) {
 							mob.sprite.emitter().start( Speck.factory( Speck.HEALING ), 0.4f, 4 );
 						}

@@ -26,7 +26,7 @@ import com.watabou.noosa.TextureFilm;
 
 public abstract class BossSprite extends MobSprite {
 
-	// 0–3 待机，4–7 移动，8–11 攻击，12–15 死亡。鳄鱼、龙和机甲的 16–19 为翻滚、沉睡和驾驶舱打开。
+	// 0–3 待机，4–7 移动，8–11 攻击，12–15 死亡。鳄鱼水面姿态从 20 开始，龙和机甲的 16–19 为沉睡和驾驶舱打开。
 	// 龙核只用前八帧。炸弹每种炉色用三行，按列表示四档倒计时，共用第四行的熄灭帧。
 	protected final TextureFilm film;
 
@@ -60,8 +60,6 @@ public abstract class BossSprite extends MobSprite {
 		private final Animation crawl = run;
 		private final Animation afloat = new Animation(5, true).frames(film, 20, 21, 20, 22, 20, 21, 23, 22);
 		private final Animation swim = new Animation(12, true).frames(film, 20, 21, 22, 23);
-		private final Animation bite = attack;
-		private final Animation roll = new Animation(16, false).frames(film, 8, 16, 17, 18, 19, 11);
 
 		public Crocodile() {
 			super(Assets.Sprites.SEWER_CROCODILE, 20, 16, 12);
@@ -88,11 +86,6 @@ public abstract class BossSprite extends MobSprite {
 			super.update();
 		}
 
-		@Override
-		public void attack(int cell) {
-			attack = ch instanceof SewerCrocodile && ((SewerCrocodile) ch).readyToRoll() ? roll : bite;
-			super.attack(cell);
-		}
 	}
 
 	public static class Core extends BossSprite {

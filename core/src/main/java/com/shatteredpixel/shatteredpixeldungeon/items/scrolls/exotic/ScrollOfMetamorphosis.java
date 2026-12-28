@@ -256,7 +256,8 @@ public class ScrollOfMetamorphosis extends ExoticScroll {
 						replacingIsInSet = true;
 						break;
 					} else {
-						if (curTalentsAtTier.contains(talent)){
+						if (curTalentsAtTier.contains(talent)
+								|| tier == 3 && Dungeon.hero.powerOfImp && Dungeon.hero.talents.get(3).containsKey(talent)){
 							clsTalentsAtTier.remove(talent);
 						}
 						if (restrictedTalents.containsKey(talent)

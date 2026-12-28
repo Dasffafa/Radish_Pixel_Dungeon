@@ -112,7 +112,7 @@ public class PulseWand extends Wand {
 				GameScene.add(Blob.seed(hit, field, Electricity.class));
 			}
 			Trap trap = Dungeon.level.traps.get(hit);
-			if (trap == null) continue;
+			if (trap == null || trap instanceof Trap.Vent) continue;
 			if (trap.active) TrapHack.hack(trap);
 			else if (hit == cell || repair == null) repair = trap;
 		}

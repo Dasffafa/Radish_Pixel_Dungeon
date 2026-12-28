@@ -57,15 +57,27 @@ public class StoneSpirit extends Mob {
 
 
     private boolean isStandingOnPure() {
-        return state != SLEEPING && Dungeon.level != null && Dungeon.level.map[pos] == Terrain.EMPTY;
+        return state != SLEEPING && Dungeon.level != null && pos >= 0 && pos < Dungeon.level.length()
+                && Dungeon.level.map[pos] == Terrain.EMPTY;
     }
 
+    private int attackMin() { return isStandingOnPure() ? 10 : 4; }
+    private int attackMax() { return isStandingOnPure() ? 25 : 8; }
+    private int armorMin()  { return isStandingOnPure() ? 5 : 0; }
+    private int armorMax()  { return isStandingOnPure() ? 10 : 5; }
+
+    public String[] baseStats() {
+        return new String[]{attackMin() + "-" + attackMax(), armorMin() + "-" + armorMax(),
+                String.valueOf(attackSkill(null))};
+    }
+
+    @Override
     public int damageRoll() {
-        return isStandingOnPure() ? Random.NormalIntRange(10, 25) : Random.NormalIntRange(4, 8);
+        return Random.NormalIntRange(attackMin(), attackMax());
     }
     @Override
     public int drRoll() {
-        return isStandingOnPure() ? Random.NormalIntRange(5, 10) : Random.NormalIntRange(0, 5);
+        return Random.NormalIntRange(armorMin(), armorMax());
     }
 
     @Override

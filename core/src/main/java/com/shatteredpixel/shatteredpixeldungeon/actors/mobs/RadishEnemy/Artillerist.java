@@ -94,7 +94,7 @@ public class Artillerist extends Mob {
         spend(1f);
         Invisibility.dispel(this);
         int dmg = Random.NormalIntRange(25, 35);
-        dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
+        dmg = Math.round(dmg * spawnPower() * AscensionChallenge.statModifier(this));
         CellEmitter.get(cell).burst(SmokeParticle.FACTORY, 4);
         // 炮击是范围伤害，英雄不是当前目标时也可能被炸死，所以按英雄自身的存活变化来结算死亡
         boolean heroWasAlive = Dungeon.hero != null && Dungeon.hero.isAlive();

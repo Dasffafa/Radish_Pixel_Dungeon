@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.journal;
 
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Foliage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SacrificialFire;
@@ -39,6 +40,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.Key;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.WeakFloorRoom;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -135,7 +137,9 @@ public class Notes {
 		TROLL,
 		IMP,
 
-		DEMON_SPAWNER;
+		DEMON_SPAWNER,
+		MOSS_ENTRANCE,
+		CONVICT_ENTRANCE;
 	}
 
 	public static class LandmarkRecord extends Record {
@@ -207,6 +211,9 @@ public class Notes {
 
 				case DEMON_SPAWNER:
 					return new Image(new SpawnerSprite());
+				case MOSS_ENTRANCE:
+				case CONVICT_ENTRANCE:
+					return new Image(Assets.Environment.DUNGEON_STAIRS, 16, 0, 16, 16);
 			}
 		}
 
@@ -255,6 +262,9 @@ public class Notes {
 				case IMP:           return Messages.get(Imp.class, "desc");
 
 				case DEMON_SPAWNER: return Messages.get(DemonSpawner.class, "desc");
+				case MOSS_ENTRANCE:
+				case CONVICT_ENTRANCE:
+					return Messages.get(Landmark.class, landmark.name() + "_desc");
 			}
 		}
 
@@ -540,6 +550,17 @@ public class Notes {
 		nextCustomID = bundle.getInt( NEXT_CUSTOM_ID );
 		for (Bundlable rec : bundle.getCollection( RECORDS ) ) {
 			records.add( (Record) rec );
+		}
+	}
+
+	public static void observeBranchEntrances() {
+		if (!Branches.MAIN.equals(Dungeon.branchId)) return;
+		// 主线通往支线的是下行楼梯。与献祭之火一样，地形探明才记，仅有地图不算。
+		for (LevelTransition gate : Dungeon.level.transitions) {
+			if (gate.type != LevelTransition.Type.BRANCH_EXIT || gate.destDepth != 1
+					|| !Dungeon.level.visited[gate.cell()]) continue;
+			if (Branches.MOSS.equals(gate.destBranch)) add(Landmark.MOSS_ENTRANCE);
+			if (Branches.CONVICT.equals(gate.destBranch)) add(Landmark.CONVICT_ENTRANCE);
 		}
 	}
 

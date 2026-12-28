@@ -223,7 +223,7 @@ public class HighGrass {
 						? (Armor) Char.defendingArmor(ch)
 						: null;
 				if (wornArmor != null && wornArmor.hasGlyph(Camouflage.class, ch)) {
-					Camouflage.activate(ch, wornArmor.buffedLvl());
+					Camouflage.activate(ch, wornArmor.procLvl());
 				}
 			}
 		}

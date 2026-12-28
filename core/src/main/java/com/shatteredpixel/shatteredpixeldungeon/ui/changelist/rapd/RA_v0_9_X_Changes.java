@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_53_Changes(changeInfos);
         add_v09_52_Changes(changeInfos);
         add_v09_51_Changes(changeInfos);
         add_v09_50_Changes(changeInfos);
@@ -73,6 +74,32 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_53_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.53", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        changes = group(changeInfos, "rpd0953_boss");
+        entry(changes, new ItemSprite(ItemSpriteSheet.AMULET), "rpd0953_yog", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CHARGED_COIL), "rpd0953_mech", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.WATERSKIN), "rpd0953_croc", 1);
+
+        changes = group(changeInfos, "rpd0953_route");
+        entry(changes, new ItemSprite(ItemSpriteSheet.MOSSY_CLUMP), "rpd0953_moss", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.IRON_KEY), "rpd0953_depth", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_FIREBLOOM), "rpd0953_flower", 1);
+
+        changes = group(changeInfos, "rpd0953_kit");
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARMOR_SCALE), "rpd0953_guard", 3);
+        entry(changes, new ItemSprite(ItemSpriteSheet.BOOMERANG), "rpd0953_throw", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.RING_RUBY), "rpd0953_ring", 1);
+
+        changes = group(changeInfos, "rpd0953_detail");
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_MAGEROYAL), "rpd0953_hud", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEAL), "rpd0953_seal", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.WHITE_KING_GOD_SWORD), "rpd0953_weapon", 1);
     }
 
     public static void add_v09_52_Changes(ArrayList<ChangeInfo> changeInfos) {

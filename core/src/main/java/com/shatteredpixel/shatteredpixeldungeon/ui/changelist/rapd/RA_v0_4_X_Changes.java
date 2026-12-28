@@ -119,16 +119,16 @@ public class RA_v0_4_X_Changes {
                 ("巨型蠕虫的吸血现在固定为1。")));
 
         changes.addButton(new ChangeButton(HeroSprite.avatar(HeroClasses.WARRIOR, 3), ("战士初始武器强化"),
-                ("战士初始武器基准提升至2-10，成长基准为1-2。")));
+                ("战士初始武器基准提升至2~10，成长基准为1~2。")));
 
         changes.addButton(new ChangeButton(HeroSprite.avatar(HeroClasses.MAGE, 4), ("法师初始武器强化"),
-                ("法师初始武器基准提升至1-8，成长为1-2。")));
+                ("法师初始武器基准提升至1~8，成长为1~2。")));
 
         changes.addButton(new ChangeButton(HeroSprite.avatar(HeroClasses.ROGUE, 5), ("盗贼初始武器强化"),
-                ("盗贼初始武器基准提升至1-9，成长为1-2。")));
+                ("盗贼初始武器基准提升至1~9，成长为1~2。")));
 
         changes.addButton(new ChangeButton(HeroSprite.avatar(HeroClasses.HUNTRESS, 6), ("女猎初始武器强化"),
-                ("女猎灵能弓箭伤害强化，从1-6提升到2-6基准数值。")));
+                ("女猎灵能弓箭伤害强化，从1~6提升到2~6基准数值。")));
 
         changes.addButton(new ChangeButton(Icons.get(Icons.CHALLENGE_ON), ("挑战平衡：精英强敌"),
                 ("精英怪生成概率由原先的1/8，调整为1/10")));

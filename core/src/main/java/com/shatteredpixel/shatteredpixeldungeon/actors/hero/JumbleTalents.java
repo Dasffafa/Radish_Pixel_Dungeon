@@ -47,19 +47,7 @@ public final class JumbleTalents {
 			ArrayList<HeroSubClass> pairs = new ArrayList<>();
 			for (int first = 0; first < pool.size(); first++) {
 				for (int second = first + 1; second < pool.size(); second++) {
-					LinkedHashSet<Talent> tier4 = new LinkedHashSet<>();
-					addTalents(tier4, pool.get(first).subclassT4());
-					addTalents(tier4, pool.get(second).subclassT4());
-					LinkedHashSet<Talent> tier3 = new LinkedHashSet<>();
-					addTalents(tier3, pool.get(first).subclassT3());
-					addTalents(tier3, pool.get(second).subclassT3());
-					int existingMissing = 0;
-					for (Talent talent : hero.talents.get(2).keySet()) {
-						if (missingClassItem(hero, talent, null, null)) existingMissing++;
-					}
-					tier3.removeAll(hero.talents.get(2).keySet());
-					if (tier4.size() >= 2 && minimumMissing(hero, new ArrayList<>(tier4), 2, null, null) <= 1
-							&& minimumMissing(hero, new ArrayList<>(tier3), 3, null, null) <= 1 - existingMissing) {
+					if (eligibleNewPair(hero, pool.get(first), pool.get(second))) {
 						pairs.add(pool.get(first));
 						pairs.add(pool.get(second));
 					}
@@ -75,12 +63,31 @@ public final class JumbleTalents {
 		TalentRequirement.sync(hero);
 	}
 
+	// 新抽身份必须凑齐专属栏位。已经拥有这两个身份的旧档才允许以通用天赋补位。
+	static boolean eligibleNewPair(Hero hero, HeroSubClass first, HeroSubClass second) {
+		LinkedHashSet<Talent> tier4 = new LinkedHashSet<>();
+		addTalents(tier4, first.subclassT4());
+		addTalents(tier4, second.subclassT4());
+		LinkedHashSet<Talent> tier3 = new LinkedHashSet<>();
+		addTalents(tier3, first.subclassT3());
+		addTalents(tier3, second.subclassT3());
+		int existingMissing = 0;
+		for (Talent talent : hero.talents.get(2).keySet()) {
+			if (missingClassItem(hero, talent, null, null)) existingMissing++;
+		}
+		tier3.removeAll(hero.talents.get(2).keySet());
+		return tier4.size() >= 2 && minimumMissing(hero, new ArrayList<>(tier4), 2, null, null) <= 1
+				&& minimumMissing(hero, new ArrayList<>(tier3), 3, null, null) <= 1 - existingMissing;
+	}
+
 	public static void initImp(Hero hero) {
 		initSubclass(hero);
 		ArrayList<Talent> special = specialPool(hero, 3);
 		ArrayList<Talent> common = commonPool(3);
 		common.removeAll(special);
-		fill(hero, 3, common, 2, minimumMissing(hero, special, 2, null, null));
+		// 旧档的两个固定身份可能已凑不齐两项有效专属天赋。保留身份，用通用槽补足空位。
+		int count = Math.min(2, special.size());
+		fill(hero, 3, common, 4 - count, minimumMissing(hero, special, count, null, null));
 		fill(hero, 3, special, 4);
 		ensureReef(hero, 3);
 	}
@@ -202,11 +209,22 @@ public final class JumbleTalents {
 			previous.remove(Talent.reefForTier(tier));
 			lockedIndex = previous.indexOf(hero.jumbleLockedTalents[tier]);
 			locked = lockedIndex < 0 ? null : previous.get(lockedIndex);
-			commonCount = tier < 2 ? 4 + tier : 2;
-			specialCount = tier == 3 ? 2 : tier == 2 && hero.jumbleFirst != HeroSubClasses.NONE
-					&& hero.jumbleSecond != HeroSubClasses.NONE ? 3 : 0;
+			boolean hasSubclass = hero.jumbleFirst != HeroSubClasses.NONE && hero.jumbleSecond != HeroSubClasses.NONE;
 			common = commonPool(tier);
-			special = specialCount == 0 ? new ArrayList<>() : specialPool(hero, tier);
+			if (tier == 2 && hero.powerOfImp) common.removeAll(hero.talents.get(3).keySet());
+			special = tier >= 2 && hasSubclass ? specialPool(hero, tier) : new ArrayList<>();
+			if (tier == 3) {
+				int slots = Math.min(2, special.size());
+				// 旧档锁定的专属槽可能已经在补足后的通用区域内，不能再抽一次同一天赋。
+				if (lockedIndex >= 0 && lockedIndex < 4 - slots && special.contains(locked)) {
+					slots = Math.min(slots, special.size() - 1);
+				}
+				specialCount = slots;
+				commonCount = 4 - slots;
+			} else {
+				specialCount = tier == 2 && hasSubclass ? 3 : 0;
+				commonCount = tier == 2 ? 2 : 4 + tier;
+			}
 			common.removeAll(special);
 			common.remove(locked);
 			special.remove(locked);
@@ -307,6 +325,13 @@ public final class JumbleTalents {
 		}
 	}
 
+	static boolean hasWardenPair(Bundle bundle) {
+		HeroSubClass first = HeroSubClasses.fromSaveName(bundle.getString("jumble_first"));
+		HeroSubClass second = HeroSubClasses.fromSaveName(bundle.getString("jumble_second"));
+		return first != HeroSubClasses.NONE && second != HeroSubClasses.NONE && first != second
+				&& (first == HeroSubClasses.WARDEN || second == HeroSubClasses.WARDEN);
+	}
+
 	public static boolean restore(Bundle bundle, Hero hero) {
 		if (!bundle.contains("jumble_tier_0")) return false;
 		hero.jumbleLoadout = HeroClasses.fromSaveName(bundle.getString("jumble_loadout"));
@@ -318,6 +343,8 @@ public final class JumbleTalents {
 			talents.clear();
 			for (String name : bundle.getStringArray("jumble_tier_" + tier)) {
 				Talent talent = Talent.byName(name);
+				if (tier == 3 && hero.powerOfImp && hero.talents.get(2).containsKey(talent)) continue;
+				if (tier == 3 && talent == Talent.REVENGE_ROAR && !hero.hasSubClass(HeroSubClasses.BERSERKER)) continue;
 				if (talent != null) talents.put(talent, 0);
 			}
 			String lockedName = bundle.getString("jumble_locked_" + tier);

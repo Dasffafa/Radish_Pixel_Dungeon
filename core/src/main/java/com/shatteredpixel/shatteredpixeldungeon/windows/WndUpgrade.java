@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.MagicalInfusion;
@@ -116,7 +117,10 @@ public class WndUpgrade extends Window {
 
         // *** Computing current and next level to display ***
 
-        int levelFrom = toUpgrade.isIdentified() ? toUpgrade.level() : 0;
+        // 次要护甲的永久等级始终可见。国王之戒只改变穿戴时的格挡，不写进强化等级。
+        boolean knownLevel = toUpgrade.isIdentified() || toUpgrade instanceof SecondaryArmor;
+        int levelFrom = knownLevel ? toUpgrade.level() : 0;
+        if (toUpgrade instanceof SecondaryArmor) tempLevel = toUpgrade.buffedLvl() - levelFrom;
         int levelTo = levelFrom + 1;
 
         if (toUpgrade instanceof Wand && ((Wand) toUpgrade).resinBonus > 0){
@@ -177,7 +181,7 @@ public class WndUpgrade extends Window {
 
         BitmapText t1 = new BitmapText(PixelScene.pixelFont);
         BitmapText t2 = new BitmapText(PixelScene.pixelFont);
-        if (toUpgrade.isIdentified()){
+        if (knownLevel){
             if (levelFrom > 0){
                 t1.text("+" + levelFrom);
             } else {
@@ -237,6 +241,11 @@ public class WndUpgrade extends Window {
                     armor.displayBlock(gearFrom, false) + "-" + armor.displayBlock(gearFrom, true),
                     armor.displayBlock(gearTo, false) + "-" + armor.displayBlock(gearTo, true),
                     bottom);
+        } else if (toUpgrade instanceof SecondaryArmor) {
+            SecondaryArmor armor = (SecondaryArmor) toUpgrade;
+            bottom = fillFields(Messages.get(this, "blocking"),
+                    armor.DRMin(gearFrom) + "-" + armor.DRMax(gearFrom),
+                    armor.DRMin(gearTo) + "-" + armor.DRMax(gearTo), bottom);
         } else if (toUpgrade instanceof RoundShield){
             bottom = fillFields(Messages.get(this, "blocking"),
                     0 + "-" + ((RoundShield) toUpgrade).DRMax(gearFrom),
@@ -355,7 +364,7 @@ public class WndUpgrade extends Window {
         // *** Various extra info texts that can appear underneath stats ***
 
         //warning relating to identification
-        if (!toUpgrade.isIdentified()){
+        if (!knownLevel){
             if (toUpgrade instanceof Ring && !((Ring) toUpgrade).isKnown()){
                 bottom = addMessage(Messages.get(this, "unknown_ring"), CharSprite.WARNING, bottom);
             } else {

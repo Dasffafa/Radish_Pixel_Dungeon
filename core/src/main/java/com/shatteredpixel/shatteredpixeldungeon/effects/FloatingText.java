@@ -92,7 +92,6 @@ public class FloatingText extends RenderedTextBlock {
 	private static final int PIERCE = -7, STRIKE = -8, SLASH = -9;
 
 	public static int[] weaponIcons(int[] icons, WeaponFamily.Form attackForm, float factor, int edge) {
-		boolean showIndicators = SPDSettings.weaponIndicators();
 		if (attackForm != null) {
 			int form = formIndex(attackForm);
 			// 混合伤害也用攻击类型替代普通物理剑，保留穿甲、暴击和元素图标。
@@ -103,9 +102,9 @@ public class FloatingText extends RenderedTextBlock {
 			int index = 1;
 			for (int icon : icons) if (icon != PHYS_DMG) marked[index++] = icon;
 			icons = marked;
-			if (showIndicators) icons = prepend(icons, factor < 1f ? RESIST : factor > 1f ? WEAK : NORMAL);
+			if (SPDSettings.weaponMatchups()) icons = prepend(icons, factor < 1f ? RESIST : factor > 1f ? WEAK : NORMAL);
 		}
-		if (!showIndicators || edge == 0) return icons;
+		if (edge == 0 || !SPDSettings.weaponRolls()) return icons;
 		return prepend(icons, edge > 0 ? MAX_ROLL : MIN_ROLL);
 	}
 

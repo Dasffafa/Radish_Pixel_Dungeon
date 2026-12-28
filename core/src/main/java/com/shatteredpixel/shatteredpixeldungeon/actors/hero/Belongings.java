@@ -44,6 +44,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Reaping;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Morello;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ArmorOutfit;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -248,6 +249,7 @@ public class Belongings implements Iterable<Item> {
 			secondaryArmor = (com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor) bundle.get(SECONDARY_ARMOR);
 		}
 		if (secondWep() != null)    secondWep().activate(owner);
+		Reaping.migrate(owner);
 	}
 
 	// 宝库返程时英雄已存在，只有还原原背包的这段反序列化应重新绑定快捷栏。

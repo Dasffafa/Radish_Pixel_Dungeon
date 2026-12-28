@@ -74,7 +74,7 @@ public class JournalDescriptions implements Scenario {
 					Messages.setup(l);
 					boolean zh = l == Languages.CHINESE;
 					entries(h, zh);
-					h.check(!earth.journalDesc().matches("(?s).*\\d.*") && earth.description().contains("3-12"),
+					h.check(!earth.journalDesc().matches("(?s).*\\d.*") && earth.description().contains(zh ? "3~12" : "3-12"),
 							"守护者不会在图鉴中显示负护甲，场上显示实际范围");
 					String time = hawk.description();
 					h.check(time.contains("100") && time.indexOf("100") == time.lastIndexOf("100")
@@ -95,6 +95,11 @@ public class JournalDescriptions implements Scenario {
 					h.check(new Deminion().journalDesc().contains(zh ? "红色油脂" : "red grease")
 							&& new FireCrystalFlower().journalDesc().contains(zh ? "多刺的藤蔓" : "thorny vines"),
 							"印刻者、火晶花使用新稿");
+					String imprint = new Deminion().journalDesc();
+					String mark = zh ? "_烙印_" : "_brand_";
+					h.check(imprint.contains(mark) && imprint.indexOf(mark) == imprint.lastIndexOf(mark)
+							&& new FireCrystalFlower().journalDesc().contains(zh ? "_使与它同阵营的所有恶魔受益_" : "_lend strength to every demon on its side_"),
+							"只标出首个烙印，花的说明标出同阵营限制");
 				}
 			} finally {
 				Messages.setup(old);

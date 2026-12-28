@@ -2,14 +2,18 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.SkeletonKey;
-import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.BossSprite;
-import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.watabou.utils.Bundle;
 
 public class SewerCrocodile extends RegionBoss {
@@ -22,10 +26,8 @@ public class SewerCrocodile extends RegionBoss {
 		maxLvl = 15;
 	}
 
-	private static final int ROLL_DAMAGE = 30;
-	private int lostHealth;
-	private int rollStacks;
-	private boolean rolling;
+	private boolean submerged;
+	private boolean ambushing;
 
 	public boolean inWater() {
 		return Dungeon.level != null && Dungeon.level.mobs.contains(this) && Dungeon.level.water[pos];
@@ -38,12 +40,12 @@ public class SewerCrocodile extends RegionBoss {
 
 	@Override
 	public float speed() {
-		return super.speed() * (1f + (inWater() ? 0.25f : 0f) + 0.25f * rollStacks);
+		return super.speed() * (inWater() ? 1.25f : 1f);
 	}
 
 	@Override
 	public int attackSkill(Char target) {
-		return 12;
+		return ambushing && target == Dungeon.hero ? INFINITE_ACCURACY : 12;
 	}
 
 	@Override
@@ -56,55 +58,107 @@ public class SewerCrocodile extends RegionBoss {
 		return super.drRoll() + combatRoll(1, 4) + (inWater() ? 1 : 0);
 	}
 
+	private boolean huntingHero() {
+		return state == HUNTING && alignment == Alignment.ENEMY && paralysed == 0
+				&& !isCharmedBy(Dungeon.hero) && buff(Amok.class) == null
+				&& buff(Terror.class) == null && buff(Dread.class) == null;
+	}
+
 	@Override
-	public void damage(DamageInfo info) {
-		int before = HP;
-		super.damage(info);
-		if (!isAlive() || HP >= before) return;
-		lostHealth += before - HP;
-		if (lostHealth >= ROLL_DAMAGE) {
-			rollStacks += lostHealth / ROLL_DAMAGE;
-			lostHealth %= ROLL_DAMAGE;
-			if (sprite != null && sprite.visible) GLog.w(Messages.get(this, "frenzy", rollStacks));
+	public void move(int step, boolean travelling) {
+		boolean onLand = !inWater();
+		super.move(step, travelling);
+		if (onLand && inWater() && isActive() && huntingHero() && enemy == Dungeon.hero
+				&& Dungeon.level instanceof SewerBossLevel.Crocodile) {
+			((SewerBossLevel.Crocodile) Dungeon.level).tryDive(this);
 		}
 	}
 
-	public boolean readyToRoll() {
-		return rollStacks > 0;
+	@Override
+	protected boolean moveSprite(int from, int to) {
+		return submerged || super.moveSprite(from, to);
 	}
 
 	@Override
-	public String description() {
-		String text = super.description();
-		return readyToRoll() ? text + "\n\n" + Messages.get(this, "ready") : text;
+	public boolean isActive() {
+		return !submerged && super.isActive();
+	}
+
+	@Override
+	public boolean isInvulnerable(Class effect) {
+		return submerged || super.isInvulnerable(effect);
+	}
+
+	// 潜水期间由本层保管原对象。离开占格、目标列表和行动队列，不触发死亡结算。
+	public void dive() {
+		engage();
+		submerged = true;
+		BossHealthBar.removeBoss(this);
+		Dungeon.level.mobs.remove(this);
+		Actor.remove(this);
+		if (sprite != null) {
+			sprite.visible = false;
+			sprite.killAndErase();
+		}
+	}
+
+	@Override
+	protected synchronized void onRemove() {
+		if (!submerged) {
+			super.onRemove();
+			return;
+		}
+		for (Buff b : buffs()) {
+			b.time = Math.max(0, b.cooldown());
+			Actor.remove(b);
+		}
+	}
+
+	public void surface(int cell, boolean bite) {
+		submerged = false;
+		pos = cell;
+		path = null;
+		enemy = Dungeon.hero;
+		target = enemy.pos;
+		ambushing = bite;
+		// 伏击要在下一次玩家输入前完成。提前上岸只冒头，不白送一次攻击。
+		actPriority = bite ? HERO_PRIO + 1 : MOB_PRIO;
+		time = bite ? 0 : TICK;
+		GameScene.add(this);
+		BossHealthBar.assignBoss(this);
+		BossHealthBar.bleed(this, HP * 2 <= HT);
+		Dungeon.level.occupyCell(this);
+	}
+
+	@Override
+	protected boolean actAfterTerrain() {
+		if (ambushing) {
+			actPriority = MOB_PRIO;
+			if (huntingHero() && Dungeon.hero.isActive() && Dungeon.level.adjacent(pos, Dungeon.hero.pos)) {
+				enemy = Dungeon.hero;
+				return doAttack(enemy);
+			}
+			ambushing = false;
+		}
+		return super.actAfterTerrain();
 	}
 
 	@Override
 	public boolean attack(Char victim, float dmgMulti, float dmgBonus, float accMulti) {
-		// 击杀提示在命中结算之后才读取，保留本次攻击的类型。
-		rolling = readyToRoll();
 		try {
 			return super.attack(victim, dmgMulti, dmgBonus, accMulti);
 		} finally {
-			rolling = false;
+			ambushing = false;
 		}
 	}
 
 	@Override
 	public int attackProc(Char victim, int damage) {
-		if (rolling && readyToRoll()) {
-			int strength = 2 * rollStacks;
-			rollStacks = 0;
-			Bleeding bleed = Buff.affect(victim, Bleeding.class);
-			if (bleed != null) bleed.inflict(bleed.level() + strength, SewerCrocodile.class, this);
-			if (victim == Dungeon.hero) Statistics.qualifiedForBossChallengeBadge = false;
+		if (ambushing && victim == Dungeon.hero) {
+			Buff.prolong(victim, Roots.class, 2f);
+			Statistics.qualifiedForBossChallengeBadge = false;
 		}
 		return super.attackProc(victim, damage);
-	}
-
-	@Override
-	protected String heroKilledMessage() {
-		return rolling ? Messages.get(this, "roll_kill") : super.heroKilledMessage();
 	}
 
 	@Override
@@ -121,16 +175,16 @@ public class SewerCrocodile extends RegionBoss {
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
-		bundle.put("roll_stacks", rollStacks);
-		bundle.put("roll_progress", lostHealth);
+		if (submerged) bundle.put("submerged", true);
+		if (ambushing) bundle.put("ambushing", true);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
-		// 旧档只记半血狂暴，按已失生命补算一次，之后只读剩余层数和进度。
-		int lost = Math.max(0, HT - HP);
-		rollStacks = bundle.contains("roll_stacks") ? bundle.getInt("roll_stacks") : lost / ROLL_DAMAGE;
-		lostHealth = bundle.contains("roll_progress") ? bundle.getInt("roll_progress") : lost % ROLL_DAMAGE;
+		submerged = bundle.getBoolean("submerged");
+		if (submerged) BossHealthBar.removeBoss(this);
+		ambushing = bundle.getBoolean("ambushing");
+		if (ambushing) actPriority = HERO_PRIO + 1;
 	}
 }

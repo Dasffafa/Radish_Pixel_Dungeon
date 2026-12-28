@@ -1,8 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.cards;
 
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
-import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ToxicGasRoom;
-import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
@@ -190,7 +188,7 @@ public class Card implements Bundlable {
 		}
 		// 旧版随机池会抽到只作地形标记、没有触发效果的陷阱。保留牌数，退回空白卡。
 		if (type == CardType.TRAP && (trapClass == null || !Trap.class.isAssignableFrom(trapClass)
-				|| trapClass == VaultLevel.VaultFlameTrap.class || trapClass == ToxicGasRoom.ToxicVent.class)) {
+				|| Trap.Vent.class.isAssignableFrom(trapClass))) {
 			type = CardType.BLANK;
 			trapClass = null;
 		}

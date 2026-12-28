@@ -1,0 +1,104 @@
+package rpdtest.scenarios;
+
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
+import com.shatteredpixel.shatteredpixeldungeon.items.keys.SkeletonKey;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+
+import rpdtest.H;
+import rpdtest.Reflect;
+import rpdtest.Scenario;
+
+import static rpdtest.scenarios.RegionBossSupport.*;
+
+public class CrocodileDive implements Scenario {
+	public String describe() { return "鳄鱼下潜不占格，读档保留原倒计时，第四回合伏击并缠绕两回合"; }
+
+	static boolean hidden() {
+		return Reflect.get(Dungeon.level, "ambush") != null;
+	}
+
+	static int pool(H h) {
+		h.newGame(HeroClasses.WARRIOR, "SEWERROLL");
+		h.setHeroHP(1000, 1000);
+		h.gotoLevel(6, SewerBossLevel.Crocodile.class);
+		int p = h.get(() -> find(SewerCrocodile.class).pos);
+		int step = h.get(() -> p % Dungeon.level.width() > 7 ? -1 : 1);
+		h.world("鳄鱼在岸上，英雄在水中", () -> {
+			int w = Dungeon.level.width();
+			for (int x = 0; x <= 5; x++) for (int y = -1; y <= 1; y++) {
+				Level.set(p + x * step + y * w, y == 0 && x > 0 && x <= 4 ? Terrain.WATER : Terrain.EMPTY);
+			}
+			GameScene.updateMap();
+		});
+		move(h, p + step * 4);
+		h.world("准备追击", () -> {
+			SewerCrocodile boss = find(SewerCrocodile.class);
+			boss.notice();
+			boss.aggro(Dungeon.hero);
+			hit(boss, 37);
+			Reflect.set(Dungeon.hero, "defenseSkill", 50000);
+		});
+		return step;
+	}
+
+	static void enter(H h, int step) {
+		SewerCrocodile boss = h.get(() -> find(SewerCrocodile.class));
+		int origin = boss.pos + step;
+		advance(h, 1);
+		h.world("进入水域", () -> {
+			h.require(hidden(), "从岸上进入同一片水后下潜，实际落点 " + boss.pos + "，预计 " + origin);
+			h.check(Actor.findChar(origin) == null && Dungeon.level.findMob(origin) == null && !boss.isActive(), "原位置可以通行");
+			h.check(!Actor.chars().contains(boss) && !Dungeon.level.mobs.contains(boss), "无法再选为目标");
+			h.check(Dungeon.level.locked && items(SkeletonKey.class) == 0, "没有误判为死亡");
+			DungeonMusic.update();
+			h.check(DungeonMusic.current() == DungeonMusic.Theme.CROCODILE, "潜水期间战斗主题不变");
+			h.check(Dungeon.hero.HP == 1000 && Dungeon.hero.buff(Roots.class) == null, "下潜不伤人");
+		});
+		h.screenshot("dive");
+	}
+
+	public void run(H h) {
+		int step = pool(h);
+		enter(h, step);
+		advance(h, 1);
+		h.saveAndReload();
+		h.world("潜伏中读档", () -> {
+			h.check(hidden() && Dungeon.level.locked && Dungeon.level.mobs.stream().noneMatch(SewerCrocodile.class::isInstance),
+					"没有多刷一条鳄鱼");
+			h.check(DungeonMusic.current() == DungeonMusic.Theme.CROCODILE, "潜伏中读档仍播放战斗曲目");
+			Reflect.set(Dungeon.hero, "defenseSkill", 50000);
+		});
+		advance(h, 1);
+		h.check(h.get(() -> hidden() && Dungeon.hero.HP == 1000), "三回合内安全");
+		h.screenshot("last-turn");
+		advance(h, 1);
+		h.world("伏击", () -> {
+			h.require(!hidden(), "停留第四回合出水");
+			SewerCrocodile boss = find(SewerCrocodile.class);
+			h.check(boss.HP == 83 && BossHealthBar.isAssigned(boss), "受伤、血条和锁门保留");
+			h.check(Dungeon.level.adjacent(boss.pos, Dungeon.hero.pos) && Dungeon.level.water[boss.pos], "相邻水格现身");
+			h.check(Dungeon.hero.HP < 1000 && Dungeon.hero.rooted, "无视普通高闪避并缠绕");
+			Roots roots = Dungeon.hero.buff(Roots.class);
+			h.check(roots != null && roots.cooldown() == 2, "缠绕两回合");
+			h.check(boss.attackSkill(Dungeon.hero) == 12, "下一击恢复正常命中");
+		});
+		h.screenshot("bite");
+		advance(h, 1);
+		h.check(h.get(() -> Dungeon.hero.rooted && !hidden()), "不在原地连潜");
+		advance(h, 2);
+		h.check(h.get(() -> !Dungeon.hero.rooted), "普通攻击不续缠绕");
+		h.world("战后", () -> {
+			hit(find(SewerCrocodile.class), 200);
+			h.check(!Dungeon.level.locked && items(SkeletonKey.class) == 1, "正常结束战斗");
+		});
+	}
+}

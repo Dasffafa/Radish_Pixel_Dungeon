@@ -97,7 +97,7 @@ public class WndGameInProgress extends Window {
 		else                        statSlot( Messages.get(this, "str"), info.str );
 		if (info.shld > 0)  statSlot( Messages.get(this, "health"), info.hp + "+" + info.shld + "/" + info.ht );
 		else                statSlot( Messages.get(this, "health"), (info.hp) + "/" + info.ht );
-		statSlot( Messages.get(this, "exp"), info.exp + "/" + Hero.maxExp(info.level) );
+		statSlot( Messages.get(this, "exp"), Hero.formatExp(info.exp * 10 + info.expRemainder) + "/" + Hero.maxExp(info.level) );
 		
 		pos += GAP;
 		statSlot( Messages.get(this, "gold"), info.goldCollected );

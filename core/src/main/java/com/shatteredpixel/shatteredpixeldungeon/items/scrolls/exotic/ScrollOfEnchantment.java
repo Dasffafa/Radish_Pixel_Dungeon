@@ -40,6 +40,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RuneSlade;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Perfidy;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
@@ -76,10 +78,14 @@ public class ScrollOfEnchantment extends ExoticScroll {
 	}
 
 	public static boolean enchantable( Item item ){
-		if(item instanceof LegacyItemWeapon){
-			return false;
+		if (item instanceof LegacyItemWeapon) return false;
+		if (item instanceof MissileWeapon) {
+			// 千本、飞镖、法术投射物和借用弓弩附魔的箭矢没有独立附魔位。
+			return item.isUpgradable() && !(item instanceof Perfidy) && !(item instanceof MissileWeapon.PlaceHolder)
+					&& ((MissileWeapon) item).enchantmentSource(Dungeon.hero) == item;
 		}
-		return item instanceof MeleeWeapon || item instanceof SpiritBow || item instanceof Armor || Dungeon.hero.hasTalent(Talent.RUNIC_TRANSFERENCE) && item instanceof BrokenSeal;
+		return item instanceof MeleeWeapon || item instanceof SpiritBow || item instanceof Armor
+				|| item instanceof BrokenSeal && Dungeon.hero.hasTalent(Talent.RUNIC_TRANSFERENCE);
 	}
 
 	private void confirmCancelation() {

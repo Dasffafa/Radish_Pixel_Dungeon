@@ -353,7 +353,7 @@ Hero.actTransition / Level.activateTransition:
 **单向楼梯（原 `sealed`）**：
 
 - 从 `LevelTransition.sealed` 迁移到 `SpecialStair.oneWay`。
-- 苔藓关卡“所有上行楼梯只能下”的逻辑从 `Dungeon.switchLevel` 的全局清理中移走，改为在苔藓关卡生成时给对应 transition 标记 `SpecialStair.oneWay`。
+- 苔藓二层出口在主线对应的落点标记为 `SpecialStair.oneWay`。洞内第一层可以沿入口返回，第二层离开前由 `SmallGrassMiniLevel.activateTransition` 询问是否离开。
 - 删除 `Dungeon.setLevel` 里“每次进关重置 sealed”的旧存档修复 hack（`Dungeon.java:557-570`），改为一次性迁移。
 
 **一次性楼梯**：
@@ -509,7 +509,7 @@ SpecialStairs.addCycle(level, cellC, "cycletest", 2).dest("test", 2, destCell);
 - 炸弹门：炸弹、爆炸陷阱、爆破石、爆炸诅咒都能打开；开门后不被同一次爆炸烧毁。
 - 条件门：注册的触发事件发生前不能进，发生后能进；未注册的 triggerId 只记日志、不崩溃。
 - 一次性楼梯：从本端用过后本端不可用，另一端不受影响；存读档后状态保持。
-- 单向楼梯：苔藓上行楼梯不可用；主线楼梯不受影响；存读档后仍然不可用。
+- 单向楼梯检查涵盖苔藓第一层退回主线、第二层取消或确认离开，以及存读档后主线落点不能反向进入。
 - 循环楼梯：A→B→C→A 完整一轮；同层落点被占用/不可通行时有明确反馈且链状态不推进；跨层后落点正确；存读档后链状态保持。
 - 寻路：关闭的门不会进入路径；不会出现每回合撞门空耗。
 - 自动通行：点击单向门后方的远处目标不会自动开路；这是单向门的预期行为。

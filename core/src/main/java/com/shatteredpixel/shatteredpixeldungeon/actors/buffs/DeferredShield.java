@@ -1,7 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.Image;
 import com.watabou.utils.Bundle;
 
 public class DeferredShield extends FlavourBuff{
@@ -33,6 +32,11 @@ public class DeferredShield extends FlavourBuff{
         amount+=amt;
     }
     public static class instantBarrier extends Barrier{
+        @Override
+        public void tintIcon(Image icon) {
+            icon.hardlight(0xFFCC66);
+        }
+
         @Override
         public boolean act(){
             spend(TICK);

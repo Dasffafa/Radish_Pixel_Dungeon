@@ -4,8 +4,11 @@ import com.watabou.utils.Bundle;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.GoblinRider;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SnDBGM;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.BlessScrollRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.MossEntranceRoom;
@@ -14,12 +17,37 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SpecialRoom
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.EntranceRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.ExitRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StandardRoom;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
+import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Music;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 
 public class SmallGrassMiniLevel extends SewerLevel {
+    @Override
+    public boolean activateTransition(Hero hero, LevelTransition transition) {
+        if (Dungeon.depth != 2 || transition.type != LevelTransition.Type.BRANCH_EXIT
+                || !Branches.MAIN.equals(transition.destBranch)) return super.activateTransition(hero, transition);
+
+        Game.runOnRenderThread(() -> {
+            if (Dungeon.level != this || Dungeon.hero != hero || Game.switchingScene()) return;
+            GameScene.show(new WndOptions((String) null, Messages.get(this, "exit_warn"),
+                    Messages.get(this, "exit_yes"), Messages.get(this, "exit_no")) {
+                @Override
+                protected void onSelect(int index) {
+                    if (index == 0 && Dungeon.level == SmallGrassMiniLevel.this && Dungeon.hero == hero
+                            && hero.isAlive() && !locked && transition.inside(hero.pos)) {
+                        SmallGrassMiniLevel.super.activateTransition(hero, transition);
+                    }
+                }
+            });
+        });
+        return false;
+    }
+
 
     @Override
     public void playLevelMusic(){

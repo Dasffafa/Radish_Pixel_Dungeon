@@ -39,7 +39,7 @@ public class PrismArmor extends Armor {
 	@Override public int DRMin(int lvl, MeleeWeapon weapon, int weaponLevel){ return 2 + lvl; }
 
 	/** 反射概率，单位为百分点。 */
-	private static int reflectChance( int lvl ){ return 10 + 7 * lvl; }
+	private static int reflectChance( int lvl ){ return Math.max(0, Math.min(100, 10 + 7 * lvl)); }
 
 	// 未鉴定时只给 +0 的数值，否则能从描述里的数字反推出等级
 	@Override
@@ -115,11 +115,13 @@ public class PrismArmor extends Armor {
 			return isRangedSpell( target, info ) ? RANGED_FACTOR : 1f;
 		}
 
-		@Override
-		public void onDamageTaken( int dealt, DamageInfo info ) {
-			if (!(target instanceof Hero) || !isRangedSpell( target, info )) return;
-			if (Random.Float() >= reflectChance( buffedLvl() ) / 100f) return;
-			reflect( target, info.getAttacker(), Math.max( 1, info.getDamage() ) );
+		// 施法者的独立命中效果已判定。成功反射的伤害不再分摊或消耗持有者的护盾。
+		public boolean tryReflect( DamageInfo info, int damage ) {
+			if (damage <= 0 || !(target instanceof Hero) || !isRangedSpell(target, info)
+					|| info.getSource() instanceof PrismArmor) return false;
+			if (Random.Float() >= reflectChance(buffedLvl()) / 100f) return false;
+			reflect(target, info.getAttacker(), damage);
+			return true;
 		}
 	}
 }

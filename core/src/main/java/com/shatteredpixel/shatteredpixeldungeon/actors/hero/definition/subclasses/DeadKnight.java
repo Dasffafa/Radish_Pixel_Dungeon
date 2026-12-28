@@ -14,6 +14,6 @@ public class DeadKnight extends HeroSubClass {
 		return new Talent[]{ Talent.BLACK_LOVE, Talent.DEAD_POWER, Talent.EXP_IMPOTION };
 	}
 	@Override public Talent[] subclassT4() {
-		return new Talent[]{ Talent.ERROR };
+		return new Talent[0];
 	}
 }

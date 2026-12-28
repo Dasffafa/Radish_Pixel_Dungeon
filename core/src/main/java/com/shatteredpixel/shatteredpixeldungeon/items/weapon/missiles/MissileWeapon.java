@@ -217,7 +217,7 @@ abstract public class MissileWeapon extends Weapon {
 				&& enchantHardened == other.enchantHardened && augment == other.augment
 				&& masteryPotionBonus == other.masteryPotionBonus && cursed == other.cursed
 				&& (enchantment == null ? other.enchantment == null
-				: other.enchantment != null && enchantment.getClass() == other.enchantment.getClass());
+				: enchantment.canStackWith(other.enchantment));
 	}
 
 	@Override
@@ -745,7 +745,7 @@ abstract public class MissileWeapon extends Weapon {
 		// 附魔
 		if (enchantment != null && (cursedKnown || !enchantment.curse())){
 			info += "\n\n" + Messages.get(Weapon.class, "enchanted", enchantment.name());
-			info += " " + Messages.get(enchantment, "desc");
+			info += " " + enchantment.weaponDesc();
 		}
 
 		// 诅咒

@@ -3,6 +3,7 @@ package rpdtest.scenarios;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
+import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.BranchStairsVisual;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
@@ -19,6 +20,14 @@ public class BranchArt implements Scenario {
 
 	private int inspect(H h, String link, int frame, String tag) {
 		int cell = h.get(() -> Dungeon.level.requireTransition(link).cell());
+		Notes.Landmark landmark = frame == 3 ? Notes.Landmark.MOSS_ENTRANCE : Notes.Landmark.CONVICT_ENTRANCE;
+		if (frame % 2 == 1) h.input("地图只标出位置", () -> {
+			Notes.remove(landmark);
+			Dungeon.level.visited[cell] = false;
+			Dungeon.level.mapped[cell] = true;
+			Notes.observeBranchEntrances();
+			h.check(!Notes.contains(landmark), "未看见楼梯时不提前记入手册");
+		});
 		int near = h.get(() -> {
 			Level level = Dungeon.level;
 			for (int n : PathFinder.NEIGHBOURS8) {
@@ -42,6 +51,16 @@ public class BranchArt implements Scenario {
 				count++;
 			}
 			h.check(count == 1, "每格只有一个方向标记");
+			if (frame % 2 == 1) {
+				h.check(near != cell && Notes.contains(landmark), "看到入口就记录，无需踩上楼梯");
+				Notes.observeBranchEntrances();
+				Notes.LandmarkRecord rec = new Notes.LandmarkRecord(landmark, Dungeon.depth);
+				h.check(java.util.Collections.frequency(Notes.getRecords(Dungeon.depth), rec) == 1,
+						"重复观察只记一个入口");
+			} else {
+				h.check(!Notes.contains(Notes.Landmark.MOSS_ENTRANCE) && !Notes.contains(Notes.Landmark.CONVICT_ENTRANCE),
+						"单向出口和支线里的返程楼梯不记入口");
+			}
 		});
 		h.screenshot(tag);
 		return cell;
@@ -50,14 +69,15 @@ public class BranchArt implements Scenario {
 	public void run(H h) {
 		h.newGame(HeroClasses.WARRIOR, Arena.SEED);
 		h.setHeroHP(500, 500);
-		h.gotoLevel(2, null);
-		inspect(h, "moss:main-2", 3, "moss-down");
-		h.gotoLevel(3, null);
-		inspect(h, "moss:main-3", 2, "one-way");
+		h.gotoLevel(Dungeon.mossRoute.entrance, null);
+		inspect(h, Dungeon.mossRoute.entranceLink, 3, "moss-down");
+		h.gotoLevel(Dungeon.mossRoute.exit, null);
+		inspect(h, Dungeon.mossRoute.exitLink, 2, "one-way");
 		h.saveAndReload();
-		inspect(h, "moss:main-3", 2, "one-way-restored");
+		inspect(h, Dungeon.mossRoute.exitLink, 2, "one-way-restored");
 		h.gotoLevel(9, null);
 		int stair = inspect(h, "convict:main-9", 1, "convict-down");
+		Notes.LandmarkRecord entrance = h.get(() -> new Notes.LandmarkRecord(Notes.Landmark.CONVICT_ENTRANCE, 9));
 		h.placeHero(stair);
 		h.tap(stair);
 		h.waitReady();
@@ -66,5 +86,7 @@ public class BranchArt implements Scenario {
 		inspect(h, "convict:main-9", 0, "convict-up");
 		h.saveAndReload();
 		inspect(h, "convict:main-9", 0, "convict-up-restored");
+		h.check(h.get(() -> Notes.getRecords(Branches.MAIN, 9).contains(entrance)),
+				"进入支线再读档，主线上的入口地标仍保留");
 	}
 }

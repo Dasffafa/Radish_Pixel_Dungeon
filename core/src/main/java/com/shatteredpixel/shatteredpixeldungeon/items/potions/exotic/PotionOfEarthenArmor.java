@@ -39,7 +39,7 @@ public class PotionOfEarthenArmor extends ExoticPotion {
 	public void apply( Hero hero ) {
 		identify();
 
-		Barkskin.conditionallyAppend( hero, 2 + hero.lvl/3, 50 );
+		Barkskin.grant(hero, 2 + hero.lvl/3, Barkskin.Source.EARTHEN_ARMOR);
 		Buff.affect( hero, EarthenArmorGuard.class );
 	}
 }

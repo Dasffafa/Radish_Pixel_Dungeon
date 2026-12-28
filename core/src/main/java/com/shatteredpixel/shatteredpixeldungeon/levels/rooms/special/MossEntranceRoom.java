@@ -1,11 +1,12 @@
 /*
  * Radish Pixel Dungeon
- * 苔藓分支入口房间 - 从主线第2层进入
+ * 苔藓分支入口房间
  */
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
@@ -18,10 +19,6 @@ import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
 import com.watabou.noosa.Tilemap;
 import com.watabou.utils.Point;
 
-/**
- * 苔藓分支的入口房间
- * 包含一个从主线第2层进入的楼梯（BRANCH_ENTRANCE 类型）
- */
 public class MossEntranceRoom extends StandardRoom {
 
     @Override
@@ -66,10 +63,8 @@ public class MossEntranceRoom extends StandardRoom {
         Point c = center();
         int entranceCell = level.pointToCell(c);
 
-        // 创建从主线进入苔藓分支的楼梯（BRANCH_ENTRANCE）
-        // 返回主线第2层
         LevelTransition transition = LevelTransition.branchUp(level, entranceCell,
-                "moss:main-2", Branches.MAIN, 2);
+                Dungeon.mossRoute.entranceLink, Branches.MAIN, Dungeon.mossRoute.entrance);
         level.transitions.add(transition);
         Painter.set(level, entranceCell, Terrain.ENTRANCE);
     }

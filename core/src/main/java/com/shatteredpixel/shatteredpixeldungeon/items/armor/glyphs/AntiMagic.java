@@ -144,9 +144,10 @@ public class AntiMagic extends Armor.Glyph implements IncomingDamageModifier {
 	}
 
 	public static int drRoll( Char ch, int level ){
+		float power = ModEffects.glyphPower(ch) * ch.sealGlyphMultiplier(AntiMagic.class);
 		return Random.NormalIntRange(
-				Math.round(level * ModEffects.glyphPower(ch)*ch.talentProc()),
-				Math.round((3 + (level*1.5f)) * ModEffects.glyphPower(ch)*ch.talentProc()));
+				Math.round(level * power),
+				Math.round((3 + (level*1.5f)) * power));
 	}
 
 	@Override

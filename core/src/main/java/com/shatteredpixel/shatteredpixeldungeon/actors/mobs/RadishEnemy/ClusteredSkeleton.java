@@ -193,8 +193,9 @@ public class ClusteredSkeleton extends Mob implements Mob.MovingWarning {
             if (ch != null && ch.isAlive()) {
                 int damage = Math.round(Random.NormalIntRange(30, 55));
                 if (ch.buff(PrisonArmor.myMask.class)!=null) damage=0;
-                damage = Math.round( damage * AscensionChallenge.statModifier(this));
-                damage = Math.max( 0,  damage - (ch.drRoll() + ch.drRoll()) );
+                damage = Math.round( damage * spawnPower() * AscensionChallenge.statModifier(this));
+                // 与普通骷髅一样，额外扣一次护甲，另一次由物理伤害流程结算。
+                damage = Math.max(0, damage - ch.drRoll());
                 ch.damage( DamageInfo.of(damage, DamageType.PHYSICAL, this, this) );
                 if (ch == Dungeon.hero && !ch.isAlive()) {
                     heroKilled = true;

@@ -82,8 +82,7 @@ public class MechInterception implements Scenario {
 		advance(h, 1);
 		h.check(h.get(() -> Dungeon.hero.HP < hp && Actor.findChar(start+w) instanceof MirrorImage), "单位不能挡炮");
 		move(h, hero);
-		advance(h, 1);
-		h.require(h.get(() -> pending(mech()).equals("GUN")), "有单位挡路仍能瞄准机枪，勾爪排最后");
+		h.require(h.get(() -> pending(mech()).equals("GUN")), "炮弹落地同刻已经能瞄准机枪，勾爪排最后");
 		h.world("固定中心和右下两个落点，以反序存储", () -> {
 			aimPair(h, hero, hero + w + 1);
 			int[] points = Reflect.get(mech(), "points");
@@ -126,9 +125,14 @@ public class MechInterception implements Scenario {
 		h.world("地形隔断", () -> {
 			h.check(Dungeon.hero.HP == before && pending(mech()).equals("null"), "最后一轮照射但被雕像拦截");
 			ready();
+			h.check((boolean) Reflect.call(mech(), "prepare", new Class[]{Char.class}, Dungeon.hero)
+					&& pending(mech()).equals("SHELL") && mech().buff(DwarfMech.HookCooldown.class) == null,
+					"雕像不阻挡抛射，炮弹优先且不消耗勾爪冷却");
+			Reflect.call(mech(), "interruptSkill", new Class[0]);
 			h.check(!(boolean) Reflect.call(mech(), "prepare", new Class[]{Char.class}, Dungeon.hero)
 					&& pending(mech()).equals("null") && mech().buff(DwarfMech.HookCooldown.class) == null,
-					"雕像挡住直射时不新开炮、扫射或出勾，也不消耗勾爪冷却");
+					"机枪和勾爪仍受雕像阻挡");
+			Buff.detach(mech(), DwarfMech.ShellCooldown.class);
 			Level.set(start+w, Terrain.EMPTY_SP);
 			GameScene.updateMap(start+w);
 		});

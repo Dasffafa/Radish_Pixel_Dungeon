@@ -97,7 +97,7 @@ public class DM100 extends Mob implements Callback {
 			Invisibility.dispel(this);
 			if (hit( this, enemy, true )) {
 				int dmg = Char.combatRoll(3, 10);
-				dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
+				dmg = Math.round(dmg * spawnPower() * AscensionChallenge.statModifier(this));
 				enemy.damage( DamageInfo.of(dmg, DamageType.LIGHTNING, this, new LightningBolt()) );
 
 				if (enemy.sprite.visible) {

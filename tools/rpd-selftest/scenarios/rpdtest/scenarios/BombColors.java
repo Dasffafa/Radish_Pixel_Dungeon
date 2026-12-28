@@ -64,7 +64,7 @@ public class BombColors implements Scenario {
 			h.require(b != null && b.payload() == payload && b.remaining() == fuse, payload + " 引信 " + fuse + " 实际 " + (b == null ? "无" : b.payload() + " " + b.remaining()));
 			String color = Messages.get(b, "glow_" + payload.name());
 			h.check(!color.contains(Messages.NO_TEXT_FOUND) && b.description().endsWith(
-					color + "\n" + Messages.get(b, fuse == 1 ? "last_turn" : "fuse", fuse)), "颜色在倒计时上一行 " + color);
+					color + "\n\n" + Messages.get(b, fuse == 1 ? "last_turn" : "fuse", fuse)), "炉眼颜色与倒计时分段 " + color);
 			MovieClip.Animation pose = Reflect.get(b.sprite, "curAnim");
 			TextureFilm film = Reflect.get(b.sprite, "film");
 			int start = OFFSETS[i] + 4 - fuse;

@@ -49,36 +49,38 @@ public class Fire extends Blob {
 	private int lastIgnition;
 	private int[] ignitions;
 	private BitSet fresh;
-	private BitSet pendingGrass;
-	private boolean restoreGrass;
+	private BitSet pendingFireballs;
+	private boolean restoreFireballs;
 
 	// 发射时只登记落点。首次创建火场时由攻击者的行动顺序决定它哪一轮开始燃烧。
-	public static Fire aimAtGrass(int cell) {
+	public static Fire aimFireball(int cell) {
 		Fire fire = Blob.seed(cell, 0, Fire.class);
-		if (fire.pendingGrass == null) fire.pendingGrass = new BitSet();
-		fire.pendingGrass.set(cell);
+		if (fire.pendingFireballs == null) fire.pendingFireballs = new BitSet();
+		fire.pendingFireballs.set(cell);
 		GameScene.add(fire);
 		return fire;
 	}
 
-	public boolean igniteGrass(Level level, int cell) {
-		if (pendingGrass == null || !pendingGrass.get(cell)) return false;
-		pendingGrass.clear(cell);
+	// 火球落在空地只留一回合火。只有压倒草时才需要更新地形和视野。
+	public boolean landFireball(Level level, int cell) {
+		if (pendingFireballs == null || !pendingFireballs.get(cell)) return false;
+		pendingFireballs.clear(cell);
+		if (level.water[cell]) return false;
 		int terrain = level.map[cell];
-		if (terrain != Terrain.HIGH_GRASS && terrain != Terrain.FURROWED_GRASS) return false;
-		Level.set(cell, Terrain.GRASS, level);
-		seed(level, cell, 4);
-		return true;
+		boolean grass = terrain == Terrain.HIGH_GRASS || terrain == Terrain.FURROWED_GRASS;
+		if (grass) Level.set(cell, Terrain.GRASS, level);
+		seed(level, cell, grass ? 4 : 1);
+		return grass;
 	}
 
 	@Override
 	public void onBuildFlagMaps(Level level) {
 		super.onBuildFlagMaps(level);
 		// 飞行动画不存档。仅在读回该关卡时补上尚未执行的落点，不依赖花还活着。
-		if (!restoreGrass) return;
-		restoreGrass = false;
-		for (int i = pendingGrass.nextSetBit(0); i >= 0 && i < level.length(); i = pendingGrass.nextSetBit(i+1)) {
-			igniteGrass(level, i);
+		if (!restoreFireballs) return;
+		restoreFireballs = false;
+		for (int i = pendingFireballs.nextSetBit(0); i >= 0 && i < level.length(); i = pendingFireballs.nextSetBit(i+1)) {
+			landFireball(level, i);
 		}
 		// 读档的旧火量尚未计入范围。首帧按完整的火场重新计算，不能只扫描新落点。
 		area.setEmpty();
@@ -128,7 +130,7 @@ public class Fire extends Blob {
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
-		if (pendingGrass != null && !pendingGrass.isEmpty()) bundle.put("pending_grass", pendingGrass.toLongArray());
+		if (pendingFireballs != null && !pendingFireballs.isEmpty()) bundle.put("pending_fireballs", pendingFireballs.toLongArray());
 		if (lastIgnition > 0) bundle.put("last_ignition", lastIgnition);
 		if (volume > 0 && ignitions != null) bundle.put("ignitions", ignitions);
 		if (fresh != null && !fresh.isEmpty()) bundle.put("fresh_fire", fresh.toLongArray());
@@ -137,9 +139,10 @@ public class Fire extends Blob {
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
-		if (bundle.contains("pending_grass")) {
-			pendingGrass = BitSet.valueOf(bundle.getLongArray("pending_grass"));
-			restoreGrass = true;
+		String pending = bundle.contains("pending_fireballs") ? "pending_fireballs" : "pending_grass";
+		if (bundle.contains(pending)) {
+			pendingFireballs = BitSet.valueOf(bundle.getLongArray(pending));
+			restoreFireballs = true;
 		}
 		if (bundle.contains("last_ignition")) lastIgnition = bundle.getInt("last_ignition");
 		if (bundle.contains("ignitions")) ignitions = bundle.getIntArray("ignitions");

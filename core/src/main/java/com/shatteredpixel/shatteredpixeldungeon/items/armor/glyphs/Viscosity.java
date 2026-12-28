@@ -82,7 +82,7 @@ public class Viscosity extends Glyph {
 			int level = Math.max( 0, this.level );
 
 			float percent = (level+1)/(float)(level+6);
-			percent *= ModEffects.glyphPower(target)*target.talentProc();
+			percent *= ModEffects.glyphPower(target) * target.sealGlyphMultiplier(Viscosity.class);
 
 			if (percent > 1f){
 				deferred = Math.round(dmg / percent);

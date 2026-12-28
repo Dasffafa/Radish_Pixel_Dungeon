@@ -2,6 +2,10 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Gorgon;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Mageroyal;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Deminion;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Deminion.Sigil;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
@@ -73,6 +77,16 @@ public class Feedback_SigilHits implements Scenario {
 				caster.attack(target);
 				Reflect.call(caster, "zap", new Class<?>[0]);
 				h.check(target.hits.isEmpty(), "两种攻击未命中都不消耗生命或护盾");
+				Buff.affect(target, Terror.class, 4f).object = caster.id();
+				Buff.affect(target, Gorgon.Petrification.class);
+				PotionOfHealing.cure(target);
+				h.check(target.buff(Sigil.class) != null, "共用净化未扩大到烙印");
+				new Mageroyal().activate(target);
+				h.check(target.buff(Sigil.class) == null && target.buff(Terror.class) != null
+						&& target.buff(Gorgon.Petrification.class) != null, "魔皇草清除烙印，保留恐惧与石化");
+				Buff.detach(target, Terror.class);
+				Buff.detach(target, Gorgon.Petrification.class);
+				Buff.affect(target, Sigil.class, Sigil.DURATION);
 				Buff.detach(target, Barrier.class);
 				target.HP = 1;
 				forceHit = true;

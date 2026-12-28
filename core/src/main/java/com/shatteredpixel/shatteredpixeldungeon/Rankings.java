@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon;
 
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.MossRoute;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
@@ -285,6 +286,7 @@ public enum Rankings {
 		}
 
 		Dungeon.layout.store(rec.gameData);
+		Dungeon.mossRoute.store(rec.gameData);
 		rec.gameData.put( HERO, Dungeon.hero );
 
 		//save stats
@@ -335,6 +337,7 @@ public enum Rankings {
 
 		if (data == null) return;
 		Dungeon.layout = FloorLayout.read(data);
+		Dungeon.mossRoute = MossRoute.read(data);
 
 		Bundle handler = data.getBundle(HANDLERS);
 		Scroll.restore(handler);

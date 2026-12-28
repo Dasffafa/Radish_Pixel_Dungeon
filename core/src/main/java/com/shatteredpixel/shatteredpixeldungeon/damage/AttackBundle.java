@@ -353,6 +353,7 @@ public final class AttackBundle {
 				Buff.affect(attacker, Talent.PowerRecycleTracker.class, 0.0f);
 			}
 		}
+		if (attacker instanceof Mob) damage *= ((Mob) attacker).spawnPower();
 		AttributeModifier adjusted = AttributeModifier.active(attacker);
 		if (adjusted != null && (adjusted.atk_m != 1f || adjusted.atk_l != 0f)) {
 			damage = Math.max(0, adjusted.affectAtk(damage));

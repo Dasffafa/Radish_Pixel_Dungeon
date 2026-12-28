@@ -61,10 +61,20 @@ public class WingSword extends MeleeWeapon {
         return Math.max(0, Math.min(1, 0.4f + 0.04f * level));
     }
 
+    private int diveBonus(Levitation levitation) {
+        return augment.damageFactor(Math.round(2 * buffedLvl() + levitation.cooldown() / 2));
+    }
+
     @Override
     public String statsInfo() {
         int lvl = levelKnown ? buffedLvl() : 0;
-        return Messages.get(this, "stats_desc", Math.round(100 * flightChance(lvl)), 8 + lvl);
+        String info = Messages.get(this, "stats_desc", Math.round(100 * flightChance(lvl)), 8 + lvl);
+        Hero hero = Dungeon.hero;
+        if (levelKnown && hero != null && hero.belongings != null && hero.belongings.weapon() == this) {
+            Levitation levitation = hero.buff(Levitation.class);
+            if (levitation != null) info += " " + Messages.get(this, "dive_bonus", diveBonus(levitation));
+        }
+        return info;
     }
 
     @Override
@@ -100,7 +110,7 @@ public class WingSword extends MeleeWeapon {
                 GLog.w(Messages.get(WingSword.class, "dive_no_levitation"));
                 Sample.INSTANCE.play(Assets.Sounds.STEP);
             } else {
-                int dmgBoost = augment.damageFactor(Math.round(2 * buffedLvl() + levitation.cooldown() / 2));
+                int dmgBoost = diveBonus(levitation);
 
                 GameScene.selectCell(new CellSelector.Listener() {
                     @Override

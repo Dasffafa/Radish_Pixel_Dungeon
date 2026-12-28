@@ -69,7 +69,10 @@ public class Feedback_BagTouch implements Scenario {
 	private Point open(H h, Item item) {
 		h.world("打开背包", () -> GameScene.show(new WndBag(Dungeon.hero.belongings.backpack)));
 		h.frames(4);
-		WndBag bag = h.findWindow(WndBag.class);
+		return itemCenter(h, h.findWindow(WndBag.class), item);
+	}
+
+	static Point itemCenter(H h, WndBag bag, Item item) {
 		Point start = h.get(() -> {
 			Component content = Reflect.get(bag, "content");
 			ArrayList<Gizmo> slots = Reflect.get(content, "members");
@@ -81,7 +84,7 @@ public class Feedback_BagTouch implements Scenario {
 			}
 			return null;
 		});
-		h.require(start != null, "找到背包中的法杖");
+		h.require(start != null, "找到背包中的 " + item.getClass().getSimpleName());
 		return start;
 	}
 }

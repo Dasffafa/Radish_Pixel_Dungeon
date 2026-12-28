@@ -42,7 +42,9 @@ public class GoblinRider extends Goblin {
     }
 
     private static final String SPEARREMAIN = "SpearRemain";
+    private static final String KEY_DROPPED = "key_dropped";
     private int spearRemain = 3;
+    private boolean keyDropped;
 
     // 本次攻击是否为远程投矛（由 doAttack 设置，onZapComplete 读取）
     private boolean rangedAttack = false;
@@ -53,12 +55,14 @@ public class GoblinRider extends Goblin {
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
         bundle.put(SPEARREMAIN, spearRemain);
+        bundle.put(KEY_DROPPED, keyDropped);
     }
 
     @Override
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
         spearRemain = bundle.getInt(SPEARREMAIN);
+        keyDropped = bundle.getBoolean(KEY_DROPPED);
     }
 
     @Override
@@ -182,13 +186,37 @@ public class GoblinRider extends Goblin {
 
     @Override
     public void die(Object cause) {
-        // 掉落 3 只捕鱼矛
+        if (!Dungeon.level.mobs.contains(this)) return;
         for (int i = 0; i < 3; i++) {
             Dungeon.level.drop(new FishingSpear(), pos).sprite.drop();
         }
-        // 金钥匙（用于开启本层赐福卷轴房间的金宝箱）
-        Dungeon.level.drop(new GoldenKey(Dungeon.depth), pos).sprite.drop();
         super.die(cause);
+    }
+
+    @Override
+    public void rollToDropLoot() {
+        super.rollToDropLoot();
+        // 腐化会当场结算掉落，之后骑手可能跟随英雄离开本层。
+        dropKey(pos);
+    }
+
+    @Override
+    public void destroy() {
+        // 恐惧驱离和诅咒法杖变羊会跳过死亡掉落。
+        boolean present = Dungeon.level.mobs.contains(this);
+        super.destroy();
+        if (present) dropKey(pos);
+    }
+
+    public void dropKey(int cell) {
+        if (keyDropped) return;
+        keyDropped = true;
+        if (Dungeon.level.pit[cell]) cell = Dungeon.level.entrance();
+        Dungeon.level.drop(new GoldenKey(Dungeon.depth), cell).sprite.drop();
+    }
+
+    public void clearKey() {
+        keyDropped = true;
     }
 
     @Override

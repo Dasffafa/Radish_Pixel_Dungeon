@@ -67,7 +67,8 @@ public class MechShell implements Scenario {
 		h.require(h.get(() -> pending(mech()).equals("SHELL")), "炮弹蓄力");
 		h.world("将机甲置于边缘", () -> MechWeapons.shellAt(start+w));
 		advance(h, 1);
-		h.check(h.get(() -> mech().pos == start && mech().HP < mech().HT), "机甲受自己炮弹波及，位置不变");
+		h.check(h.get(() -> mech().pos == start - w && mech().HP < mech().HT),
+				"场上没有预热炸弹，机甲先向前走一步踩到落点，随后远离英雄退两格");
 		h.check(h.get(() -> Dungeon.level.map[grass] == Terrain.GRASS && Dungeon.level.map[grass+1] == Terrain.HIGH_GRASS),
 				"范围内高草变草地，相邻范围外保留");
 		h.check(h.get(() -> Dungeon.level.map[grass-2] == Terrain.GRASS

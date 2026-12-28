@@ -80,9 +80,9 @@ public class Skeleton extends Mob {
 			if (ch != null && ch.isAlive()) {
 				int damage = Math.round(Char.combatRoll(6, 12));
 				if (ch.buff(PrisonArmor.myMask.class)!=null) damage=0;
-				damage = Math.round( damage * AscensionChallenge.statModifier(this));
-				//armor is 2x effective against bone explosion
-				damage = Math.max( 0,  damage - (ch.drRoll() + ch.drRoll()) );
+				damage = Math.round( damage * spawnPower() * AscensionChallenge.statModifier(this));
+				// 骨爆的护甲生效两次，物理伤害流程还会扣一次。
+				damage = Math.max(0, damage - ch.drRoll());
 				ch.damage( DamageInfo.of(damage, DamageType.PHYSICAL, this, this) );
 				if (ch == Dungeon.hero && !ch.isAlive()) {
 					heroKilled = true;

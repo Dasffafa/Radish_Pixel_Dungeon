@@ -122,6 +122,7 @@ public class Swarm extends Mob {
 	
 	private Swarm split() {
 		Swarm clone = new Swarm();
+		inheritRegion(clone);
 		clone.generation = generation + 1;
 		clone.EXP = 0;
 		if (buff( Burning.class ) != null) {

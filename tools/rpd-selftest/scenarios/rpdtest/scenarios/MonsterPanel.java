@@ -14,6 +14,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.PrimedBomb;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.*;
 import com.shatteredpixel.shatteredpixeldungeon.damage.WeaponMatchup;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dagger;
@@ -42,7 +43,7 @@ public class MonsterPanel implements Scenario {
 		show(h, rat);
 		RenderedTextBlock[] values = values(h);
 		h.check(values[8].text().equals("7/10"), "精确血量");
-		h.check(values[9].text().equals("1-4") && values[10].text().equals("0-1"), "小鼠基础攻防");
+		h.check(values[9].text().equals("1~4") && values[10].text().equals("0~1"), "小鼠基础攻防");
 		h.check(values[12].text().equals("8"), "基础命中");
 		h.check(values[13].text().equals("1"), "标准攻速");
 		h.screenshot("rat-stats");
@@ -105,7 +106,7 @@ public class MonsterPanel implements Scenario {
 		jailer.pos = rat.pos;
 		show(h, jailer);
 		values = values(h);
-		h.check(values[9].text().equals("2-8") && values[10].text().equals("1-3")
+		h.check(values[9].text().equals("2~8") && values[10].text().equals("1~3")
 				&& values[12].text().equals("12"), "巡警基础攻防与命中");
 		h.screenshot("jailer-stats");
 		h.closeInfoWindows();
@@ -117,15 +118,15 @@ public class MonsterPanel implements Scenario {
 		});
 		show(h, dm);
 		values = values(h);
-		h.check(values[8].text().equals("15/20") && values[9].text().equals("4-15")
-				&& values[10].text().equals("1-6") && values[11].text().equals("14")
+		h.check(values[8].text().equals("15/20") && values[9].text().equals("4~15")
+				&& values[10].text().equals("1~6") && values[11].text().equals("14")
 				&& values[12].text().equals("16"), "DM-175 显示基础数值，精英减伤不计入护甲");
 		h.screenshot("dm175-stats");
 		h.closeInfoWindows();
 
-		checkBase(h, new FetidRat(), "1-4", "0-3", "12");
-		checkBase(h, new GnollTrickster(), "1-6", "0-2", "16");
-		checkBase(h, new GreatCrab(), "1-7", "0-4", "12");
+		checkBase(h, new FetidRat(), "1~4", "0~3", "12");
+		checkBase(h, new GnollTrickster(), "1~6", "0~2", "16");
+		checkBase(h, new GreatCrab(), "1~7", "0~4", "12");
 		Goo goo = new Goo();
 		goo.pos = rat.pos;
 		for (int charge : new int[]{0, 1, 2}) {
@@ -135,9 +136,9 @@ public class MonsterPanel implements Scenario {
 				boolean angry = hp * 2 <= goo.HT;
 				show(h, goo);
 				values = values(h);
-				String range = charge == 0 ? (angry ? "1-12" : "1-8") : (angry ? "3-36" : "3-24");
+				String range = charge == 0 ? (angry ? "1~12" : "1~8") : (angry ? "3~36" : "3~24");
 				String accuracy = charge == 0 ? (angry ? "15" : "10") : (angry ? "30" : "20");
-				h.check(values[9].text().equals(range) && values[10].text().equals("0-2")
+				h.check(values[9].text().equals(range) && values[10].text().equals("0~2")
 						&& values[11].text().equals(angry ? "12" : "8") && values[12].text().equals(accuracy),
 						"粘咕血量 " + hp + " 蓄力 " + charge);
 				h.check(Reflect.<Integer>get(goo, "pumpedUp") == charge, "查看不会消耗蓄力");
@@ -145,32 +146,41 @@ public class MonsterPanel implements Scenario {
 				h.closeInfoWindows();
 			}
 		}
-		checkBase(h, new Albino(), "1-4", "0-1", "8");
-		checkBase(h, new GiantWorm(), "1-3", "0-2", "8");
-		checkBase(h, new Mayfly(), "0", "0-2", "8");
-		checkBase(h, new Dog(), "2-5", "1-2", "12");
-		checkBase(h, new Goblin(), "2-3", "1-3", "14");
-		checkBase(h, new CausticSlime(), "2-5", "0", "12");
-		checkBase(h, new Bandit(), "1-10", "0-3", "12");
-		checkBase(h, new Prisoner(), "2-12", "1-4", "15");
+		checkBase(h, new Albino(), "1~4", "0~1", "8");
+		checkBase(h, new GiantWorm(), "1~3", "0~2", "8");
+		checkBase(h, new Mayfly(), "0", "0~2", "8");
+		checkBase(h, new Dog(), "2~5", "1~2", "12");
+		checkBase(h, new Goblin(), "2~3", "1~3", "14");
+		checkBase(h, new CausticSlime(), "2~5", "0", "12");
+		checkBase(h, new Bandit(), "1~10", "0~3", "12");
+		checkBase(h, new Prisoner(), "2~12", "1~4", "15");
 		checkBase(h, new Torturer(), "5", "2", "12");
-		checkBase(h, new Grudge(), "4-12", "0", "14");
-		checkBase(h, new Drake(), "8-15", "2-4", "20");
-		checkBase(h, new GnollZealot(), "5-10", "0-6", "18");
-		checkBase(h, new StoneSpirit(), "?", "?", "25");
-		checkBase(h, new Gorgon(), "15-25", "1-8", "30");
-		checkBase(h, new ShieldMage(), "10-16", "1-6", "30");
-		checkBase(h, new Artillerist(), "12-18", "1-6", "26");
+		checkBase(h, new Grudge(), "4~12", "0", "14");
+		checkBase(h, new Drake(), "8~15", "2~4", "20");
+		checkBase(h, new GnollZealot(), "5~10", "0~6", "18");
+		StoneSpirit stone = new StoneSpirit();
+		stone.state = stone.SLEEPING;
+		checkBase(h, stone, "4~8", "0~5", "25");
+		stone.state = stone.HUNTING;
+		checkBase(h, stone, "10~25", "5~10", "25");
+		h.setTerrain(stone.pos, Terrain.GRASS);
+		checkBase(h, stone, "4~8", "0~5", "25");
+		h.setTerrain(stone.pos, Terrain.EMPTY);
+		checkBase(h, new Gorgon(), "15~25", "1~8", "30");
+		checkBase(h, new ShieldMage(), "10~16", "1~6", "30");
+		checkBase(h, new Artillerist(), "12~18", "1~6", "26");
 		checkBase(h, new RoyalGuard(), "?", "?", "30");
-		checkBase(h, new DemonLord(), "?", "1-10", "30");
-		checkBase(h, new ClusteredSkeleton(), "20-35", "2-6", "35");
-		checkBase(h, new Deminion(), "1", "0-5", "30");
-		checkBase(h, new Deviloon(), "20-30", "0-10", "20");
-		checkBase(h, new Acidic(), "30-40", "0-16", "36");
-		checkBase(h, new Necromancer(), "?", "0-5", "?");
-		checkBase(h, new SpectralNecromancer(), "?", "0-5", "?");
-		checkBase(h, new WardenPrototype(100), "2-7", "1-4", "12");
-		checkBase(h, new WardenPrototype(175), "4-10", "2-6", "16");
+		checkBase(h, new DemonLord(), "?", "1~10", "30");
+		checkBase(h, new ClusteredSkeleton(), "20~35", "2~6", "35");
+		checkBase(h, new Deminion(), "1", "0~5", "30");
+		checkBase(h, new Deviloon(), "20~30", "0~10", "20");
+		checkBase(h, new Acidic(), "30~40", "0~16", "36");
+		checkBase(h, new Necromancer(), "?", "0~5", "?");
+		checkBase(h, new SpectralNecromancer(), "?", "0~5", "?");
+		checkBase(h, new Necromancer.NecroSkeleton(), "2~10", "0~5", "12");
+		checkBase(h, new RipperDemon(), "15~25", "0~4", "30");
+		checkBase(h, new WardenPrototype(100), "2~7", "1~4", "12");
+		checkBase(h, new WardenPrototype(175), "4~10", "2~6", "16");
 
 		Skeleton bone = h.spawn(new Skeleton(), Arena.c(11, 9));
 		h.world("咒法学派", () -> {
@@ -261,6 +271,7 @@ public class MonsterPanel implements Scenario {
 		RenderedTextBlock[] stats = values(h);
 		h.check(stats[9].text().equals(damage) && stats[10].text().equals(armor)
 				&& stats[12].text().equals(accuracy), mob.name() + " 基础伤害、护甲和精准");
+		if (mob.maxLvl < 0) h.check(stats[15].text().equals("0"), mob.name() + " 不显示内部等级上限");
 		h.closeInfoWindows();
 	}
 

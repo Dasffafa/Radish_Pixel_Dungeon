@@ -188,19 +188,22 @@ public class JumbleTalentsTest {
 									&& !Talent.isReef(talent) && talent != Talent.D3_SKIPPED) tier4.add(talent);
 						}
 					}
-					if (tier4.size() < 2) {
-						assertFalse(pair, JumbleTalents.canRollWithReplacement(hero, null, null));
-						rejected++;
-						continue;
-					}
+					JumbleTalents.initClass(hero);
+					boolean eligible = JumbleTalents.eligibleNewPair(hero, hero.jumbleFirst, hero.jumbleSecond);
+					assertEquals(pair, tier4.size() >= 2, eligible);
+					if (eligible) checked++;
+					else rejected++;
+
+					// 旧档已经选定的身份即使不在新局候选中，也必须能保留、锁定和重抽。
 					assertTrue(pair, JumbleTalents.canRollWithReplacement(hero, null, null));
 					JumbleTalents.initImp(hero);
-					checked++;
 					for (int step = 0; step < 12; step++) {
 						int index3 = 2 + step % 3;
 						int index4 = 2 + step % 2;
 						assertEquals(pair, 6, hero.talents.get(2).size());
 						assertEquals(pair, 5, hero.talents.get(3).size());
+						assertTrue(pair, java.util.Collections.disjoint(hero.talents.get(2).keySet(),
+								hero.talents.get(3).keySet()));
 						Talent t3 = hero.talents.get(2).keySet().toArray(new Talent[0])[index3];
 						Talent t4 = hero.talents.get(3).keySet().toArray(new Talent[0])[index4];
 						JumbleTalents.lockTalent(hero, 2, t3);
@@ -215,6 +218,7 @@ public class JumbleTalentsTest {
 			}
 			assertTrue(pool.size() >= 2);
 			assertTrue(checked > 0);
+			assertTrue(rejected > 0);
 			assertEquals(pool.size() * (pool.size() - 1) / 2, checked + rejected);
 		} finally {
 			Dungeon.hero = previous;

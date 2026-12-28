@@ -1,6 +1,7 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -74,7 +75,7 @@ public class FlowerRange implements Scenario {
 			h.check(hp - hero.HP >= 4 && hp - hero.HP <= 8 && hero.buff(Burning.class) != null, "骰子法师的光束会招致反击");
 			int cell = Arena.c(13, 10);
 			Level.set(cell, Terrain.WALL);
-			check(h, flower, false, false, "墙后无反击");
+			check(h, flower, false, false, "墙后不受伤");
 			Level.set(cell, Terrain.HIGH_GRASS);
 			Level.set(hero.pos, Terrain.FURROWED_GRASS);
 			check(h, flower, false, false, "首株高草挡住火球");
@@ -86,6 +87,7 @@ public class FlowerRange implements Scenario {
 		h.world("高草落地效果与同格枯草", () -> {
 			Hero hero = Dungeon.hero;
 			int cell = Arena.c(13, 10);
+			h.check(Blob.volumeAt(cell + 1, Fire.class) == 1, "第一发撞墙，墙前一格燃烧一回合");
 			h.check(Dungeon.level.map[cell] == Terrain.GRASS && Blob.volumeAt(cell, Fire.class) == 4
 					&& Dungeon.level.map[hero.pos] == Terrain.FURROWED_GRASS, "仅破坏第一株高草并点燃四回合");
 			check(h, flower, false, false, "目标和枯草同格时只打草");
@@ -112,9 +114,28 @@ public class FlowerRange implements Scenario {
 			h.world("反击边界", () -> check(h, flower, true, true, distance + " 格仍有反击"));
 		}
 		h.placeHero(Arena.c(9, 10));
-		h.world("九格外", () -> check(h, flower, false, false, "超出八格射程不能反击"));
+		int edge = Arena.c(10, 10);
+		h.timeScale(0.1f);
+		h.world("九格外仍反击", () -> {
+			Dungeon.level.blobs.get(Fire.class).fullyClear();
+			flower.sprite.visible = true;
+			check(h, flower, false, false, "超出八格射程不会命中英雄");
+			h.check(Blob.volumeAt(edge, Fire.class) == 0, "飞行中不提前点火");
+		});
+		h.saveAndReload();
+		h.timeScale(4);
+		h.check(h.get(() -> Blob.volumeAt(edge, Fire.class) == 1), "读档只补上一次第八格的落点");
+		h.rest(1);
+		h.check(h.get(() -> Blob.volumeAt(edge, Fire.class) == 0), "普通地面一回合后熄灭");
+		FireCrystalFlower loaded = h.get(() -> (FireCrystalFlower) Actor.findChar(flower.pos));
+		h.world("第八格是水", () -> {
+			Level.set(edge, Terrain.WATER);
+			loaded.sprite.visible = Dungeon.level.heroFOV[edge] = false;
+			check(h, loaded, false, false, "射程外不穿水");
+			h.check(Blob.volumeAt(edge, Fire.class) == 0, "水中落点即时熄灭");
+		});
 		h.placeHero(Arena.c(10, 10));
 		Arena.dummy(h, Arena.c(14, 10));
-		h.world("生物截断弹道", () -> check(h, flower, false, false, "穿不过沿途怪物"));
+		h.world("生物截断弹道", () -> check(h, loaded, false, false, "穿不过沿途怪物"));
 	}
 }

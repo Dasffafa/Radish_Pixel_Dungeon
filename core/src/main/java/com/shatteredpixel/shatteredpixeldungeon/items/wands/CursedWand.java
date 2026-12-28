@@ -56,6 +56,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GoldenMimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.MechStatue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Sheep;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
@@ -697,7 +698,8 @@ public class CursedWand {
 		@Override
 		public boolean valid(Item origin, Char user, Ballistica bolt, boolean positiveOnly) {
 			Char ch = Actor.findChar( bolt.collisionPos );
-			if (ch != null && !(ch instanceof Hero)
+			// 变羊直接移除角色，会留下无法攻击的封路雕像。
+			if (ch != null && !(ch instanceof Hero) && !(ch instanceof MechStatue)
 					//ignores bosses, questgivers, rat king, etc.
 					&& !ch.properties().contains(Char.Property.BOSS)
 					&& !ch.properties().contains(Char.Property.MINIBOSS)

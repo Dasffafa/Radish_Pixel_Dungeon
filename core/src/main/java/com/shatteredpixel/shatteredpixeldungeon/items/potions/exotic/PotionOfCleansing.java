@@ -74,10 +74,11 @@ public class PotionOfCleansing extends ExoticPotion {
 	}
 
 	public static void cleanse(Char ch, float duration){
-		removeDebuffs(ch);
 		Buff.affect(ch, Cleanse.class, duration);
+		removeDebuffs(ch);
 	}
 
+	// 先施加净化再移除负面状态，避免水中解冻时重新附上冻伤。
 	public static void removeDebuffs(Char ch){
 		for (Buff b : ch.buffs()){
 			if (b.type == Buff.buffType.NEGATIVE

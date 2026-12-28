@@ -84,6 +84,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Chains;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CheckedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Effects;
+import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SpellSprite;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
@@ -94,6 +95,7 @@ import com.shatteredpixel.shatteredpixeldungeon.events.BeforeHeroMoveEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.EventManager;
 import com.shatteredpixel.shatteredpixeldungeon.events.HeroMoveEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Ankh;
+import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Dewdrop;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.events.EventManager;
@@ -111,6 +113,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.CloakofGreyFeather;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.CrabArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.DarkCoat;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.EnergyArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.PrismArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.PrisonArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.RatArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Brimstone;
@@ -149,7 +152,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.quest.SmallWoodenCross;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfDestruction;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfAccuracy;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfConcentration;
-import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfElements;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEvasion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfForce;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfFuror;
@@ -197,6 +199,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.AlchemyScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -263,8 +266,21 @@ public class Hero extends Char {
 	public final HashSet<String> talentRequirementItems = new HashSet<>();
 	public final HashSet<String> talentRequirementBuffs = new HashSet<>();
 	public boolean pendingTalentRequirements;
+	private boolean suppressWarden;
+
+	// 丛生仅屏蔽守望者的植物收益。直接改专精会让杂散失去另一重身份，甚至写入存档。
+	public void activateCursedPlant(Plant plant) {
+		boolean previous = suppressWarden;
+		suppressWarden = true;
+		try {
+			plant.activate(this);
+		} finally {
+			suppressWarden = previous;
+		}
+	}
 
 	public boolean hasSubClass(HeroSubClass cls) {
+		if (suppressWarden && cls == HeroSubClasses.WARDEN) return false;
 		return subClass == cls || (heroClass == HeroClasses.JUMBLE && subClass == HeroSubClasses.JUMBLE
 				&& cls != HeroSubClasses.NONE && (jumbleFirst == cls || jumbleSecond == cls));
 	}
@@ -392,6 +408,7 @@ public class Hero extends Char {
 
 	public int lvl = 1;
 	public int exp = 0;
+	private int expRemainder;
 
 	// 沿用旧档字段保存催化手环不足一点的余量。按五分之一结算，避免多次累积丢失整数。
 	public float alchemyEnergy = 0f;
@@ -412,6 +429,7 @@ public class Hero extends Char {
 	public float csBoost=0;
 	public boolean sniperSpecial = false;
 
+	public static final int IMP_BONUS_POINTS = 2;
 	public boolean powerOfImp = false;
 
 	private ArrayList<Mob> visibleEnemies;
@@ -606,12 +624,14 @@ public class Hero extends Char {
 	private static final String STRENGTH	= "STR";
 	private static final String LEVEL		= "lvl";
 	private static final String EXPERIENCE	= "exp";
+	private static final String EXP_REMAINDER = "exp_remainder";
 	private static final String PAIN_SCAR_HEALTH = "pain_scar_health";
 	private static final String HTBOOST     = "htboost";
 
 	private static final String DEADKNGITH = "deadknight";
 	private static final String CARD_DECK = "card_deck";
 	private static final String PAINTED_ITEMS = "painted_items";
+	private static final String JUST_MOVED = "just_moved";
 	private static final String SUPERSTITION_CNT = "superstition_cnt";
 
 	@Override
@@ -636,6 +656,8 @@ public class Hero extends Char {
 
 			bundle.put( LEVEL, lvl );
 			bundle.put( EXPERIENCE, exp );
+			bundle.put( EXP_REMAINDER, expRemainder );
+			bundle.put( JUST_MOVED, justMoved );
 			bundle.put( "alchemy_energy", alchemyEnergy );
 			bundle.put( "andromeda_foes", andromedaSeenFoes );
 			bundle.put( "andromeda_ready_at", andromedaReadyAt );
@@ -659,6 +681,7 @@ public class Hero extends Char {
 
 		lvl = bundle.getInt( LEVEL );
 		exp = bundle.getInt( EXPERIENCE );
+		expRemainder = bundle.getInt(EXP_REMAINDER);
 		alchemyEnergy = bundle.getFloat( "alchemy_energy" );
 		andromedaSeenFoes = bundle.getInt( "andromeda_foes" );
 		andromedaReadyAt = bundle.getFloat( "andromeda_ready_at" );
@@ -673,7 +696,7 @@ public class Hero extends Char {
 		critSkill = BASE_CRIT_SKILL;
 
 		heroClass = HeroClasses.fromSaveName(bundle.getString( CLASS ));
-		subClass = HeroSubClasses.fromSaveName(bundle.getString( SUBCLASS ));
+		subClass = savedSubClass(bundle, heroClass);
 		paintedItems.clear();
 		if (bundle.contains(PAINTED_ITEMS)) Collections.addAll(paintedItems, bundle.getStringArray(PAINTED_ITEMS));
 		armorAbility = (ArmorAbility)bundle.get( ABILITY );
@@ -715,17 +738,28 @@ public class Hero extends Char {
 		}
 		TalentRequirement.sync(this);
 		HeldCardTracker.sync(this);
+		// 手里剑和阎魔刀取决于上一步是否移动，读档本身不消耗这次机会。
+		justMoved = bundle.getBoolean(JUST_MOVED);
+	}
+
+	private static HeroSubClass savedSubClass(Bundle bundle, HeroClass cls) {
+		HeroSubClass saved = HeroSubClasses.fromSaveName(bundle.getString(SUBCLASS));
+		if (cls == HeroClasses.JUMBLE && saved == HeroSubClasses.WARDEN && JumbleTalents.hasWardenPair(bundle)) {
+			return HeroSubClasses.JUMBLE;
+		}
+		return saved;
 	}
 
 	public static void preview( GamesInProgress.Info info, Bundle bundle ) {
 		info.level = bundle.getInt( LEVEL );
 		info.str = bundle.getInt( STRENGTH );
 		info.exp = bundle.getInt( EXPERIENCE );
+		info.expRemainder = bundle.getInt(EXP_REMAINDER);
 		info.hp = bundle.getInt( Char.TAG_HP );
 		info.ht = bundle.getInt( Char.TAG_HT );
 		info.shld = bundle.getInt( Char.TAG_SHLD );
 		info.heroClass = HeroClasses.fromSaveName(bundle.getString( CLASS ));
-		info.subClass = HeroSubClasses.fromSaveName(bundle.getString( SUBCLASS ));
+		info.subClass = savedSubClass(bundle, info.heroClass);
 		info.skin = bundle.getInt( SKIN );
 		if (info.skin == 6 && info.heroClass != HeroClasses.JUMBLE) {
 			info.heroClass = HeroClasses.JUMBLE;
@@ -772,21 +806,26 @@ public class Hero extends Char {
 		return total;
 	}
 
+	// 部分专精只有通用恶魔天赋。只限制当前能用的点数，保留等级和神意启发的奖励记录。
+	public int talentPointCapacity(int tier){
+		if (tier != 4 || !powerOfImp) return Integer.MAX_VALUE;
+		return Talent.totalRanks(talents.get(tier-1).keySet());
+	}
+
 	public int talentPointsAvailable(int tier){
 		if (lvl < (Talent.tierLevelThresholds[tier] - 1)
 				|| (tier == 3 && subClass == HeroSubClasses.NONE)
 				|| (tier == 4 && (armorAbility == null && !powerOfImp))) {
 			return 0;
-		} else if (lvl >= Talent.tierLevelThresholds[tier+1]){
-			return Talent.tierLevelThresholds[tier+1] - Talent.tierLevelThresholds[tier] - talentPointsSpent(tier) + bonusTalentPoints(tier);
-		} else {
-			return 1 + lvl - Talent.tierLevelThresholds[tier] - talentPointsSpent(tier) + bonusTalentPoints(tier);
 		}
+		int earned = Math.min(lvl + 1, Talent.tierLevelThresholds[tier+1])
+				- Talent.tierLevelThresholds[tier] + bonusTalentPoints(tier);
+		return Math.min(earned, talentPointCapacity(tier)) - talentPointsSpent(tier);
 	}
 
 	public int bonusTalentPoints(int tier){
 		int powerget=0;
-		if (powerOfImp && tier ==4) powerget=2;
+		if (powerOfImp && tier == 4) powerget = IMP_BONUS_POINTS;
 		if (lvl < (Talent.tierLevelThresholds[tier]-1)
 				|| (tier == 3 && subClass == HeroSubClasses.NONE)
 				|| (tier == 4 && (armorAbility == null && !powerOfImp))) {
@@ -1526,7 +1565,7 @@ public class Hero extends Char {
 		}
 
 		if(hasTalent(Talent.BARKSKIN) && Dungeon.level.map[pos] == Terrain.FURROWED_GRASS){
-			Barkskin.conditionallyAppend(this, (lvl*pointsInTalent(Talent.BARKSKIN))/2, 1 );
+			Barkskin.grant(this, lvl * pointsInTalent(Talent.BARKSKIN) / 2, Barkskin.Source.WARDEN);
 		}
 
 		return actResult;
@@ -2562,6 +2601,11 @@ public class Hero extends Char {
 		if (buff(TimekeepersHourglass.timeStasis.class) != null)
 			return;
 
+		if (belongings.armor() instanceof PrismArmor) {
+			PrismArmor.PrismBuff prism = buff(PrismArmor.PrismBuff.class);
+			if (prism != null && prism.tryReflect(info, dmg)) return;
+		}
+
 		RingOfDestruction.Destruction recoil = src instanceof RingOfDestruction.Destruction
 				&& ((RingOfDestruction.Destruction) src).target == this ? (RingOfDestruction.Destruction) src : null;
 		if (recoil == null && !(src instanceof Hunger || src instanceof Viscosity.DeferedDamage) && damageInterrupt) {
@@ -2650,21 +2694,11 @@ public class Hero extends Char {
 		}
 		int postHP = HP + shielding();
 		int effectiveDamage = preHP - postHP;
-		int trueDamage=preTrueHP-HP;
 		if (effectiveDamage <= 0) return;
-		if (trueDamage > 0) Talent.onLightEternityHit(this, info.getAttacker());
-		if (trueDamage>0){
-			if (this.hasTalent(Talent.EMERGENCY_PROTECTION) ){
-				Class<?> srcClass = src.getClass();
-				HashSet<Class> resists = new HashSet<>(RingOfElements.RESISTS);
-				boolean flag = true;
-				for (Class c : resists){
-					if (c.isAssignableFrom(srcClass)){
-						flag=false;
-						break;
-					}
-				}
-				if (flag) Buff.append(this, DeferredShield.class,1f).inc(2*pointsInTalent(Talent.EMERGENCY_PROTECTION));
+		if (HP < preTrueHP) {
+			Talent.onLightEternityHit(this, info.getAttacker());
+			if (info.isPhysical() && hasTalent(Talent.EMERGENCY_PROTECTION)) {
+				Buff.append(this, DeferredShield.class, 1f).inc(2 * pointsInTalent(Talent.EMERGENCY_PROTECTION));
 			}
 		}
 		float percentDMG = effectiveDamage / (float)preHP;
@@ -3099,11 +3133,38 @@ public class Hero extends Char {
 		return true;
 	}
 
+	public int expTenths() {
+		return exp * 10 + expRemainder;
+	}
+
+	public static String formatExp(int tenths) {
+		return tenths % 10 == 0 ? Integer.toString(tenths / 10) : tenths / 10 + "." + tenths % 10;
+	}
+
+	public String expProgress() {
+		return formatExp(expTenths()) + "/" + maxExp();
+	}
+
+	public void earnKillExp(int base, Mob mob) {
+		int tenths = mob.experienceTenths(base);
+		if (tenths > 0 && sprite != null) {
+			sprite.showStatusWithIcon(CharSprite.POSITIVE, formatExp(tenths), FloatingText.EXPERIENCE);
+		}
+		// 杀怪升级按十分之一点累积。装备充能、鉴定和天赋仍按原经验触发。
+		tenths += expRemainder;
+		expRemainder = tenths % 10;
+		earnExp(base, mob.getClass(), tenths / 10);
+	}
+
 	public void earnExp( int exp, Class source ) {
+		earnExp(exp, source, exp);
+	}
+
+	private void earnExp(int exp, Class source, int levelExp) {
 
 		// 扬升挑战的经验只触发获取经验效果，不计入升级进度。
 		if (source != AscensionChallenge.class) {
-			this.exp += exp;
+			this.exp += levelExp;
 			com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Druid.onKill(this);
 		}
 
@@ -3170,6 +3231,7 @@ public class Hero extends Char {
 			} else {
 				Buff.prolong(this, Bless.class, Bless.DURATION);
 				this.exp = 0;
+				expRemainder = 0;
 
 				GLog.newLine();
 				GLog.p( Messages.get(this, "level_cap"));
@@ -3888,9 +3950,13 @@ public class Hero extends Char {
 	}
 
 	@Override
-	public float talentProc(){
-		if (hasTalent(Talent.RUNIC_TRANSFERENCE) && (pointsInTalent(Talent.RUNIC_TRANSFERENCE)>1)) return 1.25f;
-		return super.talentProc();
+	public float sealGlyphMultiplier(Class<? extends Armor.Glyph> type) {
+		if (pointsInTalent(Talent.RUNIC_TRANSFERENCE) < 2) return 1f;
+		Armor armor = belongings.armor();
+		BrokenSeal seal = armor == null ? null : armor.checkSeal();
+		Armor.Glyph glyph = seal == null ? null : seal.getGlyph();
+		// 同种刻印只由护甲触发一次，读档后仍按纹章上的刻印类型判定。
+		return glyph != null && glyph.getClass() == type && !glyph.curse() ? 1.25f : 1f;
 	}
 
 }

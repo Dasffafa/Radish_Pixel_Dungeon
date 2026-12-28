@@ -6,6 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.ElementalStrike;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor.Glyph;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.curses.Swamp;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Viscosity;
@@ -64,8 +65,12 @@ public class EnchantmentText implements Scenario {
 		clash.left = 2;
 		Seeking.SeekingBuff seeking = new Seeking.SeekingBuff();
 		seeking.left = 7.5f;
-		Reaping.ReapingTracker reaping = new Reaping.ReapingTracker();
-		reaping.stacks = 6;
+		Reaping reaping = new Reaping();
+		Sword scythe = new Sword();
+		scythe.enchant(reaping);
+		Rat rat = new Rat();
+		rat.HP = 1;
+		for (int i = 0; i < 6; i++) reaping.proc(scythe, Dungeon.hero, rat, 1);
 		Insight.MindEyeTracker eye = new Insight.MindEyeTracker();
 		eye.critChance = 15;
 		eye.critDamage = 0.1f + 0.2f;
@@ -75,13 +80,15 @@ public class EnchantmentText implements Scenario {
 		h.check(readable(clash.desc(), chinese) && clash.desc().contains("50%") && clash.desc().contains("2"),
 				language + " 交锋显示倍率和剩余回合");
 		h.check(readable(seeking.desc(), chinese) && seeking.desc().contains("7.5"), language + " 追寻显示半回合");
-		h.check(readable(reaping.desc(), chinese) && reaping.desc().contains("6"), language + " 收割显示当前层数");
+		h.check(readable(reaping.weaponDesc(), chinese) && scythe.info().contains("6/10")
+				&& !reaping.desc().contains("6/10") && Dungeon.hero.buff(Reaping.ReapingTracker.class) == null,
+				language + " 只有武器显示收割层数");
 		h.check(readable(eye.desc(), chinese) && eye.desc().contains("+15%") && eye.desc().contains("+0.3")
 				&& !eye.desc().contains("0.30"), language + " 心眼显示实际加成");
 		h.check(readable(mark.desc(), chinese) && mark.desc().contains("27")
 				&& mark.desc().contains(mark.iconTextDisplay()), language + " 覆写显示记录伤害和剩余回合");
 
-		for (Buff buff : new Buff[]{clash, seeking, reaping, eye, mark, new Pulse.PulseBoost(),
+		for (Buff buff : new Buff[]{clash, seeking, eye, mark, new Pulse.PulseBoost(),
 				new Distortion.Distorted(), new Crystal.Crystallized(), new Meteor.MeteorBuff(),
 				new Blocking.BlockBuff(), new Kinetic.ConservedDamage(), new Swamp.Waterlogged(),
 				new Viscosity.DeferedDamage(), new Wayward.WaywardBuff()}) {

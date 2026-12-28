@@ -70,7 +70,11 @@ public class BallBlockade implements Scenario {
 	}
 
 	private void corridor(H h) {
-		BreakBallEntity ball = ball(h, FRONT);
+		BreakBall item = new BreakBall();
+		h.check(new BreakBallEntity(item).HT == 20, "未升级的球仍有20点生命");
+		item.level(2);
+		BreakBallEntity ball = h.spawn(new BreakBallEntity(item), FRONT);
+		h.check(ball.HP == 30 && ball.HT == 30, "放下的球每级增加5点生命");
 		Hunter rat = h.spawn(new Hunter(), BACK);
 		h.rest(1);
 		h.check(h.get(() -> rat.attacks == 1 && rat.struck == ball && rat.chasing() && rat.pos == BACK
@@ -83,7 +87,7 @@ public class BallBlockade implements Scenario {
 		h.saveAndReload();
 		Hunter loaded = h.get(() -> (Hunter) Actor.findChar(BACK));
 		BreakBallEntity saved = h.get(() -> (BreakBallEntity) Actor.findChar(FRONT));
-		h.checkFatal(h.get(() -> loaded != null && saved != null && saved.HP == hp && saved.getSourceItem() != null),
+		h.checkFatal(h.get(() -> loaded != null && saved != null && saved.HP == hp && saved.HT == 30 && saved.getSourceItem() != null),
 				"读档保留球与当前生命");
 		h.world("隐身", () -> Buff.prolong(Dungeon.hero, Invisibility.class, 5f));
 		h.rest(1);

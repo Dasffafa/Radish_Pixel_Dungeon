@@ -22,7 +22,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourg
 import com.shatteredpixel.shatteredpixeldungeon.items.food.ChargrilledMeat;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.FrozenCarpaccio;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat;
-import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -165,25 +164,7 @@ public class HolyLowBurinng extends Buff implements Hero.Doom {
     }
 
     public void reignite( Char ch, float duration ) {
-        if (ch.isImmune(Burning.class)){
-            //TODO this only works for the hero, not others who can have brimstone+arcana effect
-            // e.g. prismatic image, shadow clone
-            if (ch instanceof Hero
-                    && ((Hero) ch).belongings.armor() != null
-                    && ((Hero) ch).belongings.armor().hasGlyph(Brimstone.class, ch)){
-                //generate avg of 1 shield per turn per 50% boost, to a max of 4x boost
-                float shieldChance = 2*(RingOfArcana.enchantPowerMultiplier(ch)*ch.talentProc() - 1f);
-                int shieldCap = Math.round(shieldChance*4f);
-                int shieldGain = (int)shieldChance;
-                if (Random.Float() < shieldChance%1) shieldGain++;
-                if (shieldCap > 0 && shieldGain > 0){
-                    Barrier barrier = Buff.affect(ch, Barrier.class);
-                    if (barrier.shielding() < shieldCap){
-                        barrier.incShield(1);
-                    }
-                }
-            }
-        }
+        Brimstone.onIgnition(ch);
         left = duration;
     }
 

@@ -41,6 +41,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Ghost;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branch;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
@@ -810,7 +811,47 @@ public abstract class RegularLevel extends Level {
 				drop( Generator.randomUsingDefaults(), cell).hidden = true;
 			}
 		Random.popGenerator();
+		ensureSecondaryArmor();
+	}
 
+	// 等前两区所有常规掉落生成后才补缺，不占用其他物品的名额。
+	private void ensureSecondaryArmor() {
+		Dungeon.LimitedDrops quota = Dungeon.LimitedDrops.SECONDARY_ARMOR;
+		int deadline = Dungeon.layout.at(10) - 1;
+		if (quota.dropped() || Dungeon.layout != FloorLayout.EXPANDED || !Branches.MAIN.equals(Dungeon.branchId)
+				|| Dungeon.depth < 1 || Dungeon.depth > deadline || Dungeon.layout.boss(Dungeon.depth)) return;
+
+		if (Dungeon.hero.belongings.getItem(SecondaryArmor.class) != null) {
+			quota.drop();
+			return;
+		}
+		for (Heap heap : heaps.valueList()) {
+			if (heap.hidden || heap.type == Heap.Type.FOR_SALE || heap.type == Heap.Type.CRYSTAL_CHEST) continue;
+			for (Item item : heap.items) if (item instanceof SecondaryArmor) {
+				quota.drop();
+				return;
+			}
+		}
+		if (Dungeon.depth != deadline) return;
+
+		// 只在最后一层普通房找一次，排除入口、楼梯、陷阱和已占用格。
+		ArrayList<Integer> cells = new ArrayList<>();
+		for (Room room : rooms) {
+			if (room == roomEntrance || !(room instanceof StandardRoom)) continue;
+			for (Point point : room.itemPlaceablePoints(this)) {
+				int p = pointToCell(point);
+				if (passable[p] && !solid[p] && !pit[p] && getTransition(p) == null && traps.get(p) == null
+						&& heaps.get(p) == null && findMob(p) == null) cells.add(p);
+			}
+		}
+		if (cells.isEmpty()) return;
+		int cell = Random.element(cells);
+		if (map[cell] == Terrain.HIGH_GRASS || map[cell] == Terrain.FURROWED_GRASS) {
+			map[cell] = Terrain.GRASS;
+			losBlocking[cell] = false;
+		}
+		Heap heap = drop(Generator.randomSecondaryArmor(), cell);
+		if (heaps.get(cell) == heap) quota.drop();
 	}
 
 	private static HashMap<Document, Dungeon.LimitedDrops> limitedDocs = new HashMap<>();

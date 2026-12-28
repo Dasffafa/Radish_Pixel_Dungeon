@@ -110,6 +110,7 @@ public final class CardEffects {
 					hero.cardDeck.lastPlayedSpin = false;
 					card.type = CardType.TRAP;
 					card.trapClass = trap.getClass();
+					trap.disarm();
 					GLog.i(Messages.get(CardEffects.class, "trap_recorded", trap.name()));
 
 					// 吸收后沉入牌堆底，而不是留在手上

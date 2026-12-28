@@ -1,5 +1,5 @@
 /*
- * 苔藓分支在主线第 3 层的出口房间：只能作为落点，不能从这里返回苔藓。
+ * 苔藓分支在主线的出口房间，只能作为落点，不能从这里返回苔藓。
  *
  * InterlevelScene 需要靠 transition 的 linkId 定位落点，因此保留 transition，
  * 只把地形改成普通地面并标记 sealed。
@@ -8,6 +8,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
@@ -60,7 +61,7 @@ public class MossExitRoomInMain extends SpecialRoom {
         int entranceCell = level.pointToCell(center);
 
         LevelTransition gate = LevelTransition.branchUp(level, entranceCell,
-                "moss:main-3", Branches.MOSS, 2);
+                Dungeon.mossRoute.exitLink, Branches.MOSS, 2);
         level.transitions.add(gate);
         com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialStairs.add(level, gate).oneWay();
         // 出口由独立贴图绘制，下面保留可通行地面，避免铺草、铺水或埋陷阱。
@@ -104,7 +105,7 @@ public class MossExitRoomInMain extends SpecialRoom {
 
         for (LevelTransition transition : level.transitions) {
             if (inside(transition.center())) {
-                transition.linkId = "moss:main-3";
+                transition.linkId = Dungeon.mossRoute.exitLink;
                 transition.direction = LevelTransition.Direction.UP;
                 transition.destBranch = Branches.MOSS;
                 transition.destDepth = 2;

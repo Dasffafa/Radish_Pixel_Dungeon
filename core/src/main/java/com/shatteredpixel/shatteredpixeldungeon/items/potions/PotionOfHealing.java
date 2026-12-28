@@ -57,17 +57,20 @@ public class PotionOfHealing extends Potion {
 		heal( hero );
 	}
 
-	public static void heal( Char ch ){
-		if (Challenges.limitsHealing(ch)){
-			Buff.affect(ch, Healing.class).setHeal((int) (0.8f * ch.HT + 14)/5, 0.25f, 0);
-		} else {
-			Buff.affect(ch, Healing.class).setHeal((int) (0.8f * ch.HT + 14), 0.25f, 0);
+	public static int healingAmount(Char ch) {
+		int amount = (int) (0.8f * ch.HT + 14);
+		return Challenges.limitsHealing(ch) ? amount / 5 : amount;
+	}
 
-		}
+	public static void heal(Char ch) {
+		heal(ch, healingAmount(ch));
+	}
+
+	public static void heal(Char ch, int amount) {
+		Buff.affect(ch, Healing.class).setHeal(amount, 0.25f, 0);
 		if (ch == Dungeon.hero){
 			GLog.p( Messages.get(PotionOfHealing.class, "heal") );
 		}
-
 	}
 	
 	// 魔皇草、冻肉等净化效果还能解除机甲的闪避削减，直接喝治疗药剂则保留。

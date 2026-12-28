@@ -87,32 +87,9 @@ public class MissileSprite extends ItemSprite implements Tweener.Listener {
 				item, listener, speedMultiplier, from);
 	}
 
-	// 新增方法：从怪物头上掉下来且瞬发执行的特效
-	public void resetFromAbove(Char ch, int targetPos, Item item, Callback listener) {
-		revive();
-		trail = null;
-
-		if (item == null)   view(ItemSpriteSheet.SOMETHING, null);
-		else                view(item);
-		PointF from = new PointF(0, 0);
-		// 目标位置保持不变
+	public void resetFromAbove(int targetPos, Item item, Callback listener) {
 		PointF to = DungeonTilemap.raisedTileCenterToWorld(targetPos);
-		from.x =  0;
-		from.y -= 0;
-		to.x -= ch.sprite.width-10;
-		to.y -= ch.sprite.height;
-
-		this.callback = listener;
-		point(from);
-
-		angle = 90;
-		flipHorizontal = false;
-		updateFrame();
-
-		angularSpeed = 0;
-		PosTweener tweener = new PosTweener(this, to, 1f);
-		tweener.listener = this;
-		parent.add(tweener);
+		reset(new PointF(to.x, to.y - 3 * DungeonTilemap.SIZE), to, item, listener);
 	}
 
 	public void reset( int from, Visual to, Item item, Callback listener ) {

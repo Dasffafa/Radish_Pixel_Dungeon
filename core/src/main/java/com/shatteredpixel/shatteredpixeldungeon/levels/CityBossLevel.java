@@ -313,6 +313,8 @@ public class CityBossLevel extends Level {
 	}
 
 	public static class Mech extends CityBossLevel {
+		public final MechStatues statues = new MechStatues(this);
+
 		public boolean awaitingEntry() {
 			return !locked && map[topDoor] == Terrain.LOCKED_DOOR;
 		}
@@ -350,8 +352,15 @@ public class CityBossLevel extends Level {
 		}
 
 		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			statues.storeInBundle(bundle);
+		}
+
+		@Override
 		public void restoreFromBundle(Bundle bundle) {
 			super.restoreFromBundle(bundle);
+			if (statues.restoreFromBundle(bundle)) return;
 			// 旧版菱形碎石圈与普通地面通行属性相同。只换原图案，保留旧王座和战斗中改变的地形。
 			if (map[throne] != Terrain.EMPTY_SP) return;
 			for (int y = -5; y <= 5; y++) {
@@ -366,8 +375,16 @@ public class CityBossLevel extends Level {
 		@Override
 		public Heap drop(Item item, int cell) {
 			// 机甲可能在王座上阵亡，致命一击的投掷物甚至晚于王冠落地。
-			if (cell == throne && solid[throne]) cell += width();
-			return super.drop(item, cell);
+			if (cell == throne && map[throne] == Terrain.CUSTOM_DECO) cell += width();
+			Heap heap = super.drop(item, cell);
+			if (statues.contains(cell)) statues.ejectAfterAction();
+			return heap;
+		}
+
+		@Override
+		public void unseal() {
+			statues.openDoors(topDoor, bottomDoor);
+			super.unseal();
 		}
 
 		@Override
@@ -587,12 +604,12 @@ public class CityBossLevel extends Level {
 
 				//carpet tiles
 				} else if (map[i] == Terrain.EMPTY_SP) {
-					// 机甲房只换掉画有王座的两格，保留原来整张红毯和四边的金线。
-					if (map[throne] == Terrain.EMPTY_SP && (i == throne - tileW - 1 || i == throne - 1)) {
-						int row = i < throne - tileW ? 13 : 14;
-						data[i] = row * 8 + 1;
-						data[++i] = row == 13 ? 6 : 7;
-						data[++i] = row * 8 + 3;
+					// 机甲房的地毯会被雕像逐格压坏，不能再按完整的三格连续铺图。
+					int dx = i % tileW - throne % tileW;
+					int dy = i / tileW - throne / tileW;
+					if (Dungeon.level instanceof Mech && map[throne] != Terrain.CUSTOM_DECO
+							&& Math.abs(dx) <= 1 && Math.abs(dy) <= 1) {
+						data[i] = dx == 0 && dy <= 0 ? 7 + dy : (14 + dy) * 8 + 2 + dx;
 
 					//top row of DK's throne
 					} else if (map[i + 1] == Terrain.EMPTY_SP && map[i + tileW] == Terrain.EMPTY_SP) {

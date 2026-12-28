@@ -43,7 +43,7 @@ public class Thorns extends Armor.Glyph {
 		// lvl 0 - 16.7%
 		// lvl 1 - 23.1%
 		// lvl 2 - 28.5%
-		float procChance = (level+2f)/(level+12f) * procChanceMultiplier(defender)*defender.talentProc();
+		float procChance = (level+2f)/(level+12f) * procChanceMultiplier(defender);
 		if ( Random.Float() < procChance ) {
 
 			float powerMulti = Math.max(1f, procChance);

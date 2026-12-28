@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Regrowth;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
@@ -57,7 +58,7 @@ public class RegrowthBomb extends Bomb {
 		explode(cell, true);
 	}
 
-	public void explode(int cell, boolean allowResourcePlants) {
+	public void explode(int cell, boolean regular) {
 		super.explode(cell);
 		
 		if (Dungeon.level.heroFOV[cell]) {
@@ -72,10 +73,15 @@ public class RegrowthBomb extends Bomb {
 				Char ch = Actor.findChar(i);
 				int t = Dungeon.level.map[i];
 				if (ch != null){
-					if (ch.alignment == Dungeon.hero.alignment) {
-						//same as a healing potion
+					if (ch instanceof DwarfMech) {
+						if (((DwarfMech) ch).exposed()) {
+							PotionOfHealing.cure(ch);
+							PotionOfHealing.heal(ch, 20 + (ch.HT - ch.HP) * 15 / 100);
+						}
+					} else if (ch.alignment == Dungeon.hero.alignment) {
 						PotionOfHealing.cure(ch);
-						PotionOfHealing.heal(ch);
+						int amount = PotionOfHealing.healingAmount(ch);
+						PotionOfHealing.heal(ch, regular ? amount : amount / 2);
 					}
 				} else if ((t == Terrain.EMPTY || t == Terrain.EMPTY_DECO || t == Terrain.EMBERS
 						|| t == Terrain.GRASS || t == Terrain.FURROWED_GRASS || t == Terrain.HIGH_GRASS)
@@ -111,7 +117,7 @@ public class RegrowthBomb extends Bomb {
 					break;
 			}
 			// 机甲的炸弹只生成普通植物和星陨花，玩家的再生炸弹保留原配比。
-			if (!allowResourcePlants && !(plant instanceof Starflower.Seed)) {
+				if (!regular && !(plant instanceof Starflower.Seed)) {
 				plant = (Plant.Seed) Generator.randomUsingDefaults(Generator.Category.SEED);
 			}
 			Dungeon.level.plant(plant, plantPos);

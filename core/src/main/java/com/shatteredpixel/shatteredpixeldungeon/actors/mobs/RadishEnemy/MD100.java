@@ -90,7 +90,7 @@ public class MD100 extends RegionalMob {
 			visible |= Dungeon.level.heroFOV[cell];
 			Char victim = Actor.findChar(cell);
 			if (victim != null && victim != this) {
-				strike(victim, Char.combatRoll(9, 18), DamageType.MAGICAL, new Ray());
+				strike(victim, Math.round(Char.combatRoll(9, 18) * spawnPower()), DamageType.MAGICAL, new Ray());
 			}
 		}
 		if (visible && last != from && sprite != null && sprite.parent != null) {

@@ -252,14 +252,14 @@ public class Drake extends Mob {
             }
             if (ch == null || ch == this) continue;
             if (ch.alignment != Char.Alignment.ALLY) {
-                ch.damage(DamageInfo.of(damageRoll(), DamageType.PHYSICAL, this, source));
+                ch.damage(DamageInfo.of(Math.round(damageRoll() * spawnPower()), DamageType.PHYSICAL, this, source));
             }
             if (ch.pos != pos + i) continue;
 
             Ballistica trajectory = new Ballistica(ch.pos, ch.pos + i, Ballistica.MAGIC_BOLT);
             // 排行榜需要亚龙的类名，不能传入动画回调的匿名类。
             throwChar(ch, trajectory, 2, false, true, Drake.class);
-            ch.damage(DamageInfo.of(Random.Int(10, 25), DamageType.PHYSICAL, this, source));
+            ch.damage(DamageInfo.of(Math.round(Random.Int(10, 25) * spawnPower()), DamageType.PHYSICAL, this, source));
             if (ch == Dungeon.hero && !ch.isAlive()) {
                 Dungeon.fail(Drake.class);
                 GLog.n('\n' + Messages.get(Drake.class, "rock_punk_kill"));

@@ -34,6 +34,10 @@ public class WndCellContents extends Window {
 	private static final int WIDTH = 130;
 
 	public WndCellContents(final int cell) {
+		this(cell, false);
+	}
+
+	public WndCellContents(final int cell, boolean actionMenu) {
 		super();
 
 		IconTitle titlebar = new IconTitle();
@@ -50,8 +54,8 @@ public class WndCellContents extends Window {
 
 		Char ch = Actor.findChar(cell);
 		Heap heap = Dungeon.level.heaps.get(cell);
-		// 轻击可能让球停在物品堆上。优先操作格内的实体，不移动下面的物品。
-		if (Dungeon.level.heroFOV[cell]) {
+		// 放大镜只列出格内对象。长按同格多个对象时可以打飞球，优先场上实体。
+		if (actionMenu && Dungeon.level.heroFOV[cell]) {
 			Runnable knock = BreakBall.knockAction(ch == null && heap != null && heap.seen ? heap : ch);
 			if (knock != null) {
 				addRow(rows, Messages.get(BreakBall.class, "ac_knock"), Icons.get(Icons.TARGET), () -> {
@@ -147,7 +151,7 @@ public class WndCellContents extends Window {
 	}
 
 	private String tileDesc(int cell) {
-		String desc = Dungeon.level.tileDesc(Dungeon.level.map[cell]);
+		String desc = WndInfoCell.terrainDesc(cell);
 		if (Dungeon.level.heroFOV[cell]) {
 			for (Blob blob : Dungeon.level.blobs.values()) {
 				if (blob.volume > 0 && blob.cur[cell] > 0 && blob.tileDesc() != null) {

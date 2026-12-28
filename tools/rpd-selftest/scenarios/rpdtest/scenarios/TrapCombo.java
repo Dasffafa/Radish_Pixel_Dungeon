@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.traps.PoisonDartTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.WornDartTrap;
 import com.watabou.utils.Bundle;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ToxicGasRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
@@ -171,6 +172,9 @@ public class TrapCombo implements Scenario {
 		h.world("手动吸取不受随机池限制", () -> {
 			h.check(deck.held == null && held.type == CardType.TRAP && held.trapClass == RockfallTrap.class
 					&& deck.drawPile.contains(held), "保留主动收录的实际陷阱");
+			int pos = Arena.c(12, 10);
+			h.check(!Dungeon.level.traps.get(pos).active && Dungeon.level.map[pos] == Terrain.INACTIVE_TRAP,
+					"成功收录即解除原机关，不能用同一格反复收录");
 			deck.held = trap(AlarmTrap.class);
 			HeldCardTracker.sync(hero);
 			GameScene.show(new WndCardDrawer(hero));

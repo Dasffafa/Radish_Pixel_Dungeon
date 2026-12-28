@@ -132,7 +132,7 @@ public abstract class Shaman extends Mob {
 			}
 			
 			int dmg = Char.combatRoll( 6, 15 );
-			dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
+			dmg = Math.round(dmg * spawnPower() * AscensionChallenge.statModifier(this));
 			enemy.damage( DamageInfo.of(dmg, DamageType.MAGICAL, this, new EarthenBolt()) );
 			
 			if (!enemy.isAlive() && enemy == Dungeon.hero) {

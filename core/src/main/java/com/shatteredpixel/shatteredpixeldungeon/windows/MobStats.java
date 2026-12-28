@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.PrimedBomb;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.MechStatue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.RegionBoss;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
@@ -41,6 +42,7 @@ class MobStats extends Button {
 		base(Frog.class, "1-5", "0-2", 9);
 		base(Slime.class, "2-5", "0", 12);
 		base(Skeleton.class, "2-10", "0-5", 12);
+		base(Necromancer.NecroSkeleton.class, "2-10", "0-5", 12);
 		base(Thief.class, "1-10", "0-3", 12);
 		base(Jailer.class, "2-8", "1-3", 12);
 		base(Guard.class, "4-12", "0-7", 12);
@@ -70,6 +72,7 @@ class MobStats extends Button {
 		base(DwarfKing.class, "15-25", "0-10", 26);
 		base(DragonCore.class, "0", "0", 0);
 		base(PrimedBomb.class, "0", "0", 0);
+		base(MechStatue.class, "0", "0-20", 0);
 		base(Albino.class, "1-4", "0-1", 8);
 		base(GiantWorm.class, "1-3", "0-2", 8);
 		base(Mayfly.class, "0", "0-2", 8);
@@ -83,13 +86,17 @@ class MobStats extends Button {
 		base(DM175.class, "4-15", "1-6", 16);
 		base(Drake.class, "8-15", "2-4", 20);
 		base(GnollZealot.class, "5-10", "0-6", 18);
-		base(StoneSpirit.class, "?", "?", 25);
 		base(Gorgon.class, "15-25", "1-8", 30);
 		base(ShieldMage.class, "10-16", "1-6", 30);
 		base(Artillerist.class, "12-18", "1-6", 26);
 		base(RoyalGuard.class, "?", "?", 30);
 		base(DemonLord.class, "?", "1-10", 30);
 		base(ClusteredSkeleton.class, "20-35", "2-6", 35);
+		base(YogDzewa.Larva.class, "15-25", "0-4", 30);
+		base(YogOrgan.Shadow.class, "15-25", "0-4", 30);
+		base(YogOrgan.Heart.class, "18-36", "0-15", 36);
+		base(YogOrgan.Brain.class, "18-36", "4-23", 36);
+		base(YogOrgan.Teeth.class, "33-66", "0-15", 36);
 		base(Deminion.class, "1", "0-5", 30);
 		base(Deviloon.class, "20-30", "0-10", 20);
 		base(Acidic.class, "30-40", "0-16", 36);
@@ -103,7 +110,7 @@ class MobStats extends Button {
 
 	// 只放技能或等待交互的目标没有普攻。不能按当前 AI 状态或伤害是否为零判断，雕像和蜉蝣仍会攻击。
 	static boolean hasNormalAttack(Mob mob) {
-		return !(mob instanceof DragonCore || mob instanceof PrimedBomb || mob instanceof DemonSpawner
+		return !(mob instanceof DragonCore || mob instanceof PrimedBomb || mob instanceof MechStatue || mob instanceof DemonSpawner
 				|| mob instanceof RotHeart || mob instanceof Pylon || mob instanceof YogDzewa
 				|| mob instanceof WhitePlasticChair || mob instanceof Necromancer || mob instanceof FungalCore);
 	}
@@ -137,6 +144,8 @@ class MobStats extends Button {
 			evasion = ((RegionBoss) mob).baseEvasion();
 		} else if (mob instanceof RegionalMob) {
 			base = ((RegionalMob) mob).baseStats();
+		} else if (mob instanceof StoneSpirit) {
+			base = ((StoneSpirit) mob).baseStats();
 		} else if (mob.getClass() == Goo.class) {
 			Goo goo = (Goo) mob;
 			base = new String[]{goo.attackMin() + "-" + goo.attackMax(), "0-2", String.valueOf(goo.attackSkill(null))};
@@ -146,15 +155,24 @@ class MobStats extends Button {
 					? new String[]{"4-10", "2-6", "16"} : new String[]{"2-7", "1-4", "12"};
 		}
 		entry(mob.HP + "/" + mob.HT);
-		entry(base == null ? "?" : base[0]);
-		entry(base == null ? "?" : base[1]);
+		entry(base == null ? "?" : damageRange(base[0], mob.spawnPower()));
+		entry(base == null ? "?" : base[1].replace('-', '~'));
 		entry(evasionIcon(), String.valueOf(evasion));
 		entry(base == null ? "?" : base[2]);
 		// 装备的攻速诅咒会消耗随机数，迅捷刻印会改写寻路缓存，查看窗口不能触发这些结算。
 		float delay = mob.mobEquipment.weapon == null ? mob.attackDelay() : 0f;
-		entry(delay > 0 && delay < Float.POSITIVE_INFINITY ? number(1f / delay) : "?");
+		entry(mob instanceof MechStatue ? "0" : delay > 0 && delay < Float.POSITIVE_INFINITY ? number(1f / delay) : "?");
 		entry(mob.mobEquipment.armor == null ? number(mob.speed()) : "?");
-		entry(mob.EXP > 0 ? mob.EXP + "/" + mob.maxLvl : "0");
+		entry(mob.EXP > 0 && mob.maxLvl > 0 ? number(mob.experienceTenths(mob.EXP) / 10f) + "/" + mob.maxLvl : "0");
+	}
+
+	// 面板和攻击走同一倍率，既不试掷伤害，也不改动图鉴共用的原始数据。
+	private static String damageRange(String base, float power) {
+		if (power == 1f || base.equals("?")) return base.replace('-', '~');
+		int dash = base.indexOf('-');
+		if (dash < 0) return String.valueOf(Math.round(Integer.parseInt(base) * power));
+		return Math.round(Integer.parseInt(base.substring(0, dash)) * power)
+				+ "~" + Math.round(Integer.parseInt(base.substring(dash + 1)) * power);
 	}
 
 	private static String number(float value) {

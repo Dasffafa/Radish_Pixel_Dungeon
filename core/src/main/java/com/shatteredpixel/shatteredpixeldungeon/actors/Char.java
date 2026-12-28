@@ -152,7 +152,7 @@ public abstract class Char extends Actor {
         return critDamage;
     }
 
-    public float talentProc() {//for RUNIC_TRANSFERENCE
+    public float sealGlyphMultiplier(Class<? extends Armor.Glyph> type) {
         return 1f;
     }
 

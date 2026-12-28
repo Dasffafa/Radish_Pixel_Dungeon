@@ -119,7 +119,8 @@ public class CrossbowShots implements Scenario {
 					for (boolean known : new boolean[]{false, true}) {
 						bow.levelKnown = known;
 						String bonus = ammo.statsInfo();
-						h.check(bonus.contains(ammo.displayDamage(false) + "-" + ammo.displayDamage(true))
+						String separator = lang == Languages.CHINESE ? "~" : "-";
+						h.check(bonus.contains(ammo.displayDamage(false) + separator + ammo.displayDamage(true))
 								&& !bonus.contains("%%") && (dart || bonus.contains("50%")),
 								name + " " + lang + " 加成文字匹配增幅后的面板 " + known);
 					}

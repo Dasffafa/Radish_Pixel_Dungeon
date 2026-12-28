@@ -35,16 +35,30 @@ public class HungerDisplay implements Scenario {
 		boolean large = Reflect.get(pane, "large");
 		String label = (large ? "大" : "小") + "状态栏 " + value;
 		h.check(text.text().equals(value) && text.visible, label + " 数字");
-		h.check(Math.abs(bar[0].width() - (large ? 125 : 45) * ratio) < 0.01f, label + " 条长");
-		h.check(bar[0].ga > bar[1].ga && bar[1].ga > bar[2].ga && bar[2].ga > bar[3].ga
-				&& (Dungeon.hero.buff(Hunger.class).hunger() >= Hunger.HUNGRY ? bar[1].ga < bar[1].ra : bar[1].ga > bar[1].ra), label + " 四行渐变及饥饿颜色");
+		h.check(Math.abs(bar[0].width() - (large ? 128 : 45) * ratio) < 0.01f, label + " 条长");
+		boolean gradient = true;
+		for (int i = 1; i < bar.length; i++) {
+			gradient &= bar[i].ga < bar[i - 1].ga && bar[i].y == bar[0].y + i;
+		}
+		h.check(gradient && (Dungeon.hero.buff(Hunger.class).hunger() >= Hunger.HUNGRY
+				? bar[1].ga < bar[1].ra : bar[1].ga > bar[1].ra), label + " 纵向渐变及饥饿颜色");
 		BitmapText health = Reflect.get(pane, "hpText");
 		h.check(Math.abs(text.alpha() - health.alpha()) < 0.001f && Math.abs(text.alpha() - 0.6f) < 0.001f,
 				label + " 与生命值同亮度");
-		float offset = (bar.length - text.baseLine() - text.scale.y) / 2f - 0.001f;
+		float offset = large ? 1f : (bar.length - text.baseLine() - text.scale.y) / 2f - 0.001f;
 		h.check(Math.abs(text.y - PixelScene.align(bar[0].y + offset)) < 0.001f,
 				label + " 垂直位置 " + (text.y - bar[0].y) + " 预期 " + offset);
 		Image exp = Reflect.get(pane, "exp");
+		if (large) {
+			h.check(bar.length == 9 && text.scale.y == 1 && text.scale.y == health.scale.y
+					&& bar[0].width() == bar[8].width() && bar[0].x == hp.x && exp.x == hp.x,
+					label + " 桌面饱食槽同宽同字号，末端平直");
+			h.check(hp.y + hp.height + 2 == bar[0].y && bar[0].y + bar.length + 2 == exp.y
+					&& exp.y + exp.height <= pane.bottom(), label + " 三槽分隔清晰");
+		} else {
+			h.check(bar.length == 4 && text.scale.y == health.scale.y
+					&& bar[3].width() == Math.max(0, bar[0].width() - 3), label + " 手机尺寸和斜角不变");
+		}
 		h.check(bar[0].y >= hp.y + hp.height && text.y + text.scale.y >= bar[0].y
 				&& text.y + text.baseLine() <= bar[0].y + bar.length
 				&& (!large || bar[0].y + bar.length <= exp.y), label + " 不遮挡生命或经验");

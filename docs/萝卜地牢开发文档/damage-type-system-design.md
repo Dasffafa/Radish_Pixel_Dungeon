@@ -125,6 +125,8 @@ setCritical(boolean) / setCritical(boolean, float mult)  // 暴击
 
 ### 3.4 DamagePipeline
 
+棱镜护铠在 `Hero.damage` 的受击反应和分摊前判定一次远程法术反射。反射成功时结束这次承伤，等施法者当前行动结束后才对它施加反射伤害，以免中断它自己的动画或多段攻击。失败时再通过 `PrismBuff.finalMultiply` 结算远程减伤。施法者在伤害前独立判定的状态仍由原技能处理。
+
 **路径**：`damage/DamagePipeline.java`
 
 伤害管线，`apply(Char target, DamageInfo info)` 调用 `Char.applyDamage(DamageInfo)` 作为唯一权威实现，返回 `DamageResult`。

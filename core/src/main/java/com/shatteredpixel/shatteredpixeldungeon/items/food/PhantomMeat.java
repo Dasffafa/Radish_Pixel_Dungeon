@@ -48,7 +48,7 @@ public class PhantomMeat extends Food {
 
 	public static void effect(Hero hero){
 
-		Barkskin.conditionallyAppend( hero, hero.HT / 4, 1 );
+		Barkskin.grant(hero, hero.HT / 4, Barkskin.Source.PHANTOM_MEAT);
 		Buff.affect( hero, Invisibility.class, Invisibility.DURATION );
 		healFromFood(hero, hero.HT / 4);
 		PotionOfHealing.cure(hero);

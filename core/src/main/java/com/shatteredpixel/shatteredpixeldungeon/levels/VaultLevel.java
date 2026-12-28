@@ -689,24 +689,11 @@ public class VaultLevel extends CityLevel {
 		});
 	}
 
-	public static class VaultFlameTrap extends Trap {
+	public static class VaultFlameTrap extends Trap.Vent {
 
 		{
 			color = BLACK;
 			shape = DOTS;
-
-			canBeHidden = false;
-			active = false;
-		}
-
-		@Override
-		public void activate() {
-
-		}
-
-		@Override
-		public String desc() {
-			return Messages.get(this, "desc");
 		}
 
 		public static void setupTrap(Level level, int cell, int initialCD, int afterTriggerCD, int triggers){

@@ -20,6 +20,8 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.events.AttackHitEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Profane;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPsionicBlast;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfAggression;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -86,39 +88,41 @@ public class FireCrystalFlower extends RegionalMob {
 				: buff(ChampionEnemy.Giant.class) != null ? 2 : 1;
 	}
 
-	private static boolean source(Char ch) {
-		return ch instanceof FireCrystalFlower && ch.alignment == Alignment.ENEMY && ch.isActive();
+	private static boolean source(Char ch, Alignment side) {
+		return ch instanceof FireCrystalFlower && ch.alignment == side && ch.isActive();
 	}
 
 	private static boolean demon(Char ch) {
 		return ch instanceof Mob && !(ch instanceof FireCrystalFlower)
-				&& ch.alignment == Alignment.ENEMY && ch.isActive() && Char.hasProp(ch, Property.DEMONIC);
+				&& ch.alignment != Alignment.NEUTRAL && ch.isActive() && Char.hasProp(ch, Property.DEMONIC);
 	}
 
-	private static boolean hasSource(Iterable<Char> chars) {
-		for (Char ch : chars) if (source(ch)) return true;
+	private static boolean hasSource(Iterable<Char> chars, Alignment side) {
+		for (Char ch : chars) if (source(ch, side)) return true;
 		return false;
 	}
 
 	// Actor 在 onAdd 之后才把新成员加入 chars，在 onRemove 之前已将其移除。
 	public static void refreshPower(Char changed) {
 		if (changed instanceof FireCrystalFlower) {
-			HashSet<Char> chars = Actor.chars();
-			boolean active = source(changed) || hasSource(chars);
-			for (Char ch : chars) {
-				if (ch instanceof Mob) setPower(ch, active);
-			}
+			refreshFlowers(changed);
 		} else if (demon(changed) || changed.buff(CrystalPower.class) != null) {
-			setPower(changed, hasSource(Actor.chars()));
+			setPower(changed, hasSource(Actor.chars(), changed.alignment));
 		}
 	}
 
 	@Override
 	protected void onRemove() {
 		super.onRemove();
+		refreshFlowers(null);
+	}
+
+	private static void refreshFlowers(Char incoming) {
 		HashSet<Char> chars = Actor.chars();
-		if (!hasSource(chars)) {
-			for (Char ch : chars) if (ch instanceof Mob) setPower(ch, false);
+		boolean enemies = source(incoming, Alignment.ENEMY) || hasSource(chars, Alignment.ENEMY);
+		boolean allies = source(incoming, Alignment.ALLY) || hasSource(chars, Alignment.ALLY);
+		for (Char ch : chars) {
+			if (ch instanceof Mob) setPower(ch, ch.alignment == Alignment.ALLY ? allies : enemies);
 		}
 	}
 
@@ -153,7 +157,7 @@ public class FireCrystalFlower extends RegionalMob {
 		@Override
 		public void detach() {
 			HashSet<Char> chars = Actor.chars();
-			if (chars.contains(target) && demon(target) && hasSource(chars)) return;
+			if (chars.contains(target) && demon(target) && hasSource(chars, target.alignment)) return;
 			expire();
 		}
 
@@ -171,13 +175,14 @@ public class FireCrystalFlower extends RegionalMob {
 	public static void igniteMelee(AttackHitEvent event) {
 		Char attacker = event.getAttacker();
 		Char victim = event.getDefender();
-		if (!demon(attacker) || victim.alignment != Alignment.ALLY || !victim.isActive()) return;
+		if (!demon(attacker) || !victim.isActive() || victim.alignment == Alignment.NEUTRAL
+				|| victim.alignment == attacker.alignment) return;
 		AttackBundle attack = AttackBundle.active();
 		if (attack == null || attack.getPrimaryDamage() != event.getDamage()
 				|| attack.rangedMobAttack || !canIgnite(victim)) return;
 
 		for (Mob mob : Dungeon.level.mobs) {
-			if (source(mob) && Random.Int(2) == 0) {
+			if (source(mob, attacker.alignment) && Random.Int(2) == 0) {
 				Buff.affect(victim, Burning.class).reigniteAtLeast(victim, 4f, mob);
 				return;
 			}
@@ -222,7 +227,8 @@ public class FireCrystalFlower extends RegionalMob {
 				best = ch;
 			}
 		}
-		return best != null ? best : canFireAt(attacker) ? attacker : null;
+		// 引导只选可达的烙印。普通回击即使射不够远或途中有遮挡也要发射。
+		return best != null ? best : attacker;
 	}
 
 	@Override
@@ -234,49 +240,48 @@ public class FireCrystalFlower extends RegionalMob {
 		if (attacker == null && src instanceof DiceMageSpell) attacker = Dungeon.hero;
 		// 一次命中的附伤不重复触发。受击解除麻痹时，本次仍不能反击。
 		boolean counter = attacker != null && !(src instanceof ReflectedFireball)
+				&& !(src instanceof ScrollOfRetribution) && !(src instanceof ScrollOfPsionicBlast)
 				&& !(src instanceof Deminion.DeminionCritClass)
 				&& (attack != null ? attack.getPrimaryDamage() == info
 					: !info.isDoT() && !(src instanceof Buff) && !(src instanceof Blob)
 						&& (info.isPhysical() || info.isMagical() || src == attacker))
 				&& canCounter(attacker);
 		super.damage(info);
-		if (counter) {
-			Char target = counterTarget(attacker);
-			if (target != null) fireAt(target);
-		}
+		if (counter) fireAt(counterTarget(attacker));
 	}
 
-	private void fireAt(Char target) {
-		Ballistica shot = new Ballistica(pos, target.pos, Ballistica.PROJECTILE);
-		int end = target.pos;
-		boolean blocked = false;
-		for (int i = 1; i <= shot.dist; i++) {
+	private void fireAt(Char aim) {
+		Level level = Dungeon.level;
+		Ballistica shot = new Ballistica(pos, aim.pos, Ballistica.PROJECTILE);
+		int end = shot.path.get(Math.min(COUNTER_RANGE, shot.dist));
+		boolean grass = false;
+		for (int i = 1; i <= Math.min(COUNTER_RANGE, shot.dist); i++) {
 			int cell = shot.path.get(i);
-			int terrain = Dungeon.level.map[cell];
+			int terrain = level.map[cell];
 			if (terrain == Terrain.HIGH_GRASS || terrain == Terrain.FURROWED_GRASS) {
 				end = cell;
-				blocked = true;
+				grass = true;
 				break;
 			}
 		}
-		Level level = Dungeon.level;
 		int landing = end;
+		Char target = grass || end == pos ? null : Actor.findChar(end);
 		ReflectedFireball fireball = new ReflectedFireball();
-		if (blocked) {
-			Fire fire = Fire.aimAtGrass(landing);
+		if (target == null && !level.water[end]) {
+			Fire fire = Fire.aimFireball(landing);
 			fireball.onImpact(() -> {
-				if (fire.igniteGrass(level, landing)) {
+				if (fire.landFireball(level, landing)) {
 					GameScene.updateMap(landing);
 					Dungeon.observe();
 				}
 			});
-		} else if (hit(this, target, false)) {
+		} else if (target != null && hit(this, target, false)) {
 			// 保留反伤和死亡的先后顺序。例如震爆方石可能先被反杀，再轮到自伤。
-			int damage = Char.combatRoll(4, 8);
+			int damage = Math.round(Char.combatRoll(4, 8) * spawnPower());
 			if (level.water[target.pos] && !target.flying) damage = Math.round(damage / 2f);
 			else Buff.affect(target, Burning.class).reigniteFrom(target, this);
 			strike(target, damage, DamageType.FIRE, fireball);
-		} else if (target.sprite != null) {
+		} else if (target != null && target.sprite != null) {
 			CharSprite victim = target.sprite;
 			// 武僧的格挡等效果也在这里结算，不能等动画或因视野外而跳过。
 			String verb = target.defenseVerb();
@@ -288,7 +293,7 @@ public class FireCrystalFlower extends RegionalMob {
 		}
 		Flight flight = new Flight(level, fireball.feedback);
 		fireball.feedback = null;
-		if (sprite != null && sprite.parent != null && (sprite.visible || level.heroFOV[end])) {
+		if (end != pos && sprite != null && sprite.parent != null && (sprite.visible || level.heroFOV[end])) {
 			Actor.add(flight);
 			MagicMissile.boltFromChar(sprite.parent, MagicMissile.FIRE, sprite, end, flight);
 			Sample.INSTANCE.play(Assets.Sounds.ZAP);

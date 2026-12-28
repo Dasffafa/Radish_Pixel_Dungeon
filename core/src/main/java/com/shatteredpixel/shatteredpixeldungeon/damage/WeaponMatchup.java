@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.damage;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.SteelBlade;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.MechStatue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
@@ -43,6 +44,7 @@ public enum WeaponMatchup {
 
 	// 召唤物和首领变体也会继承普通怪，只有表中明确列出的敌人使用新倍率。
 	public static WeaponMatchup of(Char target) {
+		if (target instanceof MechStatue) return BRITTLE;
 		if (target.alignment != Char.Alignment.ENEMY) return NEUTRAL;
 		WeaponMatchup profile = profiles.get(target.getClass());
 		return profile == null ? NEUTRAL : profile;

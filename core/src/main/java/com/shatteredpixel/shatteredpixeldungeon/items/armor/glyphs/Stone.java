@@ -40,7 +40,7 @@ public class Stone extends Armor.Glyph {
 		float accuracy = attacker.attackSkill(defender);
 		testing = false;
 
-		evasion *= ModEffects.glyphPower(defender)*defender.talentProc();
+		evasion *= ModEffects.glyphPower(defender) * defender.sealGlyphMultiplier(Stone.class);
 		evasion *= FerretTuft.evasionMultiplier();
 		
 		float hitChance;

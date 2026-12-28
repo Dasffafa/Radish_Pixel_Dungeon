@@ -105,16 +105,11 @@ public class SewerLevel extends RegularLevel {
 				&& Dungeon.isChallenged(Challenges.TEST_MODE)) {
 			initRooms.add(new CombatRoom());
 		}
-		if(Dungeon.depth == 2){
-			if(Dungeon.branchId.equals(Branches.MAIN)){
-				initRooms.add(new SmallGrassEnterRoom());
-			}
-			if(Dungeon.branchId.equals(Branches.MOSS)){
-				initRooms.add(new BlessScrollRoom());
-			}
-		}
-		if (Dungeon.depth == 3 && Dungeon.branchId.equals(Branches.MAIN)) {
-			initRooms.add(new MossExitRoomInMain());
+		if (Branches.MAIN.equals(Dungeon.branchId)) {
+			if (Dungeon.depth == Dungeon.mossRoute.entrance) initRooms.add(new SmallGrassEnterRoom());
+			if (Dungeon.depth == Dungeon.mossRoute.exit) initRooms.add(new MossExitRoomInMain());
+		} else if (Branches.MOSS.equals(Dungeon.branchId) && Dungeon.depth == 2) {
+			initRooms.add(new BlessScrollRoom());
 		}
 		return initRooms;
 	}

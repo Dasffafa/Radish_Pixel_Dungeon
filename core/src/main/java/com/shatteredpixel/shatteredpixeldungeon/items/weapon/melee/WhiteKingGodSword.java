@@ -9,12 +9,16 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Callback;
+
+import java.util.ArrayList;
 
 public class WhiteKingGodSword extends MeleeWeapon {
 
@@ -78,10 +82,7 @@ public class WhiteKingGodSword extends MeleeWeapon {
                     continue;
                 }
                 FallingSword strike = new FallingSword();
-                int baseDamage = (int) (weapon.damageRoll(hero) * 0.6f);
-                float augment = weapon.augment == Augment.DAMAGE ? 1.5f
-                        : weapon.augment == Augment.SPEED ? 0.7f : 1f;
-                strike.damage = Math.round(baseDamage * augment + 0.1f * weapon.buffedLvl());
+                strike.damage = weapon.fallingDamage(weapon.damageRoll(hero), weapon.buffedLvl());
                 strike.weapon = weapon;
                 if (strike.scheduleOn(mob)) {
                     mob.eyeAttack = true;
@@ -98,21 +99,36 @@ public class WhiteKingGodSword extends MeleeWeapon {
         }
 
         private WhiteKingGodSword weapon;
+        private String savedWeaponKey;
         private int damage;
+        private boolean animated;
 
         private boolean scheduleOn(Char victim) {
             if (!attachTo(victim)) {
                 return false;
             }
+            // 英雄可能比楼层更早保存，排入待击时就要让原剑持有标识。
+            weapon.seekingKey();
             postpone(TICK);
             return true;
         }
 
         @Override
         public boolean act() {
+            if (!animated && launchVolley()) return false;
             detach();
             Hero hero = Dungeon.hero;
-            if (hero != null && hero.isAlive() && target.isAlive() && weapon != null) {
+            if (hero != null && hero.isAlive() && target.isActive() && weapon != null) {
+                // 楼层和英雄分别反序列化。找回同一把剑才能保留收割层数等附魔状态。
+                if (savedWeaponKey != null) {
+                    for (Item item : hero.belongings) {
+                        if (item instanceof WhiteKingGodSword
+                                && savedWeaponKey.equals(((WhiteKingGodSword) item).seekingKey())) {
+                            weapon = (WhiteKingGodSword) item;
+                            break;
+                        }
+                    }
+                }
                 int enchantedDamage = weapon.proc(hero, target, damage);
                 if (target.isAlive()) {
                     target.damage(new DamageInfo(enchantedDamage, DamageType.PHYSICAL_NO_ARMOR, hero, weapon, this)
@@ -122,12 +138,26 @@ public class WhiteKingGodSword extends MeleeWeapon {
             return true;
         }
 
-        @Override
-        public void fx(boolean on) {
-            if (on && target.sprite.parent != null) {
-                ((MissileSprite) target.sprite.parent.recycle(MissileSprite.class))
-                        .resetFromAbove(target, target.pos, new WKNOR(), null);
+        // 同一时刻到期的剑一起落下。动画只唤醒行动队列，伤害仍由各自的待击记录结算。
+        private boolean launchVolley() {
+            ArrayList<Mob> visible = new ArrayList<>();
+            for (Mob mob : Dungeon.level.mobs) {
+                FallingSword strike = mob.buff(FallingSword.class);
+                if (strike == null || strike.animated || strike.cooldown() > 0) continue;
+                strike.animated = true;
+                if (mob.isActive() && Dungeon.level.heroFOV[mob.pos] && mob.sprite != null
+                        && mob.sprite.visible && mob.sprite.parent != null) visible.add(mob);
             }
+            if (visible.isEmpty()) return false;
+            int[] remaining = {visible.size()};
+            Callback landed = () -> {
+                if (--remaining[0] == 0) next();
+            };
+            for (Mob mob : visible) {
+                ((MissileSprite) mob.sprite.parent.recycle(MissileSprite.class))
+                        .resetFromAbove(mob.pos, new WKNOR(), landed);
+            }
+            return true;
         }
 
         @Override
@@ -146,15 +176,20 @@ public class WhiteKingGodSword extends MeleeWeapon {
             damage = bundle.getInt("damage");
             weapon = new WhiteKingGodSword();
             weapon.restoreFromBundle(bundle.getBundle("weapon"));
+            savedWeaponKey = weapon.seekingKey();
         }
+    }
+
+    private int fallingDamage(int roll, int lvl) {
+        float factor = augment == Augment.DAMAGE ? 1.5f : augment == Augment.SPEED ? 0.7f : 1f;
+        return Math.round((int) (roll * 0.6f) * factor + 0.1f * lvl);
     }
 
     @Override
     public String desc() {
         int lvl = buffedVisiblyUpgraded();
-        float factor = augment == Augment.DAMAGE ? 1.5f : augment == Augment.SPEED ? 0.7f : 1f;
-        int low = Math.round(min(lvl) * 0.6f * factor + 0.1f * lvl);
-        int high = Math.round(max(lvl) * 0.6f * factor + 0.1f * lvl);
+        int low = fallingDamage(augment.damageFactor(min(lvl)), lvl);
+        int high = fallingDamage(augment.damageFactor(max(lvl)), lvl);
         return Messages.get(this, levelKnown ? "desc" : "typical_desc", low, high);
     }
 

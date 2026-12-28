@@ -1334,7 +1334,7 @@ public class Talent {
 			}
 		}
 
-		if (talent == HEIGHTENED_SENSES || talent == FARSIGHT){
+		if (talent == HEIGHTENED_SENSES || talent == FARSIGHT || talent == GRASS_VISION){
 			Dungeon.observe();
 		}
 
@@ -1995,6 +1995,12 @@ public class Talent {
 		initTier(tier4, subcls.subclassT4(), new LinkedHashMap<>());
 	}
 
+	public static int totalRanks(Iterable<Talent> talents) {
+		int total = 0;
+		for (Talent talent : talents) total += talent.maxPoints();
+		return total;
+	}
+
 	private static final String TALENT_TIER = "talents_tier_";
 
 	public static void storeTalentsInBundle( Bundle bundle, Hero hero ){
@@ -2045,6 +2051,14 @@ public class Talent {
 			Bundle tierBundle = bundle.contains(TALENT_TIER+(i+1)) ? bundle.getBundle(TALENT_TIER+(i+1)) : null;
 
 			if (tierBundle != null){
+				// 旧影舞者若已用蜕变换掉三阶天赋，单独投在四阶的同名天赋仍然有效。
+				if (i == 3 && hero.powerOfImp && hero.subClass == HeroSubClasses.SHADOW_DANCER) {
+					for (Talent previous : new Talent[]{ DEATHBLOW, LIGHT_CLOAK }) {
+						if (tierBundle.getInt(previous.name()) > 0 && !hero.talents.get(2).containsKey(previous)) {
+							tier.put(previous, 0);
+						}
+					}
+				}
 				for (Talent talent : tier.keySet()){
 					if (tierBundle.contains(talent.name())){
 						tier.put(talent, Math.min(tierBundle.getInt(talent.name()), talent.maxPoints()));

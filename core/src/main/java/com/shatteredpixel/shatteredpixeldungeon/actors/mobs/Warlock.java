@@ -118,7 +118,7 @@ public class Warlock extends Mob implements Callback {
 			}
 			
 			int dmg = Char.combatRoll( 12, 18 );
-			dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
+			dmg = Math.round(dmg * spawnPower() * AscensionChallenge.statModifier(this));
 			enemy.damage( DamageInfo.of(dmg, DamageType.MAGICAL, this, new DarkBolt()) );
 			
 			if (enemy == Dungeon.hero && !enemy.isAlive()) {

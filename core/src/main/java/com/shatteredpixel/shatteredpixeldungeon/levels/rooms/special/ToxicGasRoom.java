@@ -145,19 +145,11 @@ public class ToxicGasRoom extends SpecialRoom {
 
 	}
 
-	public static class ToxicVent extends Trap {
+	public static class ToxicVent extends Trap.Vent {
 
 		{
 			color = BLACK;
 			shape = GRILL;
-
-			canBeHidden = false;
-			active = false;
-		}
-
-		@Override
-		public void activate() {
-			//does nothing, this trap is just decoration and is always deactivated
 		}
 
 	}

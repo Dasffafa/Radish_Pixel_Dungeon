@@ -123,6 +123,7 @@ public class Ghoul extends Mob {
 			
 			if (!candidates.isEmpty()){
 				Ghoul child = new Ghoul();
+				inheritRegion(child);
 				child.partnerID = this.id();
 				this.partnerID = child.id();
 				if (state != SLEEPING) {

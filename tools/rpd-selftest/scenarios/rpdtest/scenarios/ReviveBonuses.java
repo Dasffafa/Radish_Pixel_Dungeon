@@ -11,6 +11,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfBlessGoTend;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Shuriken;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Reaping;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WornShortsword;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -112,15 +114,30 @@ public class ReviveBonuses implements Scenario {
 			}
 		});
 		bonuses(h, "首领战后", 0, 3);
-		h.world("继续累积并移除收割", () -> {
+		h.world("满层、换武器、投武合堆和移除收割", () -> {
 			Hero hero = Dungeon.hero;
 			Weapon weapon = (Weapon) hero.belongings.weapon();
 			Rat rat = new Rat();
 			rat.HP = 1;
 			for (int n = 0; n < 12; n++) weapon.enchantment.proc(weapon, hero, rat, 5);
 			h.check(weapon.enchantment.panelFlatBonus(weapon, hero) == 10, "收割仍上限十层");
-			weapon.onLoss(hero);
-			h.check(hero.buff(Reaping.ReapingTracker.class) == null, "失去附魔照常清除");
+			SpiritBow bow = new SpiritBow();
+			bow.enchant(new Reaping());
+			h.check(bow.info().contains("0/10") && bow.knockArrow().proc(hero, rat, 5) == 6
+					&& bow.info().contains("1/10") && weapon.info().contains("10/10"),
+					"箭的收割记在弓上，不共用近战层数");
+			Shuriken star = new Shuriken();
+			star.enchant(new Reaping());
+			star.quantity(2);
+			Shuriken split = (Shuriken) star.split(1);
+			h.check(star.isSimilar(split), "同层投武能合堆");
+			split.enchantment.proc(split, hero, rat, 5);
+			h.check(!star.isSimilar(split) && split.info().contains("1/10") && star.info().contains("0/10"),
+					"投武各自收割，异层不能合堆");
+			weapon.enchant(null);
+			weapon.enchant(new Reaping());
+			h.check(weapon.info().contains("0/10") && bow.info().contains("1/10")
+					&& hero.buff(Reaping.ReapingTracker.class) == null, "重附只重置这一把，英雄没有增益");
 		});
 	}
 }

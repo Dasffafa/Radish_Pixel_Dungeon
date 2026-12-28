@@ -34,6 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.GoblinRider;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
@@ -266,6 +267,18 @@ public class Ratmogrify extends ArmorAbility {
 			allied = true;
 			alignment = Alignment.ALLY;
 			timeLeft = Float.POSITIVE_INFINITY;
+			dropRiderKey();
+		}
+
+		@Override
+		public void destroy() {
+			super.destroy();
+			dropRiderKey();
+		}
+
+		private void dropRiderKey() {
+			// 正常还原会先移交本体并清空 original，钥匙仍由骑手保管。
+			if (original instanceof GoblinRider) ((GoblinRider) original).dropKey(pos);
 		}
 
 		public int attackSkill(Char target) {
@@ -307,12 +320,14 @@ public class Ratmogrify extends ArmorAbility {
 
 		private static final String ORIGINAL = "original";
 		private static final String ALLIED = "allied";
+		private static final String TIME_LEFT = "time_left";
 
 		@Override
 		public void storeInBundle(Bundle bundle) {
 			super.storeInBundle(bundle);
 			bundle.put(ORIGINAL, original);
 			bundle.put(ALLIED, allied);
+			if (!allied) bundle.put(TIME_LEFT, timeLeft);
 		}
 
 		@Override
@@ -324,7 +339,12 @@ public class Ratmogrify extends ArmorAbility {
 			EXP = original.EXP;
 
 			allied = bundle.getBoolean(ALLIED);
-			if (allied) alignment = Alignment.ALLY;
+			if (allied) {
+				alignment = Alignment.ALLY;
+				timeLeft = Float.POSITIVE_INFINITY;
+			} else if (bundle.contains(TIME_LEFT)) {
+				timeLeft = bundle.getFloat(TIME_LEFT);
+			}
 		}
 	}
 }

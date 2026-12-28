@@ -137,11 +137,16 @@ public class MechDispel implements Scenario {
 			reset(hero);
 		});
 		move(h, pos);
+		int beforeShell = h.get(() -> Dungeon.hero.HP);
 		h.world("炮弹溅射", () -> {
+			mech().aggro(Dungeon.hero);
 			hide(Dungeon.hero);
 			MechWeapons.shellAt(pos+1);
-			Reflect.call(mech(), "shell", new Class[0]);
-			h.check(Dungeon.hero.invisible > 0, "击退弹边缘命中不破隐");
+		});
+		advance(h, 2);
+		h.world("实际落地", () -> {
+			h.check(Dungeon.hero.invisible > 0 && Dungeon.hero.HP < beforeShell && Dungeon.hero.pos == pos-3,
+					"击退弹边缘命中并推开三格，不破隐");
 			reset(Dungeon.hero);
 		});
 		h.frames(16);

@@ -55,12 +55,12 @@ public class SecondaryArmorWaiting implements Scenario {
 		h.world("护甲格挡与力量不足", () -> {
 			Andromeda gloves = (Andromeda) Dungeon.hero.belongings.secondaryArmor();
 			gloves.level(1);
-			h.check(gloves.DRMin() == 2 && gloves.DRMax() == 2 && gloves.desc().contains("+3")
-					&& gloves.desc().contains("+8") && gloves.desc().contains("30"), "显示格挡门槛与冷却");
+			h.check(gloves.DRMin() == 2 && gloves.DRMax() == 3 && gloves.desc().contains("2~3")
+					&& gloves.desc().contains("30"), "显示当前格挡与冷却");
 			gloves.level(3);
-			h.check(gloves.DRMin() == 3 && gloves.DRMax() == 3, "三级增加一点");
+			h.check(gloves.DRMin() == 2 && gloves.DRMax() == 5, "三级提升三点上限");
 			gloves.level(8);
-			h.check(gloves.DRMin() == 4 && gloves.DRMax() == 4, "八级再增加一点");
+			h.check(gloves.DRMin() == 2 && gloves.DRMax() == 10, "八级提升八点上限");
 			gloves.level(1);
 			Dungeon.hero.STR = 10;
 		});

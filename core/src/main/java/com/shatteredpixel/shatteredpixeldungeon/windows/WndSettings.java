@@ -425,7 +425,8 @@ public class WndSettings extends WndTabbed {
 		CheckBox chkDetourPrompt;
 		CheckBox chkPickupPrompt;
 		CheckBox chkGraphicStats;
-		CheckBox chkWeaponIndicators;
+		CheckBox chkWeaponRolls;
+		CheckBox chkWeaponMatchups;
 
 		UITab(int maxHeight) {
 			this.maxHeight = maxHeight;
@@ -741,15 +742,25 @@ public class WndSettings extends WndTabbed {
 			chkGraphicStats.checked(SPDSettings.graphicStats());
 			add(chkGraphicStats);
 
-			chkWeaponIndicators = new CheckBox(Messages.get(this, "weapon_indicators")){
+			chkWeaponRolls = new CheckBox(Messages.get(this, "weapon_rolls")){
 				@Override
 				protected void onClick() {
 					super.onClick();
-					SPDSettings.weaponIndicators(checked());
+					SPDSettings.weaponRolls(checked());
 				}
 			};
-			chkWeaponIndicators.checked(SPDSettings.weaponIndicators());
-			add(chkWeaponIndicators);
+			chkWeaponRolls.checked(SPDSettings.weaponRolls());
+			add(chkWeaponRolls);
+
+			chkWeaponMatchups = new CheckBox(Messages.get(this, "weapon_matchups")){
+				@Override
+				protected void onClick() {
+					super.onClick();
+					SPDSettings.weaponMatchups(checked());
+				}
+			};
+			chkWeaponMatchups.checked(SPDSettings.weaponMatchups());
+			add(chkWeaponMatchups);
 		}
 
 		private String statusStyleLabel(){
@@ -818,21 +829,25 @@ public class WndSettings extends WndTabbed {
 				btnStatusStyle.setRect(origri_map.right()+2, origri_map.top(), width/2-1, BTN_HEIGHT);
 				chkDetourPrompt.setRect(0, btnStatusStyle.bottom() + GAP, width/2-1, BTN_HEIGHT);
 				chkPickupPrompt.setRect(chkDetourPrompt.right()+2, chkDetourPrompt.top(), width/2-1, BTN_HEIGHT);
-				chkGraphicStats.setRect(0, chkDetourPrompt.bottom() + GAP, width/2-1, BTN_HEIGHT);
-				chkWeaponIndicators.setRect(chkGraphicStats.right()+2, chkGraphicStats.top(), width/2-1, BTN_HEIGHT);
+				chkGraphicStats.setRect(0, chkDetourPrompt.bottom() + GAP, width-WIDTH_P-2, BTN_HEIGHT);
 			} else {
 				Component[] rows = {chkFont, chkVibrate, origri_map, btnStatusStyle,
-						chkDetourPrompt, chkPickupPrompt, chkGraphicStats, chkWeaponIndicators};
+						chkDetourPrompt, chkPickupPrompt, chkGraphicStats};
 				// 竖屏同时出现模式和缩放滑块时，要给底部页签留足高度。
 				float top = sep2.y + 1;
-				int available = (int)((maxHeight - top) / rows.length - GAP);
+				int available = (int)((maxHeight - top) / (rows.length + 1) - GAP);
 				int rowHeight = Math.max(13, Math.min(BTN_HEIGHT, available));
 				for (Component row : rows) {
 					row.setRect(0, top + GAP, width, rowHeight);
 					top = row.bottom();
 				}
 			}
-			height = chkWeaponIndicators.bottom();
+			float left = width > 200 ? chkGraphicStats.right()+2 : 0;
+			float top = width > 200 ? chkGraphicStats.top() : chkGraphicStats.bottom()+GAP;
+			float half = (width-left-2)/2;
+			chkWeaponRolls.setRect(left, top, half, chkGraphicStats.height());
+			chkWeaponMatchups.setRect(chkWeaponRolls.right()+2, top, half, chkGraphicStats.height());
+			height = chkWeaponMatchups.bottom();
 		}
 
 	}

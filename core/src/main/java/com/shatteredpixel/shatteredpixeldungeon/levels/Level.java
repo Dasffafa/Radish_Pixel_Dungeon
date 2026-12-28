@@ -89,6 +89,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Deviloon
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.WoodSpirit;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branch;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Door;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.HighGrass;
@@ -120,6 +121,7 @@ import com.watabou.utils.SparseArray;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -163,6 +165,7 @@ public abstract class Level implements Bundlable {
 	public int viewDistance = Dungeon.isChallenged( Challenges.DARKNESS ) ? 2 : 8;
 
 	public boolean[] heroFOV;
+	private final BitSet visibleGrass = new BitSet();
 
 	public boolean[] passable;
 	public boolean[] losBlocking;
@@ -188,6 +191,9 @@ public abstract class Level implements Bundlable {
 	public int testPortalCell = -1;
 
 	public java.util.HashMap<Integer, com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialStair> specialStairs = new java.util.HashMap<>();
+
+	// 只标记此次新生成的楼层。读档后默认为 false，最深层也可能是重访。
+	public boolean newlyGenerated;
 
 	//when a boss level has become locked.
 	public boolean locked = false;
@@ -376,6 +382,7 @@ public abstract class Level implements Bundlable {
 		mapped      = new boolean[length];
 
 		heroFOV     = new boolean[length];
+		visibleGrass.clear();
 
 		passable	= new boolean[length];
 		losBlocking	= new boolean[length];
@@ -600,6 +607,14 @@ public abstract class Level implements Bundlable {
 			}
 		}
 		Mob m = Reflection.newInstance(mobsToSpawn.remove(0));
+		// 以抽取怪物的区域为准。蛇咬自带的跨区修正仍在入场时单独计算。
+		if (Dungeon.layout == FloorLayout.EXPANDED && Branches.MAIN.equals(Dungeon.branchId)
+				&& depth > 0 && depth < Dungeon.layout.last && !Dungeon.layout.boss(depth)) {
+			int region = Dungeon.layout.region(depth);
+			if (crossRegionDirection == 1) region++;
+			if (crossRegionDirection == 2) region--;
+			if (region > 0) m.strengthenForRegion();
+		}
 		ChampionEnemy.rollForChampion(m);
 		if (crossRegionDirection != 0) CrossLevelChallenge.setDirection(m, crossRegionDirection);
 		return m;
@@ -609,8 +624,8 @@ public abstract class Level implements Bundlable {
 
 	abstract protected void createItems();
 
-	//有支线楼梯的层上，同一个方向有两个过渡点（主线第 3 层：正常入口 + 从苔藓洞窟回来的楼梯；
-	//主线第 2 层、重犯入口层和铁匠所在层：正常出口 + 支线入口），谁排在前面取决于房间的绘制顺序。
+	//有支线楼梯的层上，同一个方向有两个过渡点（苔藓出口层有正常入口和从洞窟回来的楼梯，
+	//苔藓入口层、重犯入口层和铁匠所在层有正常出口和支线入口），谁排在前面取决于房间的绘制顺序。
 	//只按方向找的话，这些层的 entrance() / exit() 大约一半的种子会指到支线楼梯上，
 	//指南针、复活与重置的落点、「怪不刷在入口附近」的判断都跟着错。
 	//所以和原版一样先按类型找正常楼梯；找不到（支线层的入口 / 出口本身就是支线楼梯）再按方向找。
@@ -1701,7 +1716,8 @@ public abstract class Level implements Bundlable {
 				}
 			}
 
-			com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Warden.addGrassVision(heroMindFov);
+			boolean grassChanged = com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Warden
+					.addGrassVision(heroMindFov, fieldOfView == heroFOV ? visibleGrass : null);
 
 			if (c.buff( Awareness.class ) != null) {
 				for (Heap heap : heaps.valueList()) {
@@ -1760,6 +1776,7 @@ public abstract class Level implements Bundlable {
 			}
 
 			BArray.or(heroMindFov, fieldOfView, fieldOfView);
+			if (grassChanged) GameScene.updateFog();
 
 		}
 

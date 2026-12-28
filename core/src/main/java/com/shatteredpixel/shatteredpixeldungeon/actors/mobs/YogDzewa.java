@@ -29,8 +29,10 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Light;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
@@ -64,12 +66,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 
-public class YogDzewa extends Mob {
+public class YogDzewa extends Mob implements IncomingDamageModifier {
 
 	{
 		spriteClass = YogSprite.class;
 
-		HP = HT = 1000;
+		HP = HT = 2000;
 
 		EXP = 50;
 
@@ -85,6 +87,30 @@ public class YogDzewa extends Mob {
 	}
 
 	private int phase = 0;
+	// 旧档的第 5 阶段已是终局，不能用新阶段表重新解释它。
+	private boolean extended = true;
+	// 休眠、三次出拳、半血转场、三次器官、等待最后一批、终局。
+	private static final int[] PHASE_FLOORS = {2000, 1700, 1400, 1100, 1000, 700, 400, 100, 100, 0};
+
+	private int finalPhase() {
+		return extended ? PHASE_FLOORS.length - 1 : 5;
+	}
+
+	private int phaseFloor() {
+		if (extended) return PHASE_FLOORS[phase];
+		return phase < 4 ? HT - 300 * phase : phase == 4 ? 100 : 0;
+	}
+
+	private int damageLimit() {
+		if (!extended || phase < 5) return 0;
+		return Math.max(20, 50 - (phase - 5) * 10);
+	}
+
+	private int acceleration() {
+		if (!extended) return phase - 1;
+		if (phase == finalPhase()) return 4;
+		return Math.min(3, (HT - HP) / 600);
+	}
 
 	private float abilityCooldown;
 	private static final int MIN_ABILITY_CD = 10;
@@ -124,6 +150,15 @@ public class YogDzewa extends Mob {
 				challengeSummons.add(getPairedFist(fistSummons.get(0)));
 				challengeSummons.add(getPairedFist(fistSummons.get(1)));
 			}
+			// 在已有拳头序列之后抽取，保留同种子前半场。错位配对使绝命每种出现两次。
+			ArrayList<Class> organs = new ArrayList<>();
+			organs.add(YogOrgan.Heart.class);
+			organs.add(YogOrgan.Brain.class);
+			organs.add(YogOrgan.Teeth.class);
+			Random.shuffle(organs);
+			fistSummons.addAll(organs);
+			Collections.rotate(organs, 1 + Random.Int(2));
+			challengeSummons.addAll(organs);
 		Random.popGenerator();
 	}
 
@@ -204,10 +239,10 @@ public class YogDzewa extends Mob {
 
 		if (!waitingFists.isEmpty()) waitingFists.removeIf(this::placeFist);
 
-		if (phase == 4 && !hasFist()){
+		if (phase == finalPhase() - 1 && !hasFist()){
 			yell(Messages.get(this, "hope"));
 			summonCooldown = -15; //summon a burst of minions!
-			phase = 5;
+			phase = finalPhase();
 			BossHealthBar.bleed(true);
 			Game.runOnRenderThread(new Callback() {
 				@Override
@@ -281,7 +316,7 @@ public class YogDzewa extends Mob {
 
 			if (abilityCooldown <= 0){
 
-				int beams = 1 + (HT - HP)/400;
+				int beams = 1 + (HT - HP) / (extended ? 800 : 400);
 				HashSet<Integer> affectedCells = new HashSet<>();
 				for (int i = 0; i < beams; i++){
 
@@ -313,7 +348,7 @@ public class YogDzewa extends Mob {
 				Dungeon.hero.interrupt();
 
 				abilityCooldown += Random.NormalFloat(MIN_ABILITY_CD, MAX_ABILITY_CD);
-				abilityCooldown -= (phase - 1);
+				abilityCooldown -= acceleration();
 
 			} else {
 				spend(TICK);
@@ -356,9 +391,9 @@ public class YogDzewa extends Mob {
 					Dungeon.level.occupyCell(summon);
 
 					summonCooldown += Random.NormalFloat(MIN_SUMMON_CD, MAX_SUMMON_CD);
-					summonCooldown -= (phase - 1);
+					summonCooldown -= acceleration();
 					if (hasFist()){
-						summonCooldown += MIN_SUMMON_CD - (phase - 1);
+						summonCooldown += MIN_SUMMON_CD - acceleration();
 					}
 				} else {
 					break;
@@ -371,10 +406,10 @@ public class YogDzewa extends Mob {
 		if (abilityCooldown > 0) abilityCooldown--;
 
 		//extra fast abilities and summons at the final 100 HP
-		if (phase == 5 && abilityCooldown > 2){
+		if (phase == finalPhase() && abilityCooldown > 2){
 			abilityCooldown = 2;
 		}
-		if (phase == 5 && summonCooldown > 3){
+		if (phase == finalPhase() && summonCooldown > 3){
 			summonCooldown = 3;
 		}
 
@@ -383,12 +418,26 @@ public class YogDzewa extends Mob {
 
 	@Override
 	public boolean isAlive() {
-		return super.isAlive() || phase != 5;
+		return super.isAlive() || phase != finalPhase();
 	}
 
 	@Override
 	public boolean isInvulnerable(Class effect) {
 		return phase == 0 || hasFist() || super.isInvulnerable(effect);
+	}
+
+	@Override
+	protected void collectDamageModifiers(java.util.List<IncomingDamageModifier> modifiers) {
+		super.collectDamageModifiers(modifiers);
+		if (extended) modifiers.add(this);
+	}
+
+	@Override
+	public int onAllCalculationFinished(int damage, DamageInfo info) {
+		// 主伤和附伤共用单击额度。允许突破限伤的效果仍不能越过召唤或转场。
+		int room = Math.max(0, HP - phaseFloor());
+		int cap = damageLimit() > 0 ? Math.min(room, damageLimit()) : room;
+		return Math.min(room, AttackBundle.limitDamage(this, info, damage, cap, cap));
 	}
 
 	@Override
@@ -399,24 +448,26 @@ public class YogDzewa extends Mob {
 
 		if (phase == 0 || hasFist()) return;
 
-		if (phase < 4) {
-			HP = Math.max(HP, HT - 300 * phase);
-		} else if (phase == 4) {
-			HP = Math.max(HP, 100);
-		}
+		int floor = phaseFloor();
+		HP = Math.max(HP, floor);
 		int dmgTaken = preHP - HP;
 
 		if (dmgTaken > 0) {
-			abilityCooldown -= dmgTaken / 10f;
-			summonCooldown -= dmgTaken / 10f;
+			float advance = dmgTaken / (extended ? 20f : 10f);
+			// 不把一次重击积成连续几轮的负冷却，终局主动召唤的那一批除外。
+			abilityCooldown -= extended ? Math.min(Math.max(0, abilityCooldown), advance) : advance;
+			summonCooldown -= extended ? Math.min(Math.max(0, summonCooldown), advance) : advance;
 		}
 
-		if (phase < 4 && HP <= HT - 300*phase){
+		if (extended && phase == 4 && HP == floor) {
+			phase++;
+			GLog.n(Messages.get(this, "awaken", damageLimit()));
+		} else if (phase < finalPhase() - 1 && HP == floor) {
 
 			phase++;
 
 			updateVisibility(Dungeon.level);
-			GLog.n(Messages.get(this, "darkness"));
+			GLog.n(Messages.get(this, extended && phase > 5 ? "organs" : "darkness"));
 			sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
 
 			addFist((YogFist)Reflection.newInstance(fistSummons.remove(0)));
@@ -424,13 +475,6 @@ public class YogDzewa extends Mob {
 			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)){
 				addFist((YogFist)Reflection.newInstance(challengeSummons.remove(0)));
 			}
-
-			CellEmitter.get(Dungeon.level.exit()-1).burst(ShadowParticle.UP, 25);
-			CellEmitter.get(Dungeon.level.exit()).burst(ShadowParticle.UP, 100);
-			CellEmitter.get(Dungeon.level.exit()+1).burst(ShadowParticle.UP, 25);
-
-			if (abilityCooldown < 5) abilityCooldown = 5;
-			if (summonCooldown < 5) summonCooldown = 5;
 
 		}
 
@@ -568,6 +612,9 @@ public class YogDzewa extends Mob {
 	@Override
 	public String description() {
 		String desc = super.description();
+		if (damageLimit() > 0) {
+			desc += "\n\n" + Messages.get(this, "limit", damageLimit());
+		}
 
 		if (Statistics.spawnersAlive > 0){
 			desc += "\n\n" + Messages.get(this, "desc_spawners");
@@ -577,6 +624,7 @@ public class YogDzewa extends Mob {
 	}
 
 	private static final String PHASE = "phase";
+	private static final String EXTENDED = "extended_yog";
 
 	private static final String ABILITY_CD = "ability_cd";
 	private static final String SUMMON_CD = "summon_cd";
@@ -592,6 +640,7 @@ public class YogDzewa extends Mob {
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put(PHASE, phase);
+		bundle.put(EXTENDED, extended);
 
 		bundle.put(ABILITY_CD, abilityCooldown);
 		bundle.put(SUMMON_CD, summonCooldown);
@@ -611,10 +660,11 @@ public class YogDzewa extends Mob {
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
+		extended = bundle.getBoolean(EXTENDED);
 		phase = bundle.getInt(PHASE);
 		if (phase != 0) {
 			BossHealthBar.assignBoss(this);
-			if (phase == 5) BossHealthBar.bleed(true);
+			if (phase == finalPhase()) BossHealthBar.bleed(true);
 		}
 
 		abilityCooldown = bundle.getFloat(ABILITY_CD);
@@ -633,6 +683,7 @@ public class YogDzewa extends Mob {
 		regularSummons.clear();
 		Collections.addAll(regularSummons, bundle.getClassArray(REGULAR_SUMMONS));
 
+		targetedCells.clear();
 		for (int i : bundle.getIntArray(TARGETED_CELLS)){
 			targetedCells.add(i);
 		}

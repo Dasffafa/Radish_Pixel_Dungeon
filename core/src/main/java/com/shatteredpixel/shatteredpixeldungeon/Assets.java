@@ -26,6 +26,7 @@ public class Assets {
 	public static class Effects {
 		public static final String EFFECTS      = "effects/effects.png";
 		public static final String DRAGON_SIGNS = "effects/dragon_signs.png";
+		public static final String MECH_SIGNS = "effects/mech_signs.png";
 		public static final String DRAGON_IMPACTS = "effects/dragon_impacts.png";
 		public static final String FIREBALL     = "effects/fireball.png";
 		public static final String SPECKS       = "effects/specks.png";
@@ -286,6 +287,7 @@ public class Assets {
 		public static final String CHARMS   = "sounds/charms.mp3";
 		public static final String MASTERY  = "sounds/mastery.mp3";
 		public static final String PUFF     = "sounds/puff.mp3";
+		public static final String MECH_POP = "sounds/mech_pop.ogg";
 		public static final String ROCKS    = "sounds/rocks.mp3";
 		public static final String BURNING  = "sounds/burning.mp3";
 		public static final String FALLING  = "sounds/falling.mp3";
@@ -324,7 +326,7 @@ public class Assets {
 				CARD_ATTACK, CARD_DEFENSE, CARD_SKILL,
 				DESCEND, EAT, READ, LULLABY, DRINK, SHATTER, ZAP, LIGHTNING, LEVELUP, DEATH,
 				CHALLENGE, CURSED, TRAP, EVOKE, TOMB, ALERT, MELD, BOSS, BLAST, PLANT, RAY, BEACON,
-				TELEPORT, CHARMS, MASTERY, PUFF, ROCKS, BURNING, FALLING, GHOST, SECRET, BONES,
+				TELEPORT, CHARMS, MASTERY, PUFF, MECH_POP, ROCKS, BURNING, FALLING, GHOST, SECRET, BONES,
 				BEE, DEGRADE, MIMIC, DEBUFF, CHARGEUP, GAS, CHAINS, SCAN, SHEEP, MINE,
 
 				//Added by TheCatist
@@ -415,6 +417,7 @@ public class Assets {
 		public static final String SCORPIO  = "sprites/scorpio.png";
 		public static final String FISTS    = "sprites/yog_fists.png";
 		public static final String YOG      = "sprites/yog.png";
+		public static final String YOG_ORGANS = "sprites/yog_organs.png";
 		public static final String LARVA    = "sprites/larva.png";
 		public static final String GHOST    = "sprites/ghost.png";
 		public static final String MAKER    = "sprites/wandmaker.png";

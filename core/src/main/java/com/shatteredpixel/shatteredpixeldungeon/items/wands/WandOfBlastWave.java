@@ -152,7 +152,7 @@ public class WandOfBlastWave extends DamageWand {
 	public static void throwChar(final Char ch, final Ballistica trajectory, int power,
 								 boolean closeDoors, boolean collideDmg, Object cause){
 		// 空间碎片：免疫来自外部的位移
-		if (SpaceFragment.blocksPassiveDisplacement(ch)) {
+		if (!ch.isActive() || SpaceFragment.blocksPassiveDisplacement(ch)) {
 			return;
 		}
 		if (ch.properties().contains(Char.Property.BOSS)) {
@@ -167,6 +167,18 @@ public class WandOfBlastWave extends DamageWand {
 			damageMultiplier = 1f;
 		}
 
+		throwChar(ch, trajectory, power, closeDoors, collideDmg, cause, damageMultiplier);
+	}
+
+	// 机甲炮弹对角色和机甲分别规定距离，不再叠加首领减半和玩家的挤压之戒。
+	public static void throwFixed(Char ch, Ballistica trajectory, int distance) {
+		if (ch.isActive() && !SpaceFragment.blocksPassiveDisplacement(ch)) {
+			throwChar(ch, trajectory, distance, false, false, null, 1f);
+		}
+	}
+
+	private static void throwChar(final Char ch, Ballistica trajectory, int power, boolean closeDoors,
+								  boolean collideDmg, Object cause, float damageMultiplier) {
 		int dist = Math.min(trajectory.dist, power);
 
 		boolean collided = dist == trajectory.dist;
@@ -216,8 +228,9 @@ public class WandOfBlastWave extends DamageWand {
 
 		Actor.add(new Pushing(ch, ch.pos, newPos, new Callback() {
 			public void call() {
-				if (initialpos != ch.pos || Actor.findChar(newPos) != null) {
-					//something caused movement or added chars before pushing resolved, cancel to be safe.
+				// 击退先于主伤害入队时，播放动画前目标可能已经死亡或离场。
+				if (!ch.isActive() || initialpos != ch.pos || Actor.findChar(initialpos) != ch
+						|| Actor.findChar(newPos) != null) {
 					ch.sprite.place(ch.pos);
 					return;
 				}
@@ -242,7 +255,7 @@ public class WandOfBlastWave extends DamageWand {
 				if (closeDoors && Dungeon.level.map[oldPos] == Terrain.OPEN_DOOR){
 					Door.leave(oldPos);
 				}
-				Dungeon.level.occupyCell(ch);
+				if (ch.isActive()) Dungeon.level.occupyCell(ch);
 				if (ch == Dungeon.hero){
 					Dungeon.observe();
 					GameScene.updateFog();

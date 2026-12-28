@@ -84,6 +84,10 @@ public class Spanner extends MeleeWeapon {
                         GLog.w(Messages.get(this, "select_notrap"));
                         return;
                     }
+                    if (t instanceof Trap.Vent) {
+                        GLog.w(Messages.get(this, "active"));
+                        return;
+                    }
 
                     Spanner ks =(Spanner) hero.belongings.weapon;
 

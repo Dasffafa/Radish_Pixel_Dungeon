@@ -26,9 +26,9 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.noosa.audio.Sample;
@@ -50,7 +50,7 @@ public class DogLeg extends Item {
 		usesTargeting = true;
 
 		image = ItemSpriteSheet.DOG_LEG;
-		stackable = false;
+		stackable = true;
 
 		bones = true;
 	}
@@ -66,22 +66,19 @@ public class DogLeg extends Item {
 			return;
 		}
 
-		//像点燃的炸弹一样：留一根可见的狗腿在地上，并放置一个持续生效的诱饵 actor
+		// 落地时物堆会立即合并同类物品，须先将这一根变成独立诱饵。
+		stackable = false;
+		lure = new Lure().ignite(this);
 		Heap heap = Dungeon.level.drop(this, cell);
 		if (!heap.isEmpty()) {
 			heap.sprite.drop(cell);
+			Actor.add(lure);
 		}
-		lure = new Lure().ignite(this);
-		Actor.add(lure);
 	}
 
 	@Override
-	public boolean doPickUp(Hero hero, int pos) {
-		//投掷后的狗腿无法捡回
-		if (lure != null) {
-			return false;
-		}
-		return super.doPickUp(hero, pos);
+	public boolean collect(Bag container) {
+		return lure == null && super.collect(container);
 	}
 
 	/**
@@ -188,6 +185,7 @@ public class DogLeg extends Item {
 			lure = (Lure) bundle.get("lure");
 			//若这是一根地面上的诱饵狗腿，重新把诱饵 actor 挂回时间轴
 			if (lure != null) {
+				stackable = false;
 				lure.owner = this;
 				Actor.add(lure);
 			}
@@ -221,6 +219,6 @@ public class DogLeg extends Item {
 
 	@Override
 	public int value() {
-		return 30;
+		return 30 * quantity;
 	}
 }

@@ -22,8 +22,14 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
+import com.watabou.utils.Random;
 
 public class Brimstone extends Armor.Glyph {
 
@@ -38,6 +44,24 @@ public class Brimstone extends Armor.Glyph {
 		// ArmoredStatue.isImmune
 		// PrismaticImage.isImmune
 		return damage;
+	}
+
+	public static void onIgnition(Char ch) {
+		if (!(ch instanceof Hero) || !ch.isImmune(Burning.class)) return;
+		Armor armor = ((Hero) ch).belongings.armor();
+		if (armor == null || !armor.hasGlyph(Brimstone.class, ch)) return;
+
+		// 每额外 50% 强度平均获得一点屏障，最多积累四次的平均值。
+		float power = RingOfArcana.enchantPowerMultiplier(ch) * ch.sealGlyphMultiplier(Brimstone.class);
+		float amount = 2f * (power - 1f);
+		int cap = Math.round(amount * 4f);
+		int gain = (int) amount;
+		if (Random.Float() < amount % 1f) gain++;
+		if (cap <= 0 || gain <= 0) return;
+
+		Barrier barrier = Buff.affect(ch, Barrier.class);
+		int missing = cap - barrier.shielding();
+		if (missing > 0) barrier.incShield(Math.min(gain, missing));
 	}
 
 	@Override

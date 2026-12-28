@@ -117,13 +117,13 @@ public class MossRain implements Scenario {
 		inspect(h, "moss-reload");
 		enter(h, Branches.MOSS, 2);
 		inspect(h, "moss-2");
-		enter(h, Branches.MAIN, 3);
+		enter(h, Branches.MAIN, Dungeon.mossRoute.exit);
 		h.check(h.get(() -> Reflect.get(GameScene.details(), "rainCells") == null), "返回主线不再下雨");
 		for (Languages language : new Languages[]{Languages.CHINESE, Languages.ENGLISH}) {
 			if (language == Languages.ENGLISH) h.saveAndReload();
-			h.world("检视主线第三层的苔藓单向传送门", () -> {
+			h.world("检视主线的苔藓单向传送门", () -> {
 				Messages.setup(language);
-				int cell = Dungeon.level.requireTransition("moss:main-3").cell();
+				int cell = Dungeon.level.requireTransition(Dungeon.mossRoute.exitLink).cell();
 				boolean zh = language == Languages.CHINESE;
 				Level level = Dungeon.level;
 				HashSet<CustomTilemap> original = level.customTiles;

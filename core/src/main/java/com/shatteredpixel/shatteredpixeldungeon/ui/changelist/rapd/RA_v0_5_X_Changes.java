@@ -92,7 +92,7 @@ public class RA_v0_5_X_Changes {
         changes.addButton(new ChangeButton((new ZikkSprite()), "新Boss：大蛇兹克",
                 "有极小概率替换粘咕，更加狡猾，但战利品也更加丰厚。"));
 
-        changes.addButton(new ChangeButton(HeroSprite.avatar(HeroClasses.RECTOR, 5), ("牧师1-2阶开放测试"),
+        changes.addButton(new ChangeButton(HeroSprite.avatar(HeroClasses.RECTOR, 5), ("牧师1~2阶开放测试"),
                 ("牧师基础技能和1/2阶天赋已经可用，欢迎各位测试！\n\n" +
                         "天赋T1：餐前祈祷，心灵感应，恩惠之雨，虔诚祷告\n" +
                         "天赋T2：祝福一餐，灵魂干涉，光辉灌注，神圣护体，绝望祷言\n")));
@@ -186,10 +186,10 @@ public class RA_v0_5_X_Changes {
                 ("射技决斗 疾风骤雨 药镖专家 大地之心均已实装")));
 
         changes.addButton(new ChangeButton(new ItemSprite(KILL_BOAT), "武器增强：斩舰刃",
-                "成长从2-8改为2-10。"));
+                "成长从2~8改为2~10。"));
 
         changes.addButton(new ChangeButton(new ItemSprite(ItemSpriteSheet.CIRCLE_SWORD), "新武器：轮刃",
-                "你的所有护甲值都会转化为此武器的攻击力。这件武器对目标周围的敌人造成溅射效果。\n\n笨重难用的武器。挥动它，几乎意味着放弃全身上下所有的防御手段。【穿戴后防御变为0】\n\n四阶，力量需求16，初始8-20，成长1-5\n\n开发组碎碎念：好像是骰杀里面武器改，不过咱也不知道啦，祝各位玩的开心。"));
+                "你的所有护甲值都会转化为此武器的攻击力。这件武器对目标周围的敌人造成溅射效果。\n\n笨重难用的武器。挥动它，几乎意味着放弃全身上下所有的防御手段。【穿戴后防御变为0】\n\n四阶，力量需求16，初始8~20，成长1~5\n\n开发组碎碎念：好像是骰杀里面武器改，不过咱也不知道啦，祝各位玩的开心。"));
 
         changes.addButton(new ChangeButton(HeroSprite.avatar(HeroClasses.ROGUE, 6), ("盗贼恶魔天赋完全实装"),
                 ("严阵以待 能量回收 动能转换 风暴奔袭均已实装")));

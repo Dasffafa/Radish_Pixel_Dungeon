@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.MechStatue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicPoint;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.dicemage.spells.ExecuteSpell;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
@@ -62,16 +63,20 @@ public class WndInfoMob extends Window {
 		}
 	}
 
+	private static boolean showStats(Mob mob) {
+		return mob.alignment == Char.Alignment.ENEMY || mob instanceof MechStatue;
+	}
+
 	private void layoutDefault(Mob mob) {
 		int limit = Math.min(WIDTH_MAX, PixelScene.uiCamera.width - chrome.marginHor());
-		int width = Math.min(mob.alignment == Char.Alignment.ENEMY ? 156 : WIDTH_MIN, limit);
+		int width = Math.min(showStats(mob) ? 156 : WIDTH_MIN, limit);
 		Component titlebar = new MobTitle(mob);
 		titlebar.setRect(0, 0, width, 0);
 		add(titlebar);
 
 		RenderedTextBlock text = PixelScene.renderTextBlock(6);
 		text.text(info(mob), width);
-		int extra = mob.alignment == Char.Alignment.ENEMY ? MobStats.HEIGHT + GAP : 0;
+		int extra = showStats(mob) ? MobStats.HEIGHT + GAP : 0;
 		while (PixelScene.landscape() && titlebar.bottom() + extra + text.height() > PixelScene.MIN_HEIGHT_L - 10
 				&& width < limit) {
 			width = Math.min(limit, width + 20);
@@ -83,7 +88,7 @@ public class WndInfoMob extends Window {
 	}
 
 	private float addStats(Mob mob, float left, float top, int width) {
-		if (mob.alignment != Char.Alignment.ENEMY) return top;
+		if (!showStats(mob)) return top;
 		MobStats stats = new MobStats(mob);
 		add(stats);
 		stats.setRect(left, top, width, MobStats.HEIGHT);

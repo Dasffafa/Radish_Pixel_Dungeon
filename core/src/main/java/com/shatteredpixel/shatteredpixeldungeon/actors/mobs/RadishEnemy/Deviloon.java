@@ -431,7 +431,7 @@ public class Deviloon extends Mob {
                 }
 
                 int hpBefore = ch.HP;
-                int dmg = Random.NormalIntRange(20,40);
+                int dmg = Math.round(Random.NormalIntRange(20,40) * (caster == null ? 1f : caster.spawnPower()));
 
                 if (dmg > 0) {
                     if(ch.buff(Deminion.Sigil.class)!=null){

@@ -22,22 +22,16 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
-import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Chains;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Effects;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.LeafParticle;
 import com.shatteredpixel.shatteredpixeldungeon.events.HeroLevelUpEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.HitCheckEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
-import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
-import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Noisemaker;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCleansing;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SpaceFragment;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
@@ -54,6 +48,7 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.Scene;
+import com.watabou.noosa.TextureFilm;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
@@ -73,6 +68,7 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	private int gunTarget;
 	private HookLine hookLine;
 	private BombVolley volley;
+	MechCannon cannon;
 	private boolean firing;
 	private boolean hooking;
 	private boolean guaranteedCrit;
@@ -82,6 +78,7 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		HP = HT = 1000;
 		EXP = 40;
 		defenseSkill = 26;
+		properties.add(Property.LARGE);
 		properties.add(Property.INORGANIC);
 		properties.add(Property.HEADLESS);
 	}
@@ -100,11 +97,34 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 			Buff.detach(this, GunCooldown.class);
 		}
 		if (volley != null) Actor.add(volley);
+		if (cannon == null && pending == Skill.SHELL) {
+			// 旧档由机甲本体计时，用其剩余等待时间补回独立炮弹。
+			cannon = new MechCannon(this);
+			cannon.time = Math.max(0, cooldown());
+			if (points.length == 0) points = new int[]{pos};
+		}
+		if (cannon != null) Actor.add(cannon);
 		syncControls();
+	}
+
+	@Override
+	protected void onRemove() {
+		if (cannon != null) cannon.finish();
+		super.onRemove();
+	}
+
+	@Override
+	public void onMotionComplete() {
+		super.onMotionComplete();
+		if (cannon != null) cannon.moved();
 	}
 
 	public boolean exposed() {
 		return buff(Exposed.class) != null;
+	}
+
+	public static boolean closedCockpit(Char target) {
+		return target instanceof DwarfMech && !((DwarfMech) target).exposed();
 	}
 
 	public boolean raging() {
@@ -229,11 +249,6 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		}
 
 		@Override
-		public String desc() {
-			return Messages.get(this, "desc", loss);
-		}
-
-		@Override
 		public void storeInBundle(Bundle bundle) {
 			super.storeInBundle(bundle);
 			bundle.put("evasion_loss", loss);
@@ -331,10 +346,12 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	}
 
 	private void shield() {
+		// 只推迟本体的下一次行动，检修、引信和护盾冷却仍按原刻度计时。
+		spendConstant(TICK);
 		Buff.prolong(this, ShieldCooldown.class, SHIELD_COOLDOWN);
 		boolean asleep = buff(MagicalSleep.class) != null || buff(Sleep.class) != null;
-		PotionOfCleansing.removeDebuffs(this);
 		Buff.prolong(this, PotionOfCleansing.Cleanse.class, 5f);
+		PotionOfCleansing.removeDebuffs(this);
 		// 睡眠与佯攻的失神并非都标记为负面状态。
 		Buff.detach(this, MagicalSleep.class);
 		Buff.detach(this, Sleep.class);
@@ -432,7 +449,7 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 
 		@Override
 		public String icon() {
-			return BuffIndicator.PARALYSIS;
+			return BuffIndicator.MECH_EXPOSED;
 		}
 
 		@Override
@@ -530,6 +547,17 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 
 	private static final int BASIC_PRIORITY = PrimedBomb.Fuse.PRIORITY - 1;
 
+	void afterFuses() {
+		if (cooldown() == 0) actPriority = MechCannon.MECH_ACTION;
+	}
+
+	void endCannon(MechCannon finished) {
+		if (cannon != finished) return;
+		cannon = null;
+		// 爆炸触发开盾消耗一回合时，本体可能已经不在当前刻度。
+		if (actPriority == MechCannon.MECH_ACTION) actPriority = MOB_PRIO;
+	}
+
 	@Override
 	protected boolean deferBasicAction() {
 		if (actPriority == BASIC_PRIORITY) return false;
@@ -553,7 +581,22 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 
 	@Override
 	protected boolean act() {
-		if (actPriority != BASIC_PRIORITY) return super.act();
+		if (actPriority == MechCannon.MECH_ACTION) actPriority = MOB_PRIO;
+		if (actPriority != BASIC_PRIORITY) {
+			if (pending == Skill.SHELL && cannon != null && cannon.cooldown() > 0) {
+				postpone(cannon.cooldown());
+				return true;
+			}
+			boolean done = super.act();
+			if (done && pending == Skill.SHELL && sprite != null && sprite.visible && sprite.parent != null) {
+				sprite.attack(aim, () -> {
+					if (sprite != null && isActive()) sprite.idle();
+					next();
+				});
+				return false;
+			}
+			return done;
+		}
 		try {
 			// 爆炸可能击杀目标、致盲或打断机甲。重新检查视野和控制，不再选技能或触发地形。
 			Dungeon.level.updateFieldOfView(this, fieldOfView);
@@ -572,23 +615,21 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	}
 
 	private boolean prepareWeapon(Char victim) {
-		if (buff(BombCooldown.class) == null && placeBombs(victim.pos)) return true;
-		if (clearShot(victim.pos)) {
-			if (buff(ShellCooldown.class) == null) {
-				int cell = shellCenter(victim.pos);
-				if (cell >= 0) {
-					Buff.prolong(this, ShellCooldown.class, 15f);
-					Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
-					aimShell(cell);
-					return true;
-				}
-			}
-			if (buff(GunCooldown.class) == null) {
-				bursts = 3;
-				gunTarget = victim.id();
-				aimGun(victim.pos);
+		if ((cannon == null || !cannon.airborne()) && buff(BombCooldown.class) == null && placeBombs(victim.pos)) return true;
+		if (cannon == null && buff(ShellCooldown.class) == null) {
+			int cell = shellCenter(victim.pos);
+			if (cell >= 0) {
+				Buff.prolong(this, ShellCooldown.class, 15f);
+				Sample.INSTANCE.play(Assets.Sounds.MECH_POP);
+				aimShell(cell);
 				return true;
 			}
+		}
+		if (buff(GunCooldown.class) == null && clearShot(victim.pos)) {
+			bursts = 3;
+			gunTarget = victim.id();
+			aimGun(victim.pos);
+			return true;
 		}
 		if (victim == Dungeon.hero && distance(victim) > 3 && buff(HookCooldown.class) == null
 				&& traceHook(victim.pos).caught == victim) {
@@ -596,6 +637,7 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 			Sample.INSTANCE.play(Assets.Sounds.HIT_PARRY);
 			Sample.INSTANCE.playDelayed(Assets.Sounds.HIT_PARRY, 0.3f, 1f, 1f);
 			prime(Skill.HOOK, 1, victim.pos, new int[0], new int[0]);
+			faceAim();
 			return true;
 		}
 		return false;
@@ -606,12 +648,43 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	}
 
 	private void aimShell(int center) {
-		prime(Skill.SHELL, 1, center, new int[0], cells(square(center, 1)));
+		ArrayList<Integer> footprint = square(center, 1, true);
+		footprint.removeIf(c -> Dungeon.level.solid[c] && !(Dungeon.level instanceof CityBossLevel.Mech
+				&& ((CityBossLevel.Mech) Dungeon.level).statues.contains(c)));
+		prime(Skill.SHELL, 1, center, new int[]{pos}, cells(footprint));
+		faceAim();
+		if (cannon == null) {
+			cannon = new MechCannon(this);
+			cannon.launch(warningDelay(TICK));
+		}
+	}
+
+	int shellOrigin() {
+		return points.length == 0 ? pos : points[0];
+	}
+
+	void endShellWarning() {
+		if (pending == Skill.SHELL) super.interruptSkill();
+	}
+
+	void onShellImpact() {
+		if (raging()) spray();
+		Invisibility.dispel(this);
+	}
+
+	private void faceAim() {
+		if (sprite != null && pending != null && aim >= 0) sprite.turnTo(pos, aim);
+	}
+
+	@Override
+	public void updateSpriteState() {
+		super.updateSpriteState();
+		faceAim();
 	}
 
 	private int shellCenter(int target) {
 		ArrayList<Integer> possible = square(target, 1);
-		possible.removeIf(cell -> !clearShot(cell));
+		possible.removeIf(cell -> cell == pos);
 		return possible.isEmpty() ? -1 : Random.element(possible);
 	}
 
@@ -643,10 +716,39 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 			repeat(Skill.GUN);
 			if (inArea(Dungeon.hero.pos)) Dungeon.hero.interrupt();
 		}
+		faceAim();
 	}
 
 	private boolean covers(int center, int cell) {
 		return center == cell || Math.abs(cell - center) == 1 || Math.abs(cell - center) == Dungeon.level.width();
+	}
+
+	private static class Signs {
+		static final TextureFilm film = new TextureFilm(Assets.Effects.MECH_SIGNS, 16, 16);
+	}
+
+	private void mark(TargetedCell marker, int frame, int cell, BooleanSupplier valid) {
+		marker.texture(Assets.Effects.MECH_SIGNS);
+		marker.frame(Signs.film.get(frame));
+		// 地面预警在角色下面，正踩在箭头上时把符号补画在脚边，不盖住头部。
+		Char occupant = Actor.findChar(cell);
+		Image sign = new Image(Assets.Effects.MECH_SIGNS, 16 * (frame % 3) + 3, 16 * (frame / 3) + 3, 10, 10) {
+			@Override
+			public void update() {
+				if (!valid.getAsBoolean()) {
+					killAndErase();
+					return;
+				}
+				visible = marker.visible && (Dungeon.hero.pos == cell || (occupant != null && occupant.isActive()
+						&& occupant.pos == cell && occupant.sprite != null && occupant.sprite.visible));
+			}
+		};
+		sign.x = marker.x + 3;
+		sign.y = marker.y + 5;
+		sign.hardlight(0xFF9744);
+		sign.alpha(0.9f);
+		sign.visible = false;
+		GameScene.effect(sign);
 	}
 
 	@Override
@@ -654,11 +756,24 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		TargetedCell marker = super.warning(cell, valid);
 		if (pending == Skill.GUN) {
 			int hits = 0;
-			for (int center : points) if (covers(center, cell)) hits++;
+			for (int center : points) {
+				if (covers(center, cell)) hits++;
+				if (center == cell) mark(marker, 4, cell, valid);
+			}
 			if (hits > 1) {
 				marker.hardlight(0xFF2020);
 				marker.alpha(1f);
 			}
+		} else if (pending == Skill.SHELL) {
+			int w = Dungeon.level.width();
+			int step = cell - aim;
+			if (cell == aim) {
+				Ballistica line = new Ballistica(shellOrigin(), aim, Ballistica.STOP_TARGET);
+				if (line.dist > 0) step = line.path.get(1) - shellOrigin();
+			}
+			int dy = Math.round((float) step / w);
+			int dx = step - dy * w;
+			mark(marker, 4 + dy * 3 + dx, cell, valid);
 		}
 		return marker;
 	}
@@ -906,68 +1021,9 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	@Override
 	protected void release(Skill skill) {
 		if (skill == Skill.GUN) shoot();
-		else if (skill == Skill.SHELL) shell();
 		else if (skill == Skill.HOOK) hook();
 		// 预警后仍可能踩到速行蓟，读档时也可能已有一轮待发的扫射。
 		if (isActive()) Invisibility.dispel(this);
-	}
-
-	private void shell() {
-		Level level = Dungeon.level;
-		Sample.INSTANCE.play(Assets.Sounds.BLAST);
-		if (level.heroFOV[aim]) CellEmitter.center(aim).burst(BlastParticle.FACTORY, 16);
-		if (raging()) spray();
-		ArrayList<Char> targets = new ArrayList<>();
-		ArrayList<PrimedBomb> bombs = new ArrayList<>();
-		ArrayList<Noisemaker.Attached> attached = new ArrayList<>();
-		boolean trampled = false;
-		boolean hitSelf = false;
-		for (int cell : area) {
-			if (level.map[cell] == Terrain.HIGH_GRASS || level.map[cell] == Terrain.FURROWED_GRASS) {
-				Level.set(cell, Terrain.GRASS);
-				GameScene.updateMap(cell);
-				if (level.heroFOV[cell]) CellEmitter.get(cell).burst(LeafParticle.LEVEL_SPECIFIC, 4);
-				trampled = true;
-			}
-			Char ch = Actor.findChar(cell);
-			if (ch == null || !ch.isActive()) continue;
-			attached.addAll(ch.buffs(Noisemaker.Attached.class));
-			if (ch instanceof PrimedBomb) bombs.add((PrimedBomb) ch);
-			else if (ch == this) hitSelf = true;
-			else targets.add(ch);
-		}
-		if (trampled) Dungeon.observe();
-		// 自身最后承伤，避免被自己的炮击击倒时漏掉其他目标。
-		if (hitSelf) targets.add(this);
-		for (Char ch : targets) {
-			int hitPos = ch.pos;
-			boolean direct = hitPos == aim;
-			hitTarget(ch, direct ? combatRoll(18, 36) : combatRoll(12, 28), Skill.SHELL);
-			if (ch == this) continue;
-			if (!ch.isActive() || ch.pos != hitPos || !isActive()) continue;
-			if (direct) pushAway(ch, 3);
-			else {
-				// 从受击者沿径向延长，兼容旧存档瞄准外墙的预警。
-				Ballistica ray = new Ballistica(ch.pos, ch.pos + (ch.pos - aim), Ballistica.MAGIC_BOLT);
-				WandOfBlastWave.throwChar(ch, ray, 3, false, false, this);
-			}
-		}
-
-		// Pushing 会在落地回调里更新坐标。等整组位移结束，再引爆原范围内的炸弹。
-		int[] blast = area;
-		Actor.add(new Actor() {
-			{ actPriority = VFX_PRIO + 9; }
-
-			@Override
-			protected boolean act() {
-				Actor.remove(this);
-				if (Dungeon.level != level) return true;
-				for (PrimedBomb bomb : bombs) bomb.detonate();
-				for (Noisemaker.Attached firecracker : attached) firecracker.explode();
-				for (int cell : blast) Bomb.detonateLit(cell);
-				return true;
-			}
-		});
 	}
 
 	// 英雄只按弹着点和十字范围受击，站在弹道上不会替后面的目标挡枪。
@@ -1042,6 +1098,7 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	@Override
 	protected void interruptSkill() {
 		if (pending == Skill.GUN) finishGun(phase);
+		if (pending == Skill.SHELL && cannon != null) cannon.finish();
 		hookLine = null;
 		super.interruptSkill();
 	}
@@ -1063,6 +1120,11 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put("bursts", bursts);
+		if (cannon != null) {
+			Bundle shell = new Bundle();
+			cannon.storeInBundle(shell);
+			bundle.put("mech_shell", shell);
+		}
 		if (volley != null) {
 			Bundle flight = new Bundle();
 			volley.storeInBundle(flight);
@@ -1075,6 +1137,10 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 		bursts = bundle.getInt("bursts");
+		if (bundle.contains("mech_shell")) {
+			cannon = new MechCannon(this);
+			cannon.restoreFromBundle(bundle.getBundle("mech_shell"));
+		}
 		if (bundle.contains("bomb_volley")) {
 			volley = new BombVolley();
 			volley.restoreFromBundle(bundle.getBundle("bomb_volley"));

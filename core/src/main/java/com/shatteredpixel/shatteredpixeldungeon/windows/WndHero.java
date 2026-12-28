@@ -206,7 +206,7 @@ public class WndHero extends WndTabbed {
 			else                        statSlot( Messages.get(this, "str"), hero.STR() );
 			if (hero.shielding() > 0)   statSlot( Messages.get(this, "health"), hero.HP + "+" + hero.shielding() + "/" + hero.HT );
 			else                        statSlot( Messages.get(this, "health"), (hero.HP) + "/" + hero.HT );
-			statSlot( Messages.get(this, "exp"), hero.exp + "/" + hero.maxExp() );
+			statSlot( Messages.get(this, "exp"), hero.expProgress() );
 			textSlot(Messages.get(this, "accuracy"), combatValue(hero.currentAccuracy(), Char.INFINITE_ACCURACY),
 					0, WIDTH / 2f);
 			textSlot(Messages.get(this, "evasion"), combatValue(hero.currentEvasion(), Char.INFINITE_EVASION),
@@ -288,7 +288,7 @@ public class WndHero extends WndTabbed {
 			statSlot(Icons.ABILITY_HP, Messages.get(this, "health"), healthValue, 0, true);
 
 			statSlot(Icons.ABILITY_HUNGER, M.L(HeroStat.class, "satiety"), satietyValue(), 0, false);
-			statSlot(Icons.ABILITY_EXP, Messages.get(this, "exp"), hero.exp + "/" + hero.maxExp(), WIDTH/2f, true);
+			statSlot(Icons.ABILITY_EXP, Messages.get(this, "exp"), hero.expProgress(), WIDTH/2f, true);
 
 			statSlot(Icons.ABILITY_ACCURACY, Messages.get(this, "accuracy"),
 					combatValue(hero.currentAccuracy(), Char.INFINITE_ACCURACY), 0, false);

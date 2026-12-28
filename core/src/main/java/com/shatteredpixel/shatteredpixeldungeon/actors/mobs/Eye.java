@@ -196,7 +196,7 @@ public class Eye extends Mob {
 
 			if (hit( this, ch, true )) {
 				int dmg = Char.combatRoll( 30, 50 );
-				dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
+				dmg = Math.round(dmg * spawnPower() * AscensionChallenge.statModifier(this));
 
 				if (ch.buff(Deminion.Sigil.class)!=null){
 					dmg = Math.round(dmg * 1.5f);

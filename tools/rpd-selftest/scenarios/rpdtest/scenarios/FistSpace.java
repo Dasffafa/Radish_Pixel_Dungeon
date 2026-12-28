@@ -63,7 +63,7 @@ public class FistSpace implements Scenario {
 			eye().damage(DamageInfo.trueDamage(301, Dungeon.hero));
 			h.check(waiting() == 2 && Dungeon.level.mobs.stream().noneMatch(YogFist.class::isInstance), "没有可达空位时保留两只拳头");
 			eye().damage(DamageInfo.trueDamage(301, Dungeon.hero));
-			h.check(eye().HP == 700 && eye().isInvulnerable(getClass()), "不能跳过该阶段");
+			h.check(eye().HP == 1700 && eye().isInvulnerable(getClass()), "不能跳过该阶段");
 		});
 		h.saveAndReload();
 		h.world("读档仍堵塞", () -> {

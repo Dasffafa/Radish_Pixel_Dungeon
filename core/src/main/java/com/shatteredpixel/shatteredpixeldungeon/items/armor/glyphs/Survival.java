@@ -59,6 +59,6 @@ public class Survival extends Armor.Glyph {
 		float missingPercent = (owner.HT - owner.HP) / (float)owner.HT * 100f;
 		float step = Math.max(0.01f, 1f - 0.03f * Math.max(0, level));
 		float bonus = missingPercent / step * 0.005f;
-		return bonus * ModEffects.glyphPower(owner) * owner.talentProc();
+		return bonus * ModEffects.glyphPower(owner) * owner.sealGlyphMultiplier(Survival.class);
 	}
 }

@@ -38,6 +38,17 @@ public class Barkskin extends Buff {
 
 	private int level = 0;
 	private int interval = 1;
+	private Source source;
+
+	public enum Source {
+		WARDEN(1), FROZEN_CARPACCIO(1), PHANTOM_MEAT(1), EARTHROOT(5), EARTHEN_ARMOR(50);
+
+		final int interval;
+
+		Source(int interval) {
+			this.interval = interval;
+		}
+	}
 	
 	@Override
 	public boolean act() {
@@ -61,20 +72,21 @@ public class Barkskin extends Buff {
 		return level;
 	}
 
-	public void set( int value, int time ) {
-		//decide whether to override, preferring high value + low interval
-		if (Math.sqrt(interval)*level <= Math.sqrt(time)*value) {
-			level = value;
-			interval = time;
-			if (target == Dungeon.hero){
-				Buff ben=Dungeon.hero.buff(RingOfBenediction.Benediction.class);
-				if (ben!=null){
-					//never let the interval reach 0: act() would then burn every level in the same instant
-					interval=Math.max(1, (int)(interval*RingOfBenediction.periodMultiplier(target)));
+	@Override
+	public boolean attachTo(Char ch) {
+		if (!super.attachTo(ch)) return false;
+		// 旧档只记录了实际间隔。同间隔的树肤衰减速度相同，保留等级高、同级时下次衰减晚的一份。
+		if (source == null && level > 0) {
+			for (Barkskin other : ch.buffs(Barkskin.class)) {
+				if (other == this || other.source != null || other.interval != interval) continue;
+				if (other.level > level || (other.level == level && other.time >= time)) {
+					detach();
+					return false;
 				}
+				other.detach();
 			}
-			spend(interval - cooldown() - 1);
 		}
+		return true;
 	}
 	
 	@Override
@@ -104,23 +116,23 @@ public class Barkskin extends Buff {
 	
 	private static final String LEVEL	    = "level";
 	private static final String INTERVAL    = "interval";
+	private static final String SOURCE      = "source";
 	
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
 		bundle.put( INTERVAL, interval );
 		bundle.put( LEVEL, level );
+		if (source != null) bundle.put(SOURCE, source);
 	}
 	
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
-		interval = bundle.getInt( INTERVAL );
+		interval = Math.max(1, bundle.getInt(INTERVAL));
 		level = bundle.getInt( LEVEL );
+		source = bundle.contains(SOURCE) ? bundle.getEnum(SOURCE, Source.class) : null;
 	}
-
-	//These two methods allow for multiple instances of barkskin to stack in terms of duration
-	// but only the stronger bonus is applied
 
 	public static int currentLevel(Char ch ){
 		int level = 0;
@@ -130,14 +142,36 @@ public class Barkskin extends Buff {
 		return level;
 	}
 
-	//reset if a matching buff exists, otherwise append
-	public static void conditionallyAppend(Char ch, int level, int interval){
-		for (Barkskin b : ch.buffs(Barkskin.class)){
-			if (b.interval == interval){
-				b.set(level, interval);
-				return;
-			}
+	static boolean hasEarthenArmor(Char ch) {
+		for (Barkskin b : ch.buffs(Barkskin.class)) {
+			// 旧档无法判定来源，保留原有守护直至旧树肤消退。
+			if (b.source == Source.EARTHEN_ARMOR || b.source == null) return true;
 		}
-		Buff.append(ch, Barkskin.class).set(level, interval);
+		return false;
+	}
+
+	public static void grant(Char ch, int value, Source source) {
+		if (value <= 0) return;
+		int interval = source.interval;
+		if (ch == Dungeon.hero) {
+			interval = Math.max(1, (int)(interval * RingOfBenediction.periodMultiplier(ch)));
+		}
+
+		Barkskin skin = null;
+		for (Barkskin b : ch.buffs(Barkskin.class)) {
+			if (b.source == source) {
+				skin = b;
+				break;
+			}
+			if (b.source == null && b.interval == interval) skin = b;
+		}
+		if (skin == null) skin = Buff.append(ch, Barkskin.class);
+		// 优先保留更强、更持久的一份。比较和保存都用祝福之戒修正后的间隔。
+		if (Math.sqrt(skin.interval) * skin.level <= Math.sqrt(interval) * value) {
+			skin.source = source;
+			skin.level = value;
+			skin.interval = interval;
+			skin.spend(interval - skin.cooldown() - 1);
+		}
 	}
 }

@@ -7,6 +7,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.ui.HeroIcon;
 
+import java.util.BitSet;
+
 public class Warden extends HeroSubClass {
 
 	public Warden(){
@@ -24,19 +26,25 @@ public class Warden extends HeroSubClass {
 		return terrain == Terrain.GRASS || terrain == Terrain.HIGH_GRASS || terrain == Terrain.FURROWED_GRASS;
 	}
 
-	/** 草地视野 +1 草、+2 高草、+3 枯萎的植被：这些格子对英雄可见。 */
-	public static void addGrassVision( boolean[] heroMindFov ) {
+	// 普通观察只重绘英雄附近。远处草格出现或消失时才需要额外刷新迷雾。
+	public static boolean addGrassVision(boolean[] heroMindFov, BitSet visibleGrass) {
 		int points = Dungeon.hero == null ? 0 : Dungeon.hero.pointsInTalent( Talent.GRASS_VISION );
-		if (points <= 0) return;
+		if (points <= 0 && (visibleGrass == null || visibleGrass.isEmpty())) return false;
+		boolean changed = false;
 		int[] map = Dungeon.level.map;
 		for (int i = 0; i < map.length; i++) {
 			int t = map[i];
-			if (t == Terrain.GRASS
+			boolean visible = points >= 1 && t == Terrain.GRASS
 					|| points >= 2 && t == Terrain.HIGH_GRASS
-					|| points >= 3 && t == Terrain.FURROWED_GRASS) {
-				heroMindFov[i] = true;
+					|| points >= 3 && t == Terrain.FURROWED_GRASS;
+			if (visible) heroMindFov[i] = true;
+			if (visibleGrass != null && visibleGrass.get(i) != visible) {
+				visibleGrass.set(i, visible);
+				if (visible) Dungeon.level.visited[i] = true;
+				changed = true;
 			}
 		}
+		return changed;
 	}
 
 	/** 草地视野 +4：站在草地上的敌人移动速度 -20%。 */

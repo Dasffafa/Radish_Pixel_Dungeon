@@ -170,6 +170,11 @@ public class MagicWarriorGear implements Scenario {
 			hero.subClass.onAttackProc(hero,rat,50,true,true);
 			h.check(before-rat.HP == 10, "卡牌攻击不借主手剑加成");
 			hero.belongings.attackingWithCard = false;
+			for (int damage : new int[]{2, 3}) {
+				before = rat.HP;
+				hero.subClass.onAttackProc(hero, rat, damage, true, true);
+				h.check(before-rat.HP == 1, "剑类加成先于取整，主伤害 " + damage + " 时追加 1 点");
+			}
 			MagicWarrior.gainCharge(hero);
 			before = rat.HP;
 			hero.subClass.onAttackProc(hero,rat,40,false,true);

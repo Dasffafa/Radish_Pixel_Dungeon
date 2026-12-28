@@ -45,7 +45,7 @@ public class MagicWarrior extends HeroSubClass {
 
 	@Override
 	public Talent[] subclassT4() {
-		return new Talent[]{ Talent.REVENGE_ROAR, Talent.THIRSTY_BLADE };
+		return new Talent[]{ Talent.THIRSTY_BLADE };
 	}
 
 	@Override
@@ -63,13 +63,13 @@ public class MagicWarrior extends HeroSubClass {
 		MagicWarriorCharge charge = hero.buff( MagicWarriorCharge.class );
 		float mult = 1f + (charge == null ? 0f : 0.25f * charge.stacks());
 
-		// 徒手（含武力之戒）同样追加，不要求手里有武器对象
-		int bonus = Math.round( damage * 0.2f * power * mult );
 		WeaponFamily family = WeaponFamily.of(w);
 		if (family != null && family.category() == WeaponFamily.Category.SWORD) {
-			bonus *= 2;
+			mult *= 2f;
 		}
 
+		// 剑类加成和蓄力一同参与最终取整。徒手仍有基础附伤。
+		int bonus = Math.round( damage * 0.2f * power * mult );
 		if (bonus > 0) {
 			AttackBundle.enqueue( enemy, new DamageInfo( bonus, DamageType.MAGICAL, hero, w, this ) );
 		}

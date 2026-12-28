@@ -304,7 +304,7 @@ public class Armor extends EquipableItem {
 			((HeroSprite)hero.sprite).updateArmor();
 			activate(hero);
 			Talent.onItemEquipped(hero, this);
-			hero.spendAndNext( time2equip( hero ) );
+			hero.spendAndNext( timeToEquip( hero ) );
 			return true;
 
 		} else {
@@ -756,11 +756,6 @@ public class Armor extends EquipableItem {
 	}
 
 	@Override
-	protected float time2equip( Hero hero ) {
-		return 2 / hero.speed();
-	}
-
-	@Override
 	public boolean collect(Bag container) {
 		if(super.collect(container)){
 			if (Dungeon.hero != null && Dungeon.hero.isAlive() && isIdentified() && glyph != null){
@@ -913,10 +908,10 @@ public class Armor extends EquipableItem {
 					break;
 				}
 			}
-			if (!enemyNear) speed *= (1.2f + 0.04f * procLvl()) * ModEffects.glyphPower(owner)*owner.talentProc();
+			if (!enemyNear) speed *= (1.2f + 0.04f * procLvl()) * ModEffects.glyphPower(owner) * owner.sealGlyphMultiplier(Swiftness.class);
 		}
 		if (hasGlyph(Flow.class, owner) && Dungeon.level.water[owner.pos]){
-			speed *= (2f + 0.25f*procLvl()) * ModEffects.glyphPower(owner)*owner.talentProc();
+			speed *= (2f + 0.25f*procLvl()) * ModEffects.glyphPower(owner) * owner.sealGlyphMultiplier(Flow.class);
 		}
 
 		if (hasGlyph(Bulk.class, owner) &&
@@ -939,7 +934,7 @@ public class Armor extends EquipableItem {
 	public float stealthFactor( Char owner, float stealth ){
 
 		if (hasGlyph(Obfuscation.class, owner)){
-			stealth += (1 + procLvl()/3f) * ModEffects.glyphPower(owner)*owner.talentProc();
+			stealth += (1 + procLvl()/3f) * ModEffects.glyphPower(owner) * owner.sealGlyphMultiplier(Obfuscation.class);
 		}
 
 		return stealth;
@@ -1125,7 +1120,8 @@ public class Armor extends EquipableItem {
 			case NONE:
 		}
 
-		if (glyph != null  && (cursedKnown || !glyph.curse())) {
+		boolean showGlyph = glyph != null && (cursedKnown || !glyph.curse());
+		if (showGlyph) {
 			info += "\n\n" +  Messages.capitalize(Messages.get(Armor.class, "inscribed", glyph.name()));
 			if (glyphHardened) info += " " + Messages.get(Armor.class, "glyph_hardened");
 			info += " " + glyph.desc();
@@ -1143,7 +1139,9 @@ public class Armor extends EquipableItem {
 		if (s != null && levelKnown) {
 			info += "\n\n" + Messages.get(Armor.class, "seal_attached", s.maxShield(tier, level()));
 			Glyph g = s.getGlyph();
-			if (g != null) {
+			if (showGlyph && sameGlyph(g)) {
+				info += "\n\n" + Messages.get(Armor.class, "seal_same_glyph", g.name());
+			} else if (g != null) {
 				info += "\n\n" + Messages.capitalize(Messages.get(BrokenSeal.class, "inscribed", g.name()));
 				info += " " + g.desc();
 			}
@@ -1359,7 +1357,7 @@ public class Armor extends EquipableItem {
 		public abstract int proc( Armor armor, Char attacker, Char defender, int damage);
 
 		protected float procChanceMultiplier( Char defender ){
-			return ModEffects.glyphPower(defender);
+			return ModEffects.glyphPower(defender) * defender.sealGlyphMultiplier(getClass());
 		}
 
 		public String name() {

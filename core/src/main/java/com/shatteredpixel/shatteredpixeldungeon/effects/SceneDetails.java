@@ -2,11 +2,14 @@ package com.shatteredpixel.shatteredpixeldungeon.effects;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SmallGrassMiniLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.plants.VineTrap;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.watabou.noosa.Camera;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Gizmo;
@@ -52,12 +55,40 @@ public class SceneDetails extends Gizmo {
 	private boolean ground(int cell) {
 		if (!seen(cell) || cell == Dungeon.hero.pos || level.heaps.get(cell, null) != null) return false;
 		int tile = level.map[cell];
-		return tile == Terrain.EMPTY || tile == Terrain.GRASS || tile == Terrain.EMPTY_DECO;
+		if (tile != Terrain.EMPTY && tile != Terrain.GRASS && tile != Terrain.EMPTY_DECO) return false;
+		Char ch = Actor.findChar(cell);
+		// 飞行不踩地。隐形单位也不能借装饰物的消失暴露位置。
+		return ch == null || ch.flying || ch.invisible > 0;
+	}
+
+	private boolean known(int cell) {
+		return cell >= 0 && cell < level.length() && (level.heroFOV[cell] || level.visited[cell] || level.mapped[cell]);
+	}
+
+	// 瀑布随已探明的地形显示，平移镜头时也能看到。仍由迷雾统一压暗。
+	private void scanFalls() {
+		count = 0;
+		Camera view = Camera.main;
+		if (view == null) return;
+		int w = level.width();
+		int left = Math.max(1, (int) (view.scroll.x / SIZE) - 1);
+		int top = Math.max(1, (int) (view.scroll.y / SIZE) - 1);
+		int right = Math.min(w - 2, (int) ((view.scroll.x + view.width) / SIZE) + 1);
+		int bottom = Math.min(level.height() - 2, (int) ((view.scroll.y + view.height) / SIZE) + 1);
+		for (int y = top; y <= bottom && count < falls.length; y++) {
+			for (int x = left; x <= right && count < falls.length; x++) {
+				int c = x + y * w;
+				if (!level.water[c] || !known(c)) continue;
+				edge(c, c + w);
+				edge(c, c - 1);
+				edge(c, c + 1);
+			}
+		}
 	}
 
 	// 只扫描英雄附近。按格号确定小生物的位置，避免渲染帧数干扰地牢随机序列。
 	private void scan() {
-		count = 0;
+		scanFalls();
 		vineCount = 0;
 		rainCount = 0;
 		pool = -1;
@@ -81,10 +112,7 @@ public class SceneDetails extends Gizmo {
 				if (hasVine(c)) vines[vineCount++] = c;
 				if (level.water[c]) {
 					if (pool < 0 || level.distance(c, Dungeon.hero.pos) < level.distance(pool, Dungeon.hero.pos)) pool = c;
-					edge(c, c + w);
-					edge(c, c - 1);
-					edge(c, c + 1);
-				} else if (ground(c)) {
+				} else if ((findFrog || findBeetle) && ground(c)) {
 					if (beside(c, level.water)) {
 						if (findFrog && (frog < 0 || c % 17 < frog % 17)) frog = c;
 					} else if (findBeetle && beside(c, level.solid)
@@ -101,7 +129,7 @@ public class SceneDetails extends Gizmo {
 	}
 
 	private void edge(int from, int to) {
-		if (count < falls.length && seen(to) && level.map[to] == Terrain.CHASM) {
+		if (count < falls.length && known(to) && level.map[to] == Terrain.CHASM) {
 			sources[count] = from;
 			falls[count++] = to;
 		}
@@ -155,7 +183,7 @@ public class SceneDetails extends Gizmo {
 		}
 		for (int i = 0; i < count; i++) {
 			int src = sources[i], dst = falls[i];
-			if (!seen(src) || !seen(dst) || !level.water[src] || level.map[dst] != Terrain.CHASM) continue;
+			if (!known(src) || !known(dst) || !level.water[src] || level.map[dst] != Terrain.CHASM) continue;
 			int side = dst % w - src % w;
 			int x = dst % w * SIZE, y = dst / w * SIZE;
 			float foam = 0.48f + 0.12f * (float)Math.sin(12 * time + src);

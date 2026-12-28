@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon;
 
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.MossRoute;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
@@ -113,6 +114,7 @@ public class Dungeon {
 		UPGRADE_SCROLLS,
 		ARCANE_STYLI,
 		ENCH_STONE,
+		SECONDARY_ARMOR,
 		INT_STONE,
 		TRINKET_CATA,
 		LAB_ROOM, //actually a room, but logic is the same
@@ -238,6 +240,7 @@ public class Dungeon {
 	
 	public static int depth;
 	public static FloorLayout layout = FloorLayout.EXPANDED;
+	public static MossRoute mossRoute = MossRoute.SECOND;
 
 	// 分支的局部层号不按主线折算。不要将此返回值写入楼梯、钥匙或存档位置。
 	public static int ruleDepth() {
@@ -305,6 +308,7 @@ public class Dungeon {
 			customSeedText = "";
 			seed = DungeonSeed.randomSeed();
 		}
+		mossRoute = MossRoute.forSeed(seed);
 
 		Actor.clear();
 		Actor.resetNextID();
@@ -473,10 +477,7 @@ public class Dungeon {
 
 		//dead end levels get cleared, don't count as generated
 		if (!(level instanceof DeadEndLevel)){
-			String key = levelKey(branchId, depth);
-			if (!generatedLevels.contains(key)) {
-				generatedLevels.add(key);
-			}
+			level.newlyGenerated = generatedLevels.add(levelKey(branchId, depth));
 
 			if (depth > Statistics.deepestFloor && branchId.equals(Branches.MAIN)) {
 							Statistics.deepestFloor = depth;
@@ -836,6 +837,7 @@ public class Dungeon {
 				bundle.put( MOBS_TO_CHAMPION, mobsToChampion );
 				bundle.put( HERO, hero );
 				layout.store(bundle);
+				mossRoute.store(bundle);
 				bundle.put( DEPTH, depth );
 				bundle.put( BRANCH_ID, branchId );
 				String[] chains = new String[gateChains.size()];
@@ -940,6 +942,7 @@ public class Dungeon {
 		Bundle bundle = FileUtils.bundleFromFile( GamesInProgress.gameFile( save ) );
 		try {
 			layout = FloorLayout.read(bundle);
+			mossRoute = MossRoute.read(bundle);
 		} catch (IllegalArgumentException e) {
 			throw new IncompatibleSaveException(e.getMessage());
 		}
@@ -1343,6 +1346,7 @@ public class Dungeon {
 			}
 		}
 
+		Notes.observeBranchEntrances();
 		GameScene.afterObserve();
 	}
 

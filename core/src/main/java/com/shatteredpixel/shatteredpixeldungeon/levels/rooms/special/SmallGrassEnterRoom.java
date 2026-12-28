@@ -55,7 +55,7 @@ public class SmallGrassEnterRoom extends SpecialRoom {
         // 创建通往 moss 分支的楼梯（BRANCH_ENTRANCE）
         // branchId 设置为目标分支 MOSS，用于精确配对
         LevelTransition transition = LevelTransition.branchDown(level, DragonPos,
-                "moss:main-2", Branches.MOSS, 1);
+                Dungeon.mossRoute.entranceLink, Branches.MOSS, 1);
 
         level.transitions.add(transition);
         Painter.set(level, DragonPos, Terrain.EXIT);

@@ -24,9 +24,6 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 
 public abstract class SecondaryArmor extends EquipableItem {
 
-	/** 格挡上下限随等级的加值，下标就是等级（+0 到 +8），超过 +8 按 +8 算 */
-	private static final int[] GROWTH = {0, 0, 0, 1, 1, 1, 1, 1, 2};
-
 	public int tier;
 	public int blockMin;
 	public int blockMax;
@@ -49,16 +46,20 @@ public abstract class SecondaryArmor extends EquipableItem {
 		return level() + kingBonus();
 	}
 
-	public int growth() {
-		return GROWTH[Math.min(Math.max(buffedLvl(), 0), GROWTH.length - 1)];
-	}
-
 	public int DRMin() {
-		return blockMin + growth();
+		return DRMin(buffedLvl());
 	}
 
 	public int DRMax() {
-		return blockMax + growth();
+		return DRMax(buffedLvl());
+	}
+
+	public int DRMin(int lvl) {
+		return blockMin + (tier >= 4 ? Math.max(0, lvl) : 0);
+	}
+
+	public int DRMax(int lvl) {
+		return blockMax + Math.max(0, lvl) * (tier == 5 ? 2 : 1);
 	}
 
 	public int STRReq() {
@@ -169,7 +170,8 @@ public abstract class SecondaryArmor extends EquipableItem {
 	public String desc() {
 		StringBuilder sb = new StringBuilder();
 		sb.append(Messages.get(this, "base_desc", tier, DRMin(), DRMax(), STRReq()));
-		sb.append(" ").append(Messages.get(this, "growth_desc"));
+		String growth = tier < 4 ? "growth_max" : tier == 4 ? "growth_both" : "growth_split";
+		sb.append(" ").append(Messages.get(this, growth));
 		// 力量不足那段只在真的不满足力量需求时显示
 		if (Dungeon.hero != null && Dungeon.hero.STR() < STRReq()) {
 			sb.append("\n\n").append(Messages.get(this, "strength_penalty"));

@@ -242,6 +242,7 @@ public class TalentsPane extends ScrollPane {
 			}
 
 			int totStars = Talent.tierLevelThresholds[tier+1] - Talent.tierLevelThresholds[tier] + Dungeon.hero.bonusTalentPoints(tier);
+			totStars = Math.min(totStars, Dungeon.hero.talentPointCapacity(tier));
 			int openStars = Dungeon.hero.talentPointsAvailable(tier);
 			int usedStars = Dungeon.hero.talentPointsSpent(tier);
 			for (int i = 0; i < totStars; i++){

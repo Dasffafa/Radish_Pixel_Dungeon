@@ -42,6 +42,11 @@ public class Xxx extends Weapon.Enchantment {
 - **等级**：`Math.max(0, weapon.buffedLvl())`
 - **附魔强度（奥术戒指）**：`RingOfArcana.enchantPowerMultiplier(owner)`；触发概率用 `procChanceMultiplier(attacker)`
 - 推荐形式：`procChance = f(level) * procChanceMultiplier(attacker)`
+- 单件武器的进度存进对应附魔，像收割这样在 `weaponDesc()` 中显示当前值，保留 `desc()` 给图鉴。相同投武能堆叠时还要用 `canStackWith` 核对进度，避免合堆时覆盖。
+- 白帝圣剑在落剑排入队列时取武器的持久标识。待击读档后按标识在随身装备中找回原剑，找不到时沿用已保存的快照。换手和同名武器不能转移收割层数。
+- 附魔符石和注魔秘卷作用于选中的整叠投武。只接受可升级、能独立持有附魔的投武。千本、飞镖和从弓弩借用附魔的箭不能直接附魔。验证选物与拆叠用 `ThrownEnchantment`，验证候选池用 `RangedEnchantPool`。
+- 汲能在伤害严格超过目标当前生命时为一根未满的法杖充能。优先随身法杖，再检查魔杖中的杖芯。通过 `Wand.gainCharge` 保留不足一点的奥术加成，参见 `LampreyShots`。
+- 强度作用于完整的基础几率或时长，包含零级武器的基础值。重击的几率超过 100% 时延长麻痹，狂热的持续时间在乘算后向上取整。用 `ArcanaPower` 对照无戒指、正面戒指和诅咒戒指。固定效果是否获得溢出收益按各自规则判定。
 
 ### 3. 注册（必做）
 
@@ -134,6 +139,9 @@ items.armor.glyphs.xxx.desc=...
 - 持续状态：静态内部 `FlavourBuff`
 - 踩踏等事件：静态方法加 `@SubscribeEvent(event = XxxEvent.class)`，注解处理器自动注册
 - 燃烧时长等外部交互：改对应类（如 `Burning.reignite()`）
+- 精巧纹章二级只增强当前纹章上的正面刻印。`Glyph.procChanceMultiplier` 已包含这项加成。独立结算强度时按刻印类型取 `sealGlyphMultiplier`，按等级成长时取 `Armor.procLvl()`。同种刻印只触发一次。用 `SealGlyphPower` 和 `SealGlyphEdges` 检查异种、同种、卸下与读档。
+- 邪秽、安魂对亡灵和恶魔的减伤固定为 30%，不随奥术之戒的强度变化。邪秽的察觉距离仍为两格，安魂仍免疫怨灵的攻击。
+- 狱火受到点燃时，两个点燃入口统一调用 `Brimstone.onIgnition`。每额外 50% 强度平均获得 1 点屏障，单次增加受剩余容量限制，已有更高屏障时不倒扣。参见 `BrimstonePower`。
 - 临时等级 / 力量需求：实现 `ITempLevelCurse`，检查护甲刻印与生效中的纹章刻印。护甲本身优先，同类修正只算一次。对照地面、背包和穿戴三种状态，检查格挡、力量和已鉴定的升级预览。
 
 ---

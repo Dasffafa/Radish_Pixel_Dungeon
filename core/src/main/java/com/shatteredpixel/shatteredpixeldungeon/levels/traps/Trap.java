@@ -134,6 +134,17 @@ public abstract class Trap implements Bundlable {
 
 	public abstract void activate();
 
+	// 只借用陷阱的图块，喷发由对应的 Blob 驱动。既不靠踩踏，也没有可修复的机关。
+	public abstract static class Vent extends Trap {
+		{
+			canBeHidden = false;
+			active = false;
+		}
+
+		@Override
+		public final void activate() {}
+	}
+
 	public void disarm(){
 		active = false;
 		hacked = false;

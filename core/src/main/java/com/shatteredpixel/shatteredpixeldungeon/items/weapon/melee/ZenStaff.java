@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.Ratmogrify.TransmogRat;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalMimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -58,6 +59,7 @@ public class ZenStaff extends MeleeWeapon {
 
 	// 不能让宝箱钥匙或玩家被偷的物品随目标一起消失。
 	private static boolean carriesKeyOrStolenItem(Mob mob) {
+		if (mob instanceof TransmogRat) mob = ((TransmogRat) mob).getOriginal();
 		if (mob instanceof GoblinRider || mob instanceof Thief && ((Thief) mob).item != null) return true;
 		if (mob instanceof Mimic && ((Mimic) mob).items != null) {
 			// 水晶宝箱怪初始仅有一件奖品，之后追加的是从背包偷走的物品。

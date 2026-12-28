@@ -48,6 +48,10 @@ public class WhitePlasticChair extends Mob {
 		return super.interact(c);
 	}
 
+	public boolean wasKicked() {
+		return kicked;
+	}
+
 	public void kick(Hero hero) {
 		if (kicked) {
 			return;

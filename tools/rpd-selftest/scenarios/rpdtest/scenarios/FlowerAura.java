@@ -29,7 +29,7 @@ import rpdtest.Reflect;
 import rpdtest.Scenario;
 
 public class FlowerAura implements Scenario {
-	@Override public String describe() { return "火晶花全层增幅敌对恶魔的近战、独立概率、燃烧来源与射击判定"; }
+	@Override public String describe() { return "火晶花全层增幅同阵营恶魔的近战、独立概率、燃烧来源与射击判定"; }
 
 	private static float left(Char ch) {
 		Burning fire = ch.buff(Burning.class);
@@ -93,15 +93,20 @@ public class FlowerAura implements Scenario {
 			rolls(h, demon, 0);
 		});
 		FireCrystalFlower far = h.spawn(new FireCrystalFlower(), Arena.c(1, 1));
+		Mob victim = Arena.dummy(h, Arena.c(12, 10));
 		h.world("单花与阵营", () -> {
 			far.state = far.PASSIVE;
 			rolls(h, demon, 1);
 			far.alignment = Char.Alignment.ALLY;
 			h.check(!hitUntilFire(demon, Dungeon.hero), "友方花不帮助敌怪");
-			far.alignment = Char.Alignment.ENEMY;
 			demon.alignment = Char.Alignment.ALLY;
-			h.check(!hitUntilFire(demon, Dungeon.hero), "友方不获得点燃");
+			h.check(hitUntilFire(demon, victim) && left(victim) == 4f, "友方花让友方恶魔近战点燃敌人");
+			h.check(!hitUntilFire(demon, Dungeon.hero), "友方恶魔不借光环点燃英雄");
+			Buff.detach(victim, Burning.class);
+			far.alignment = Char.Alignment.ENEMY;
+			h.check(!hitUntilFire(demon, victim), "敌方花不帮助友方恶魔");
 			demon.alignment = Char.Alignment.ENEMY;
+			victim.banish();
 			Reflect.set(far, "banished", true);
 			h.check(!hitUntilFire(demon, Dungeon.hero), "放逐期间失效");
 			Reflect.set(far, "banished", false);

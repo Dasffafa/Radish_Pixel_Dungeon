@@ -82,9 +82,41 @@ public class SewerBossLevel extends SewerLevel {
 	}
 
 	public static class Crocodile extends SewerBossLevel {
+		CrocodileAmbush ambush;
+
 		@Override
 		public Mob sewerBoss() {
 			return new SewerCrocodile();
+		}
+
+		public void tryDive(SewerCrocodile boss) {
+			if (ambush != null || !mobs.contains(boss)) return;
+			CrocodileAmbush next = new CrocodileAmbush();
+			if (next.start(this, boss)) ambush = next;
+		}
+
+		@Override
+		public void occupyCell(Char ch) {
+			super.occupyCell(ch);
+			if (ambush != null && ch == Dungeon.hero && ch.isActive()) ambush.checkExit(this);
+		}
+
+		@Override
+		public Actor addRespawner() {
+			if (ambush != null) Actor.add(ambush);
+			return null;
+		}
+
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			if (ambush != null) bundle.put("ambush", ambush);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			ambush = (CrocodileAmbush) bundle.get("ambush");
 		}
 	}
 

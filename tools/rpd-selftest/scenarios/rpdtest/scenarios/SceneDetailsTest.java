@@ -1,6 +1,9 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SceneDetails;
@@ -42,6 +45,27 @@ public class SceneDetailsTest implements Scenario {
 			Reflect.call(fx, "scan", new Class<?>[0]);
 			h.check((int)Reflect.get(fx, "frog") == frog && (int)Reflect.get(fx, "beetle") == beetle, "恢复原栖息地");
 			h.check(Dungeon.level.mobs.isEmpty(), "没有新增怪物");
+			Rat enemy = new Rat(), ally = new Rat();
+			enemy.pos = frog;
+			ally.pos = beetle;
+			ally.alignment = Char.Alignment.ALLY;
+			Actor.add(enemy);
+			Actor.add(ally);
+			try {
+				enemy.flying = true;
+				ally.invisible = 1;
+				Reflect.call(fx, "scan", new Class<?>[0]);
+				h.check((int)Reflect.get(fx, "frog") == frog && (int)Reflect.get(fx, "beetle") == beetle,
+						"飞行与隐形角色不惊动地面装饰");
+				enemy.flying = false;
+				ally.invisible = 0;
+				Reflect.call(fx, "scan", new Class<?>[0]);
+				h.check((int)Reflect.get(fx, "frog") == -1 && (int)Reflect.get(fx, "beetle") == -1,
+						"敌人与友军踩到装饰时都能驱散它们");
+			} finally {
+				Actor.remove(enemy);
+				Actor.remove(ally);
+			}
 			Buff.affect(Dungeon.hero, Barrier.class).setShield(10);
 			Reflect.set(fx, "dripIn", 0.31f);
 			Dungeon.hero.sprite.parent.add(missile);
@@ -68,10 +92,20 @@ public class SceneDetailsTest implements Scenario {
 			star.cursedKnown = false;
 			missile.reset(Arena.c(7, 9), Arena.c(13, 9), star, () -> landings[0]++);
 			h.check(Reflect.get(missile, "trail") == null, "复用时不泄露未知诅咒");
-			for (int x=7; x<=12; x++) Dungeon.level.heroFOV[Arena.c(x, 11)] = false;
+			for (int x=7; x<=12; x++) {
+				int src = Arena.c(x, 11), dst = Arena.c(x, 12);
+				Dungeon.level.heroFOV[src] = Dungeon.level.heroFOV[dst] = false;
+				Dungeon.level.visited[src] = Dungeon.level.visited[dst] = true;
+			}
 			Reflect.call(fx, "scan", new Class<?>[0]);
-			h.check((int)Reflect.get(fx, "count") == 0 && (int)Reflect.get(fx, "frog") == -1
-					&& (int)Reflect.get(fx, "pool") == -1, "隐藏的水不生成水流、青蛙或滴水");
+			h.check((int)Reflect.get(fx, "count") == 6 && (int)Reflect.get(fx, "frog") == -1
+					&& (int)Reflect.get(fx, "pool") == -1, "探明后离开视野只保留瀑布，青蛙与滴水仍隐藏");
+			for (int x=7; x<=12; x++) {
+				int hidden = Arena.c(x, x % 2 == 0 ? 11 : 12);
+				Dungeon.level.visited[hidden] = Dungeon.level.mapped[hidden] = false;
+			}
+			Reflect.call(fx, "scan", new Class<?>[0]);
+			h.check((int)Reflect.get(fx, "count") == 0, "水源和深渊有任一未探索时不显示水流");
 		});
 		h.frames(80);
 		h.check(h.get(() -> landings[0] == 2), "第二次仅命中一次");

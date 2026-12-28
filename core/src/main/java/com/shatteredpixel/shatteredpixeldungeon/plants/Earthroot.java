@@ -49,7 +49,7 @@ public class Earthroot extends Plant {
 
 		if (ch != null){
             if (ch instanceof Hero && ((Hero) ch).hasSubClass(HeroSubClasses.WARDEN)) {
-				Barkskin.conditionallyAppend(Dungeon.hero, Dungeon.hero.lvl + 5, 5);
+				Barkskin.grant(ch, ((Hero) ch).lvl + 5, Barkskin.Source.EARTHROOT);
 			} else {
 				Buff.affect(ch, Armor.class).level(ch.HT);
 			}

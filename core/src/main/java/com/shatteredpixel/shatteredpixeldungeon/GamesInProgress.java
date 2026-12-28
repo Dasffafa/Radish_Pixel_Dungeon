@@ -150,6 +150,7 @@ public class GamesInProgress {
 		info.str = Dungeon.hero.STR;
 		info.strBonus = Dungeon.hero.STR() - Dungeon.hero.STR;
 		info.exp = Dungeon.hero.exp;
+		info.expRemainder = Dungeon.hero.expTenths() % 10;
 		info.hp = Dungeon.hero.HP;
 		info.ht = Dungeon.hero.HT;
 		info.shld = Dungeon.hero.shielding();
@@ -190,6 +191,7 @@ public class GamesInProgress {
 		public int str;
 		public int strBonus;
 		public int exp;
+		public int expRemainder;
 		public int hp;
 		public int ht;
 		public int shld;

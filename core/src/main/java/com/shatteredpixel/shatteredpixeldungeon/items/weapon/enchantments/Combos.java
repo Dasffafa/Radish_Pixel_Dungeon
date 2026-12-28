@@ -17,13 +17,9 @@ public class Combos extends Weapon.Enchantment {
         procChance *= procChanceMultiplier(attacker);
         procChance = Math.min(1f,procChance);
 
-        if (Random.Float() < procChance){
-            defender.damage(DamageInfo.of(attacker.damageRoll()/2-defender.drRoll(), DamageType.PHYSICAL, attacker, weapon));
-            procChance /=2 ;
-            while(Random.Float() < procChance){
-                defender.damage(DamageInfo.of(attacker.damageRoll()/2-defender.drRoll(), DamageType.PHYSICAL, attacker, weapon));
-                procChance /= 2;
-            }
+        while (attacker.isActive() && defender.isActive() && Random.Float() < procChance) {
+            defender.damage(DamageInfo.of(attacker.damageRoll() / 2, DamageType.PHYSICAL, attacker, weapon));
+            procChance /= 2;
         }
 
         return damage;

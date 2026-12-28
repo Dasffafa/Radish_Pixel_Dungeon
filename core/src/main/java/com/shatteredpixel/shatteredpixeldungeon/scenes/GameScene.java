@@ -419,7 +419,7 @@ public class GameScene extends PixelScene {
 
 		status = new StatusPane( SPDSettings.interfaceSize() > 0 );
 		status.camera = uiCamera;
-		status.setRect(0, uiSize > 0 ? uiCamera.height-39 : 0, uiCamera.width, 0 );
+		status.setRect(0, uiSize > 0 ? uiCamera.height - StatusPane.LARGE_HEIGHT : 0, uiCamera.width, 0 );
 		add(status);
 
 		boss = new BossHealthBar();
@@ -565,14 +565,7 @@ public class GameScene extends PixelScene {
 					? Dungeon.depth : travelTransition.destDepth;
 			InterlevelScene.curTransition = null;
 
-			boolean isNewFloor = false;
-			if (destinationBranch.equals(Branches.MAIN)) {
-				isNewFloor = destinationDepth == Statistics.deepestFloor;
-			} else if (destinationBranch.equals(Branches.MOSS)) {
-				isNewFloor = destinationDepth == Statistics.deepestMossFloor;
-			}
-
-			if (isNewFloor
+			if (Dungeon.level.newlyGenerated
 					&& (InterlevelScene.mode == InterlevelScene.Mode.DESCEND
 					|| InterlevelScene.mode == InterlevelScene.Mode.FALL)) {
 
@@ -585,14 +578,17 @@ public class GameScene extends PixelScene {
 				}
 				Sample.INSTANCE.play(Assets.Sounds.DESCEND);
 				
-				for (Char ch : Actor.chars()){
-					if (ch instanceof DriedRose.GhostHero){
-						((DriedRose.GhostHero) ch).sayAppeared();
+				// 区域台词按主线层号选取，支线的局部层号不对应这些区域。
+				if (Branches.MAIN.equals(destinationBranch)) {
+					for (Char ch : Actor.chars()) {
+						if (ch instanceof DriedRose.GhostHero) {
+							((DriedRose.GhostHero) ch).sayAppeared();
+						}
 					}
 				}
 
 				int spawnersAbove = Statistics.spawnersAlive;
-				if (spawnersAbove > 0 && Dungeon.depth < Dungeon.layout.last) {
+				if (Branches.MAIN.equals(destinationBranch) && spawnersAbove > 0 && Dungeon.depth < Dungeon.layout.last) {
 					for (Mob m : Dungeon.level.mobs) {
 						if (m instanceof DemonSpawner && ((DemonSpawner) m).spawnRecorded) {
 							spawnersAbove--;
@@ -1871,9 +1867,14 @@ public class GameScene extends PixelScene {
 			ArrayList<Object> objects = getObjectsAtCell(cell);
 			ArrayList<String> textLines = getObjectNames(objects);
 
-			//多对象格子：不再弹多重目标菜单，直接打开高级检视（地形+怪物+物品列表）
+			// 长按多个对象时保留操作入口，和放大镜的只读列表区分开。
 			if (objects.size() > 1) {
-				GameScene.show(new WndCellContents(cell));
+				GameScene.show(new WndCellContents(cell, true));
+				return;
+			}
+			if (objects.size() == 1 && objects.get(0) instanceof WhitePlasticChair
+					&& ((WhitePlasticChair) objects.get(0)).wasKicked()) {
+				examineObject(objects.get(0));
 				return;
 			}
 

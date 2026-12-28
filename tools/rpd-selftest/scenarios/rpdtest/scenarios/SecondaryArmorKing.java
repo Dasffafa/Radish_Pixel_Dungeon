@@ -11,6 +11,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfKing;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Reflection;
 import rpdtest.H;
 import rpdtest.Scenario;
 
@@ -25,6 +26,16 @@ public class SecondaryArmorKing implements Scenario {
 			h.check(Catalog.ARMOR.items().stream().noneMatch(SecondaryArmor.class::isAssignableFrom)
 					&& Catalog.SECONDARY_ARMOR.totalItems() == 12
 					&& Catalog.SECONDARY_ARMOR.items().stream().allMatch(SecondaryArmor.class::isAssignableFrom), "十二件次要护甲各收录一次");
+			for (Class<?> type : Catalog.SECONDARY_ARMOR.items()) {
+				SecondaryArmor armor = (SecondaryArmor) Reflection.newInstance(type);
+				int low = new int[]{0, 0, 0, 1, 1}[armor.tier - 1];
+				int high = new int[]{1, 1, 1, 1, 2}[armor.tier - 1];
+				for (int n : new int[]{0, 1, 3, 8, 10}) {
+					armor.level(n);
+					h.check(armor.DRMin() == armor.blockMin + n * low && armor.DRMax() == armor.blockMax + n * high,
+							type.getSimpleName() + " +" + n + " 按阶级提升格挡");
+				}
+			}
 			for (Catalog cat : Catalog.equipmentCatalogs) {
 				if (cat != Catalog.SECONDARY_ARMOR) Catalog.setSeen(cat.items().iterator().next());
 			}
@@ -49,7 +60,7 @@ public class SecondaryArmorKing implements Scenario {
 		h.useAndWait(belt, EquipableItem.AC_EQUIP);
 		h.world("检查黑带", () -> {
 			h.check(Catalog.isSeen(BlackBelt.class) && Catalog.SECONDARY_ARMOR.totalSeen() == 2, "装备后点亮黑带");
-			h.check(belt.STRReq() == 11 && belt.growth() == 1, "额外一级提高力量要求并跨过三级格挡阈值");
+			h.check(belt.STRReq() == 11 && belt.DRMin() == 0 && belt.DRMax() == 4, "额外一级提高力量要求与格挡上限");
 			h.check(belt.buffedVisiblyUpgraded() == 3 && belt.effectArgs()[0].equals(5), "显示与效果均按三级计算");
 		});
 		h.saveAndReload();
@@ -58,7 +69,8 @@ public class SecondaryArmorKing implements Scenario {
 			SecondaryArmor loaded = hero.belongings.secondaryArmor();
 			h.check(loaded.level() == 2 && loaded.buffedLvl() == 3, "读档不固化或叠加临时等级");
 			loaded.doUnequip(hero, true, false);
-			h.check(loaded.buffedLvl() == 2 && loaded.growth() == 0 && loaded.STRReq() == 10, "卸下恢复原数值");
+			h.check(loaded.buffedLvl() == 2 && loaded.DRMin() == 0 && loaded.DRMax() == 3 && loaded.STRReq() == 10,
+					"卸下恢复原数值");
 		});
 	}
 }

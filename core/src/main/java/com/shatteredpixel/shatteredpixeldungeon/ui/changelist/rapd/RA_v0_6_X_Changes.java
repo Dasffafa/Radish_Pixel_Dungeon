@@ -87,7 +87,7 @@ public class RA_v0_6_X_Changes {
 
         changes.addButton(new ChangeButton((new ItemSprite(ItemSpriteSheet.REPLACE_POINT)), "新武器：改锥",
                 "4阶，力量需求16\n" +
-                        "初始2-10，成长1-2，攻速0.4\n" +
+                        "初始2~10，成长1~2，攻速0.4\n" +
                         "一对锋利的锥子，可以捅向敌人的伤患处，越来越深。\n\n在上回合每造成一次物理伤害，此武器的伤害就越致命。"));
 
         changes.addButton(new ChangeButton((new ItemSprite(ItemSpriteSheet.WAND_NEWSTAR)), "新法杖：新星法杖",
@@ -159,7 +159,7 @@ public class RA_v0_6_X_Changes {
 
         changes.addButton(new ChangeButton((new ItemSprite(ItemSpriteSheet.WHITE_KING_GOD_SWORD)), "新武器：白帝圣剑",
                 "三阶，力量需求14\n" +
-                        "初始3-16，成长2-3\n" +
+                        "初始3~16，成长2~3\n" +
                         "在每位敌人首次出现在你视野中时，立刻对其造成一次相当于攻击力60%+10%*等级的伤害。\n" +
                         "御剑跟着我！\n\n现在可以被磨重或减轻效果影响。"));
 
@@ -189,13 +189,13 @@ public class RA_v0_6_X_Changes {
 
         changes.addButton(new ChangeButton((new ItemSprite(ItemSpriteSheet.DARK_SHADOW_SWORD)), "新武器：暗影之刃",
                 "二阶，力量需求12\n" +
-                        "初始2-12，成长1-2，精准1.2\n" +
+                        "初始2~12，成长1~2，精准1.2\n" +
                         "视野内的每位敌人都会为这把武器提供20%+5%*等级的攻击速度。\n" +
                         "敌人越多，这把剑的思绪也就越多。"));
 
         changes.addButton(new ChangeButton((new ItemSprite(ItemSpriteSheet.WHITE_KING_GOD_SWORD)), "新武器：白帝圣剑",
                 "三阶，力量需求14\n" +
-                        "初始3-16，成长2-3\n" +
+                        "初始3~16，成长2~3\n" +
                         "在每位敌人首次出现在你视野中时，立刻对其造成一次相当于攻击力60%+10%*等级的伤害。\n" +
                         "御剑跟着我！"));
 

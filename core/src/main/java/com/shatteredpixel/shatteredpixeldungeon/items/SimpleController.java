@@ -1,7 +1,7 @@
 /*
  * Radish Pixel Dungeon
  *
- * 简易控制器：典狱长 Boss 战里玩家用来拉拢原型机的一次性道具。
+ * 简易控制器：典狱长战中用来接管原型机的可重复使用道具。
  * 使用后选择目标格子，若上面是未激活的原型机且距离不超过 3 格，则开始破解：
  *   DM-100 需要 3 回合，DM-175 需要 6 回合，倒数结束后原型机归玩家所有。
  */
@@ -11,7 +11,6 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.WardenPrototype;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -56,7 +55,7 @@ public class SimpleController extends Item {
 	private final CellSelector.Listener listener = new CellSelector.Listener() {
 		@Override
 		public void onSelect( Integer cell ) {
-			if (cell == null) {
+			if (cell == null || !curUser.belongings.contains(SimpleController.this)) {
 				return;
 			}
 			Char ch = Actor.findChar( cell );
@@ -74,12 +73,9 @@ public class SimpleController extends Item {
 				return;
 			}
 			p.beginHeroActivation();
-			//操控期间英雄被定在原地，破解完成前不能行动
-			Paralysis.prolong( curUser, Paralysis.class, p.playerActivationTurns() );
 			GLog.i( Messages.get( SimpleController.class, "hacking_lock" ) );
-			//使用控制器要占掉一回合，和同类的投掷/使用道具保持一致
-			curUser.spendAndNext( 1f );
-			//控制器是长期道具，用过之后留在背包里
+			// 操作终端本身就占用这些回合，不能被净化提前解除。
+			curUser.spendAndNextConstant(p.playerActivationTurns());
 		}
 
 		@Override

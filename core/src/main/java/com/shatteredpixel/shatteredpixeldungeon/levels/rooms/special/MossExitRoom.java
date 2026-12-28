@@ -6,6 +6,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
@@ -18,10 +19,6 @@ import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
 import com.watabou.noosa.Tilemap;
 import com.watabou.utils.Point;
 
-/**
- * 苔藓分支的出口房间
- * 包含一个返回主线第2层的传送门（不生成向下楼梯，因为苔藓分支只有2层）
- */
 public class MossExitRoom extends StandardRoom {
 
     @Override
@@ -67,7 +64,7 @@ public class MossExitRoom extends StandardRoom {
         int exitCell = level.pointToCell(c);
 
         LevelTransition transition = LevelTransition.branchDown(level, exitCell,
-                "moss:main-3", Branches.MAIN, 3);
+                Dungeon.mossRoute.exitLink, Branches.MAIN, Dungeon.mossRoute.exit);
         level.transitions.add(transition);
         Painter.set(level, exitCell, Terrain.EXIT);
 
@@ -89,10 +86,10 @@ public class MossExitRoom extends StandardRoom {
         super.onLevelLoad(level);
         for (LevelTransition transition : level.transitions) {
             if (inside(transition.center())) {
-                transition.linkId = "moss:main-3";
+                transition.linkId = Dungeon.mossRoute.exitLink;
                 transition.direction = LevelTransition.Direction.DOWN;
                 transition.destBranch = Branches.MAIN;
-                transition.destDepth = 3;
+                transition.destDepth = Dungeon.mossRoute.exit;
                 transition.type = LevelTransition.Type.BRANCH_EXIT;
                 Painter.set(level, transition.cell(), Terrain.EXIT);
                 return;

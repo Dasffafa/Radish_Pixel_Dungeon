@@ -2,6 +2,9 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Wraith;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PoemBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionHero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Reversal;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -133,5 +136,12 @@ public class NamelessCombat implements Scenario {
 		});
 		h.frames(3);
 		h.screenshot("cleared-scar");
+		h.world("隔墙索敌", () -> {
+			Buff.affect(Dungeon.hero, MindVision.class, 20f);
+			Buff.affect(Dungeon.hero, ChampionHero.Projecting.class).set(18f);
+		});
+		h.tap(Arena.c(10,6));
+		h.check(h.get(() -> Dungeon.hero.pos == Arena.c(10,10) && scar(10,9) == 10
+				&& scar(10,8) == 0 && scar(10,7) == 10 && scar(10,6) == 10), "索敌首击越过墙格，剑痕延伸至目标");
 	}
 }

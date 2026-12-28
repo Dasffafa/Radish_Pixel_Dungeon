@@ -257,7 +257,7 @@ abstract public class Weapon extends KindOfWeapon {
 	private static final String SEEKING_KEY = "seeking_key";
 	private String seekingKey;
 
-	// 同名武器可以同时持有，只有被追寻标记绑定的武器需要跨存档保留身份。
+	// 追寻标记与白帝落剑需要在读档后认出原武器，同名的另一把不能代替。
 	public String seekingKey() {
 		if (seekingKey == null) seekingKey = UUID.randomUUID().toString();
 		return seekingKey;
@@ -780,6 +780,15 @@ abstract public class Weapon extends KindOfWeapon {
 
 		public String desc() {
 			return Messages.get(this, "desc");
+		}
+
+		// 只有实际武器显示各自的进度，图鉴和附魔选择仍用通用说明。
+		public String weaponDesc() {
+			return desc();
+		}
+
+		public boolean canStackWith(Enchantment other) {
+			return other != null && getClass() == other.getClass();
 		}
 
 		public boolean curse() {
