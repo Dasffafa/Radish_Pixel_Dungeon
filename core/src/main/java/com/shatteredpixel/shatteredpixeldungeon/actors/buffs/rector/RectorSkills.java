@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.VitaeBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Perfidy;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.YetWand.HolyLand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.YetWand.WandOfCorret;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -154,6 +155,11 @@ public class RectorSkills extends Item {
     public static class BACKMESSAGE extends RectorSkills {
         {
             image = ItemSpriteSheet.BACKMESSAGE;
+        }
+
+        @Override
+        public String desc() {
+            return Messages.get(this, "desc", Perfidy.initialBleeding());
         }
     }
 

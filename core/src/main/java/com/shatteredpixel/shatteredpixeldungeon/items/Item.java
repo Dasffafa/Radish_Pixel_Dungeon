@@ -50,6 +50,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Muramasa;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Perfidy;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
@@ -976,7 +977,7 @@ public class Item implements Bundlable {
 			if (enemy != null) {
 				if(enemy != hero){
 					if(enemy.alignment == Char.Alignment.ENEMY) {
-						Buff.affect(enemy, Bleeding.class).inflict(Dungeon.floorScalingDepth() + 3, null, hero);
+						Buff.affect(enemy, Bleeding.class).inflict(Perfidy.initialBleeding(), null, hero);
 					}
 				}
 			}

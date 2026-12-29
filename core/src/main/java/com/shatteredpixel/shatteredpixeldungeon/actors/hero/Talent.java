@@ -1246,6 +1246,10 @@ public class Talent {
 		if (metamorphed && Messages.isAvailable(Talent.class, name() + ".meta_desc")) {
 			return Messages.get(Talent.class, name() + ".meta_desc");
 		}
+		if (this == EXP_IMPOTION && Dungeon.hero != null && Dungeon.level != null) {
+			return Messages.get(this, name() + ".desc") + "\n\n"
+					+ Messages.get(this, name() + ".limit", Dungeon.floorScalingDepth());
+		}
 		if (isReef(this)) {
 			int tierIdx = reefTier(this);
 			String extra = "";

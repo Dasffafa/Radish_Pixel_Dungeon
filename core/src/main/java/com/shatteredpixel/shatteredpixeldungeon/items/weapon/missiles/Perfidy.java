@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.rector.Belief;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -22,6 +23,10 @@ public class Perfidy extends MissileWeapon {
         tier = 1;
         baseUses = 1;
         sticky = false;
+    }
+
+    public static int initialBleeding() {
+        return Dungeon.floorScalingDepth() + 3;
     }
 
     @Override
