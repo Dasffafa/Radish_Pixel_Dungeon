@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -9,12 +10,10 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.DruidSunflowerSprite;
 import com.watabou.utils.Bundle;
 
 /** 德鲁伊召唤物：太阳花（远程吸血）。 */
-public class DruidSunflower extends Mob {
+public class DruidSunflower extends DruidPlant {
 
 	{
 		spriteClass = DruidSunflowerSprite.class;
-		alignment = Alignment.ALLY;
-		state = WANDERING;
 	}
 
 	public int grassTiles = 0;
@@ -43,19 +42,6 @@ public class DruidSunflower extends Mob {
 		return super.drRoll() + Char.combatRoll( 8, 12 ) + grassTiles;
 	}
 
-	// 扎根的植物不会自己走动：追击、游荡、逃跑时都留在原地。
-	// 不要用「把 move 覆写成空」来实现：英雄与友方换位靠的就是 move，
-	// 它不生效时英雄会走进植物所在的格子，两个单位叠在同一格，植物的贴图还会错位。
-	@Override
-	protected boolean getCloser( int target ) {
-		return false;
-	}
-
-	@Override
-	protected boolean getFurther( int target ) {
-		return false;
-	}
-
 	@Override
 	public int attackProc( Char enemy, int damage ) {
 		damage = super.attackProc( enemy, damage );
@@ -70,7 +56,14 @@ public class DruidSunflower extends Mob {
 			for (Char ch : Actor.chars()) {
 				if (ch.alignment == Alignment.ALLY && ch != this && ch.isAlive()
 						&& ch.HP < ch.HT && !HealingBlocked.isBlocked(ch)) {
-					allies.add( ch );
+					if (ch == Dungeon.hero && Dungeon.isChallenged(Challenges.DAMAGE_NO)) {
+						// 先给英雄一次外源治疗，余量只在其他受伤的友军间分配。
+						int healed = ch.heal(1, false);
+						left -= healed;
+						allyHealing += healed;
+					} else {
+						allies.add(ch);
+					}
 				}
 			}
 			allies.sort( java.util.Comparator.comparingInt( Char::id ) );

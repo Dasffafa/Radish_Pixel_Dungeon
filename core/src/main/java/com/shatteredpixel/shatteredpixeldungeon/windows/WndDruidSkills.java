@@ -7,7 +7,9 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Druid;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.HeroIcon;
@@ -273,8 +275,8 @@ public class WndDruidSkills extends Window {
 			case 1: ok = Druid.summonWolves( hero ); break;
 			case 2: ok = Druid.summonBear( hero ); break;
 			case 3: ok = Druid.summonOakSage( hero ); break;
-			case 4: ok = Druid.summonVines( hero ); break;
-			case 5: ok = Druid.summonSunflower( hero ); break;
+			case 4:
+			case 5: choosePlantCell(hero, i); return;
 			case 6: ok = Druid.castEnchantArrow( hero ); break;
 			case 7: Druid.promptTargeted( hero, 0 ); return;
 			case 8: Druid.promptTargeted( hero, 1 ); return;
@@ -282,10 +284,29 @@ public class WndDruidSkills extends Window {
 			default: return;
 		}
 		// 没放出来时不在这里提示：原因不止能量不足（还可能是周围没有空位），由 Druid 里的各个入口自己说明
-		if (ok) {
-			Sample.INSTANCE.play( Assets.Sounds.READ );
-			hero.sprite.operate( hero.pos );
-			hero.spendAndNext( 1f );
-		}
+		if (ok) finishCast(hero, hero.pos);
+	}
+
+	private static void choosePlantCell(Hero hero, int index) {
+		Level level = Dungeon.level;
+		GameScene.selectCell(new CellSelector.Listener() {
+			@Override
+			public void onSelect(Integer cell) {
+				if (cell == null || level != Dungeon.level || hero != Dungeon.hero || !hero.isAlive()) return;
+				boolean planted = index == 4 ? Druid.summonVines(hero, cell) : Druid.summonSunflower(hero, cell);
+				if (planted) finishCast(hero, cell);
+			}
+
+			@Override
+			public String prompt() {
+				return Messages.get(WndDruidSkills.class, "plant_prompt", Messages.get(WndDruidSkills.class, KEYS[index]));
+			}
+		});
+	}
+
+	private static void finishCast(Hero hero, int cell) {
+		Sample.INSTANCE.play( Assets.Sounds.READ );
+		hero.sprite.operate( cell );
+		hero.spendAndNext( 1f );
 	}
 }

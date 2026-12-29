@@ -17,6 +17,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidBear;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidBoar;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidOakSage;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidPlant;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidSunflower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidVines;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidWolf;
@@ -48,6 +49,8 @@ import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * 德鲁伊：女猎手的第三转职。
@@ -250,7 +253,7 @@ public class Druid extends HeroSubClass {
 		private boolean summon( Hero hero, Mob... fresh ) {
 			ArrayList<Mob> replaced = new ArrayList<>();
 			int cost = plan( hero, replaced );
-			return Druid.summon( hero, cost, replaced, fresh );
+			return Druid.summon( hero, cost, replaced, null, fresh );
 		}
 
 		// 法术书与施法按本次召唤后仍会留下的其他种类计价。同种重召不叠加，整群狼只占一类。
@@ -274,7 +277,7 @@ public class Druid extends HeroSubClass {
 	private static ArrayList<Mob> plantsToReplace() {
 		ArrayList<Mob> replaced = new ArrayList<>();
 		for (Char ch : Actor.chars()) {
-			if (ch instanceof DruidOakSage || ch instanceof DruidVines || ch instanceof DruidSunflower) {
+			if (ch.alignment == Char.Alignment.ALLY && (ch instanceof DruidOakSage || ch instanceof DruidPlant)) {
 				replaced.add( (Mob) ch );
 			}
 		}
@@ -283,12 +286,23 @@ public class Druid extends HeroSubClass {
 
 	// 所有召唤共用的结算。顺序不能换：先确认能量够、周围有落点，然后才扣能量、顶替旧召唤物。
 	// 反过来做的话，周围没有空位时旧召唤物已经白白消失，狼群还会照扣能量却一只都不出来。
-	private static boolean summon( Hero hero, float cost, ArrayList<Mob> replaced, Mob... fresh ) {
+	private static boolean summon( Hero hero, float cost, ArrayList<Mob> replaced, Integer target, Mob... fresh ) {
 		if (energy( hero ) < cost) {
 			GLog.w( Messages.get( HeroSubClass.class, "druid_no_energy" ) );
 			return false;
 		}
-		ArrayList<Integer> spots = findSpots( hero, replaced, fresh.length );
+		List<Integer> spots;
+		if (target == null) {
+			spots = findSpots( hero, replaced, fresh.length );
+		} else {
+			if (!Dungeon.level.insideMap(target) || !Dungeon.level.adjacent(hero.pos, target)
+					|| !Dungeon.level.heroFOV[target] || !Dungeon.level.passable[target]
+					|| Dungeon.level.solid[target] || !isVacant(target, replaced)) {
+				GLog.w(Messages.get(HeroSubClass.class, "druid_plant_invalid"));
+				return false;
+			}
+			spots = Collections.singletonList(target);
+		}
 		if (spots.isEmpty()) {
 			GLog.w( Messages.get( HeroSubClass.class, "druid_no_space" ) );
 			return false;
@@ -370,31 +384,27 @@ public class Druid extends HeroSubClass {
 		DruidOakSage sage = new DruidOakSage();
 		int pts = hero.pointsInTalent( Talent.NATURE_BOND );
 		sage.lifespan = 200 + pts * 50;
-		return spawnPlant( hero, sage, 15f );
+		return summon( hero, 15f, plantsToReplace(), null, sage );
 	}
 
-	public static boolean summonVines( Hero hero ) {
+	public static boolean summonVines( Hero hero, int cell ) {
 		DruidVines vines = new DruidVines();
 		vines.grassTiles = countGrass( hero.pos, 1 );
 		vines.lvl = hero.lvl;
 		int pts = hero.pointsInTalent( Talent.NATURE_BOND );
 		float hpMul = pts >= 1 ? 1.5f : 1f;
 		vines.HP = vines.HT = Math.max( 1, Math.round( (30 + hero.lvl * 2.2f) * hpMul ) );
-		return spawnPlant( hero, vines, 10f );
+		return summon( hero, 10f, plantsToReplace(), cell, vines );
 	}
 
-	public static boolean summonSunflower( Hero hero ) {
+	public static boolean summonSunflower( Hero hero, int cell ) {
 		DruidSunflower flower = new DruidSunflower();
 		flower.grassTiles = countGrass( hero.pos, 2 );
 		int pts = hero.pointsInTalent( Talent.NATURE_BOND );
 		float hpMul = pts >= 2 ? 1.5f : 1f;
 		flower.HP = flower.HT = Math.round( (80 + Dungeon.floorScalingDepth() * 1.5f) * hpMul );
 		flower.power = pts >= 2 ? 1.5f : 1f;
-		return spawnPlant( hero, flower, 30f );
-	}
-
-	private static boolean spawnPlant( Hero hero, Mob m, float cost ) {
-		return summon( hero, cost, plantsToReplace(), m );
+		return summon( hero, 30f, plantsToReplace(), cell, flower );
 	}
 
 	private static int countGrass( int center, int radius ) {

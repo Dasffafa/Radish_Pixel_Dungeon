@@ -9,12 +9,10 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.DruidVinesSprite;
 import com.watabou.utils.Bundle;
 
 /** 德鲁伊召唤物：荆棘藤（就地反击）。 */
-public class DruidVines extends Mob {
+public class DruidVines extends DruidPlant {
 
 	{
 		spriteClass = DruidVinesSprite.class;
-		alignment = Alignment.ALLY;
-		state = WANDERING;
 	}
 
 	public int grassTiles = 0;
@@ -39,19 +37,6 @@ public class DruidVines extends Mob {
 	@Override
 	public int drRoll() {
 		return super.drRoll() + Char.combatRoll( 4, 8 ) + grassTiles;
-	}
-
-	// 扎根的植物不会自己走动：追击、游荡、逃跑时都留在原地。
-	// 不要用「把 move 覆写成空」来实现：英雄与友方换位靠的就是 move，
-	// 它不生效时英雄会走进植物所在的格子，两个单位叠在同一格，植物的贴图还会错位。
-	@Override
-	protected boolean getCloser( int target ) {
-		return false;
-	}
-
-	@Override
-	protected boolean getFurther( int target ) {
-		return false;
 	}
 
 	/** 75% 法术抗性（所有魔法伤害减免到 25%）。 */
