@@ -265,6 +265,17 @@ public class MonsterPanel implements Scenario {
 		show(h, bone);
 		h.check(values(h) == null, "友方不出现敌人面板");
 		h.closeInfoWindows();
+
+		h.world("登顶挑战", () -> Buff.affect(Dungeon.hero, AscensionChallenge.class));
+		Dog dog = h.spawn(new Dog(), Arena.c(8, 10));
+		show(h, dog);
+		RenderedTextBlock[] ascent = values(h);
+		h.check(ascent[9].text().equals("24~60") && ascent[10].text().equals("12~24")
+				&& ascent[11].text().equals("48") && ascent[12].text().equals("144"), "返程猎犬按实际强化显示基础攻防");
+		h.closeInfoWindows();
+		checkBase(h, new Necromancer(), "?", "0~20", "?");
+		h.world("豁免返程强化", () -> Buff.affect(dog, AscensionChallenge.AscensionBuffBlocker.class));
+		checkBase(h, dog, "2~5", "1~2", "12");
 	}
 
 	private static void checkBase(H h, Mob mob, String damage, String armor, String accuracy) {

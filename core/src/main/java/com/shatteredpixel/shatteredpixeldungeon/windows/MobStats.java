@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.PrimedBomb;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.MechStatue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
@@ -166,11 +167,12 @@ class MobStats extends Button {
 			base = ((WardenPrototype) mob).model == 175
 					? new String[]{"4-10", "2-6", "16"} : new String[]{"2-7", "1-4", "12"};
 		}
+		float ascent = base == null ? 1f : AscensionChallenge.statModifier(mob);
 		entry(mob.HP + "/" + mob.HT);
-		entry(base == null ? "?" : damageRange(base[0], mob.spawnPower()));
-		entry(base == null ? "?" : base[1].replace('-', '~'));
-		entry(evasionIcon(), String.valueOf(evasion));
-		entry(base == null ? "?" : base[2]);
+		entry(base == null ? "?" : statRange(base[0], mob.spawnPower() * ascent));
+		entry(base == null ? "?" : statRange(base[1], ascent));
+		entry(evasionIcon(), number(evasion * ascent));
+		entry(base == null ? "?" : accuracy(base[2], ascent));
 		// 装备的攻速诅咒会消耗随机数，迅捷刻印会改写寻路缓存，查看窗口不能触发这些结算。
 		float delay = mob.mobEquipment.weapon == null ? mob.attackDelay() : 0f;
 		entry(mob instanceof MechStatue ? "0" : delay > 0 && delay < Float.POSITIVE_INFINITY ? number(1f / delay) : "?");
@@ -181,12 +183,17 @@ class MobStats extends Button {
 	}
 
 	// 面板和攻击走同一倍率，既不试掷伤害，也不改动图鉴共用的原始数据。
-	private static String damageRange(String base, float power) {
+	private static String statRange(String base, float power) {
 		if (power == 1f || base.equals("?")) return base.replace('-', '~');
 		int dash = base.indexOf('-');
 		if (dash < 0) return String.valueOf(Math.round(Integer.parseInt(base) * power));
 		return Math.round(Integer.parseInt(base.substring(0, dash)) * power)
 				+ "~" + Math.round(Integer.parseInt(base.substring(dash + 1)) * power);
+	}
+
+	private static String accuracy(String base, float ascent) {
+		if (ascent == 1f || base.equals("?")) return base;
+		return number(Integer.parseInt(base) * ascent);
 	}
 
 	private static String number(float value) {

@@ -130,8 +130,10 @@ public class ShieldMage extends Mob {
         Char mob = Actor.findChar(cell);
 
         // 只给无护盾的同阵营友军套盾，绝不给玩家控制单位或已有护盾目标套盾
-        if (mob != null && mob.isAlive() && mob.alignment == alignment && mob.shielding() <= 0)
-            Buff.affect(mob, Barrier.class).setShield(15);
+        if (mob != null && mob.isAlive() && mob.alignment == alignment && mob.shielding() <= 0) {
+            int shield = Math.round(15 * AscensionChallenge.statModifier(this));
+            Buff.affect(mob, Barrier.class).setShield(shield);
+        }
 
         Invisibility.dispel(this);
     }

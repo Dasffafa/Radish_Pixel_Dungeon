@@ -53,7 +53,8 @@ public class Dog extends Mob {
                 packBonus++;
             }
         }
-        return super.attack(enemy, dmgMulti, dmgBonus + packBonus, accMulti);
+        if (packBonus > 0) dmgBonus += Math.round(packBonus * AscensionChallenge.passiveModifier(this));
+        return super.attack(enemy, dmgMulti, dmgBonus, accMulti);
     }
     
     @Override

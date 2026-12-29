@@ -51,9 +51,10 @@ public class GiantWorm extends Mob{
 
         damage = super.attackProc( enemy, damage );
 
+        int drain = Math.round(AscensionChallenge.passiveModifier(this));
         if (HP == HT) {
-            Buff.affect(this, Barrier.class).setShield(1);
-        } else if (heal(1) > 0) {
+            Buff.affect(this, Barrier.class).setShield(drain);
+        } else if (heal(drain) > 0) {
             sprite.emitter().burst(Speck.factory(Speck.HEALING), 1);
         }
         return damage;

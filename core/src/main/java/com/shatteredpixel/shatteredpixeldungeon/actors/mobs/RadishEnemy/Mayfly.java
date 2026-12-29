@@ -2,6 +2,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption;
@@ -77,7 +78,13 @@ public class Mayfly extends Mob {
     }
 
     public int HealRoll(){
-        return Random.NormalIntRange(2,4);
+        return healingRoll(2, 4);
+    }
+
+    private int healingRoll(int min, int max) {
+        int amount = Random.NormalIntRange(min, max);
+        // 收服后的蜉蝣给英雄治疗时仍用原数值。
+        return alignment == Alignment.ENEMY ? Math.round(amount * AscensionChallenge.passiveModifier(this)) : amount;
     }
 
     @Override
@@ -101,7 +108,7 @@ public class Mayfly extends Mob {
 //        }
 //        isAlone = true;
         if(!allyNearby() && HP < HT){
-            if (heal(Random.NormalIntRange(0, 1)) > 0) {
+            if (heal(healingRoll(0, 1)) > 0) {
                 sprite.emitter().burst(Speck.factory(Speck.HEALING), 1);
             }
         } else if (this.buff(Corruption.class)!=null || this.buff(ScrollOfSirensSong.Enthralled.class)!= null) {

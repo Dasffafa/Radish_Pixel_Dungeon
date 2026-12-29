@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -74,7 +75,8 @@ public class DM175 extends Mob {
         public boolean act(boolean enemyInFOV, boolean justAlerted) {
             // 使用本回合的追猎目标和机械自身的视野，玩家单方面看见它不会触发。
             if (!onlyShield && enemyInFOV && !isCharmedBy(enemy)) {
-                Buff.affect(DM175.this, Barrier.class).setShield(60);
+                int shield = Math.round(60 * AscensionChallenge.statModifier(DM175.this));
+                Buff.affect(DM175.this, Barrier.class).setShield(shield);
                 onlyShield = true;
             }
             return super.act(enemyInFOV, justAlerted);

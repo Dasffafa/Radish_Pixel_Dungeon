@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MasterThievesArmband.StolenTracker;
@@ -133,7 +134,7 @@ public class Headcrab extends Crab {
 		}
 
 		if (Char.hit( this, target, 1f, false )) {
-			int damage = damageRoll();
+			int damage = Math.round(damageRoll() * spawnPower() * AscensionChallenge.statModifier(this));
 			if (Rlyeh.reflect(this, target, damage)) return;
 			target.damage( new DamageInfo( damage, DamageType.PHYSICAL, this, null, this ) );
 

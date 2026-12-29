@@ -194,6 +194,11 @@ public class AscensionChallenge extends Buff {
 		return 1;
 	}
 
+	// 可连续触发的附加效果只取返程增幅的一半，避免高频回复和围攻放大过多。
+	public static float passiveModifier(Mob mob) {
+		return (1f + statModifier(mob)) / 2f;
+	}
+
 	public static void modifyOutgoingAttackDamage(Char attacker, DamageInfo info) {
 		info.addDirectMultModifier(statModifier(attacker), "ascension", AscensionChallenge.class);
 	}
