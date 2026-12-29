@@ -29,6 +29,36 @@ import rpdtest.Scenario;
 public class ShieldFeedback implements Scenario {
 	public String describe() { return "护盾实际增量飘字、树肤限制与紧急防护的触发条件"; }
 
+	// 让两次读取同时等在角色锁前，模拟战斗结算与状态栏在护盾变化后一起查询。
+	private void checkShieldReaders(H h, Hero hero, int expected) {
+		int[] values = {-1, -1};
+		Thread[] readers = {
+				new Thread(() -> values[0] = hero.shielding()),
+				new Thread(() -> values[1] = hero.shielding())
+		};
+		synchronized (hero) {
+			hero.needsShieldUpdate = true;
+			for (Thread reader : readers) {
+				reader.setDaemon(true);
+				reader.start();
+			}
+			long until = System.nanoTime() + 1_000_000_000L;
+			for (Thread reader : readers) {
+				while (reader.getState() == Thread.State.RUNNABLE && System.nanoTime() < until) Thread.yield();
+				h.require(reader.getState() == Thread.State.BLOCKED, "两个查询都在等待角色锁");
+			}
+		}
+		try {
+			for (Thread reader : readers) reader.join(1000);
+		} catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			throw new AssertionError(ex);
+		}
+		h.require(!readers[0].isAlive() && !readers[1].isAlive(), "护盾查询均已返回");
+		h.check(values[0] == expected && values[1] == expected && hero.shielding() == expected,
+				"并发读取不重复累计护盾，也不留下错误缓存");
+	}
+
 	@Override
 	public void run(H h) {
 		Arena.start(h);
@@ -44,6 +74,7 @@ public class ShieldFeedback implements Scenario {
 			wand.level(12);
 			zap(enemy, wand);
 			h.check(hero.buff(Barrier.class).shielding() == 181, "基础 17 点护盾结算成 181 点");
+			checkShieldReaders(h, hero, 181);
 		});
 		h.frames(3);
 		checkText(h, "181");

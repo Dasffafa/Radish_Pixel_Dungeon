@@ -33,22 +33,6 @@ public abstract class ShieldBuff extends Buff {
 	
 	private int shielding;
 	
-	@Override
-	public boolean attachTo(Char target) {
-		if (super.attachTo(target)) {
-			target.needsShieldUpdate = true;
-			return true;
-		} else {
-			return false;
-		}
-	}
-	
-	@Override
-	public void detach() {
-		target.needsShieldUpdate = true;
-		super.detach();
-	}
-	
 	public int shielding(){
 		return shielding;
 	}

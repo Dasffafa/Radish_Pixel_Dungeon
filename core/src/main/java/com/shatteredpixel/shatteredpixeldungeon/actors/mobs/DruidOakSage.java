@@ -125,8 +125,8 @@ public class DruidOakSage extends Mob {
 						if (ally == DruidOakSage.this) {
 							int before = ch.pos;
 							DruidOakSage.super.interact(ch);
-							// 选格回调不经过英雄的默认输入，只有换位成功才交还行动。
-							if (ch.pos != before) ch.next();
+							// 换位踩中范围陷阱时，即使英雄被传回起点，也要结束已经花掉的回合。
+							if (ch.pos != before || !Dungeon.hero.ready) ch.next();
 							return;
 						}
 						if (ally != null && ally.isAlive() && ally.alignment == Alignment.ALLY) {

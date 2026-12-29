@@ -280,9 +280,12 @@ public abstract class Char extends Actor {
         moveSprite(oldPos, newPos);
         move(newPos);
 
-        c.pos = newPos;
-        c.sprite.move(newPos, oldPos);
-        c.move(oldPos);
+        // 先落地的一方可能触发范围陷阱，把另一方传送或击退到别处。
+        if (c.pos == oldPos) {
+            c.pos = newPos;
+            c.sprite.move(newPos, oldPos);
+            c.move(oldPos);
+        }
 
         c.spend(1 / (c.speed() * speedAdj));
 
@@ -894,20 +897,19 @@ public abstract class Char extends Actor {
         return false;
     }
 
-    //used so that buffs(Shieldbuff.class) isn't called every time unnecessarily
     private int cachedShield = 0;
-    public boolean needsShieldUpdate = true;
+    public volatile boolean needsShieldUpdate = true;
 
-    public int shielding() {
-        if (!needsShieldUpdate) {
-            return cachedShield;
+    public synchronized int shielding() {
+        if (needsShieldUpdate) {
+            // 状态栏和战斗可能同时刷新。先清标记，统计途中又有变化时下次仍会重算。
+            needsShieldUpdate = false;
+            int total = 0;
+            for (Buff buff : buffs) {
+                if (buff instanceof ShieldBuff) total += ((ShieldBuff) buff).shielding();
+            }
+            cachedShield = total;
         }
-
-        cachedShield = 0;
-        for (ShieldBuff s : buffs(ShieldBuff.class)) {
-            cachedShield += s.shielding();
-        }
-        needsShieldUpdate = false;
         return cachedShield;
     }
 
@@ -1464,6 +1466,7 @@ public abstract class Char extends Actor {
         }
 
         buffs.add(buff);
+        if (buff instanceof ShieldBuff) needsShieldUpdate = true;
         if (Actor.chars().contains(this)) Actor.add(buff);
 
         if (sprite != null && buff.announced) {
@@ -1488,6 +1491,7 @@ public abstract class Char extends Actor {
     public synchronized boolean remove(Buff buff) {
 
         buffs.remove(buff);
+        if (buff instanceof ShieldBuff) needsShieldUpdate = true;
         Actor.remove(buff);
 
         return true;
