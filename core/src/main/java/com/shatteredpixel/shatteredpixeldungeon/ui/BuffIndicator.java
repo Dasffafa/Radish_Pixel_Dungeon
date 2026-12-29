@@ -79,6 +79,7 @@ public class BuffIndicator extends Component {
 	public static final String FURY = "fury";
 	public static final String HERB_HEALING = "herb_healing";
 	public static final String ARMOR = "armor";
+	public static final String ROYAL_BOND = "royal_bond";
 	public static final String HEART = "heart";
 	public static final String LIGHT = "light";
 	public static final String CRIPPLE = "cripple";

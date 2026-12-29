@@ -9,6 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.Ratmogrify;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing.KingDamager;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Artillerist;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.ClusteredSkeleton;
@@ -40,13 +41,15 @@ import java.util.WeakHashMap;
 public class KingAltars extends Blob {
 
 	private static final int DURATION = 50;
-	private static final int RADIUS = 2;
+	private static final int RADIUS = 1;
+	private static final int FLESH_LIMIT = 3;
 	private static final int NONE = 0, STRIP = 1, FLESH = 2;
 
 	private int owner;
 	private int turns, cooldown, sacrifices;
 	private int pendingBones, pendingClusters;
 	private volatile int warning;
+	private int[] fleshTargets = new int[0];
 	boolean clearing;
 	private final HashSet<Integer> crystalClaims = new HashSet<>();
 	private final Set<Mob> counted = Collections.newSetFromMap(new WeakHashMap<>());
@@ -58,6 +61,7 @@ public class KingAltars extends Blob {
 		bundle.put("turns", turns);
 		bundle.put("cooldown", cooldown);
 		bundle.put("warning", warning);
+		if (warning == FLESH) bundle.put("flesh_targets", fleshTargets);
 		bundle.put("sacrifices", sacrifices);
 		bundle.put("bones", pendingBones);
 		bundle.put("clusters", pendingClusters);
@@ -74,6 +78,7 @@ public class KingAltars extends Blob {
 		turns = volume > 0 ? bundle.getInt("turns") : 0;
 		cooldown = bundle.getInt("cooldown");
 		warning = turns > 0 ? bundle.getInt("warning") : NONE;
+		if (warning == FLESH && bundle.contains("flesh_targets")) fleshTargets = bundle.getIntArray("flesh_targets");
 		sacrifices = bundle.getInt("sacrifices");
 		pendingBones = bundle.getInt("bones");
 		pendingClusters = bundle.getInt("clusters");
@@ -138,17 +143,25 @@ public class KingAltars extends Blob {
 		if (!fire.targets(STRIP).isEmpty()) fire.warning = STRIP;
 		else {
 			ArrayList<Mob> skeletons = fire.targets(FLESH);
-			if (skeletons.size() <= 3) return false;
+			if (skeletons.size() <= FLESH_LIMIT) return false;
+			fire.selectSkeletons(skeletons);
 			fire.warning = FLESH;
-			for (Mob skeleton : skeletons) {
-				if (Dungeon.level.heroFOV[skeleton.pos]) CellEmitter.get(skeleton.pos).burst(SacrificialParticle.FACTORY, 8);
-			}
 		}
 		GLog.w(Messages.get(fire, fire.warning == STRIP ? "strip" : "flesh"));
 		fire.showWarning(king);
 		Dungeon.hero.interrupt();
 		king.spendWarningTurn();
 		return true;
+	}
+
+	private void selectSkeletons(ArrayList<Mob> skeletons) {
+		fleshTargets = new int[FLESH_LIMIT];
+		for (int i = 0; i < FLESH_LIMIT; i++) fleshTargets[i] = skeletons.remove(Random.Int(skeletons.size())).id();
+	}
+
+	private boolean chosen(Mob mob) {
+		for (int id : fleshTargets) if (mob.id() == id) return true;
+		return false;
 	}
 
 	void showWarning(DwarfKing king) {
@@ -158,10 +171,16 @@ public class KingAltars extends Blob {
 			king.showWarningCells(cells, () -> warning == STRIP);
 		} else if (warning == FLESH && king.sprite != null) {
 			king.sprite.showStatus(CharSprite.WARNING, Messages.get(this, "flesh_title"));
+			for (int id : fleshTargets) {
+				Actor target = Actor.findById(id);
+				if (target instanceof Mob && Dungeon.level.heroFOV[((Mob) target).pos]) {
+					CellEmitter.get(((Mob) target).pos).burst(SacrificialParticle.FACTORY, 8);
+				}
+			}
 		}
 	}
 
-	// 只枚举王座厅内可达的中心，成对比较而非先贪心选第一片。平手时尽量多覆盖地面。
+	// 枚举王座厅内互不重叠的三片祭坛。优先覆盖更多单位，同分时多覆盖地面。
 	private boolean place(DwarfKing king) {
 		Level level = Dungeon.level;
 		boolean[] floor = new boolean[level.length()];
@@ -180,27 +199,33 @@ public class KingAltars extends Blob {
 		}
 
 		int[] score = new int[floor.length];
-		int best = -1, first = -1, second = -1;
+		int best = -1, first = -1, second = -1, third = -1;
 		for (int i = 0; i < cells.size(); i++) {
 			int a = cells.get(i);
 			for (int cell : cells) {
 				if (level.distance(a, cell) > RADIUS) continue;
 				Char ch = Actor.findChar(cell);
-				score[a] += ch != null && ch.alignment != Char.Alignment.NEUTRAL ? 100 : 1;
+				score[a] += ch != null && ch.alignment != Char.Alignment.NEUTRAL && !rat(ch) ? 100 : 1;
 			}
 			for (int j = 0; j < i; j++) {
 				int b = cells.get(j);
-				if (level.distance(a, b) > 2 * RADIUS && score[a] + score[b] > best) {
+				if (level.distance(a, b) <= 2 * RADIUS) continue;
+				for (int k = 0; k < j; k++) {
+					int c = cells.get(k);
+					int total = score[a] + score[b] + score[c];
+					if (total <= best || level.distance(a, c) <= 2 * RADIUS || level.distance(b, c) <= 2 * RADIUS) continue;
 					first = a;
 					second = b;
-					best = score[a] + score[b];
+					third = c;
+					best = total;
 				}
 			}
 		}
-		if (second < 0) return false;
+		if (third < 0) return false;
 		fullyClear();
 		for (int cell : cells) {
-			if (level.distance(first, cell) <= RADIUS || level.distance(second, cell) <= RADIUS) {
+			if (level.distance(first, cell) <= RADIUS || level.distance(second, cell) <= RADIUS
+					|| level.distance(third, cell) <= RADIUS) {
 				seed(level, cell, 1);
 			}
 		}
@@ -235,17 +260,22 @@ public class KingAltars extends Blob {
 		return mob instanceof Skeleton || mob instanceof ClusteredSkeleton;
 	}
 
+	private static boolean rat(Char ch) {
+		return ch instanceof Rat || ch instanceof Ratmogrify.TransmogRat;
+	}
+
 	private static boolean combatant(Mob mob) {
 		return mob.alignment != Char.Alignment.NEUTRAL && !(mob instanceof DriedRose.GhostHero)
+				&& !rat(mob)
 				&& !mob.properties.contains(Char.Property.BOSS) && !mob.properties.contains(Char.Property.MINIBOSS);
 	}
 
 	public static void onDeath(Mob mob) {
 		if (!(Dungeon.level instanceof CityBossLevel)) return;
 		KingAltars fire = (KingAltars) Dungeon.level.blobs.get(KingAltars.class);
-		if (fire == null || fire.clearing || !combatant(mob) || mob.isAlive() || !fire.counted.add(mob)) return;
+		if (fire == null || fire.clearing || mob.isAlive() || !fire.counted.add(mob)) return;
 		if (fire.crystalClaims.remove(mob.id())) DwarfKing.rollFlashCrystal(mob.pos);
-		if (fire.turns <= 0 || skeleton(mob)) return;
+		if (fire.turns <= 0 || !combatant(mob) || skeleton(mob)) return;
 		fire.pendingBones++;
 		if (fire.contains(mob.pos)) fire.sacrifice();
 	}
@@ -295,30 +325,69 @@ public class KingAltars extends Blob {
 
 	private boolean resolve(int spell) {
 		ArrayList<Mob> targets = targets(spell);
-		if (spell == FLESH && targets.size() <= 3) return false;
+		if (spell == FLESH) {
+			if (targets.size() <= FLESH_LIMIT) return false;
+			// 旧档可能在全场受肉的预警中。新预警锁定三个目标，落空时不临时换人。
+			if (fleshTargets.length == 0) selectSkeletons(new ArrayList<>(targets));
+			targets.removeIf(mob -> !chosen(mob));
+			fleshTargets = new int[0];
+		}
 		boolean changed = false;
 		for (Mob old : targets) {
-			if (!Dungeon.level.mobs.contains(old) || !old.isActive()) continue;
-			int cell = old.pos;
-			// 变身不走死亡链。先取下破盾标记，避免放逐旧身体时提前扣盾。
-			KingDamager mark = old.buff(KingDamager.class);
-			if (mark != null) old.remove(mark);
-			old.banish();
-			if (Dungeon.level.mobs.contains(old)) {
-				if (mark != null) Buff.affect(old, KingDamager.class);
-				continue;
+			if (replace(old, spell == STRIP ? new Bones() : incarnate())) {
+				if (spell == STRIP) sacrifice();
+				changed = true;
 			}
-			Mob next = spell == STRIP ? new Bones() : incarnate();
-			if (crystalClaims.remove(old.id()) || old instanceof DwarfKing.DKGhoul || old instanceof DwarfKing.DKWarlock
-					|| old instanceof DwarfKing.DKMonk || old instanceof DwarfKing.DKGolem) {
-				crystalClaims.add(next.id());
-			}
-			if (spell == STRIP) sacrifice();
-			spawn(next, cell, mark);
-			changed = true;
 		}
 		if (changed) Sample.INSTANCE.play(Assets.Sounds.BONES);
 		return changed;
+	}
+
+	public static boolean canRatify(Mob mob) {
+		return mob != null && mob.alignment == Char.Alignment.ENEMY && combatant(mob)
+				&& mob.isActive() && mob.HP > 0 && !mob.isInvulnerable(Ratmogrify.class)
+				&& Dungeon.level.mobs.contains(mob)
+				&& Actor.findChar(mob.pos) == mob && Dungeon.level.heroFOV[mob.pos]
+				&& mob.sprite != null && mob.sprite.visible;
+	}
+
+	public static boolean ratifyPair(Mob first, Mob second) {
+		KingAltars fire = (KingAltars) Dungeon.level.blobs.get(KingAltars.class);
+		// 放逐任一只都会刷新视野。以确认时的视野为准，两只一起校验。
+		if (fire == null || first == second || !canRatify(first) || !canRatify(second)) return false;
+		return fire.replace(first, new CourtRat()) && fire.replace(second, new CourtRat());
+	}
+
+	public static boolean befriend(Mob mob) {
+		KingAltars fire = (KingAltars) Dungeon.level.blobs.get(KingAltars.class);
+		if (fire == null || !canRatify(mob)) return false;
+		Companion ally = new Companion();
+		ally.setup(mob);
+		ally.makeAlly();
+		return fire.replace(mob, ally);
+	}
+
+	// 敌对变身继承破盾和闪晶资格。倒戈时照常解除联结，不把护盾留在友军身上。
+	private boolean replace(Mob old, Mob next) {
+		if (!Dungeon.level.mobs.contains(old) || !old.isActive()) return false;
+		int cell = old.pos;
+		boolean hostile = next.alignment == Char.Alignment.ENEMY;
+		KingDamager mark = hostile ? old.buff(KingDamager.class) : null;
+		if (mark != null) {
+			old.remove(mark);
+			mark.fx(false);
+		}
+		old.banish();
+		if (Dungeon.level.mobs.contains(old)) {
+			if (mark != null) Buff.affect(old, KingDamager.class);
+			return false;
+		}
+		if (crystalClaims.remove(old.id()) || old instanceof DwarfKing.DKGhoul || old instanceof DwarfKing.DKWarlock
+				|| old instanceof DwarfKing.DKMonk || old instanceof DwarfKing.DKGolem) {
+			if (hostile) crystalClaims.add(next.id());
+		}
+		spawn(next, cell, mark);
+		return true;
 	}
 
 	private void spawn(Mob mob, int cell, KingDamager mark) {
@@ -354,7 +423,8 @@ public class KingAltars extends Blob {
 		if (Dungeon.level.blobs.get(KingAltars.class) != this) return;
 		Dungeon.level.blobs.remove(KingAltars.class);
 		for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
-			if (mob instanceof Vessel && mob.alignment == Char.Alignment.ENEMY) mob.banish();
+			if (mob instanceof CourtRat || mob instanceof Companion
+					|| (mob instanceof Vessel && mob.alignment == Char.Alignment.ENEMY)) mob.banish();
 		}
 	}
 
@@ -365,6 +435,14 @@ public class KingAltars extends Blob {
 		mob.properties.add(Char.Property.BOSS_MINION);
 		mob.maxLvl = -2;
 		mob.EXP = 0;
+	}
+
+	public static class CourtRat extends Rat implements Vessel {
+		{ bind(this); }
+	}
+
+	public static class Companion extends Ratmogrify.TransmogRat implements Vessel {
+		{ bind(this); }
 	}
 
 	public static class Bones extends Skeleton implements Vessel {

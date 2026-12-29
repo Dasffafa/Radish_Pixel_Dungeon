@@ -33,8 +33,10 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RatKing;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.RatKingsGift;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.CityPainter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
@@ -131,6 +133,8 @@ public class CityBossLevel extends Level {
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
 		impShop = (ImpShopRoom) bundle.get( IMP_SHOP );
+		// 兼容已生成但尚未封门的旧王座层。开战或完成后不再补发道具。
+		if (awaitingKing()) addRatKing();
 		if (map[topDoor] != Terrain.LOCKED_DOOR && Imp.Quest.earnedShop() && !impShop.shopSpawned()){
 			spawnShop();
 		}
@@ -260,6 +264,28 @@ public class CityBossLevel extends Level {
 
 	@Override
 	protected void createMobs() {
+		if (awaitingKing()) addRatKing();
+	}
+
+	public boolean awaitingKing() {
+		return getClass() == CityBossLevel.class && !locked && map[topDoor] == Terrain.LOCKED_DOOR;
+	}
+
+	private void addRatKing() {
+		for (Mob mob : mobs) if (mob instanceof RatKing && ((RatKing) mob).atCourt()) return;
+		int entrance = entrance();
+		int w = width();
+		// 留出楼梯正上方的必经通道，旧档四个角被占时再试前厅两侧。
+		for (int offset : new int[]{1 - w, -1 - w, 1 + w, -1 + w, w, 2 - w, -2 - w, 2 + w, -2 + w, 2, -2}) {
+			int cell = entrance + offset;
+			if (!passable[cell] || findMob(cell) != null || heaps.get(cell) != null
+					|| (Dungeon.hero != null && Dungeon.hero.pos == cell)) continue;
+			RatKing visitor = new RatKing();
+			visitor.waitAtCourt();
+			visitor.pos = cell;
+			mobs.add(visitor);
+			return;
+		}
 	}
 
 	public Actor addRespawner() {
@@ -288,7 +314,7 @@ public class CityBossLevel extends Level {
 		for (int i : PathFinder.NEIGHBOURS8){
 			int cell = entrance() + i;
 			if (passable[cell]
-					&& Actor.findChar(cell) == null
+					&& findMob(cell) == null && Actor.findChar(cell) == null
 					&& (!Char.hasProp(ch, Char.Property.LARGE) || openSpace[cell])){
 				candidates.add(cell);
 			}
@@ -434,6 +460,7 @@ public class CityBossLevel extends Level {
 	public void unseal() {
 		super.unseal();
 
+		if (getClass() == CityBossLevel.class) RatKingsGift.finishBattle();
 		set( bottomDoor, Terrain.DOOR );
 		GameScene.updateMap( bottomDoor );
 

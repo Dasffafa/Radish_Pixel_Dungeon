@@ -341,6 +341,8 @@ public enum MobBestiary {
         classConversions.put(DwarfKing.DKWarlock.class,        Warlock.class);
         classConversions.put(DwarfKing.DKMonk.class,           Monk.class);
         classConversions.put(DwarfKing.DKGolem.class,          Golem.class);
+        classConversions.put(KingAltars.CourtRat.class,        Rat.class);
+        classConversions.put(KingAltars.Companion.class,       Rat.class);
         classConversions.put(KingAltars.Bones.class,           Skeleton.class);
         classConversions.put(KingAltars.Fragment.class,        Skeleton.class);
         classConversions.put(KingAltars.BoneHeap.class,        ClusteredSkeleton.class);

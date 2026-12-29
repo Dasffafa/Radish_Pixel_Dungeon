@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.KingAltars;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.ClusteredSkeleton;
@@ -110,23 +111,23 @@ public class KingRituals implements Scenario {
 		enter(h);
 		h.world("在王座南北各聚集三个单位", () -> {
 			for (int dy : new int[]{-3, 3}) for (int dx = -1; dx <= 1; dx++) {
-				put(new Rat(), CityBossLevel.throne + dy * Dungeon.level.width() + dx);
+				put(new Gnoll(), CityBossLevel.throne + dy * Dungeon.level.width() + dx);
 			}
 		});
 		advance(h, 1);
-		h.world("两片火焰覆盖南北两群，范围外另有四具骷髅", () -> {
+		h.world("三片火焰覆盖南北两群，范围外另有四具骷髅", () -> {
 			h.require(fire() != null && fire().volume > 0, "首回合点火");
 			h.check(king().description().startsWith(fire().tileDesc()) && !king().journalDesc().contains(fire().tileDesc()),
 					"检视先显示当前祭坛进度，图鉴不带本场倒计时");
-			h.check(value("turns") == 50 && fire().volume <= 50 && fire().volume > 25,
-					"点火当回合保留50回合，两片范围共有 " + fire().volume + " 格地面");
-			for (Mob mob : Dungeon.level.mobs) if (mob instanceof Rat) {
+			h.check(value("turns") == 50 && fire().volume <= 27 && fire().volume > 18,
+					"点火当回合保留50回合，三片范围共有 " + fire().volume + " 格地面");
+			for (Mob mob : Dungeon.level.mobs) if (mob instanceof Gnoll) {
 				h.check(fire().cur[mob.pos] == 1, "密集区单位位于祭坛 " + mob.pos);
 			}
 			for (int i = 0; i < 4; i++) put(new Skeleton(), free(false));
 		});
 		advance(h, 1);
-		h.check(h.get(() -> value("warning") == 1 && marks() > 0 && count(Rat.class) == 6),
+		h.check(h.get(() -> value("warning") == 1 && marks() > 0 && count(Gnoll.class) == 6),
 				"脱骨优先于受肉，预警期间没有提前变身");
 		h.screenshot("strip-warning");
 		h.saveAndReload();
@@ -134,19 +135,22 @@ public class KingRituals implements Scenario {
 		int kills = h.get(() -> Statistics.enemiesSlain);
 		h.world("读档后撤走一个目标，留下一个战斗盟友和必要角色", () -> {
 			h.check(value("warning") == 1 && marks() > 0 && value("turns") == 49, "重建范围、预警与剩余时间");
-			moveMob(find(Rat.class), free(false));
-			for (Mob mob : Dungeon.level.mobs) if (mob instanceof Rat && fire().cur[mob.pos] > 0) {
+			moveMob(find(Gnoll.class), free(false));
+			for (Mob mob : Dungeon.level.mobs) if (mob instanceof Gnoll && fire().cur[mob.pos] > 0) {
 				mob.alignment = Char.Alignment.ALLY;
 				break;
 			}
 			put(new Ghost(), free(true));
+			put(new Rat(), free(true));
 		});
 		advance(h, 1);
 		h.world("五个目标变身，多出一个聚合骷髅名额", () -> {
-			h.check(count(KingAltars.Bones.class) == 5 && count(Rat.class) == 1 && count(Ghost.class) == 1
-					&& count(DwarfKing.class) == 1 && Dungeon.hero.isAlive(), "撤离者、必要角色、英雄和国王均保留");
+			h.check(count(KingAltars.Bones.class) == 5 && count(Gnoll.class) == 1 && count(Ghost.class) == 1 && count(Rat.class) == 1
+					&& count(DwarfKing.class) == 1 && Dungeon.hero.isAlive(), "撤离者、老鼠、必要角色、英雄和国王均保留");
 			h.check(value("sacrifices") == 1 && value("pendingClusters") == 1 && value("pendingBones") == 0
 					&& Statistics.enemiesSlain == kills, "变身不触发死亡或额外普通骷髅");
+			find(Rat.class).die(Dungeon.hero);
+			h.check(value("pendingBones") == 0 && value("sacrifices") == 1, "老鼠死亡不重生也不献祭");
 			for (Mob mob : Dungeon.level.mobs) if (mob instanceof Skeleton) hold(mob);
 			Reflect.set(fire(), "cooldown", 0);
 		});
@@ -169,15 +173,28 @@ public class KingRituals implements Scenario {
 		});
 		advance(h, 1);
 		h.check(h.get(() -> value("warning") == 2), "恰好四具骷髅时开始受肉");
+		int beforeFlesh = h.get(() -> Statistics.enemiesSlain);
+		int[] selected = h.get(() -> (int[]) Reflect.get(fire(), "fleshTargets"));
+		h.check(selected.length == 3 && java.util.Arrays.stream(selected).distinct().count() == 3, "受肉只选三具不同的骷髅");
 		h.saveAndReload();
+		h.check(h.get(() -> java.util.Arrays.equals(selected, (int[]) Reflect.get(fire(), "fleshTargets"))), "预警读档不重新选择");
 		advance(h, 1);
-		h.world("受肉覆盖全层并静默移除聚合骷髅", () -> {
-			h.check(count(Skeleton.class) == 0 && count(ClusteredSkeleton.class) == 0
-					&& count(KingAltars.Vessel.class) == 4 && items(BonePile.class) == 0
-					&& Statistics.enemiesSlain == kills, "没有骨爆、分裂、掉落和击杀记录");
-			for (Mob mob : Dungeon.level.mobs) if (mob instanceof KingAltars.Vessel) hold(mob);
+		h.world("四只里只转化三只，剩下一只保留", () -> {
+			h.check(count(Skeleton.class) + count(ClusteredSkeleton.class) == 1
+					&& items(BonePile.class) == 0 && Statistics.enemiesSlain == beforeFlesh, "没有骨爆、分裂、掉落和击杀记录");
+			int soldiers = 0;
+			for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
+				if (mob instanceof Skeleton || mob instanceof ClusteredSkeleton) {
+					h.check(java.util.Arrays.stream(selected).noneMatch(id -> id == mob.id()), "幸存者不在预警中");
+					mob.banish();
+				} else if (mob instanceof KingAltars.Vessel) {
+					hold(mob);
+					soldiers++;
+				}
+			}
+			h.check(soldiers == 3, "受肉至多转化三具骷髅");
 			king().state = king().PASSIVE;
-			find(Rat.class).die(Dungeon.hero);
+			find(Gnoll.class).die(Dungeon.hero);
 			h.check(value("pendingBones") == 1 && value("sacrifices") == 1, "祭坛外的普通死亡只招骷髅");
 			boolean[] open = Dungeon.level.passable;
 			try {

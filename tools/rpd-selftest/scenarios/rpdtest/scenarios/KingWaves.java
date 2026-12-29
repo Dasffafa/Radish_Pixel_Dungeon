@@ -10,7 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing.KingDamage
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.KingAltars;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Skeleton;
 import com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Viscosity;
@@ -122,6 +122,11 @@ public class KingWaves implements Scenario {
 		});
 		advance(h, 1);
 		h.check(h.get(() -> value("warning") == 2), "二阶段受肉预警");
+		h.world("固定受肉的三个目标之一为带王盾联结的骷髅", () -> {
+			int id = Actor.findChar(cell).id();
+			int[] selected = Reflect.get(fire(), "fleshTargets");
+			if (java.util.Arrays.stream(selected).noneMatch(v -> v == id)) selected[0] = id;
+		});
 		advance(h, 1);
 		h.saveAndReload();
 		h.world("受肉后击杀一次并重复移除旧标记", () -> {
@@ -159,7 +164,7 @@ public class KingWaves implements Scenario {
 			h.checkFatal(phase() == 3 && settled[0] == minions && king().HP == (challenge ? 100 : 50)
 					&& BossHealthBar.isBleeding(king()), "共结算 " + settled[0] + "/" + minions + " 名爪牙，破盾且恢复行动");
 			ready();
-			put(new Rat(), free(true));
+			put(new Gnoll(), free(true));
 		});
 		advance(h, 1);
 		h.check(h.get(() -> value("warning") == 1), "三阶段仍会蓄力脱骨");

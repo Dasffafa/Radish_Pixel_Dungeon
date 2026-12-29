@@ -79,6 +79,8 @@ public class Statistics {
 	public static boolean DM300MustBoss = false;
 	// 负数表示典狱长尚未落败。解锁后按本局的总回合计时，丢下或换一台控制器也不重置。
 	public static float controllerReadyAt = -1;
+	// 普通十字架复活会重建王座厅，已领取的赠礼仍属于本局。
+	public static boolean ratKingGiftClaimed;
 	
 	public static void reset() {
 
@@ -88,6 +90,7 @@ public class Statistics {
 		gnollMustBoss = false;
 		DM300MustBoss = false;
 		controllerReadyAt = -1;
+		ratKingGiftClaimed = false;
 
 		RectorGetHP = false;
 		
@@ -182,6 +185,7 @@ public class Statistics {
 	private static final String GETRECTOR_HP		        = "getrector_hp";
 	
 	static final String CONTROLLER_READY = "controller_ready";
+	private static final String RAT_KING_GIFT = "rat_king_gift";
 
 	public static void storeInBundle( Bundle bundle ) {
 		bundle.put( GOLD,	goldCollected );
@@ -232,6 +236,7 @@ public class Statistics {
 		bundle.put(GNOLL_BOSS_KILL, gnollMustBoss);
 		bundle.put(DM300_MUST,DM300MustBoss);
 		bundle.put(CONTROLLER_READY, controllerReadyAt);
+		bundle.put(RAT_KING_GIFT, ratKingGiftClaimed);
 
 		bundle.put(GETRECTOR_HP, RectorGetHP);
 
@@ -291,6 +296,7 @@ public class Statistics {
 		gnollMustBoss = bundle.getBoolean(GNOLL_BOSS_KILL);
 		DM300MustBoss = bundle.getBoolean(DM300_MUST);
 		controllerReadyAt = bundle.contains(CONTROLLER_READY) ? bundle.getFloat(CONTROLLER_READY) : -1;
+		ratKingGiftClaimed = bundle.getBoolean(RAT_KING_GIFT);
 
 		RectorGetHP	   = bundle.getBoolean(GETRECTOR_HP);
 

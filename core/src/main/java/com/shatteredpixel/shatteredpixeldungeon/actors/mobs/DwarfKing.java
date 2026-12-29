@@ -68,6 +68,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.KingSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIcon;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Game;
@@ -547,6 +548,7 @@ public class DwarfKing extends Mob {
 				Barrier extra = buff(Barrier.class);
 				if (extra != null) extra.detach();
 				Buff.affect(this, DKBarrior.class).setShield(fullWaveShield());
+				GLog.w(Messages.get(this, "break_shield", SHIELD_PER_SUBJECT));
 				for (Summoning s : buffs(Summoning.class)) {
 					s.detach();
 				}
@@ -912,6 +914,49 @@ public class DwarfKing extends Mob {
 	}
 
 	public static class KingDamager extends Buff {
+
+		private volatile BuffIcon badge;
+
+		@Override
+		public String icon() {
+			return BuffIndicator.ROYAL_BOND;
+		}
+
+		@Override
+		public String desc() {
+			return Messages.get(this, "desc", SHIELD_PER_SUBJECT);
+		}
+
+		@Override
+		public void fx(boolean on) {
+			if (!on) {
+				badge = null;
+				return;
+			}
+			CharSprite owner = target.sprite;
+			if (owner == null) return;
+			Game.runOnRenderThread(() -> {
+				if (owner != target.sprite || target.buff(KingDamager.class) != this) return;
+				BuffIcon icon = new BuffIcon(icon(), false) {
+					@Override
+					public void update() {
+						super.update();
+						if (badge != this || !owner.alive || owner != target.sprite) {
+							killAndErase();
+							return;
+						}
+						// 尸鬼倒地时保留联结，起身后才重新显示。
+						visible = owner.visible && owner.parent != null && target.HP > 0 && target.alignment == Alignment.ENEMY;
+						x = Math.round(owner.x + owner.width() / 2f) - 8;
+						y = Math.round(owner.y) - height() + 1;
+					}
+				};
+				icon.visible = false;
+				badge = icon;
+				GameScene.effect(icon);
+			});
+		}
+
 
 		@Override
 		public boolean act() {

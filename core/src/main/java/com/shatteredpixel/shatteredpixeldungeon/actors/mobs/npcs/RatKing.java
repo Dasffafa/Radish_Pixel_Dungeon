@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -34,7 +35,10 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Snake;
 import com.shatteredpixel.shatteredpixeldungeon.custom.messages.M;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.RatKingsGift;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RatKingSprite;
@@ -43,7 +47,9 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Holiday;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoArmorAbility;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndQuest;
 import com.watabou.noosa.Game;
+import com.watabou.utils.Bundle;
 
 public class RatKing extends NPC {
 
@@ -51,6 +57,30 @@ public class RatKing extends NPC {
 		spriteClass = RatKingSprite.class;
 
 		state = SLEEPING;
+	}
+
+	private boolean atCourt;
+
+	public boolean atCourt() {
+		return atCourt;
+	}
+
+	public void waitAtCourt() {
+		atCourt = true;
+		state = PASSIVE;
+		properties.add(Property.IMMOVABLE);
+	}
+
+	@Override
+	public void storeInBundle(Bundle bundle) {
+		super.storeInBundle(bundle);
+		if (atCourt) bundle.put("at_court", true);
+	}
+
+	@Override
+	public void restoreFromBundle(Bundle bundle) {
+		super.restoreFromBundle(bundle);
+		if (bundle.getBoolean("at_court")) waitAtCourt();
 	}
 
 	@Override
@@ -88,7 +118,7 @@ public class RatKing extends NPC {
 	@Override
 	protected void onAdd() {
 		super.onAdd();
-		if (firstAdded && Dungeon.ruleDepth() != 5){
+		if (firstAdded && !atCourt && Dungeon.ruleDepth() != 5){
 			yell(Messages.get(this, "confused"));
 		}
 	}
@@ -100,6 +130,11 @@ public class RatKing extends NPC {
 
 	@Override
 	protected boolean act() {
+		if (atCourt) {
+			throwItems();
+			spend(TICK);
+			return true;
+		}
 		if (Dungeon.ruleDepth() < 5){
 			if (pos == Dungeon.level.exit()){
 				destroy();
@@ -129,6 +164,10 @@ public class RatKing extends NPC {
 		}
 
 		KingsCrown crown = Dungeon.hero.belongings.getItem(KingsCrown.class);
+		if (atCourt && crown == null && Dungeon.level instanceof CityBossLevel && ((CityBossLevel) Dungeon.level).awaitingKing()) {
+			offerGift(Dungeon.hero);
+			return true;
+		}
 		if (state == SLEEPING) {
 			notice();
 			yell( Messages.get(this, "not_sleeping") );
@@ -178,6 +217,28 @@ public class RatKing extends NPC {
 			yell( Messages.get(this, "what_is_it") );
 		}
 		return true;
+	}
+
+	private void offerGift(Hero hero) {
+		String line = "reminder";
+		if (!Statistics.ratKingGiftClaimed) {
+			RatKingsGift gift = new RatKingsGift();
+			if (gift.collect(hero.belongings.backpack)) {
+				Statistics.ratKingGiftClaimed = true;
+				line = "gift";
+				GameScene.pickUp(gift, pos);
+				Bomb bombs = new Bomb();
+				bombs.quantity(2);
+				if (!bombs.collect(hero.belongings.backpack)) {
+					Dungeon.level.drop(bombs, hero.pos).sprite.drop(pos);
+					line = "gift_floor";
+				}
+			} else {
+				line = "full";
+			}
+		}
+		String text = Messages.get(this, line);
+		Game.runOnRenderThread(() -> GameScene.show(new WndQuest(this, text)));
 	}
 
 	@Override
