@@ -94,11 +94,18 @@ public class WarlockSpirits implements Scenario {
 		h.gotoLevel(3, TestArenaLevel.class);
 		h.world("开阔入口", () -> arrival(h, 3));
 		int cell = Arena.c(15, 10);
+		h.fillTerrain(16, 1, 16, 19, Terrain.WALL);
+		int hidden = Arena.c(18, 10);
+		Rat sleeper = h.spawn(new Rat(), hidden);
 		Rat rat = Arena.dummy(h, cell);
 		h.world("两只怨灵依次战死", () -> {
 			h.require(rat.alignment == Char.Alignment.ENEMY && spirits().size() == 3, "三只怨灵和一个敌人");
 			spirits().get(0).die(rat);
 			stats(h, cell, 3);
+			h.require(sleeper.state == sleeper.SLEEPING && !Dungeon.level.heroFOV[hidden], "墙后的老鼠仍在睡觉");
+			sleeper.state.act(false, false);
+			h.check(sleeper.state == sleeper.SLEEPING && sleeper.buff(CorruptSpiritDebuff.class).getAmount() == 3,
+					"怨灵削弱隔墙的睡怪但不惊醒它");
 			spirits().get(0).die(rat);
 			stats(h, cell, 6);
 		});
@@ -109,6 +116,11 @@ public class WarlockSpirits implements Scenario {
 			Mob enemy = Dungeon.level.findMob(cell);
 			spirits().get(0).die(enemy);
 			stats(h, cell, 9);
+			Mob hiddenRat = Dungeon.level.findMob(hidden);
+			hiddenRat.state = hiddenRat.SLEEPING;
+			hiddenRat.state.act(false, false);
+			h.check(hiddenRat.state == hiddenRat.SLEEPING && hiddenRat.buff(CorruptSpiritDebuff.class).getAmount() == 9,
+					"重载与叠加均不惊醒隔墙睡怪");
 			HitCheckEvent both = new HitCheckEvent(enemy, enemy, false, null, null, 4, 5);
 			EventManager.emit(both);
 			h.check(both.getAccuracy() == 0 && both.getEvasion() == 0, "精准和闪避最低降到零");

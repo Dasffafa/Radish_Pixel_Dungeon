@@ -1,14 +1,11 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HealingBlocked;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
-import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HealingBlocked;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
@@ -17,16 +14,23 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasse
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidSunflower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidVines;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.TestArenaLevel;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndDruidSkills;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
+import com.watabou.noosa.Game;
+import com.watabou.utils.PathFinder;
+import java.util.List;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
-
-import java.util.List;
 
 public class DruidPlants implements Scenario {
 	public String describe() {
@@ -151,6 +155,50 @@ public class DruidPlants implements Scenario {
 		h.walkTo(cell);
 		h.check(h.heroPos() == cell, "移除后能走过原来的门格");
 		sharing(h);
+		arrival(h);
+	}
+
+	private void arrival(H h) {
+		h.gotoLevel(2, null);
+		int cell = h.get(() -> {
+			for (int offset : PathFinder.NEIGHBOURS8) {
+				int pos = Dungeon.hero.pos + offset;
+				if (Dungeon.level.passable[pos] && !Dungeon.level.solid[pos] && Dungeon.level.heroFOV[pos]
+						&& Actor.findChar(pos) == null) return pos;
+			}
+			return -1;
+		});
+		h.require(cell != -1, "入口旁有可用的落点");
+		h.world("在返程信标的落点种藤蔓", () -> {
+			Druid.gainEnergy(Dungeon.hero, 10);
+			h.require(Druid.summonVines(Dungeon.hero, cell), "成功在落点种植");
+		});
+		int kills = h.get(() -> Statistics.enemiesSlain);
+		h.gotoLevel(3, TestArenaLevel.class);
+		h.world("跨层返回原来的落点", () -> {
+			InterlevelScene.mode = InterlevelScene.Mode.RETURN;
+			InterlevelScene.returnDepth = 2;
+			InterlevelScene.returnBranchId = Branches.MAIN;
+			InterlevelScene.returnPos = cell;
+			Game.switchScene(InterlevelScene.class);
+		});
+		h.frames(5);
+		h.waitReady();
+		h.require(h.get(() -> Dungeon.depth == 2 && Dungeon.hero.pos == cell), "英雄落在信标格");
+		h.check(h.get(() -> Dungeon.level.findMob(cell) == null && Actor.findChar(cell) == Dungeon.hero),
+				"跨层落点没有英雄与植物叠格");
+		h.check(h.get(() -> {
+			for (Mob mob : Dungeon.level.mobs) {
+				if (mob instanceof DruidVines) {
+					return Dungeon.level.passable[mob.pos] && !Dungeon.level.avoid[mob.pos]
+							&& Actor.findChar(mob.pos) == mob && mob.pos != cell;
+				}
+			}
+			return false;
+		}), "藤蔓移栽到空地并继续扎根");
+		h.saveAndReload();
+		h.check(h.get(() -> Dungeon.hero.pos == cell && Dungeon.level.findMob(cell) == null
+				&& Statistics.enemiesSlain == kills), "读档后落点仍然空出，未触发击杀");
 	}
 
 	private void sharing(H h) {

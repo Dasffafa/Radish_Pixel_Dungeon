@@ -133,11 +133,8 @@ public class CorruptSpirit extends Mob {
 
 	public static class CorruptSpiritDebuff extends Buff {
 		private static final String AMOUNT = "amount";
+		// 全层标记保持中性，避免怨灵死亡惊醒视野外的睡怪。
 		private int amount;
-
-		{
-			type = buffType.NEGATIVE;
-		}
 
 		public int getAmount() {
 			return amount;

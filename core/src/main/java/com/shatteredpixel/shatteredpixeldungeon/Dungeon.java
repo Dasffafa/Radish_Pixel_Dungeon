@@ -37,6 +37,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.SpiritHawk;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.LoyalServants;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidPlant;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Deviloon;
@@ -676,6 +678,13 @@ public class Dungeon {
 
 		if (hero.buff(AscensionChallenge.class) != null){
 			hero.buff(AscensionChallenge.class).onLevelSwitch();
+		}
+
+		// 旧档、楼梯或信标的到达点可能被扎根的植物占用。先腾出落点，再放置跟随的队友。
+		Mob rooted = level.findMob(pos);
+		if (rooted instanceof DruidPlant) {
+			rooted.pos = LoyalServants.findSpace(level, pos, rooted);
+			if (rooted.pos == pos) level.mobs.remove(rooted);
 		}
 
 		Mob.restoreAllies( level, pos );
