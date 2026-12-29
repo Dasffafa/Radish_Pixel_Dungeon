@@ -137,7 +137,7 @@ public abstract class BossSprite extends MobSprite {
 	}
 
 	// 弹道只负责表现，延后绘制的子弹不再结算伤害，也不持有行动回调。
-	public static void tracer(CharSprite shooter, int cell, int index) {
+	public static ColorBlock tracer(CharSprite shooter, int cell, int index) {
 		PointF start = shooter.center();
 		PointF end = DungeonTilemap.raisedTileCenterToWorld(cell);
 		float dx = end.x - start.x;
@@ -162,6 +162,7 @@ public abstract class BossSprite extends MobSprite {
 		bullet.visible = false;
 		bullet.angle = (float) Math.toDegrees(Math.atan2(dy, dx));
 		shooter.parent.add(bullet);
+		return bullet;
 	}
 
 	public static class Mech extends BossSprite {

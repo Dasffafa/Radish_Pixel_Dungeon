@@ -177,9 +177,13 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 		for (int cell : warningCells()) {
 			if (!level.insideMap(cell)) continue;
 			TargetedCell warning = warning(cell, valid);
-			warning.visible = level.heroFOV[cell];
+			warning.visible = warningVisible(cell);
 			sprite.parent.addToBack(warning);
 		}
+	}
+
+	protected boolean warningVisible(int cell) {
+		return Dungeon.level.heroFOV[cell];
 	}
 
 	protected TargetedCell warning(int cell, BooleanSupplier valid) {
@@ -187,7 +191,7 @@ public abstract class ChargingBoss extends RegionBoss implements IncomingDamageM
 			@Override
 			public void update() {
 				if (!valid.getAsBoolean()) killAndErase();
-				else visible = Dungeon.level.heroFOV[cell];
+				else visible = warningVisible(cell);
 			}
 		};
 		warning.alpha(0.7f);

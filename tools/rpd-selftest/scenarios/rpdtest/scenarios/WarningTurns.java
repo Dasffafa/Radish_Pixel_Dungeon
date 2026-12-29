@@ -55,11 +55,13 @@ public class WarningTurns implements Scenario {
 			advance(h, 2.25f);
 			h.world("每次新瞄准都要等玩家操作", () -> {
 				int bursts = Reflect.get(mech(), "bursts");
-				h.check(pending(mech()).equals("GUN") && bursts == remaining && marks() > 0,
+				h.check(pending(mech()).equals("GUN") && bursts == remaining,
 						"应剩 " + remaining + " 次，实际 " + bursts);
 				h.check(Math.abs(mech().cooldown() - remaining * 0.25f) < 0.01f,
 						"向上取整后剩余 " + mech().cooldown());
 			});
+			// 选点不等渲染，弹道播完才亮下一轮十字；不推进游戏回合。
+			h.check(h.waitUntil(() -> marks() > 0, 40), "本轮扫射预警在弹道结束后可见");
 			if (n == 2) h.saveAndReload();
 		}
 		advance(h, 1);

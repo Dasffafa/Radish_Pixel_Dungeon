@@ -1,6 +1,9 @@
 package rpdtest.scenarios;
 
+import com.watabou.noosa.ColorBlock;
+import com.watabou.noosa.Gizmo;
 import com.watabou.utils.Random;
+import java.util.List;
 import java.util.Arrays;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Senbon;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -19,6 +22,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import rpdtest.H;
+import rpdtest.HarnessGame;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
 import static rpdtest.scenarios.RegionBossSupport.*;
@@ -26,6 +30,14 @@ import static rpdtest.scenarios.RegionBossSupport.*;
 public class MechWeapons implements Scenario {
 	public String describe() { return "机枪连射、钩爪、炸弹引信、连锁引爆与王座挑战"; }
 	private static DwarfMech mech() { return find(DwarfMech.class); }
+
+	private static boolean bulletVisible() {
+		List<Gizmo> members = Reflect.get(mech().sprite.parent, "members");
+		for (Gizmo member : members) {
+			if (member instanceof ColorBlock && member.alive && member.visible) return true;
+		}
+		return false;
+	}
 
 	// 用实际抽点逻辑选出一个两条十字都覆盖英雄的预警，再交还给游戏推进回合。
 	static void overlap(H h, int center) {
@@ -83,7 +95,18 @@ public class MechWeapons implements Scenario {
 		h.check(h.get(() -> marks() > 5 && marks() <= 10), "标记两个十字的并集");
 		int aim = h.heroPos();
 		h.world("锁定可见英雄所在的交叠十字", () -> overlap(h, aim));
-		advance(h,1);
+		float previousSpeed = HarnessGame.timeScale;
+		h.timeScale(0.15f);
+		h.input("观察第一轮弹道", () -> Dungeon.hero.spendAndNext(1));
+		h.checkFatal(h.waitUntil(() -> bulletVisible() && (int)Reflect.get(mech(), "bursts") == 2, 300),
+				"第一轮弹道与下一轮瞄准并存");
+		h.check(h.get(() -> marks() == 0), "子弹飞行时不显示下一轮十字");
+		h.screenshot("burst-flight");
+		h.timeScale(1f);
+		h.waitReady();
+		h.check(h.waitUntil(() -> !bulletVisible() && marks() > 5, 60), "弹道结束重新显示十字");
+		h.screenshot("burst-retarget");
+		h.timeScale(previousSpeed);
 		h.world("首轮双发", () -> {
 			h.check("-2".equals(Dungeon.hero.buff(DwarfMech.Shredded.class).iconTextDisplay()),"首轮两次各减一点闪避");
 			h.check(mech().buff(DwarfMech.LockOn.class).desc().contains("40"), "校准说明显示当前加成");
