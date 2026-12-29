@@ -60,6 +60,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.N
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.AshKing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Endure;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM100;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidOakSage.OakAura;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Eye;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Frog;
@@ -1314,7 +1315,7 @@ public class Hero extends Char {
 
 		// 持武器时，武器和弹药的 delayFactor 已结算狂怒与剑舞。
 		float speed = weapon == null ? RingOfFuror.attackSpeedMultiplier(this) : 1f;
-		if (buff(com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidOakSage.OakAura.class) != null) speed *= 1.25f;
+		speed *= OakAura.attackSpeedMultiplier(this);
 
 		if (hasTalent(Talent.BOW_DULES) && (buff(SnipersMark.class) != null
 				|| Dungeon.level != null && Dungeon.level.mobs.stream().anyMatch(

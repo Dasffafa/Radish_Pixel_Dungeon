@@ -41,6 +41,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.TacticalThrowTalen4Battlemage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.AshKing;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidOakSage.OakAura;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
@@ -511,7 +512,13 @@ abstract public class MissileWeapon extends Weapon {
 
 	@Override
 	public float castDelay(Char user, int dst) {
-		return delayFactor(user) * (user instanceof Hero ? Talent.duelDanceMultiplier((Hero)user, false) : 1f);
+		float delay = delayFactor(user);
+		if (user instanceof Hero) {
+			// 短弓和投武直接结算投掷时间，不经过英雄的近战攻速计算。
+			delay *= Talent.duelDanceMultiplier((Hero)user, false);
+			delay /= OakAura.attackSpeedMultiplier(user);
+		}
+		return delay;
 	}
 
 	protected void rangedHit( Char enemy, int cell ){

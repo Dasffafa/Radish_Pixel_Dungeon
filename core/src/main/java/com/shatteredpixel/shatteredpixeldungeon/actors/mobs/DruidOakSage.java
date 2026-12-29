@@ -145,7 +145,11 @@ public class DruidOakSage extends Mob {
 		return false;
 	}
 
-	public static class OakAura extends FlavourBuff {}
+	public static class OakAura extends FlavourBuff {
+		public static float attackSpeedMultiplier(Char attacker) {
+			return attacker.buff(OakAura.class) == null ? 1f : 1.25f;
+		}
+	}
 
 	// 它的伤害和命中都是 0，出手打不出伤害，却要等一整段攻击动画放完才轮到别人行动。
 	// 身边有敌人时每回合都会卡上一秒左右，所以干脆不让它出手。
