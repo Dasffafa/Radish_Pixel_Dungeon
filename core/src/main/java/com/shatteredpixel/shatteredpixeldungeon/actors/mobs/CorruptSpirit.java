@@ -8,17 +8,14 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.LoyalServants;
+import com.shatteredpixel.shatteredpixeldungeon.events.HitCheckEvent;
+import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.WraithSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.utils.Bundle;
-import com.watabou.utils.PathFinder;
-import com.watabou.utils.Random;
-
-import java.util.ArrayList;
 
 public class CorruptSpirit extends Mob {
 
@@ -31,6 +28,7 @@ public class CorruptSpirit extends Mob {
 
 		flying = true;
 		alignment = Alignment.ALLY;
+		state = WANDERING;
 
 		properties.add(Property.UNDEAD);
 		properties.add(Property.INORGANIC);
@@ -70,7 +68,6 @@ public class CorruptSpirit extends Mob {
 	public void adjustStats(int level) {
 		this.level = level;
 		defenseSkill = 5 + level;
-		enemySeen = true;
 	}
 
 	@Override
@@ -84,32 +81,34 @@ public class CorruptSpirit extends Mob {
 		return true;
 	}
 
-	@Override
-	protected boolean act() {
-		// 怨灵死亡时降低怪物闪避和精准
-		if (!isAlive()) {
-			onDeath();
-		}
-		return super.act();
+	private static int lossPerDeath() {
+		int rank = Dungeon.hero == null ? 0 : Dungeon.hero.pointsInTalent(Talent.CORRUPT_SPIRIT);
+		if (rank <= 1) return rank;
+		return rank >= 4 ? 3 : 2;
 	}
 
 	@Override
 	public void die(Object cause) {
-		onDeath();
+		int loss = lossPerDeath();
+		if (loss > 0 && Dungeon.level.mobs.contains(this)) {
+			for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
+				if (mob != this && mob.alignment == Alignment.ENEMY && mob.isAlive()) {
+					Buff.affect(mob, CorruptSpiritDebuff.class).amount += loss;
+				}
+			}
+		}
 		super.die(cause);
 	}
 
-	private void onDeath() {
-		if (Dungeon.hero != null && Dungeon.hero.hasTalent(Talent.CORRUPT_SPIRIT)) {
-			int points = Dungeon.hero.pointsInTalent(Talent.CORRUPT_SPIRIT);
-			int debuffAmount = (points == 1) ? 1 : (points == 4) ? 3 : 2;
-
-			// 对同一层所有怪物降低闪避和精准
-			for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
-				if (mob.alignment == Alignment.ENEMY && mob != this) {
-					Buff.affect(mob, CorruptSpiritDebuff.class).setAmount(debuffAmount);
-				}
-			}
+	@SubscribeEvent(event = HitCheckEvent.class, priority = -50)
+	public static void onHitCheck(HitCheckEvent event) {
+		CorruptSpiritDebuff attack = event.getAttacker().buff(CorruptSpiritDebuff.class);
+		if (attack != null && event.getAccuracy() < Char.INFINITE_ACCURACY) {
+			event.setAccuracy(Math.max(0, event.getAccuracy() - attack.amount));
+		}
+		CorruptSpiritDebuff defense = event.getDefender().buff(CorruptSpiritDebuff.class);
+		if (defense != null && event.getEvasion() < Char.INFINITE_EVASION) {
+			event.setEvasion(Math.max(0, event.getEvasion() - defense.amount));
 		}
 	}
 
@@ -118,46 +117,43 @@ public class CorruptSpirit extends Mob {
 		return Messages.get(this, "desc");
 	}
 
-	/**
-	 * 在指定位置附近生成腐化怨灵
-	 */
 	public static void spawnAround(int pos, int count) {
-		ArrayList<Integer> spawnPositions = new ArrayList<>();
-
-		for (int i = 0; i < PathFinder.NEIGHBOURS9.length; i++) {
-			int p = pos + PathFinder.NEIGHBOURS9[i];
-			if (Dungeon.level.passable[p] && Actor.findChar(p) == null) {
-				spawnPositions.add(p);
-			}
-		}
-
-		int spawned = 0;
-		for (int i = 0; i < spawnPositions.size() && spawned < count; i++) {
+		for (int i = 0; i < count; i++) {
 			CorruptSpirit spirit = new CorruptSpirit();
-			int level = Dungeon.floorScalingDepth();
-			spirit.adjustStats(level);
-			spirit.HP = spirit.HT;
-			spirit.pos = spawnPositions.get(i);
-			Dungeon.level.occupyCell(spirit);
+			// 角落里的相邻格不够时，沿可通行的地面优先在同一房间寻找空位。
+			int cell = LoyalServants.findSpace(Dungeon.level, pos, spirit);
+			if (cell == pos || Actor.findChar(cell) != null) break;
+			spirit.pos = cell;
+			spirit.adjustStats(Dungeon.floorScalingDepth());
 			Dungeon.level.mobs.add(spirit);
 			Actor.add(spirit);
-//			Actor.delay(spirit);
-			spawned++;
+			Dungeon.level.occupyCell(spirit);
 		}
 	}
 
-	/**
-	 * 腐化怨灵死亡时给予怪物的debuff
-	 */
 	public static class CorruptSpiritDebuff extends Buff {
+		private static final String AMOUNT = "amount";
 		private int amount;
 
-		public void setAmount(int amount) {
-			this.amount = amount;
+		{
+			type = buffType.NEGATIVE;
 		}
 
 		public int getAmount() {
 			return amount;
+		}
+
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put(AMOUNT, amount);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			// 旧档只保存了状态，无法推断当时有几只怨灵死亡。
+			amount = bundle.contains(AMOUNT) ? bundle.getInt(AMOUNT) : lossPerDeath();
 		}
 
 		@Override
@@ -168,15 +164,6 @@ public class CorruptSpirit extends Mob {
 		@Override
 		public String desc() {
 			return Messages.get(this, "desc", amount);
-		}
-
-		// 降低闪避和精准
-		public int evasionDebuff() {
-			return amount;
-		}
-
-		public int accuracyDebuff() {
-			return amount;
 		}
 	}
 }
