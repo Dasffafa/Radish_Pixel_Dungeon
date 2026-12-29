@@ -72,7 +72,7 @@ public class Barrier extends ShieldBuff implements ShieldHalo.Source {
 	@Override
 	public boolean act() {
 
-		if (!MercuryBuff.preventsNaturalDecay()) {
+		if (target != Dungeon.hero || !MercuryBuff.preventsNaturalDecay()) {
 			partialLostShield += Math.min(1f, shielding()/20f);
 		}
 

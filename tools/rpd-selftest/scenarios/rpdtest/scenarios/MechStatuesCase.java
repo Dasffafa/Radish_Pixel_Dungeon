@@ -17,8 +17,12 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.*;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoCell;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoMob;
+import com.watabou.noosa.Image;
+import com.watabou.noosa.TextureFilm;
+import com.watabou.utils.RectF;
 import rpdtest.*;
 
 import java.util.Arrays;
@@ -39,6 +43,13 @@ public class MechStatuesCase implements Scenario {
 		return room().statues.contains(cell) && room().solid[cell] && !room().passable[cell];
 	}
 
+	private static boolean wholeStatue(Image icon, boolean facesLeft) {
+		TextureFilm tiles = new TextureFilm(room().tilesTex(), 16, 16);
+		RectF expected = tiles.get(DungeonTileSheet.FLAT_STATUE), actual = icon.frame();
+		return expected.left == actual.left && expected.right == actual.right
+				&& expected.top == actual.top && expected.bottom == actual.bottom && icon.flipHorizontal == facesLeft;
+	}
+
 	private static void arrange(int... cells) {
 		int[] positions = Reflect.get(room().statues, "positions");
 		for (int pos : positions) if (pos >= 0) Level.set(pos, Terrain.EMPTY);
@@ -52,6 +63,18 @@ public class MechStatuesCase implements Scenario {
 	public void run(H h) {
 		MechBattle.enter(h);
 		int w = h.get(() -> room().width());
+		h.input("左右两边的可移动雕像都显示完整图案", () -> {
+			for (int dx : new int[]{-4, -3, 3, 4}) {
+				h.check(wholeStatue(WndInfoCell.cellImage(throne + dx), dx > 0), "雕像检视朝向 " + dx);
+			}
+			MechStatue target = new MechStatue();
+			target.pos = throne + 3;
+			h.check(wholeStatue(target.sprite(), true), "右侧封路雕像攻打预览保持朝左");
+			GameScene.show(new WndInfoCell(throne + 3));
+		});
+		h.frames(8);
+		h.screenshot("right-statue");
+		h.closeWindows();
 		int first = throne - 3, to = first + w;
 		int blocked = first - 2 + w;
 		move(h, blocked);
@@ -91,7 +114,10 @@ public class MechStatuesCase implements Scenario {
 		h.check(h.get(() -> room().heaps.get(to) == null && items(Gold.class) == 29 && Dungeon.hero.buff(MechStatues.Eject.class) == null),
 				"行动一次，物品全部弹出且数量不变");
 		h.screenshot("eject");
-		h.input("检视可移动雕像", () -> GameScene.show(new WndInfoCell(to)));
+		h.input("检视可移动雕像", () -> {
+			h.check(wholeStatue(WndInfoCell.cellImage(to), false), "移动和重载后仍显示完整雕像");
+			GameScene.show(new WndInfoCell(to));
+		});
 		h.frames(8);
 		h.screenshot("description");
 		h.closeWindows();
@@ -118,6 +144,7 @@ public class MechStatuesCase implements Scenario {
 		move(h, stone + 1);
 		h.world("雕像战斗属性和免疫", () -> {
 			MechStatue body = (MechStatue) Actor.findChar(stone);
+			h.check(wholeStatue(body.sprite(), false), "阻塞时可攻击的雕像仍显示完整图案");
 			Ballistica bolt = new Ballistica(Dungeon.hero.pos, stone, Ballistica.MAGIC_BOLT);
 			h.require(bolt.collisionPos == stone, "诅咒法杖能瞄准封路雕像");
 			h.check(!new CursedWand.SheepPolymorph().valid(null, Dungeon.hero, bolt, false),

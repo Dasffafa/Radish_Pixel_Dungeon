@@ -852,10 +852,9 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	protected boolean animateSkill(Skill skill, Callback done) {
 		if (skill != Skill.HOOK) return super.animateSkill(skill, done);
 		hookLine = traceHook();
-		if (hookLine.impact == pos || sprite == null || sprite.parent == null
-				|| (!sprite.visible && !Dungeon.level.heroFOV[hookLine.impact])) return false;
+		if (hookLine.impact == pos || sprite == null || sprite.parent == null) return false;
 		Sample.INSTANCE.play(Assets.Sounds.CHAINS);
-		sprite.parent.add(new Chains(pos, hookLine.impact, Effects.Type.CHAIN, done));
+		GameScene.effectOverFog(new Chains(pos, hookLine.impact, Effects.Type.CHAIN, done));
 		return true;
 	}
 

@@ -523,10 +523,8 @@ public class YogDzewa extends Mob implements IncomingDamageModifier {
 			viewDistance = Math.min(viewDistance, 2);
 		}
 		level.viewDistance = viewDistance;
-		if (Dungeon.hero != null) {
-			if (Dungeon.hero.buff(Light.class) == null) {
-				Dungeon.hero.viewDistance = level.viewDistance;
-			}
+		if (Dungeon.hero != null && level == Dungeon.level) {
+			Dungeon.hero.updateViewDistance();
 			Dungeon.observe();
 		}
 	}

@@ -37,22 +37,26 @@ public class Light extends FlavourBuff {
 	
 	@Override
 	public boolean attachTo( Char target ) {
-		if (super.attachTo( target )) {
-			if (Dungeon.level != null) {
-				target.viewDistance = Math.max( Dungeon.level.viewDistance, DISTANCE );
-				Dungeon.observe();
-			}
-			return true;
-		} else {
-			return false;
-		}
+		if (!super.attachTo(target)) return false;
+		refreshSight();
+		return true;
 	}
-	
+
 	@Override
 	public void detach() {
-		target.viewDistance = Dungeon.level.viewDistance;
-		Dungeon.observe();
 		super.detach();
+		refreshSight();
+	}
+
+	private void refreshSight() {
+		if (Dungeon.level == null) return;
+		if (target == Dungeon.hero) {
+			Dungeon.hero.updateViewDistance();
+		} else {
+			target.viewDistance = target.buff(Light.class) == null ? Dungeon.level.viewDistance
+					: Math.max(Dungeon.level.viewDistance, DISTANCE);
+		}
+		Dungeon.observe();
 	}
 
 	public void weaken( int amount ){

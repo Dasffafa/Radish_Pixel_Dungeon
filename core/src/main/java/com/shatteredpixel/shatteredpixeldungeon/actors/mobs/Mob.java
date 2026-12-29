@@ -135,6 +135,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWea
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart;
 import com.shatteredpixel.shatteredpixeldungeon.journal.MobBestiary;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
@@ -238,7 +239,7 @@ public abstract class Mob extends Char {
 		}
 		if (firstAdded) {
 			if (Dungeon.isChallenged(Challenges.REAL_INTELLIGENCE)
-					&& alignment == Alignment.ENEMY) {
+					&& alignment == Alignment.ENEMY && !(this instanceof KingAltars.Vessel)) {
 				mobEquipment.generate();
 			}
 			//modify health for ascension challenge if applicable, only on first add
@@ -715,7 +716,7 @@ public abstract class Mob extends Char {
 
 	protected boolean getCloser( int target ) {
 
-		if (rooted || target == pos) {
+		if (rooted || target == pos || !Dungeon.level.insideMap(target)) {
 			return false;
 		}
 
@@ -725,20 +726,18 @@ public abstract class Mob extends Char {
 
 			path = null;
 
-			if (Actor.findChar( target ) == null
-					&& (Dungeon.level.passable[target] || (flying && Dungeon.level.avoid[target]))
-					&& (!Char.hasProp(this, Char.Property.LARGE) || Dungeon.level.openSpace[target])) {
+			if (cellIsPathable(target)) {
 				step = target;
 			}
 
 		} else {
 
 			boolean newPath = false;
-			//scrap the current path if it's empty, no longer connects to the current location
-			//or if it's extremely inefficient and checking again may result in a much better path
+			// 游荡沿用原来的容忍度，追击、调查等状态更早检查同伴让出的捷径。
+			float detour = state == WANDERING ? 2f : 1.33f;
 			if (path == null || path.isEmpty()
 					|| !Dungeon.level.adjacent(pos, path.getFirst())
-					|| path.size() > 2*Dungeon.level.distance(pos, target))
+					|| path.size() > detour * Dungeon.level.distance(pos, target))
 				newPath = true;
 			else if (path.getLast() != target) {
 				//if the new target is adjacent to the end of the path, adjust for that
@@ -781,20 +780,14 @@ public abstract class Mob extends Char {
 			//checks if the next cell along the current path can be stepped into
 			if (!newPath) {
 				int nextCell = path.removeFirst();
-				if (!Dungeon.level.passable[nextCell]
-						|| (!flying && Dungeon.level.avoid[nextCell])
-						|| (Char.hasProp(this, Char.Property.LARGE) && !Dungeon.level.openSpace[nextCell])
-						|| Actor.findChar(nextCell) != null) {
+				if (!cellIsPathable(nextCell)) {
 
 					newPath = true;
 					//If the next cell on the path can't be moved into, see if there is another cell that could replace it
 					if (!path.isEmpty()) {
 						for (int i : PathFinder.NEIGHBOURS8) {
 							if (Dungeon.level.adjacent(pos, nextCell + i) && Dungeon.level.adjacent(nextCell + i, path.getFirst())) {
-								if (Dungeon.level.passable[nextCell+i]
-										&& (flying || !Dungeon.level.avoid[nextCell+i])
-										&& (!Char.hasProp(this, Char.Property.LARGE) || Dungeon.level.openSpace[nextCell+i])
-										&& Actor.findChar(nextCell+i) == null){
+								if (cellIsPathable(nextCell+i)) {
 									path.addFirst(nextCell+i);
 									newPath = false;
 									break;
@@ -809,9 +802,9 @@ public abstract class Mob extends Char {
 
 			//generate a new path
 			if (newPath) {
-				//If we aren't hunting, always take a full path
+				// 追击和宝库调查可以等同伴让路，普通巡逻仍按完整路线走。
 				PathFinder.Path full = Dungeon.findPath(this, target, Dungeon.level.passable, fieldOfView, true);
-				if (state != HUNTING){
+				if (state != HUNTING && !investigatingVault()) {
 					path = full;
 				} else {
 					//otherwise, check if other characters are forcing us to take a very slow route
@@ -821,10 +814,7 @@ public abstract class Mob extends Char {
 							&& !BreakBallEntity.blocksShortcut(this, ignoreChars)))){
 						//check if first cell of shorter path is valid. If it is, use new shorter path. Otherwise do nothing and wait.
 						path = ignoreChars;
-						if (!Dungeon.level.passable[ignoreChars.getFirst()]
-								|| (!flying && Dungeon.level.avoid[ignoreChars.getFirst()])
-								|| (Char.hasProp(this, Char.Property.LARGE) && !Dungeon.level.openSpace[ignoreChars.getFirst()])
-								|| Actor.findChar(ignoreChars.getFirst()) != null) {
+						if (!cellIsPathable(ignoreChars.getFirst())) {
 							return false;
 						}
 					} else {
@@ -1230,6 +1220,9 @@ public abstract class Mob extends Char {
 	@Override
 	public void die( Object cause ) {
 		if (banished) return;
+		// 尸鬼断链时已从本层移除。临时倒地、度化和变身不经过此入口。
+		boolean inCourt = Dungeon.level instanceof CityBossLevel
+				&& (Dungeon.level.mobs.contains(this) || cause instanceof Ghoul.GhoulLifeLink);
 		BoundSoul soul = buff(BoundSoul.class);
 		if (soul != null) soul.release();
 		boolean rollMaterial = materialDropPending;
@@ -1340,11 +1333,13 @@ public abstract class Mob extends Char {
 		}
 
 		if (alignment == Alignment.ENEMY){
-			MagicPaper.dropOnKill(hero, this, cause);
-			EngineerLoot.onDeath(hero, this);
-			rollToDropLoot();
-			mobEquipment.dropAll();
-			if (rollMaterial) AlchemyMaterial.drop(this);
+			if (!(this instanceof KingAltars.Vessel)) {
+				MagicPaper.dropOnKill(hero, this, cause);
+				EngineerLoot.onDeath(hero, this);
+				rollToDropLoot();
+				mobEquipment.dropAll();
+				if (rollMaterial) AlchemyMaterial.drop(this);
+			}
 
 			if (cause == Dungeon.hero || cause instanceof Weapon || cause instanceof Weapon.Enchantment){
 
@@ -1389,6 +1384,7 @@ public abstract class Mob extends Char {
 		boolean soulMarked = buff(SoulMark.class) != null;
 
 		super.die( cause );
+		if (inCourt) KingAltars.onDeath(this);
 
 		EliteBadgeGetEnergy();
 

@@ -138,7 +138,7 @@ class MobStats extends Button {
 			}
 			multiplier(icon, mob.isImmuneTo(type) ? 0 : mob.resistanceTo(type));
 		}
-		String[] base = BASE.get(mob.getClass());
+		String[] base = BASE.get(mob instanceof KingAltars.Vessel ? mob.getClass().getSuperclass() : mob.getClass());
 		int evasion = mob.defenseSkill;
 		if (mob instanceof RegionBoss) {
 			base = ((RegionBoss) mob).baseStats();

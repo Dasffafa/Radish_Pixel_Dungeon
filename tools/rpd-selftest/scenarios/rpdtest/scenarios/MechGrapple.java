@@ -1,5 +1,7 @@
 package rpdtest.scenarios;
 
+import com.badlogic.gdx.audio.Sound;
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
@@ -12,11 +14,17 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.watabou.noosa.Game;
 import com.watabou.noosa.Gizmo;
+import com.watabou.noosa.Image;
+import com.watabou.noosa.audio.Sample;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Signal;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.List;
 import rpdtest.H;
 import rpdtest.Reflect;
@@ -29,8 +37,26 @@ public class MechGrapple implements Scenario {
 
 	private static DwarfMech mech() { return find(DwarfMech.class); }
 
+	private static List<Gizmo> aboveFog() {
+		return Reflect.get(Reflect.get(Game.scene(), "overFogEffects"), "members");
+	}
+
+	private static int statueImages() {
+		int images = 0;
+		for (Gizmo effect : aboveFog()) {
+			if (!(effect instanceof Image) || !effect.alive || !effect.visible) continue;
+			Image part = (Image) effect;
+			if (part.texture.width == 16 && part.texture.height == 16) {
+				if ((part.texture.bitmap.getPixel(0, 15) & 255) != 0
+						|| (part.texture.bitmap.getPixel(7, 5) & 255) == 0) return -1;
+			}
+			images++;
+		}
+		return images;
+	}
+
 	private static boolean chain() {
-		List<Gizmo> effects = Reflect.get(Dungeon.hero.sprite.parent, "members");
+		List<Gizmo> effects = aboveFog();
 		for (Gizmo e : effects) if (e instanceof Chains && e.alive) return true;
 		return false;
 	}
@@ -166,5 +192,67 @@ public class MechGrapple implements Scenario {
 		h.saveAndReload();
 		h.check(h.get(() -> ((CityBossLevel.Mech) Dungeon.level).statues.contains(start + w)
 				&& Dungeon.level.solid[start + w] && Dungeon.level.passable[target]), "勾回的雕像跨档保持位置和通行性");
+
+		blindPull(h, start, w, old);
+	}
+
+	private static void blindPull(H h, int start, int w, int old) {
+		MechBattle.reenter(h);
+		int hidden = start + 2*w;
+		aim(h, old, 0);
+		h.world("勾爪出手前致盲，雕像挡在英雄两格外", () -> {
+			CityBossLevel.Mech room = (CityBossLevel.Mech) Dungeon.level;
+			int[] positions = Reflect.get(room.statues, "positions");
+			Level.set(positions[0], Terrain.EMPTY_DECO, room);
+			positions[0] = hidden;
+			Level.set(hidden, Terrain.STATUE, room);
+			GameScene.updateMap();
+			Buff.prolong(Dungeon.hero, Blindness.class, 6f);
+			Dungeon.observe();
+		});
+		h.frames(30);
+		h.require(h.get(() -> !Dungeon.level.heroFOV[start] && !Dungeon.level.heroFOV[hidden]
+				&& !Dungeon.level.heroFOV[start + w] && !mech().sprite.visible && !chain()),
+				"预警期本体、雕像起点与终点全在视野外");
+		HashMap<Object, Sound> original = h.get(() -> Reflect.get(Sample.INSTANCE, "ids"));
+		boolean enabled = h.get(() -> Reflect.get(Sample.INSTANCE, "enabled"));
+		AtomicInteger plays = new AtomicInteger();
+		h.world("只记录锁链音效", () -> {
+			HashMap<Object, Sound> sounds = new HashMap<>(original);
+			sounds.put(Assets.Sounds.CHAINS, (Sound) Proxy.newProxyInstance(Sound.class.getClassLoader(),
+					new Class<?>[]{Sound.class}, (obj, method, args) -> {
+						if (method.getName().equals("play")) plays.incrementAndGet();
+						return method.getReturnType() == long.class ? 1L : null;
+					}));
+			Reflect.set(Sample.INSTANCE, "ids", sounds);
+			Reflect.set(Sample.INSTANCE, "enabled", true);
+		});
+		try {
+			h.timeScale(.25f);
+			h.input("雾外伸出勾爪", () -> Dungeon.hero.spendAndNext(1));
+			h.check(h.waitUntil(MechGrapple::chain, 110) && h.get(() -> !mech().sprite.visible
+					&& !Dungeon.hero.ready && Dungeon.level.map[hidden] == Terrain.STATUE), "只显示链条，命中前不拉动");
+			h.frames(21);
+			h.screenshot("blind-chain");
+			h.check(h.waitUntil(() -> !chain() && statueImages() == 2, 150)
+					&& h.get(() -> !mech().sprite.visible && !Dungeon.level.heroFOV[hidden] && !Dungeon.level.heroFOV[start+w]),
+					"雾上的雕像完整且没有地砖，本体和两端仍在雾里");
+			h.frames(7);
+			h.screenshot("blind-statue");
+			h.waitReady();
+			h.check(h.get(() -> !chain() && statueImages() == 0 && !mech().sprite.visible && !Dungeon.level.heroFOV[start+w]
+					&& ((CityBossLevel.Mech) Dungeon.level).statues.contains(start + w)
+					&& Dungeon.level.map[hidden] == Terrain.EMPTY_DECO && pending(mech()).equals("null")
+					&& Dungeon.hero.pos == old && mech().pos == start), "命中只移动一次，动画结束即撤下，视野保持不变");
+			h.check(plays.get() == 1, "雾外勾爪音效恰好一次");
+		} finally {
+			h.timeScale(1f);
+			h.get(() -> {
+				Reflect.set(Sample.INSTANCE, "ids", original);
+				Reflect.set(Sample.INSTANCE, "enabled", enabled);
+				return null;
+			});
+		}
+		h.screenshot("blind-after");
 	}
 }

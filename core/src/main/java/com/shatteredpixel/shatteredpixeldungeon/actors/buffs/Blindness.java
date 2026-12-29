@@ -36,6 +36,7 @@ public class Blindness extends FlavourBuff {
 	@Override
 	public void detach() {
 		super.detach();
+		if (target == Dungeon.hero) Dungeon.hero.updateViewDistance();
 		Dungeon.observe();
 	}
 	

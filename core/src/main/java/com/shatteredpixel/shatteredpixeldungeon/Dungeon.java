@@ -30,7 +30,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Awareness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Light;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicalSight;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RevealedArea;
@@ -697,8 +696,7 @@ public class Dungeon {
 		}
 		
 		lastObserveRadius = 0;
-		Light light = hero.buff( Light.class );
-		hero.viewDistance = light == null ? level.viewDistance : Math.max( Light.DISTANCE, level.viewDistance );
+		hero.updateViewDistance();
 		
 		hero.curAction = hero.lastAction = null;
 
@@ -1409,19 +1407,16 @@ public class Dungeon {
 		boolean[] passable = findPassable(ch, pass, visible, false, true);
 		passable[ch.pos] = true;
 
-		//only consider other chars impassable if our retreat step may collide with them
-		if (chars) {
-			for (Char c : Actor.chars()) {
-				if (c.pos == from || Dungeon.level.adjacent(c.pos, ch.pos)) {
-					passable[c.pos] = false;
-				}
-			}
+		boolean canApproach = ch.buff(Terror.class) == null && ch.buff(Dread.class) == null;
+		int lookahead = canApproach ? 8 : 4;
+		// 同伴不应截断威胁源的距离图。只有选中的第一步被占用才排除并重试。
+		while (true) {
+			// 恐惧时 getStepBack 会就地屏蔽靠近威胁的格子，重试仍需要原地形。
+			boolean[] attempt = chars && !canApproach ? passable.clone() : passable;
+			int step = PathFinder.getStepBack(ch.pos, from, lookahead, attempt, canApproach);
+			if (!chars || step == -1 || Actor.findChar(step) == null) return step;
+			passable[step] = false;
 		}
-
-		//chars affected by terror have a shorter lookahead and can't approach the fear source
-		boolean canApproachFromPos = ch.buff(Terror.class) == null && ch.buff(Dread.class) == null;
-		return PathFinder.getStepBack( ch.pos, from, canApproachFromPos ? 8 : 4, passable, canApproachFromPos );
-		
 	}
 
 	/**

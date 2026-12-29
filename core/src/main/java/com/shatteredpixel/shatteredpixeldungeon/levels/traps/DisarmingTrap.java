@@ -72,7 +72,9 @@ public class DisarmingTrap extends Trap{
 			if (guard.equipment() == null || guard.equipment().cursed) return;
 			int cell = destination(true);
 			if (cell != -1) {
-				teleportWeapon(guard.takeWeapon(), cell);
+				KindOfWeapon weapon = guard.takeWeapon();
+				if (weapon == null) teleportEffect();
+				else teleportWeapon(weapon, cell);
 				GLog.w(Messages.get(this, "guard_disarm"));
 			}
 		} else if (target == Dungeon.hero && !Dungeon.hero.flying) {

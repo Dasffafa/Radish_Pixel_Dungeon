@@ -253,6 +253,7 @@ public class Druid extends HeroSubClass {
 					int c = ny * w + nx;
 					if (spots.size() < amount
 							&& Dungeon.level.passable[c] && !Dungeon.level.solid[c]
+							&& (radius == 1 || hasSummonPath( hero.pos, c ))
 							&& isVacant( c, vacating )) {
 						spots.add( c );
 					}
@@ -260,6 +261,18 @@ public class Druid extends HeroSubClass {
 			}
 		}
 		return spots;
+	}
+
+	// 第二圈的落点要有一条两步内的通路。角色可以挡住落点，但不会像墙和关着的门那样隔开房间。
+	private static boolean hasSummonPath( int from, int to ) {
+		for (int offset : PathFinder.NEIGHBOURS8) {
+			int via = from + offset;
+			if (Dungeon.level.insideMap(via) && Dungeon.level.adjacent(via, to)
+					&& Dungeon.level.passable[via] && !Dungeon.level.solid[via]) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// 沿用原先的双重检查：既查回合循环里登记的角色，也查本层的怪物列表

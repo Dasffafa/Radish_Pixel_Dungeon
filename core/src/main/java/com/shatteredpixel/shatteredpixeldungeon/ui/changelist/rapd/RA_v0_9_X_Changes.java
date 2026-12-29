@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_56_Changes(changeInfos);
         add_v09_55_Changes(changeInfos);
         add_v09_54_Changes(changeInfos);
         add_v09_53_Changes(changeInfos);
@@ -76,6 +77,23 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_56_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.56", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        changes = group(changeInfos, "rpd0956_city");
+        entry(changes, new ItemSprite(ItemSpriteSheet.CROWN), "rpd0956_guard", 3);
+        entry(changes, new ItemSprite(ItemSpriteSheet.BONES), "rpd0956_ward", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARTIFACT_CHAINS), "rpd0956_hook", 1);
+
+        changes = group(changeInfos, "rpd0956_hunt");
+        entry(changes, new ItemSprite(ItemSpriteSheet.SWORD), "rpd0956_mastery", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.TORCH), "rpd0956_lamp", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARTIFACT_BOOTS), "rpd0956_path", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_SUNGRASS), "rpd0956_druid", 1);
     }
 
     public static void add_v09_55_Changes(ArrayList<ChangeInfo> changeInfos) {

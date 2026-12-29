@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.talents.moonlight.WeaponMasteryTalent;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
@@ -140,6 +141,7 @@ public class Belongings implements Iterable<Item> {
 	public void setWeapon(KindOfWeapon next) {
 		KindOfWeapon previous = weapon;
 		weapon = next;
+		if (owner != null && owner.belongings == this) WeaponMasteryTalent.onMainHandChanged(owner);
 		if (previous instanceof Morello || next instanceof Morello) Morello.refreshWands(owner);
 	}
 

@@ -2,6 +2,7 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.KingAltars;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Skeleton;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.ClusteredSkeleton;
@@ -9,9 +10,11 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.RoyalGua
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.StoneSpirit;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Greatsword;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.DisarmingTrap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Signal;
 
@@ -93,6 +96,19 @@ public class Feedback_GuardDisarm implements Scenario {
 			h.check(loaded.lootChance() == 0 && loaded.createLoot() == null, "已缴械的卫兵不能再出同一武器");
 			loaded.die(Dungeon.hero);
 			h.check(swords() == 1, "击杀不再掉落第二把武器");
+		});
+		h.world("受肉武器可用于战斗，缴械不能带走", () -> {
+			KingAltars.Guard vessel = new KingAltars.Guard();
+			vessel.pos = cell;
+			GameScene.add(vessel);
+			h.require(vessel.equipment() != null, "受肉卫兵有武器");
+			vessel.equipment().cursed = false;
+			int before = RegionBossSupport.items(Weapon.class);
+			DisarmingTrap trap = new DisarmingTrap();
+			trap.set(vessel.pos);
+			trap.activate();
+			h.check(vessel.equipment() == null && RegionBossSupport.items(Weapon.class) == before, "缴械只让受肉时的武器消失");
+			vessel.banish();
 		});
 		RoyalGuard armed = h.spawn(new RoyalGuard() {
 			@Override public float lootChance() { return 1; }

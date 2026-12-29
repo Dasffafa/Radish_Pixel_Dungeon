@@ -102,11 +102,16 @@ public final class MechStatue extends Mob {
 
 	@Override
 	public CharSprite sprite() {
-		return new StatueSprite();
+		return new StatueSprite(CityBossLevel.statueFacesLeft(pos));
 	}
 
 	public static final class StatueSprite extends MobSprite {
 		public StatueSprite() {
+			this(false);
+		}
+
+		private StatueSprite(boolean left) {
+			flipHorizontal = left;
 			texture(Assets.Environment.TILES_WAR_CITY);
 			idle = new Animation(1, true);
 			idle.frames(new TextureFilm(texture, 16, 16), DungeonTileSheet.FLAT_STATUE);

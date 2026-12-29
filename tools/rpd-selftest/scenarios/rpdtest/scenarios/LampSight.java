@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogDzewa;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Lamp;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dagger;
@@ -87,7 +88,10 @@ public class LampSight implements Scenario {
 		h.world("失明", () -> Buff.affect(hero, Blindness.class, 10f));
 		h.rest(1);
 		h.check(h.get(() -> !Dungeon.level.heroFOV[Arena.c(7, 10)] && !Dungeon.level.heroFOV[far]), "失明时无明灯视野");
-		h.world("恢复视觉", () -> Buff.detach(hero, Blindness.class));
+		h.world("恢复视觉", () -> {
+			Buff.detach(hero, Blindness.class);
+			h.check(Dungeon.level.heroFOV[far], "解除失明时不用再行动就能看到明灯范围");
+		});
 		h.rest(1);
 		h.check(h.get(() -> Dungeon.level.heroFOV[far]), "复明后恢复");
 		h.world("魔法免疫", () -> Buff.affect(hero, MagicImmune.class, 10f));
@@ -115,13 +119,36 @@ public class LampSight implements Scenario {
 		h.world("模拟黑暗楼层与灯光", () -> {
 			Dungeon.level.viewDistance = 2;
 			Buff.affect(hero, Light.class, 18f);
+			h.check(hero.viewDistance == Light.DISTANCE + 9 && Dungeon.level.heroFOV[far], "点灯的首次观察就计入明灯");
+			YogDzewa yog = new YogDzewa();
+			Reflect.set(yog, "phase", 3);
+			yog.updateVisibility(Dungeon.level);
+			h.check(hero.viewDistance == Light.DISTANCE + 9 && Dungeon.level.heroFOV[far], "有灯光时召唤拳头不丢失明灯");
 		});
 		h.rest(1);
 		h.check(h.get(() -> hero.viewDistance == Light.DISTANCE + 9 && Dungeon.level.heroFOV[far]), "灯光与明灯按原规则叠加");
-		h.world("熄灭灯光", () -> Buff.detach(hero, Light.class));
+		int middle = Arena.c(14, 10);
+		int steady = h.get(() -> fogAt(14, 10));
+		h.world("熄灭灯光", () -> {
+			Buff.detach(hero, Light.class);
+			h.check(hero.viewDistance == 11 && Dungeon.level.heroFOV[middle] && !Dungeon.level.heroFOV[far],
+					"熄灯的首次观察只去掉灯光加成");
+		});
+		h.frames(5);
+		h.check(h.get(() -> fogAt(14, 10) == steady), "下一回合前，仍在明灯范围内的地面没有闪黑");
 		h.rest(1);
 		h.frames(5);
 		h.check(h.get(() -> fogAt(17,10) == expected), "灯光消退后重新遮住明灯照不到的地面");
 		h.check(h.get(() -> hero.viewDistance == 11 && !Dungeon.level.heroFOV[far]), "灯光消退后只保留明灯");
+		h.world("只持有明灯时古神召唤拳头", () -> {
+			YogDzewa yog = new YogDzewa();
+			Reflect.set(yog, "phase", 4);
+			yog.updateVisibility(Dungeon.level);
+			h.check(hero.viewDistance == 10 && Dungeon.level.heroFOV[middle] && !Dungeon.level.heroFOV[middle+1],
+					"基础视距降至一格，明灯加成始终保留");
+		});
+		h.saveAndReload();
+		h.check(h.get(() -> Dungeon.hero.viewDistance == Dungeon.level.viewDistance + 9
+				&& Dungeon.level.heroFOV[middle]), "读档时仍按主手明灯计算视野");
 	}
 }

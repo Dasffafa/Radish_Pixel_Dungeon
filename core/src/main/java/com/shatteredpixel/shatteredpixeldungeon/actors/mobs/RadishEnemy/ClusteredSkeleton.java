@@ -167,6 +167,7 @@ public class ClusteredSkeleton extends Mob implements Mob.MovingWarning {
 
     @Override
     public void die( Object cause ) {
+        if (banished) return;
 
         //走到这里就是真的死了，包括坠入深渊这类不经过濒死倒计时的死法：
         //不先置位的话，之后任何一次 isAlive() 都会对着尸体再启动倒计时并弹出爆炸预警
@@ -179,10 +180,7 @@ public class ClusteredSkeleton extends Mob implements Mob.MovingWarning {
 
         if (cause == Chasm.class) return;
 
-        // 聚合骷髅 100% 掉落 2～4 个残骨堆
-        if(Dungeon.hero != null){
-            Dungeon.level.drop(new BonePile().quantity(Random.IntRange(2, 4)), pos).sprite.drop();
-        }
+        dropBones();
 
         CellEmitter.get(pos).burst(Speck.factory(Speck.BONE), 10);
 
@@ -206,7 +204,7 @@ public class ClusteredSkeleton extends Mob implements Mob.MovingWarning {
                     && !Dungeon.level.secret[spawnPos] && Dungeon.level.map[spawnPos] != Terrain.OPEN_DOOR
                     && findChar(spawnPos) == null) {
                 if (Random.Int(3) < 2) {
-                    Necromancer.NecroSkeleton mySkeleton = new Necromancer.NecroSkeleton();
+                    Necromancer.NecroSkeleton mySkeleton = fragment();
                     mySkeleton.pos = spawnPos;
                     // 给已逃出爆炸范围的角色留一次行动，避免新骷髅在原地立即补刀。
                     GameScene.add(mySkeleton, TICK);
@@ -228,6 +226,16 @@ public class ClusteredSkeleton extends Mob implements Mob.MovingWarning {
             GLog.n( Messages.get(this, "hart_hanson_kill") );
         }
     }
+    protected void dropBones() {
+        if (Dungeon.hero != null) {
+            Dungeon.level.drop(new BonePile().quantity(Random.IntRange(2, 4)), pos).sprite.drop();
+        }
+    }
+
+    protected Necromancer.NecroSkeleton fragment() {
+        return new Necromancer.NecroSkeleton();
+    }
+
     public static class DeathClock extends ShieldBuff {
         private volatile boolean detached;
 

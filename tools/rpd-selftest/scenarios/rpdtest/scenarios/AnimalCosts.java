@@ -10,6 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidBear;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidBoar;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidWolf;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndDruidSkills;
@@ -108,7 +109,30 @@ public class AnimalCosts implements Scenario {
 			float before = Druid.energy(Dungeon.hero);
 			h.check(!Druid.summonWolves(Dungeon.hero) && Druid.energy(Dungeon.hero) == before, "没有空地不扣能量");
 		});
+		h.setTerrain(Arena.c(12, 10), Terrain.EMPTY);
+		h.world("隔墙只有一个空位", () -> {
+			float before = Druid.energy(Dungeon.hero);
+			h.check(!Druid.summonWolves(Dungeon.hero) && Druid.energy(Dungeon.hero) == before,
+					"狼群不会落到隔壁房间，未扣能量");
+			h.check(!Druid.summonOakSage(Dungeon.hero) && Druid.energy(Dungeon.hero) == before,
+					"植物同样不能穿墙");
+		});
+		h.setTerrain(Arena.c(11, 10), Terrain.DOOR);
+		h.world("关门的房间", () -> h.check(!Druid.summonBear(Dungeon.hero), "不能隔着关上的门召唤"));
 		h.setTerrain(Arena.c(11, 10), Terrain.EMPTY);
+		Rat blocker = Arena.dummy(h, Arena.c(11, 10));
+		h.world("通路被其他单位占据", () -> {
+			cast(h, 1, 16);
+			roster(h, 0, 1, 0);
+			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
+				if (m instanceof DruidWolf) {
+					h.check(m.pos == Arena.c(12, 10), "第二圈仍可隔着角色落地");
+					m.banish();
+				}
+			}
+			blocker.banish();
+		});
+		h.setTerrain(Arena.c(12, 10), Terrain.WALL);
 		h.world("只够一只狼", () -> {
 			cast(h, 1, 16);
 			roster(h, 0, 1, 0);

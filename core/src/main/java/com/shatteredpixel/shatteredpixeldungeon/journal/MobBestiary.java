@@ -62,6 +62,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM201;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM300;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DemonSpawner;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.KingAltars;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.EbonyMimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Eye;
@@ -340,6 +341,14 @@ public enum MobBestiary {
         classConversions.put(DwarfKing.DKWarlock.class,        Warlock.class);
         classConversions.put(DwarfKing.DKMonk.class,           Monk.class);
         classConversions.put(DwarfKing.DKGolem.class,          Golem.class);
+        classConversions.put(KingAltars.Bones.class,           Skeleton.class);
+        classConversions.put(KingAltars.Fragment.class,        Skeleton.class);
+        classConversions.put(KingAltars.BoneHeap.class,        ClusteredSkeleton.class);
+        classConversions.put(KingAltars.Caster.class,          Warlock.class);
+        classConversions.put(KingAltars.Fighter.class,         Monk.class);
+        classConversions.put(KingAltars.Guard.class,           RoyalGuard.class);
+        classConversions.put(KingAltars.Warden.class,          ShieldMage.class);
+        classConversions.put(KingAltars.Gunner.class,          Artillerist.class);
 
         classConversions.put(YogDzewa.YogRipper.class,         RipperDemon.class);
         classConversions.put(YogDzewa.YogEye.class,            Eye.class);

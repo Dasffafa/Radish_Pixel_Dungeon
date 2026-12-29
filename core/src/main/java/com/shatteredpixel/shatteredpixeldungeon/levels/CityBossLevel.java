@@ -42,9 +42,12 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.ImpShopRoo
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
+import com.watabou.noosa.Image;
+import com.watabou.noosa.TextureFilm;
 import com.watabou.noosa.Tilemap;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.tweeners.AlphaTweener;
@@ -504,6 +507,10 @@ public class CityBossLevel extends Level {
 		return visuals;
 	}
 
+	public static boolean statueFacesLeft(int cell) {
+		return cell % WIDTH > WIDTH / 2;
+	}
+
 	public static class CustomGroundVisuals extends CustomTilemap {
 
 		{
@@ -513,6 +520,20 @@ public class CityBossLevel extends Level {
 		}
 
 		private static final int STAIR_ROWS = 7;
+
+		@Override
+		public Image image(int x, int y) {
+			int cell = tileX + x + (tileY + y) * Dungeon.level.width();
+			// 地图分两格绘制雕像和骷髅堆，调查窗口不能只截取脚下的一格。
+			if (Dungeon.level.map[cell] == Terrain.STATUE) {
+				boolean skulls = y < 22;
+				Image icon = new Image(skulls ? Assets.Environment.TILES_HALLS : Dungeon.level.tilesTex());
+				icon.flipHorizontal = !skulls && statueFacesLeft(cell);
+				icon.frame(new TextureFilm(icon.texture, 16, 16).get(DungeonTileSheet.FLAT_STATUE));
+				return icon;
+			}
+			return super.image(x, y);
+		}
 
 		@Override
 		public Tilemap create() {
@@ -599,7 +620,7 @@ public class CityBossLevel extends Level {
 					data[i] = 13*8 + 4;
 
 				//statues that should face left instead of right
-				} else if (map[i] == Terrain.STATUE && i%tileW > 7) {
+				} else if (map[i] == Terrain.STATUE && statueFacesLeft(i)) {
 					data[i] = 15 * 8 + 4;
 
 				//carpet tiles
@@ -760,7 +781,7 @@ public class CityBossLevel extends Level {
 			for (int i = tileW*21; i < tileW * tileH; i++){
 
 				//Statues that need to face left instead of right
-				if (map[i] == Terrain.STATUE && i%tileW > 7){
+				if (map[i] == Terrain.STATUE && statueFacesLeft(i)){
 					data[i-tileW] = 14*8 + 4;
 				} else if (map[i] == Terrain.CUSTOM_DECO){
 					data[i-tileW] = 13*8 + 5;

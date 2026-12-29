@@ -1291,7 +1291,7 @@ public class GameScene extends PixelScene {
 		if (scene != null) scene.effects.add( effect );
 	}
 
-	public static void effectOverFog( Visual effect ) {
+	public static void effectOverFog( Gizmo effect ) {
 		scene.overFogEffects.add( effect );
 	}
 	

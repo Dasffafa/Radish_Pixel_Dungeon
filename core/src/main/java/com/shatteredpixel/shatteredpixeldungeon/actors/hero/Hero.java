@@ -1584,7 +1584,8 @@ public class Hero extends Char {
 		ready();
 	}
 
-	private boolean updateViewDistance() {
+	// 楼层和状态改变后，在首次观察前合并主手明灯，避免短暂显示基础视野。
+	public boolean updateViewDistance() {
 		if (Dungeon.level == null) return false;
 		int distance = Dungeon.level.viewDistance;
 		if (buff(Light.class) != null) distance = Math.max(distance, Light.DISTANCE);

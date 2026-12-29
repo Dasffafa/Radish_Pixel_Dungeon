@@ -9,6 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.RoyalGuard;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
@@ -280,7 +281,7 @@ public class Artificer extends HeroSubClass {
 		Mob mob = (Mob) ally;
 		Item previous;
 		if (gear instanceof KindOfWeapon) {
-			previous = mob.mobEquipment.weapon;
+			previous = mob instanceof RoyalGuard ? ((RoyalGuard) mob).takeWeapon() : mob.mobEquipment.weapon;
 			mob.mobEquipment.weapon = (KindOfWeapon) gear;
 		} else {
 			previous = mob.mobEquipment.armor;

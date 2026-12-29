@@ -61,7 +61,7 @@ public final class MechStatues {
 			positions[i] = to;
 			ArrayList<Integer> moves = new ArrayList<>();
 			moves.add(i);
-			move(from, moves);
+			move(from, moves, true);
 			return;
 		}
 	}
@@ -80,10 +80,10 @@ public final class MechStatues {
 				moves.add(i);
 			}
 		}
-		if (!moves.isEmpty()) move(from, moves);
+		if (!moves.isEmpty()) move(from, moves, false);
 	}
 
-	private void move(int[] from, ArrayList<Integer> moves) {
+	private void move(int[] from, ArrayList<Integer> moves, boolean hooked) {
 		for (int i : moves) {
 			int cell = from[i], to = positions[i];
 			Char body = Actor.findChar(cell);
@@ -108,7 +108,7 @@ public final class MechStatues {
 		syncBodies();
 		Dungeon.observe();
 		int[] arrived = positions.clone();
-		StatueSlide.play(level, from, arrived, moves, () -> {
+		StatueSlide.play(level, from, arrived, moves, hooked, () -> {
 			for (int i : moves) GameScene.updateMap(arrived[i]);
 			refreshTiles();
 		});

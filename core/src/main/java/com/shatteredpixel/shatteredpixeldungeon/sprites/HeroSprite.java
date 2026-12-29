@@ -97,6 +97,14 @@ public class HeroSprite extends CharSprite {
 		updateArmor();
 	}
 
+	private boolean masteryFull;
+
+	public void refreshWeaponMastery(boolean full) {
+		if (hero == null || hero.sprite != this || hero.heroClass != HeroClasses.MOONLIGHT || masteryFull == full) return;
+		// updateArmor 会切回待机。出手期间失去武器时，等下次同步再换贴图，保留动画回调。
+		if (!isMoving && animCallback == null && (curAnim == null || curAnim.looped || finished)) updateArmor();
+	}
+
 	public void updateArmor() {
 		// 皮肤使用特制贴图，动画由皮肤自己的精灵类（如 GamblerSprite）负责，
 		// 直接返回，不套用标准英雄的护甲行逻辑。
@@ -107,7 +115,8 @@ public class HeroSprite extends CharSprite {
 		
 		// 月华角色特殊贴图逻辑（优先级从高到低）
 		if (hero.heroClass == HeroClasses.MOONLIGHT) {
-			WeaponMasteryTalent.MasteryTracker WeaponMasteryTracker = hero.buff(WeaponMasteryTalent.MasteryTracker.class);
+			WeaponMasteryTalent.MasteryTracker mastery = hero.buff(WeaponMasteryTalent.MasteryTracker.class);
+			masteryFull = mastery != null && mastery.isFull();
 
 			// 第7行：各种强力buff状态（HolyLanceForm/SoulStreamForm/FatalBladeForm）
 			if (hero.buff(AshKing.HolyLanceForm.class) != null ||
@@ -126,7 +135,7 @@ public class HeroSprite extends CharSprite {
 				t = 4;
 			}
 			// 第3行：武器掌握天赋满层
-			else if (WeaponMasteryTracker != null && WeaponMasteryTracker.turnCount>=500) {
+			else if (masteryFull) {
 				t = 2;
 			}
 			// 第2行：穿戴其他盔甲（非布甲）
