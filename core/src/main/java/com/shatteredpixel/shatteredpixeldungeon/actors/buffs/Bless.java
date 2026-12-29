@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Masamune;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 
 public class Bless extends FlavourBuff {
@@ -30,6 +32,10 @@ public class Bless extends FlavourBuff {
 	{
 		type = buffType.POSITIVE;
 		announced = true;
+	}
+
+	public static boolean activeOn(Char ch) {
+		return ch.buff(Bless.class) != null || Masamune.heldBy(ch);
 	}
 
 	@Override

@@ -6,6 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.QuickSlot;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
+import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Masamune;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
@@ -162,6 +163,7 @@ public final class EquipmentTransmuter {
 				hero.belongings.setWeapon(newItem instanceof KindOfWeapon ? (KindOfWeapon) newItem : null);
 			} else if (hero.belongings.secondWep == oldItem) {
 				hero.belongings.secondWep = newItem instanceof KindOfWeapon ? (KindOfWeapon) newItem : null;
+				if (oldItem instanceof Masamune) Masamune.refreshBlessing(hero);
 			} else if (oldItem instanceof Armor && newItem instanceof Armor) {
 				hero.belongings.armor = (Armor) newItem;
 			} else if (hero.belongings.artifact == oldItem) {

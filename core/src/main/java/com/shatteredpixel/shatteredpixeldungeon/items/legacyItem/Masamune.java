@@ -2,8 +2,6 @@ package com.shatteredpixel.shatteredpixeldungeon.items.legacyItem;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
-import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
@@ -34,31 +32,44 @@ public class Masamune extends MeleeWeapon {
 
 
     @Override
-    public int proc(Char attacker, Char defender, int damage ) {
-            if (defender.properties().contains(Char.Property.DEMONIC) || defender.properties().contains(Char.Property.UNDEAD)) {
+    public int proc(Char attacker, Char defender, int damage) {
+        if (defender.properties().contains(Char.Property.DEMONIC)
+                || defender.properties().contains(Char.Property.UNDEAD)) {
+            if (defender.sprite != null) {
                 defender.sprite.emitter().start(ShadowParticle.UP, 0.05f, 10 + buffedLvl());
                 Sample.INSTANCE.play(Assets.Sounds.BURNING);
-                defender.damage(DamageInfo.of(Math.round(damage * 0.35f), DamageType.PHYSICAL, attacker, this));
-                return (int) (damage * 1.35f);
             }
-            return damage;
+            damage = (int) (damage * 1.35f);
+        }
+        return super.proc(attacker, defender, damage);
+    }
+
+    public static boolean heldBy(Char ch) {
+        if (!(ch instanceof Hero)) return false;
+        Hero hero = (Hero) ch;
+        return hero.belongings != null && (hero.belongings.equippedWeapon() instanceof Masamune
+                || hero.belongings.secondWep() instanceof Masamune);
+    }
+
+    // 装备效果与临时赐福分开维护，旧档也以当前两把武器为准。
+    public static void refreshBlessing(Hero hero) {
+        if (hero == null || hero.belongings == null) return;
+        if (heldBy(hero)) Buff.affect(hero, MasamuneBless.class);
+        else Buff.detach(hero, MasamuneBless.class);
     }
 
     @Override
-    public boolean doEquip( Hero hero ) {
-        boolean ParentDoEquip = super.doEquip(hero);
-        Buff.affect(hero, MasamuneBless.class);
-        return ParentDoEquip;
+    public void activate(Char ch) {
+        super.activate(ch);
+        if (ch instanceof Hero) refreshBlessing((Hero) ch);
     }
 
-
-    public boolean doUnequip( Hero hero, boolean collect, boolean single ) {
-        boolean ParentDoUnEquip =  super.doUnequip(hero,collect,single);
-        if(hero.buff(MasamuneBless.class) != null)
-            Buff.detach(hero, MasamuneBless.class);
-        return ParentDoUnEquip;
+    @Override
+    public boolean doUnequip(Hero hero, boolean collect, boolean single) {
+        if (!super.doUnequip(hero, collect, single)) return false;
+        refreshBlessing(hero);
+        return true;
     }
-
 
     public static class MasamuneBless extends Buff {
         {

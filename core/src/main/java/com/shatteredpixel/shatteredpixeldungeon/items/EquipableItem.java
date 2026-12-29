@@ -73,7 +73,7 @@ public abstract class EquipableItem extends Item {
 	protected static int effectiveGearLevel(Hero hero, int base, boolean ready, LevelUse use) {
 		int gift = hero.pointsInTalent(Talent.GIFT);
 		RiverCrystal crystal = hero.belongings.getItem(RiverCrystal.class);
-		if (gift > 0) base = Math.max(base, gift + 1) + (hero.buff(Bless.class) == null ? 0 : 2);
+		if (gift > 0) base = Math.max(base, gift + 1) + (Bless.activeOn(hero) ? 2 : 0);
 		if (ready) base++;
 		if (crystal != null) base += crystal.virtualLevel();
 		return base + (use == LevelUse.STRENGTH

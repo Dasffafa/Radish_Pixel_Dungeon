@@ -666,7 +666,7 @@ public abstract class Char extends Actor {
 
     // 面板传入骰面上限，实战传入本次掷值。读取属性不能消耗注定一抽。
     protected static float modifiedAccuracy(Char attacker, float acuRoll) {
-        if (attacker.buff(Bless.class) != null) acuRoll *= blessingMultiplier(attacker);
+        if (Bless.activeOn(attacker)) acuRoll *= blessingMultiplier(attacker);
 
         // 命中修正取加法叠加，以免多个减益连乘。
         float accMod = 1f;
@@ -683,7 +683,7 @@ public abstract class Char extends Actor {
     }
 
     protected static float modifiedEvasion(Char defender, Char attacker, float defRoll) {
-        if (defender.buff(Bless.class) != null) defRoll *= attacker == defender ? 1.25f : blessingMultiplier(defender);
+        if (Bless.activeOn(defender)) defRoll *= attacker == defender ? 1.25f : blessingMultiplier(defender);
         // 闪避修正同样取加法叠加，规则见上。
         float defMod = 1f;
         if (defender.buff(Hex.class) != null) defMod -= 0.2f;
@@ -1452,7 +1452,7 @@ public abstract class Char extends Actor {
         // Masamune buff func
         // date : 20250418
         // by DoggingDog
-        if (buff(Masamune.MasamuneBless.class) != null && (buff instanceof Hex || buff instanceof Vertigo)) {
+        if ((buff instanceof Hex || buff instanceof Vertigo) && Masamune.heldBy(this)) {
             return false;
         }
 

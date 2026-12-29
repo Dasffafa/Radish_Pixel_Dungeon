@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.talents.moonlight.WeaponMasteryTalent;
+import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Masamune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
@@ -128,6 +129,7 @@ public class Belongings implements Iterable<Item> {
 	private boolean lostInvent;
 	public void lostInventory( boolean val ){
 		lostInvent = val;
+		if (weapon instanceof Masamune || secondWep instanceof Masamune) Masamune.refreshBlessing(owner);
 	}
 
 	public boolean lostInventory(){
@@ -145,6 +147,7 @@ public class Belongings implements Iterable<Item> {
 		KindOfWeapon previous = weapon;
 		weapon = next;
 		if (owner != null && owner.belongings == this) {
+			if (previous instanceof Masamune || next instanceof Masamune) Masamune.refreshBlessing(owner);
 			WeaponMasteryTalent.onMainHandChanged(owner);
 			// 主副手可在镜像下一次行动前切换两次，换回原刀也要重新举刀。
 			if (previous instanceof KillBoatSword && previous != next && owner == Dungeon.hero
@@ -270,6 +273,7 @@ public class Belongings implements Iterable<Item> {
 			secondaryArmor = (com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor) bundle.get(SECONDARY_ARMOR);
 		}
 		if (secondWep() != null)    secondWep().activate(owner);
+		Masamune.refreshBlessing(owner);
 		Reaping.migrate(owner);
 	}
 
@@ -345,6 +349,7 @@ public class Belongings implements Iterable<Item> {
 		backpack.clear();
 		setWeapon(null);
 		secondWep = thrownWeapon = abilityWeapon = null;
+		Masamune.refreshBlessing(owner);
 		armor = null;
 		secondaryArmor = null;
 		artifact = null;
@@ -592,6 +597,7 @@ public class Belongings implements Iterable<Item> {
 				throw new IllegalStateException();
 			case 0:
 				equipped[0] = weapon = null;
+				Masamune.refreshBlessing(owner);
 				break;
 			case 1:
 				equipped[1] = armor = null;
@@ -607,6 +613,7 @@ public class Belongings implements Iterable<Item> {
 				break;
 			case 5:
 				equipped[5] = secondWep = null;
+				Masamune.refreshBlessing(owner);
 				break;
 			case 6:
 				equipped[6] = secondaryArmor = null;
