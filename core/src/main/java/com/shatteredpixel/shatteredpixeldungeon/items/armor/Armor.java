@@ -390,6 +390,10 @@ public class Armor extends EquipableItem {
 				Badges.validateItemLevelAquired(this);
 			}
 		}
+		bindToy(toy);
+	}
+
+	void bindToy(ItemArmorAttachable toy) {
 		attachedToys.add(toy);
 		toy.attachToArmor(this);
 		if (Dungeon.hero != null && isEquipped(Dungeon.hero)) {

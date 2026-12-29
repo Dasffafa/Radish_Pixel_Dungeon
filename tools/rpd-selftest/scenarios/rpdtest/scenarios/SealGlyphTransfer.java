@@ -6,7 +6,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.ItemArmorAttachable;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.WarriorArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Stone;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Swiftness;
 import com.shatteredpixel.shatteredpixeldungeon.items.toys.TieredToy;
@@ -25,10 +27,14 @@ public class SealGlyphTransfer implements Scenario {
 
 	private static void attach(H h, BrokenSeal seal, Armor armor) {
 		h.use(seal, ItemArmorAttachable.AC_ATTACH);
+		selectArmor(h, armor);
+	}
+
+	private static void selectArmor(H h, Armor armor) {
 		h.frames(3);
 		WndBag bag = h.findWindow(WndBag.class);
 		h.require(bag != null, "打开护甲选择窗口");
-		h.world("选择贴附的护甲", () -> {
+		h.world("选择护甲", () -> {
 			WndBag.ItemSelector selector = Reflect.get(bag, "selector");
 			h.require(selector.itemSelectable(armor), "可以选择护甲");
 			bag.hide();
@@ -116,13 +122,27 @@ public class SealGlyphTransfer implements Scenario {
 		h.check(h.findWindow(WndOptions.class) == null && h.get(() -> worn.glyph instanceof Swiftness
 				&& carried.getGlyph() instanceof Stone && worn.hasGlyph(Stone.class, Dungeon.hero)), "点出天赋后两种刻印共存");
 		h.saveAndReload();
+		Armor a = h.get(() -> Dungeon.hero.belongings.armor);
+		BrokenSeal s = h.get(a::checkSeal);
 		h.world("有天赋时读档与拆卸", () -> {
 			Hero hero = Dungeon.hero;
-			Armor a = hero.belongings.armor;
-			BrokenSeal s = a.checkSeal();
 			h.check(a.glyph instanceof Swiftness && s.getGlyph() instanceof Stone, "读档保留两种刻印");
 			s.detachFromArmor(hero);
 			h.check(a.glyph instanceof Swiftness && s.getGlyph() instanceof Stone, "拆卸不让护甲刻印覆盖纹章自带刻印");
+		});
+
+		attach(h, s, a);
+		ClassArmor suit = h.give(new WarriorArmor());
+		h.use(suit, ClassArmor.AC_TRANSFER);
+		h.chooseOption(0);
+		selectArmor(h, a);
+		h.waitReady();
+		h.world("职业护甲接手来源甲的纹章", () -> {
+			h.check(a.checkSeal() == null && suit.checkSeal() == s && s.attachedTo == suit
+					&& suit.trueLevel() == level + 1, "来源甲的纹章只转移一次，强化等级不重复计算");
+			s.detachFromArmor(Dungeon.hero);
+			h.check(suit.trueLevel() == level && suit.glyph instanceof Swiftness && s.getGlyph() instanceof Stone,
+					"转移再拆下后，基础等级和两种刻印不变");
 		});
 	}
 }

@@ -237,7 +237,9 @@ abstract public class ClassArmor extends Armor {
 								ModState.copyTo( armor, ClassArmor.this );
 								BrokenSeal seal = armor.checkSeal();
 								if (seal != null) {
-									affixSeal(seal);
+									// 来源护甲的等级已包含纹章，转移时只需重新绑定。
+									armor.attachedToys.remove(seal);
+									bindToy(seal);
 								} else {
 									//自己身上的纹章如果升过级，那一级是记在护甲等级里的。上面把等级整个换成了来源护甲的，
 									//要把这一级补回来，否则它就凭空没了，以后拆下纹章还要再扣一级
