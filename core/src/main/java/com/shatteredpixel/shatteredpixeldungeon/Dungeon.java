@@ -435,6 +435,8 @@ public class Dungeon {
 					level = new DragonBossLevel();
 				} else if (depth == layout.at(20) && level instanceof CityBossLevel && Random.Int(2) == 0) {
 					level = new CityBossLevel.Mech();
+				} else if (depth == layout.at(25) && level instanceof HallsBossLevel && Random.Int(2) == 0) {
+					level = new TrollGodLevel();
 				}
 			} finally {
 				Random.popGenerator();

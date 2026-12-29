@@ -44,6 +44,8 @@ import com.watabou.utils.Callback;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
+import java.util.HashSet;
+
 public class HeroicLeap extends ArmorAbility {
 
 	{
@@ -75,14 +77,7 @@ public class HeroicLeap extends ArmorAbility {
 			}
 
 			Ballistica route = new Ballistica(hero.pos, target, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID);
-			int cell = route.collisionPos;
-
-			//can't occupy the same cell as another char, so move back one.
-			int backTrace = route.dist-1;
-			while (Actor.findChar( cell ) != null && cell != hero.pos) {
-				cell = route.path.get(backTrace);
-				backTrace--;
-			}
+			int cell = route.landingCell();
 
 			armor.charge -= chargeUse( hero );
 			armor.updateQuickslot();
@@ -97,15 +92,17 @@ public class HeroicLeap extends ArmorAbility {
 					Dungeon.observe();
 					GameScene.updateFog();
 
+					HashSet<Char> hit = new HashSet<>();
 					for (int i : PathFinder.NEIGHBOURS8) {
-						Char mob = Actor.findChar(hero.pos + i);
-						if (mob != null && mob != hero && mob.alignment != Char.Alignment.ALLY) {
+						int contact = Dungeon.level.targetCell(hero.pos + i);
+						Char mob = Actor.findChar(contact);
+						if (mob != null && mob != hero && mob.alignment != Char.Alignment.ALLY && hit.add(mob)) {
 							if (hero.hasTalent(Talent.BODY_SLAM)){
 								int damage = Char.combatRoll(hero.pointsInTalent(Talent.BODY_SLAM), 4*hero.pointsInTalent(Talent.BODY_SLAM));
 								damage += Math.round(hero.drRoll()*0.25f*hero.pointsInTalent(Talent.BODY_SLAM));
 								mob.damage(DamageInfo.of(damage, DamageType.PHYSICAL, hero, hero));
 							}
-							if (mob.isActive() && mob.pos == hero.pos + i && hero.hasTalent(Talent.IMPACT_WAVE)){
+							if (mob.isActive() && mob.pos == contact && hero.hasTalent(Talent.IMPACT_WAVE)){
 								Ballistica trajectory = new Ballistica(mob.pos, mob.pos + i, Ballistica.MAGIC_BOLT);
 								int strength = 1+hero.pointsInTalent(Talent.IMPACT_WAVE);
 								WandOfBlastWave.throwChar(mob, trajectory, strength, true, true, HeroicLeap.this);

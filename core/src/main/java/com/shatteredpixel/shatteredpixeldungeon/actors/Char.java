@@ -98,6 +98,11 @@ public abstract class Char extends Actor {
 
     public int pos = 0;
 
+    /** 穿过墙或其他角色时可保留动画所在格，不在该格占位。 */
+    public boolean occupiesCell() {
+        return true;
+    }
+
     public CharSprite sprite;
 
     public boolean LockChainCripple = false;

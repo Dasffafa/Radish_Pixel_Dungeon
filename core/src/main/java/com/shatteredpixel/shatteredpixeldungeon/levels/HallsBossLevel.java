@@ -255,6 +255,10 @@ public class HallsBossLevel extends Level {
 
 		Dungeon.observe();
 
+		spawnBoss();
+	}
+
+	protected void spawnBoss() {
 		YogDzewa boss = new YogDzewa();
 		boss.pos = exit() + width*3;
 

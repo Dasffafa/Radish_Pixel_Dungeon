@@ -149,6 +149,11 @@ public class Chasm implements Hero.Doom {
 	}
 
 	public static void heroLand() {
+		heroLand(true);
+	}
+
+	/** 同层击飞已在位移时处理落点，不能再踩一次机关。 */
+	public static void heroLand(boolean enterCell) {
 
 		Hero hero = Dungeon.hero;
 
@@ -162,7 +167,7 @@ public class Chasm implements Hero.Doom {
 
 		PixelScene.shake( 4, 1f );
 
-		Dungeon.level.occupyCell(hero );
+		if (enterCell) Dungeon.level.occupyCell(hero);
 
 		// DoggingDog, 20241216
 		if(hero.belongings.armor() != null){

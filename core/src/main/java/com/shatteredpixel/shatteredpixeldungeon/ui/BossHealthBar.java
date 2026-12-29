@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.ui;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.TrollGod;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BloodParticle;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -60,6 +61,11 @@ public class BossHealthBar extends Component {
 
 	private static String asset = Assets.Interfaces.BOSSHP;
 	private static BossHealthBar instance;
+
+	// 巨魔神三段血条按战场站位排列，分配槽位在读档后可能不同。
+	private float segment(int i) {
+		return bosses[i] instanceof TrollGod ? Math.min(64, (int)(PixelScene.uiCamera.width-2)/3) / 64f : 1f;
+	}
 
 	public BossHealthBar() {
 		super();
@@ -180,15 +186,20 @@ public class BossHealthBar extends Component {
 		for (int i = 0; i < MAX_BOSSES; i++) {
 			if (bars[i] == null) continue;
 
-			// 计算当前血条的Y坐标（垂直排列）
+			float scale = segment(i);
 			float barY = y + (i * BAR_HEIGHT);
-
-			// 血条背景位置
 			bars[i].x = x;
+			bars[i].scale.x = scale;
+			if (bosses[i] instanceof TrollGod) {
+				int slot = ((TrollGod)bosses[i]).slot();
+				int column = slot == 0 ? 1 : slot == 1 ? 0 : 2;
+				bars[i].x = PixelScene.align((PixelScene.uiCamera.width - 3*bars[i].width())/2 + column*bars[i].width());
+				barY = y + 14;
+			}
 			bars[i].y = barY;
 
 			// 血条和护盾位置
-			hps[i].x = shieldedHPs[i].x = rawShieldings[i].x = bars[i].x + 15;
+			hps[i].x = shieldedHPs[i].x = rawShieldings[i].x = bars[i].x + 15 * scale;
 			hps[i].y = shieldedHPs[i].y = rawShieldings[i].y = bars[i].y + 3;
 
 			// 生命值文本位置
@@ -199,18 +210,18 @@ public class BossHealthBar extends Component {
 			PixelScene.align(hpTexts[i]);
 
 			// 信息按钮区域
-			bossInfos[i].setRect(x, barY, bars[i].width, bars[i].height);
+			bossInfos[i].setRect(bars[i].x, barY, bars[i].width(), bars[i].height);
 
 			// Buff指示器位置
 			if (buffs[i] != null) {
-				buffs[i].setRect(hps[i].x, hps[i].y + 5, 47, 8);
+				buffs[i].setRect(hps[i].x, hps[i].y + 5, 47 * scale, 8);
 				// 新增：确保BuffIndicator可见并刷新
 				buffs[i].visible = true;
 				buffs[i].needsRefresh = true;
 			}
 
 			// 骷髅图标位置
-			skulls[i].x = bars[i].x + 5;
+			skulls[i].x = PixelScene.align(bars[i].x + 8*scale - 3);
 			skulls[i].y = bars[i].y + 5;
 
 			// 流血特效位置
@@ -241,9 +252,10 @@ public class BossHealthBar extends Component {
 				int shield = boss.shielding();
 				int max = boss.HT;
 
-				hps[i].scale.x = Math.max(0, (health - shield) / (float) max);
-				shieldedHPs[i].scale.x = health / (float) max;
-				rawShieldings[i].scale.x = shield / (float) max;
+				float scale = segment(i);
+				hps[i].scale.x = scale * Math.max(0, (health - shield) / (float) max);
+				shieldedHPs[i].scale.x = scale * health / (float) max;
+				rawShieldings[i].scale.x = scale * shield / (float) max;
 
 				// 更新流血特效
 				if (bleeding[i] != bloods[i].on) {

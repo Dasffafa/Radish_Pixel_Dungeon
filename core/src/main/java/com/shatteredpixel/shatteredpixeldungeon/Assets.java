@@ -25,6 +25,8 @@ public class Assets {
 
 	public static class Effects {
 		public static final String EFFECTS      = "effects/effects.png";
+		public static final String TROLL_SIGNS = "effects/troll_signs.png";
+		public static final String TROLL_CAST = "effects/troll_cast.png";
 		public static final String DRAGON_SIGNS = "effects/dragon_signs.png";
 		public static final String MECH_SIGNS = "effects/mech_signs.png";
 		public static final String DRAGON_IMPACTS = "effects/dragon_impacts.png";
@@ -484,6 +486,10 @@ public class Assets {
 		// Zone 1
 		public static final String SEWER_CROCODILE = "sprites/RadishEnemySprite/Boss/sewer_crocodile.png";
 		public static final String CAVE_DRAGON = "sprites/RadishEnemySprite/Boss/cave_dragon.png";
+		public static final String DEMON_WIND = "sprites/RadishEnemySprite/Boss/demon_wind.png";
+		public static final String DEMON_EGG = "sprites/RadishEnemySprite/Boss/demon_egg.png";
+		public static final String TROLL_HAND = "sprites/RadishEnemySprite/Boss/troll_hand.png";
+		public static final String TROLL_GOD = "sprites/RadishEnemySprite/Boss/troll_god.png";
 		public static final String DRAGON_CORE = "sprites/RadishEnemySprite/Boss/dragon_core.png";
 		public static final String DWARF_MECH = "sprites/RadishEnemySprite/Boss/dwarf_mech.png";
 		public static final String PRIMED_BOMB = "sprites/RadishEnemySprite/Boss/primed_bomb.png";

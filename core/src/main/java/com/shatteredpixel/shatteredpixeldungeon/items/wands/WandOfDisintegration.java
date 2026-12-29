@@ -81,7 +81,7 @@ public class WandOfDisintegration extends DamageWand {
 		for (int c : beam.subPath(1, maxDistance)) {
 			
 			Char ch;
-			if ((ch = Actor.findChar( c )) != null) {
+			if ((ch = Actor.findChar(Dungeon.level.targetCell(c))) != null && !chars.contains(ch)) {
 
 				//we don't want to count passed terrain after the last enemy hit. That would be a lot of bonus levels.
 				//terrainPassed starts at 2, equivalent of rounding up when /3 for integer arithmetic.

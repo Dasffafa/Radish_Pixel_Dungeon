@@ -34,6 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.WardenBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GnollKingBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branch;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
@@ -348,6 +349,7 @@ public class LevelTeleporter extends TestItem {
             new BossEntry(20, CityBossLevel.class,      "boss_dwarfking"),
             new BossEntry(20, CityBossLevel.Mech.class, "boss_mech"),
             new BossEntry(25, HallsBossLevel.class,     "boss_yog"),
+            new BossEntry(25, TrollGodLevel.class,      "boss_troll"),
     };
 
     public static class WndSelectLevel extends Window{
@@ -514,7 +516,8 @@ public class LevelTeleporter extends TestItem {
             float ypos = 0;
             for (final BossEntry be : BOSSES) {
                 if (Dungeon.layout == FloorLayout.CLASSIC && (be.levelClass == SewerBossLevel.Crocodile.class
-                        || be.levelClass == CityBossLevel.Mech.class || be.levelClass == DragonBossLevel.class)) continue;
+                        || be.levelClass == CityBossLevel.Mech.class || be.levelClass == DragonBossLevel.class
+                        || be.levelClass == TrollGodLevel.class)) continue;
                 StyledButton btn = new StyledButton(Chrome.Type.RED_BUTTON,
                         M.L(LevelTeleporter.class, "interlevel_teleport_boss_entry",
                                 Dungeon.layout.at(be.depth), M.L(LevelTeleporter.class, be.nameKey))) {

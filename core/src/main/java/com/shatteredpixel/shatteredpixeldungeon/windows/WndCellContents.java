@@ -52,7 +52,7 @@ public class WndCellContents extends Window {
 		//说明文字和各行先收集起来，最后由 RowList.place 一起摆进窗口
 		ArrayList<RowList.Row> rows = new ArrayList<>();
 
-		Char ch = Actor.findChar(cell);
+		Char ch = Actor.findChar(Dungeon.level.targetCell(cell));
 		Heap heap = Dungeon.level.heaps.get(cell);
 		// 放大镜只列出格内对象。长按同格多个对象时可以打飞球，优先场上实体。
 		if (actionMenu && Dungeon.level.heroFOV[cell]) {

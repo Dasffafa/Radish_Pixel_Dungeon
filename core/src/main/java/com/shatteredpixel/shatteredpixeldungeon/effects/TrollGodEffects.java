@@ -1,0 +1,228 @@
+package com.shatteredpixel.shatteredpixeldungeon.effects;
+
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.TrollGod;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrollRitual;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrollRitual.Cast;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrollRitual.Skill;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.TrollGodSprite;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.watabou.noosa.Game;
+import com.watabou.noosa.Group;
+import com.watabou.noosa.Image;
+import com.watabou.noosa.TextureFilm;
+import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.PointF;
+import java.util.ArrayList;
+import java.util.Arrays;
+
+/** 预警复用实际判定的地格。出招时先记下掩体截断处，动画不读已被打碎的书架。 */
+public final class TrollGodEffects {
+	public static final float HAND_DURATION = 0.4f;
+	private static final TextureFilm signs = new TextureFilm(Assets.Effects.TROLL_SIGNS, 16, 16);
+	private static final TextureFilm bursts = new TextureFilm(Assets.Effects.TROLL_CAST, 32, 32);
+	private static final TextureFilm hands = new TextureFilm(Assets.Sprites.TROLL_HAND, 48, 80);
+
+	private static float direction(Cast cast) {
+		return cast.step == 1 ? -90 : cast.step == -1 ? 90 : 0;
+	}
+
+	public static void warn(TrollGodLevel arena, Cast cast) {
+		Group layer = arena.warningLayer();
+		if (layer == null) return;
+		Game.runOnRenderThread(() -> {
+			if (Dungeon.level == arena && cast.active && arena.locked && layer == arena.warningLayer()) {
+				layer.add(new Warning(arena, cast));
+			}
+		});
+	}
+
+	private static final class Warning extends Group {
+		private final TrollGodLevel arena;
+		private final Cast cast;
+		private final Image[] marks;
+		private final boolean[] hit;
+		private int revision = -1;
+		private int last = -1;
+
+		Warning(TrollGodLevel arena, Cast cast) {
+			this.arena = arena;
+			this.cast = cast;
+			marks = new Image[arena.length()];
+			hit = new boolean[arena.length()];
+			update();
+		}
+
+		@Override
+		public void update() {
+			if (!cast.active || Dungeon.level != arena || !arena.locked) {
+				killAndErase();
+				destroy();
+				return;
+			}
+			if (revision != arena.coverRevision()) {
+				revision = arena.coverRevision();
+				Arrays.fill(hit, false);
+				for (int cell : TrollRitual.area(arena, cast)) {
+					hit[cell] = true;
+					if (marks[cell] != null) continue;
+					Image mark = marks[cell] = new Image(Assets.Effects.TROLL_SIGNS);
+					mark.origin.set(8);
+					mark.angle = direction(cast);
+					mark.alpha(cast.skill == Skill.BEAM ? 0.72f : 0.9f);
+					mark.point(DungeonTilemap.tileToWorld(cell));
+					add(mark);
+				}
+				last = -1;
+			}
+			int frame = cast.skill.ordinal()*8 + ((int)(Game.timeTotal*13) & 7);
+			for (int i = 0; i < marks.length; i++) {
+				if (marks[i] == null) continue;
+				marks[i].visible = hit[i] && arena.heroFOV[i];
+				if (frame != last) marks[i].frame(signs.get(frame));
+			}
+			last = frame;
+		}
+	}
+
+	public static void cast(TrollGodLevel arena, Cast cast) {
+		int[] ends = cast.targets.clone();
+		if (cast.skill == Skill.BEAM || cast.skill == Skill.PUNCH || cast.skill == Skill.WIND) {
+			for (int i = 0; i < ends.length; i++) {
+				ArrayList<Integer> path = TrollRitual.line(arena, cast, ends[i], false);
+				if (!path.isEmpty()) ends[i] = path.get(path.size()-1);
+			}
+		}
+		Game.runOnRenderThread(() -> {
+			if (arena != Dungeon.level || !arena.locked) return;
+			TrollGod part = arena.part(cast.slot);
+			if (part != null && part.sprite instanceof TrollGodSprite) {
+				((TrollGodSprite)part.sprite).invoke();
+			}
+			int source = TrollGodLevel.anchor(cast.slot);
+			switch (cast.skill) {
+				case SLAM:
+					GameScene.effect(new Hand(cast, cast.center, cast.center));
+					GameScene.effect(new Flash(Skill.SLAM, cast.center, cast.center, 0.14f, 0.3f, 2.5f));
+					Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.85f, 0.67f);
+					break;
+				case PUNCH:
+					for (int i = 0; i < ends.length; i++) {
+						GameScene.effect(new Flash(Skill.PUNCH, cast.targets[i], ends[i], 0, 0.31f, 0.7f));
+					}
+					GameScene.effect(new Hand(cast, cast.targets[2], ends[2]));
+					Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG, 0.8f, 0.75f);
+					break;
+				case BEAM:
+					for (int i = 0; i < ends.length; i++) {
+						float time = (1 + (ends[i]-cast.targets[i])/arena.width()) * 0.031f;
+						GameScene.effect(new Flash(Skill.BEAM, cast.targets[i], ends[i], 0, time, 0.5f));
+					}
+					Sample.INSTANCE.play(Assets.Sounds.RAY, 0.78f, 0.78f);
+					break;
+				case WIND:
+					for (int i = 0; i < ends.length; i++) {
+						GameScene.effect(new Flash(Skill.WIND, cast.targets[i], ends[i], 0, 0.42f, 0.65f));
+					}
+					Sample.INSTANCE.play(Assets.Sounds.MISS, 0.8f, 0.6f);
+					break;
+				case EGGS: case SEWAGE:
+					for (int cell : ends) {
+						GameScene.effect(new Flash(cast.skill, source, cell, 0, 0.33f, 0.56f));
+						GameScene.effect(new Flash(cast.skill, cell, cell, 0.29f, 0.28f, 1.15f));
+					}
+					Sample.INSTANCE.play(cast.skill == Skill.EGGS ? Assets.Sounds.PUFF : Assets.Sounds.GAS, 0.7f, 0.86f);
+					break;
+			}
+		});
+	}
+
+	public static void hatch(int cell) {
+		TrollGodLevel arena = (TrollGodLevel)Dungeon.level;
+		Game.runOnRenderThread(() -> {
+			if (Dungeon.level == arena && arena.heroFOV[cell]) {
+				GameScene.effect(new Flash(Skill.EGGS, cell, cell, 0, 0.36f, 1f));
+			}
+		});
+	}
+
+	private static final class Hand extends Image {
+		private final PointF start, end;
+		private final boolean slam;
+		private float time;
+
+		Hand(Cast cast, int from, int to) {
+			super(Assets.Sprites.TROLL_HAND);
+			frame(hands.get(4));
+			origin.set(24, 40);
+			angle = direction(cast);
+			flipHorizontal = cast.slot == TrollGodLevel.RIGHT;
+			slam = cast.skill == Skill.SLAM;
+			start = DungeonTilemap.tileCenterToWorld(from);
+			end = DungeonTilemap.tileCenterToWorld(to);
+			place(0);
+		}
+
+		private void place(float p) {
+			float t = Math.min(1, p * 1.3f);
+			float drop = slam ? Math.max(0, 1 - p*2.5f) : 0;
+			float size = slam ? 1.05f + drop*0.46f : 1.2f;
+			scale.set(size);
+			frame(hands.get(4 + (int)(p*4)));
+			PointF here = PointF.inter(start, end, t);
+			x = here.x - 24;
+			y = here.y - 40 - drop*76;
+			alpha(Math.min(1, (1-p)*4));
+		}
+
+		@Override
+		public void update() {
+			time += Game.elapsed;
+			if (time >= HAND_DURATION) killAndErase();
+			else place(time/HAND_DURATION);
+		}
+	}
+
+	private static final class Flash extends Image {
+		private final Skill skill;
+		private final PointF start, end;
+		private final float duration;
+		private final boolean arc;
+		private float time;
+
+		Flash(Skill skill, int from, int to, float delay, float duration, float size) {
+			super(Assets.Effects.TROLL_CAST);
+			this.skill = skill;
+			this.duration = duration;
+			start = DungeonTilemap.tileCenterToWorld(from);
+			end = DungeonTilemap.tileCenterToWorld(to);
+			arc = from != to && (skill == Skill.EGGS || skill == Skill.SEWAGE);
+			time = -delay;
+			origin.set(16);
+			scale.set(size);
+			visible = delay == 0;
+			place(0);
+		}
+
+		private void place(float p) {
+			PointF here = PointF.inter(start, end, p);
+			x = here.x - 16;
+			y = here.y - 16 - (arc ? 112*p*(1-p) : 0);
+			frame(bursts.get(skill.ordinal()*8 + (int)(p*8)));
+			alpha(Math.min(1f, (1-p)*5));
+		}
+
+		@Override
+		public void update() {
+			time += Game.elapsed;
+			if (time >= duration) killAndErase();
+			else if (time >= 0) {
+				visible = true;
+				place(time/duration);
+			}
+		}
+	}
+}

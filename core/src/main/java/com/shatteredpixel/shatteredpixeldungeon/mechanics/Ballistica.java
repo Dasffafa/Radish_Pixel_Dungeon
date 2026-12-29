@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.mechanics;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 
@@ -73,6 +74,7 @@ public class Ballistica {
 
 	private void build( int from, int to, boolean stopTarget, boolean stopChars, boolean stopTerrain, boolean ignoreSoftSolid ) {
 		int w = Dungeon.level.width();
+		TrollGodLevel arena = Dungeon.level instanceof TrollGodLevel ? (TrollGodLevel) Dungeon.level : null;
 
 		int x0 = from % w;
 		int x1 = to % w;
@@ -114,18 +116,26 @@ public class Ballistica {
 		int err = dA / 2;
 		while (Dungeon.level.insideMap(cell)) {
 
+			// 部件外缘不可行走，但不应被当成墙。投射物只登记同一部件的一次碰撞。
+			int part = arena == null ? -1 : arena.partAnchor(cell);
 			//if we're in solid terrain, and there's no char there, collide with the previous cell.
 			// we don't use solid here because we don't want to stop short of closed doors.
 			if (collisionPos == null
 					&& stopTerrain
 					&& cell != sourcePos
+					&& part == -1
 					&& !Dungeon.level.passable[cell]
 					&& !Dungeon.level.avoid[cell]
 					&& Actor.findChar(cell) == null) {
 				collide(path.get(path.size() - 1));
 			}
 
-			path.add(cell);
+			if (collisionPos == null && part != -1 && part != from && (stopChars || (stopTarget && cell == to))) {
+				collide(part);
+				path.add(part);
+			} else {
+				path.add(cell);
+			}
 
 			if (collisionPos == null && stopTerrain && cell != sourcePos && Dungeon.level.solid[cell]) {
 				if (ignoreSoftSolid && (Dungeon.level.passable[cell] || Dungeon.level.avoid[cell])) {
@@ -156,6 +166,18 @@ public class Ballistica {
 		if (collisionPos == null) {
 			collisionPos = cell;
 		}
+	}
+
+	/** 跳跃的终点不能落在其他角色或大型部件的外缘。保留原路线上最后一个空位。 */
+	public int landingCell() {
+		int index = dist;
+		while (index > 0) {
+			int cell = path.get(index);
+			if (Actor.findChar(Dungeon.level.targetCell(cell)) == null
+					&& (Dungeon.level.passable[cell] || Dungeon.level.avoid[cell])) return cell;
+			index--;
+		}
+		return sourcePos;
 	}
 
 	//returns a segment of the path from start to end, inclusive.

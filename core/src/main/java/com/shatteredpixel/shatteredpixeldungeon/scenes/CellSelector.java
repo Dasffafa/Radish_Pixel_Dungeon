@@ -148,8 +148,10 @@ public class CellSelector extends ScrollArea {
 	private float zoom( float value ) {
 
 		value = GameMath.gate( PixelScene.minZoom, value, PixelScene.maxZoom );
-		SPDSettings.zoom((int) (value - PixelScene.defaultZoom));
+		boolean localZoom = GameScene.trollZoom() > 0;
+		if (!localZoom) SPDSettings.zoom((int) (value - PixelScene.defaultZoom));
 		camera.zoom( value );
+		if (localZoom) GameScene.updateCameraFollow();
 
 		//Resets char and item sprite positions with the new camera zoom
 		//This is important as sprites are centered on a 16x16 tile, but may have any sprite size
@@ -177,6 +179,9 @@ public class CellSelector extends ScrollArea {
 		// 这里不要再次扫描窗口状态，否则同一个触碰事件会被两套路由规则重复裁决。
 		if (enabled && Dungeon.hero.ready
 				&& listener != null && cell != -1) {
+
+			// 普通攻击取部件的唯一坐标，施法和投掷保留玩家点中的原始方向。
+			if (GameScene.defaultCellSelection()) cell = Dungeon.level.targetCell(cell);
 
 			switch (button){
 				default:

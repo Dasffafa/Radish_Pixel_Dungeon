@@ -52,14 +52,7 @@ public class LastPrayer extends ArmorAbility {
         if (target != null) {
 
             Ballistica route = new Ballistica(hero.pos, target, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID);
-            int cell = route.collisionPos;
-
-            //can't occupy the same cell as another char, so move back one.
-            int backTrace = route.dist - 1;
-            while (Actor.findChar(cell) != null && cell != hero.pos) {
-                cell = route.path.get(backTrace);
-                backTrace--;
-            }
+            int cell = route.landingCell();
 
             armor.charge -= chargeUse(hero);
             armor.updateQuickslot();

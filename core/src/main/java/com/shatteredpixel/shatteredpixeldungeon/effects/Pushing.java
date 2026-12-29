@@ -39,6 +39,14 @@ public class Pushing extends Actor {
 
 	private CharSprite sprite;
 	private int from;
+	private float arcHeight;
+
+	/** 抛起与平推共用整批移动的结束回调。只改变可见轨迹，不改变落点与耗时。 */
+	public static Pushing toss(Char ch, int from, int to) {
+		Pushing push = new Pushing(ch, from, to);
+		push.arcHeight = 24f;
+		return push;
+	}
 	private int to;
 	
 	private int remaining;
@@ -125,7 +133,7 @@ public class Pushing extends Actor {
 
 	public class Effect extends Visual {
 
-		private static final float DELAY = 0.15f;
+		private final float duration = arcHeight > 0 ? 0.44f : 0.15f;
 		
 		private PointF end;
 		
@@ -140,8 +148,8 @@ public class Pushing extends Actor {
 			point( sprite.worldToCamera( from ) );
 			end = sprite.worldToCamera( to );
 			
-			speed.set( 2 * (end.x - x) / DELAY, 2 * (end.y - y) / DELAY );
-			acc.set( -speed.x / DELAY, -speed.y / DELAY );
+			speed.set( 2 * (end.x - x) / duration, 2 * (end.y - y) / duration );
+			acc.set( -speed.x / duration, -speed.y / duration );
 			
 			delay = 0;
 
@@ -153,10 +161,11 @@ public class Pushing extends Actor {
 		public void update() {
 			super.update();
 			
-			if ((delay += Game.elapsed) < DELAY) {
+			if ((delay += Game.elapsed) < duration) {
 				
 				sprite.x = x;
-				sprite.y = y;
+				float t = delay / duration;
+				sprite.y = y - 4 * arcHeight * t * (1-t);
 				
 			} else {
 				

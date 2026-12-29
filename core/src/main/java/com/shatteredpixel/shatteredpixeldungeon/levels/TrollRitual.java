@@ -1,0 +1,461 @@
+package com.shatteredpixel.shatteredpixeldungeon.levels;
+
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Sewage;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DemonEgg;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DemonWind;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.TrollGod;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
+import com.shatteredpixel.shatteredpixeldungeon.effects.TrollGodEffects;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorruption;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.utils.Bundlable;
+import com.watabou.utils.Bundle;
+import com.watabou.utils.Random;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Locale;
+
+/** 独立于三个可击破部件的行动时钟。部件死亡不移交 Actor，读档也不会重掷预警范围。 */
+public class TrollRitual extends Actor {
+
+	public enum Skill { PUNCH, SLAM, EGGS, BEAM, SEWAGE, WIND }
+
+	public static class Cast implements Bundlable {
+		public Skill skill;
+		public int slot, center, step, turns;
+		public int[] targets;
+		public volatile boolean active = true;
+		// 预警在渲染线程更新，只引用同轮排在前面的招式。读档时按原顺序重建。
+		private final ArrayList<Cast> earlier = new ArrayList<>();
+
+		@Override
+		public void storeInBundle(Bundle b) {
+			b.put("skill", skill);
+			b.put("part", slot);
+			b.put("center", center);
+			b.put("step", step);
+			b.put("turns", turns);
+			b.put("targets", targets);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle b) {
+			skill = b.getEnum("skill", Skill.class);
+			slot = b.getInt("part");
+			center = b.getInt("center");
+			step = b.getInt("step");
+			turns = Math.max(1, b.getInt("turns"));
+			targets = b.getIntArray("targets");
+		}
+	}
+
+	private final ArrayList<Cast> pending = new ArrayList<>();
+	private int[] cooldown = {2, 1, 4};
+	private int[] last = {-1, -1, -1};
+	private int injury;
+	private volatile int awayMask;
+
+	{
+		actPriority = MOB_PRIO;
+	}
+
+	boolean away(int slot) {
+		return (awayMask & (1 << slot)) != 0;
+	}
+
+	void restoreWarnings(TrollGodLevel arena) {
+		for (Cast cast : pending) TrollGodEffects.warn(arena, cast);
+	}
+
+	void onLoss(TrollGodLevel arena, int slot) {
+		if (slot != TrollGodLevel.BODY) {
+			for (Cast cast : pending) if (cast.slot == slot) cast.active = false;
+			pending.removeIf(cast -> !cast.active);
+			awayMask &= ~(1 << slot);
+		}
+		for (int k = 0; k < cooldown.length; k++) {
+			if (k != slot && cooldown[k] > 1) cooldown[k]--;
+		}
+	}
+
+	void wounded(TrollGodLevel arena, int lost) {
+		injury += lost;
+		while (injury >= 400) {
+			injury -= 400;
+			prepare(arena, TrollGodLevel.BODY, Skill.EGGS);
+		}
+	}
+
+	private int phase(TrollGodLevel arena) {
+		return arena.intact(TrollGodLevel.BODY) ? arena.handsLost() : 0;
+	}
+
+	@Override
+	protected boolean act() {
+		if (!(Dungeon.level instanceof TrollGodLevel) || !Dungeon.level.locked) {
+			Actor.remove(this);
+			return true;
+		}
+		TrollGodLevel arena = (TrollGodLevel) Dungeon.level;
+		spend(TICK);
+
+		// 同时落下的招式各结算一次。受击、反射等在结算中产生的新预警要等下一回合。
+		for (Cast cast : pending.toArray(new Cast[0])) {
+			if (!arena.locked || !Dungeon.hero.isAlive()) break;
+			if (!cast.active) continue;
+			if (--cast.turns > 0) continue;
+			cast.active = false;
+			pending.remove(cast);
+			awayMask &= ~(1 << cast.slot);
+			release(arena, cast);
+		}
+		if (!arena.locked || !Dungeon.hero.isAlive()) return true;
+
+		for (int slot = 0; slot < 3; slot++) {
+			TrollGod part = arena.part(slot);
+			if (part != null && part.paralysed > 0) continue;
+			if (slot != TrollGodLevel.BODY && part == null) continue;
+			if (--cooldown[slot] > 0) continue;
+			Skill skill;
+			if (slot == TrollGodLevel.BODY) {
+				int next = last[slot] < 0 ? Random.Int(4) : (last[slot]+1+Random.Int(3))%4;
+				last[slot] = next;
+				skill = Skill.values()[Skill.EGGS.ordinal()+next];
+				cooldown[slot] = 6 - phase(arena);
+			} else {
+				int next = last[slot] < 0 ? slot-1 : 1-last[slot];
+				last[slot] = next;
+				skill = next == 0 ? Skill.PUNCH : Skill.SLAM;
+				cooldown[slot] = 8 - 2*(arena.handsLost() + (arena.intact(0) ? 0 : 1));
+			}
+			prepare(arena, slot, skill);
+		}
+		return true;
+	}
+
+	private int[] randomTargets(TrollGodLevel arena, int count) {
+		ArrayList<Integer> cells = new ArrayList<>();
+		for (int c = 0; c < arena.length(); c++) {
+			if (!arena.insideMap(c) || !arena.passable[c] || Actor.findChar(c) != null) continue;
+			if (c != arena.entrance() && c != arena.exit()) cells.add(c);
+		}
+		for (Cast cast : pending) {
+			if (cast.skill == Skill.EGGS) for (int cell : cast.targets) cells.remove((Integer)cell);
+		}
+		Random.shuffle(cells);
+		int[] picks = new int[Math.min(count, cells.size())];
+		for (int i = 0; i < picks.length; i++) picks[i] = cells.get(i);
+		return picks;
+	}
+
+	private void prepare(TrollGodLevel arena, int slot, Skill skill) {
+		Cast cast = new Cast();
+		cast.skill = skill;
+		cast.slot = slot;
+		cast.center = Dungeon.hero.pos;
+		cast.turns = skill == Skill.SLAM ? 3 : 1;
+		int w = arena.width(), h = arena.height();
+		switch (skill) {
+			case SLAM:
+				cast.targets = new int[]{cast.center};
+				break;
+			case PUNCH:
+				cast.step = Random.Int(2) == 0 ? w : slot == TrollGodLevel.LEFT ? 1 : -1;
+				cast.targets = lanes(cast.center, cast.step, w, h);
+				break;
+			case BEAM:
+				cast.step = w;
+				cast.targets = new int[w-2];
+				for (int x = 1; x < w-1; x++) cast.targets[x-1] = 2*w + x;
+				break;
+			case WIND:
+				cast.step = Random.Int(2) == 0 ? w : 1;
+				ArrayList<Integer> starts = new ArrayList<>();
+				if (cast.step == w) {
+					for (int x = 1; x < w-1; x++) starts.add(w+x);
+				} else {
+					for (int y = 1; y < h-1; y++) starts.add(y*w+1);
+				}
+				Random.shuffle(starts);
+				cast.targets = new int[6];
+				for (int i = 0; i < 6; i++) cast.targets[i] = starts.get(i);
+				break;
+			case EGGS:
+				cast.targets = randomTargets(arena, 5*(phase(arena)+1));
+				break;
+			case SEWAGE:
+				cast.targets = randomTargets(arena, 3);
+				break;
+		}
+		if (cast.targets.length == 0) return;
+		enqueue(cast);
+		String key = skill.name().toLowerCase(Locale.ROOT);
+		if (skill == Skill.PUNCH || skill == Skill.WIND) {
+			key += cast.step == w ? "_down" : cast.step == 1 ? "_right" : "_left";
+		}
+		GLog.w(Messages.get(TrollGodLevel.class, key, cast.targets.length));
+		Dungeon.hero.interrupt();
+		TrollGodEffects.warn(arena, cast);
+	}
+
+	private void enqueue(Cast cast) {
+		if (cast.skill == Skill.PUNCH || cast.skill == Skill.BEAM) {
+			for (Cast prior : pending) {
+				if (prior.turns == cast.turns && (prior.skill == Skill.PUNCH
+						|| prior.skill == Skill.BEAM || prior.skill == Skill.SLAM)) cast.earlier.add(prior);
+			}
+		}
+		pending.add(cast);
+		if (cast.slot != TrollGodLevel.BODY) awayMask |= 1 << cast.slot;
+	}
+
+	private static int[] lanes(int center, int step, int w, int h) {
+		int axis = step == w ? center%w : center/w;
+		int limit = step == w ? w-2 : h-2;
+		int first = Math.max(1, Math.min(limit-4, axis-2));
+		int[] starts = new int[5];
+		for (int i = 0; i < 5; i++) {
+			starts[i] = step == w ? w+first+i : (first+i)*w + (step == 1 ? 1 : w-2);
+		}
+		return starts;
+	}
+
+	/** 射线沿实际来向逐格推进。每条射线单独计算连续厚度，不累计旁边或中间断开的书架。 */
+	public static ArrayList<Integer> line(TrollGodLevel level, Cast cast, int first, boolean resolve) {
+		return line(level, cast, first, resolve, level.map);
+	}
+
+	private static ArrayList<Integer> line(TrollGodLevel level, Cast cast, int first, boolean resolve, int[] terrain) {
+		ArrayList<Integer> cells = new ArrayList<>();
+		if (cast.step == 0) return cells;
+		int thickness = 0;
+		for (int c = first; level.insideMap(c); c += cast.step) {
+			if (cast.skill == Skill.BEAM && c/level.width() >= level.height()-2) break;
+			cells.add(c);
+			if (cast.skill == Skill.WIND) continue;
+			if (terrain[c] == Terrain.BOOKSHELF) {
+				if (resolve) level.breakShelf(c);
+				if (++thickness == 3) break;
+			} else {
+				thickness = 0;
+			}
+		}
+		return cells;
+	}
+
+	public static ArrayList<Integer> area(TrollGodLevel level, Cast cast) {
+		if (cast.earlier.isEmpty()) return area(level, cast, level.map);
+		// 数招一起落下时，一堵墙只能挡一次。用当前的掩体预演前几招，不提前改动场地。
+		int[] terrain = level.map.clone();
+		for (Cast prior : cast.earlier) {
+			if (!prior.active) continue;
+			for (int cell : area(level, prior, terrain)) {
+				if (terrain[cell] == Terrain.BOOKSHELF) terrain[cell] = Terrain.EMPTY;
+			}
+		}
+		return area(level, cast, terrain);
+	}
+
+	private static ArrayList<Integer> area(TrollGodLevel level, Cast cast, int[] terrain) {
+		ArrayList<Integer> result = new ArrayList<>();
+		switch (cast.skill) {
+			case SLAM:
+				int x = cast.center%level.width(), y = cast.center/level.width();
+				for (int i = Math.max(1, x-2); i <= Math.min(level.width()-2, x+2); i++) {
+					for (int j = Math.max(1, y-2); j <= Math.min(level.height()-2, y+2); j++) {
+						result.add(j*level.width()+i);
+					}
+				}
+				break;
+			case PUNCH: case BEAM: case WIND:
+				for (int start : cast.targets) result.addAll(line(level, cast, start, false, terrain));
+				break;
+			default:
+				for (int c : cast.targets) result.add(c);
+		}
+		return result;
+	}
+
+	private void release(TrollGodLevel arena, Cast cast) {
+		TrollGodEffects.cast(arena, cast);
+		TrollGod source = arena.part(cast.slot);
+		switch (cast.skill) {
+			case EGGS:
+				for (int cell : cast.targets) {
+					if (!arena.passable[cell] || Actor.findChar(cell) != null) continue;
+					DemonEgg egg = new DemonEgg();
+					egg.pos = cell;
+					GameScene.add(egg, 1);
+				}
+				break;
+			case SEWAGE:
+				for (int cell : cast.targets) {
+					if (!arena.solid[cell]) GameScene.add(Blob.seed(cell, 500+250*phase(arena), Sewage.class));
+				}
+				break;
+			case WIND:
+				for (int first : cast.targets) DemonWind.summon(first, cast.step);
+				break;
+			default:
+				// 先固定所有目标，再处理击退，避免同一角色在下一个格子再次吃到伤害。
+				ArrayList<Integer> area = new ArrayList<>();
+				if (cast.skill == Skill.SLAM) {
+					area = area(arena, cast);
+					for (int c : area) arena.breakShelf(c);
+					area.sort((a, b) -> Integer.compare(arena.distance(b, cast.center), arena.distance(a, cast.center)));
+				} else {
+					for (int first : cast.targets) area.addAll(line(arena, cast, first, true));
+					Collections.reverse(area);
+				}
+				ArrayList<Char> targets = new ArrayList<>();
+				for (int c : area) {
+					Char target = Actor.findChar(c);
+					if (target != null && !(target instanceof TrollGod || target instanceof DemonWind)
+							&& !target.properties().contains(Char.Property.NPC)) targets.add(target);
+				}
+				for (Char target : targets) {
+					if (!arena.locked || !Dungeon.hero.isAlive()) break;
+					if (target.isAlive() && target.isActive()) strike(arena, cast, source, target);
+				}
+				Dungeon.observe();
+		}
+	}
+
+	private void strike(TrollGodLevel arena, Cast cast, TrollGod source, Char target) {
+		boolean beam = cast.skill == Skill.BEAM;
+		int damage = Random.NormalIntRange(25, beam ? 40 : 35);
+		target.damage(new DamageInfo(damage, beam ? DamageType.MAGICAL : DamageType.PHYSICAL,
+				source, null, source == null ? this : source));
+		if (!target.isAlive()) {
+			kill(arena, target);
+			return;
+		}
+		if (beam) {
+			if (target == Dungeon.hero && target.buff(MagicImmune.class) == null) {
+				Buff.prolong(target, Degrade.class, 30);
+				for (int i = 0; i < 5; i++) WandOfCorruption.debuffHero(Dungeon.hero, 3);
+			}
+			return;
+		}
+
+		int from = target.pos;
+		if (cast.skill == Skill.PUNCH) {
+			int to = push(arena, target, cast.step, arena.width());
+			if (to != from) Actor.add(new Pushing(target, from, to));
+			if (target.isAlive()) Buff.prolong(target, Paralysis.class, 3);
+		} else {
+			int w = arena.width();
+			int dx = Integer.compare(from%w, cast.center%w);
+			int dy = Integer.compare(from/w, cast.center/w);
+			int step = dx == 0 && dy == 0 ? w : dx+w*dy;
+			int to = push(arena, target, step, 3);
+			if (target.isAlive()) impact(target, source, from, to);
+		}
+	}
+
+	private static int push(TrollGodLevel arena, Char target, int step, int limit) {
+		int from = target.pos;
+		if (target.rooted || Char.hasProp(target, Char.Property.IMMOVABLE)) return from;
+		int to = from;
+		for (int n = 0; n < limit; n++) {
+			int cell = to+step;
+			if (!arena.insideMap(cell) || !arena.passable[cell] || Actor.findChar(cell) != null
+					|| Char.hasProp(target, Char.Property.LARGE) && !arena.openSpace[cell]) break;
+			to = cell;
+		}
+		if (to != from) {
+			target.pos = to;
+			if (target == Dungeon.hero) Dungeon.hero.interrupt();
+			arena.occupyCell(target);
+		}
+		return to;
+	}
+
+	public static void fall(Char target, Char source) {
+		if (target.isAlive() && !target.properties().contains(Char.Property.NPC)) {
+			impact(target, source, target.pos, target.pos);
+		}
+	}
+
+	private static void impact(Char target, Char source, int from, int to) {
+		if (!(Dungeon.level instanceof TrollGodLevel)) return;
+		TrollGodLevel arena = (TrollGodLevel) Dungeon.level;
+		if (target.sprite != null && target.sprite.parent != null
+				&& (arena.heroFOV[from] || arena.heroFOV[to])) {
+			Actor.add(Pushing.toss(target, from, to));
+		} else if (target.sprite != null) {
+			target.sprite.place(to);
+		}
+		if (target.flying) return;
+		if (target == Dungeon.hero) {
+			Chasm.heroLand(false);
+		} else {
+			target.damage(new DamageInfo(Math.max(1, target.HT/2), DamageType.CHASM, source, null, Chasm.class));
+		}
+		// 英雄的坠落死亡由 Chasm 统一记账。
+		if (!target.isAlive()) recover(arena, target);
+	}
+
+	private static void kill(TrollGodLevel arena, Char victim) {
+		if (victim == Dungeon.hero) {
+			Badges.validateDeathFromEnemyMagic();
+			Dungeon.fail(TrollGod.class);
+			GLog.n(Messages.get(TrollGod.class, "ondeath"));
+		}
+		recover(arena, victim);
+	}
+
+	private static void recover(TrollGodLevel arena, Char victim) {
+		ArrayList<TrollGod> hurt = new ArrayList<>();
+		for (int slot = 0; slot < 3; slot++) {
+			TrollGod part = arena.part(slot);
+			if (part != null && part.HP < part.HT) hurt.add(part);
+		}
+		if (!hurt.isEmpty()) {
+			TrollGod part = Random.element(hurt);
+			int gain = Math.min(part.HT-part.HP, victim.HT);
+			part.HP += gain;
+			if (part.sprite != null) part.sprite.showStatus(CharSprite.POSITIVE, "+" + gain);
+			BossHealthBar.bleed(part, part.HP*2 <= part.HT);
+		}
+	}
+
+	@Override
+	public void storeInBundle(Bundle b) {
+		super.storeInBundle(b);
+		b.put("cooldown", cooldown);
+		b.put("last", last);
+		b.put("injury", injury);
+		b.put("pending", pending);
+	}
+
+	@Override
+	public void restoreFromBundle(Bundle b) {
+		super.restoreFromBundle(b);
+		if (b.contains("cooldown")) cooldown = b.getIntArray("cooldown");
+		if (b.contains("last")) last = b.getIntArray("last");
+		injury = b.getInt("injury");
+		pending.clear();
+		awayMask = 0;
+		for (Bundlable item : b.getCollection("pending")) {
+			if (!(item instanceof Cast)) continue;
+			enqueue((Cast)item);
+		}
+	}
+}

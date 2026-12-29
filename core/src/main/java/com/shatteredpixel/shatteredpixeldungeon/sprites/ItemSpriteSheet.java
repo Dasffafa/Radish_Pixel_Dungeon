@@ -628,6 +628,7 @@ public class ItemSpriteSheet {
 	public static final String DRAGON_BLOOD = "dragon_blood";
 	public static final String DRAGON_ORB = "dragon_orb";
 	public static final String RAT_KINGS_GIFT = "rat_kings_gift";
+	public static final String BOOKSHELF_BLOCK = "bookshelf_block";
 	public static final String EMBER_HEART = "ember_heart";
 
 	public static final String SPOTOA = "spotoa";

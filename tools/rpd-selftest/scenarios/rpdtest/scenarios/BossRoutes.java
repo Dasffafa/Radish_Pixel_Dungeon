@@ -11,11 +11,14 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DragonOrb;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.BookshelfBlock;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.AquaBlast;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfClairvoyance;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
@@ -83,7 +86,7 @@ public class BossRoutes implements Scenario {
 			for (long i=1;i<=256;i++) {
 				Dungeon.seed=i;
 				Random.pushGenerator(Dungeon.seedForDepth(floor, Branches.MAIN) + 3);
-				int value = Random.Int(floor == 24 ? 2 : 3);
+				int value = Random.Int(floor == 24 || floor == 30 ? 2 : 3);
 				Random.popGenerator();
 				if (value == choice) return;
 			}
@@ -163,11 +166,33 @@ public class BossRoutes implements Scenario {
 		h.world("模拟旧档粘咕已开战", () -> Dungeon.level.seal());
 		revive(h);
 		h.check(h.get(() -> Dungeon.level.mobs.stream().anyMatch(Goo.class::isInstance)), "将会抽到鳄鱼的种子复活仍保留粘咕");
+		seed(h,30,1);
+		h.gotoLevel(30,null);
+		h.check(h.get(() -> Dungeon.level.getClass() == HallsBossLevel.class), "原古神路线");
+		seed(h,30,0);
+		h.gotoLevel(30,null);
+		h.check(h.get(() -> Dungeon.level instanceof TrollGodLevel && items(BookshelfBlock.class) == 32),
+				"巨魔神路线与入口书架");
+		h.saveAndReload();
+		h.check(h.get(() -> Dungeon.level instanceof TrollGodLevel && items(BookshelfBlock.class) == 32),
+				"读档不重抽或重复发放");
+		seed(h,30,1);
+		h.world("模拟测试模式指定巨魔神", () -> Dungeon.level.seal());
+		revive(h);
+		h.check(h.get(() -> Dungeon.level instanceof TrollGodLevel && items(BookshelfBlock.class) == 32),
+				"古神种子复活仍在巨魔神房间，地上没有重复的书架");
+		seed(h,30,0);
+		h.gotoLevel(30,HallsBossLevel.class);
+		h.world("模拟旧版古神终层已开战", () -> Dungeon.level.seal());
+		revive(h);
+		h.check(h.get(() -> Dungeon.level.getClass() == HallsBossLevel.class),
+				"旧档复活不换成巨魔神");
 		h.world("五层一区老档",()-> Dungeon.layout=FloorLayout.CLASSIC);
-		for (int f : new int[]{5,15,20}) {
+		for (int f : new int[]{5,15,20,25}) {
 			h.gotoLevel(f,null);
 			h.check(h.get(() -> Dungeon.depth==f && Dungeon.bossLevel() && !(Dungeon.level instanceof CityBossLevel.Mech)
-					&& !(Dungeon.level instanceof DragonBossLevel) && !(Dungeon.level instanceof SewerBossLevel.Crocodile)), "老档原层 " + f);
+					&& !(Dungeon.level instanceof TrollGodLevel) && !(Dungeon.level instanceof DragonBossLevel)
+					&& !(Dungeon.level instanceof SewerBossLevel.Crocodile)), "老档原层 " + f);
 		}
 	}
 }

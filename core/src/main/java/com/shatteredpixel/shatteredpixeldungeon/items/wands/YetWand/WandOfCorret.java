@@ -109,7 +109,7 @@ public class WandOfCorret extends DamageWand {
 
         for (int c : beam.subPath(1, maxDistance)) {
             Char ch;
-            if ((ch = Actor.findChar(c)) != null) {
+            if ((ch = Actor.findChar(Dungeon.level.targetCell(c))) != null && !chars.contains(ch)) {
                 // 检查角色是否是被动状态且未被发现
                 if (ch instanceof Mob && ((Mob) ch).state == ((Mob) ch).PASSIVE
                         && !(Dungeon.level.mapped[c] || Dungeon.level.visited[c])) {

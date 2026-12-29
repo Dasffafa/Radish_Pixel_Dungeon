@@ -105,7 +105,7 @@ public class MapRoutes implements Scenario {
 		h.check(approach(path, nest) && approach(path, l.exit()), "可开凿至岩巢和出口 " + Dungeon.seed);
 	}
 
-	private static void roundTrip(H h, int depth) {
+	static void roundTrip(H h, int depth) {
 		int exit = h.get(() -> Dungeon.level.exit());
 		int[] saved = h.get(() -> Dungeon.level.map.clone());
 		h.placeHero(exit);

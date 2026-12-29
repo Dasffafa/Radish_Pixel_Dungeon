@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
@@ -193,6 +194,30 @@ public class WandOfCorruption extends Wand {
 	}
 	
 	private void debuffEnemy( Mob enemy, HashMap<Class<? extends Buff>, Float> category ){
+		Class<? extends FlavourBuff> debuff = rollDebuff(enemy, category);
+		if (debuff != null) {
+			Buff.append(enemy, debuff, 6 + buffedLvl()*3);
+		} else if (category == MINOR_DEBUFFS) {
+			debuffEnemy(enemy, MAJOR_DEBUFFS);
+		} else if (category == MAJOR_DEBUFFS) {
+			corruptEnemy(enemy);
+		}
+	}
+
+	/** 首领激光沿用法杖的两套负面效果、免疫和等级时长，不能把玩家变为随从。 */
+	public static void debuffHero(Hero hero, int level) {
+		float resistance = Math.max(1, hero.lvl) * (1 + 4 * (float)Math.pow(hero.HP/(float)hero.HT, 2));
+		for (Buff effect : hero.buffs()) {
+			if (MAJOR_DEBUFFS.containsKey(effect.getClass())) resistance *= 1 - MAJOR_DEBUFF_WEAKEN;
+			else if (effect.type == Buff.buffType.NEGATIVE) resistance *= 1 - MINOR_DEBUFF_WEAKEN;
+		}
+		boolean major = Random.Float()*resistance < 3 + level/3f;
+		Class<? extends FlavourBuff> debuff = rollDebuff(hero, major ? MAJOR_DEBUFFS : MINOR_DEBUFFS);
+		if (debuff == null) debuff = rollDebuff(hero, major ? MINOR_DEBUFFS : MAJOR_DEBUFFS);
+		if (debuff != null) Buff.append(hero, debuff, 6 + level*3);
+	}
+
+	private static Class<? extends FlavourBuff> rollDebuff(Char enemy, HashMap<Class<? extends Buff>, Float> category) {
 		
 		//do not consider buffs which are already assigned, or that the enemy is immune to.
 		HashMap<Class<? extends Buff>, Float> debuffs = new HashMap<>(category);
@@ -208,17 +233,9 @@ public class WandOfCorruption extends Wand {
 		}
 		
 		//all buffs with a > 0 chance are flavor buffs
-		Class<?extends FlavourBuff> debuffCls = (Class<? extends FlavourBuff>) Random.chances(debuffs);
-		
-		if (debuffCls != null){
-			Buff.append(enemy, debuffCls, 6 + buffedLvl()*3);
-		} else {
-			//if no debuff can be applied (all are present), then go up one tier
-			if (category == MINOR_DEBUFFS)          debuffEnemy( enemy, MAJOR_DEBUFFS);
-			else if (category == MAJOR_DEBUFFS)     corruptEnemy( enemy );
-		}
+		return (Class<? extends FlavourBuff>) Random.chances(debuffs);
 	}
-	
+
 	private void corruptEnemy( Mob enemy ){
 		//cannot re-corrupt or doom an enemy, so give them a major debuff instead
 		if(enemy.buff(Corruption.class) != null || enemy.buff(Doom.class) != null){

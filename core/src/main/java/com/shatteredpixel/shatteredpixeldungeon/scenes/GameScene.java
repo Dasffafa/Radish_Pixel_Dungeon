@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BreakBall;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.BranchStairsVisual;
 import com.badlogic.gdx.Gdx;
 import com.shatteredpixel.shatteredpixeldungeon.effects.EnchantmentEffect;
@@ -265,12 +266,9 @@ public class GameScene extends PixelScene {
 		Camera.main.zoom( GameMath.gate(minZoom, defaultZoom + SPDSettings.zoom(), maxZoom));
 		Camera.main.edgeScroll.set(1);
 
-		switch (SPDSettings.cameraFollow()) {
-			case 4: default:    Camera.main.setFollowDeadzone(0);      break;
-			case 3:             Camera.main.setFollowDeadzone(0.2f);   break;
-			case 2:             Camera.main.setFollowDeadzone(0.5f);   break;
-			case 1:             Camera.main.setFollowDeadzone(0.9f);   break;
-		}
+		float overview = trollZoom();
+		if (overview > 0) Camera.main.zoom(Math.min(overview, Camera.main.zoom));
+		updateCameraFollow();
 
 		scene = this;
 
@@ -555,7 +553,13 @@ public class GameScene extends PixelScene {
 			default:
 				Camera.main.snapTo(hero.center().x, hero.center().y);
 		}
+		if (Camera.main.zoom <= overview) {
+			Camera.main.snapTo(Dungeon.level.width()*DungeonTilemap.SIZE/2f,
+					Dungeon.level.height()*DungeonTilemap.SIZE/2f);
+		}
+		// panFollow 复用 panTo 初始化的目标点。
 		Camera.main.panTo(hero.center(), 2.5f);
+		if (Camera.main.zoom <= overview) Camera.main.panFollow(hero, 5f);
 
 		if (InterlevelScene.mode != InterlevelScene.Mode.NONE) {
 			LevelTransition travelTransition = InterlevelScene.curTransition;
@@ -637,7 +641,11 @@ public class GameScene extends PixelScene {
 			if (Dungeon.level instanceof CityBossLevel.Mech && ((CityBossLevel.Mech) Dungeon.level).awaitingEntry()) {
 				GLog.w(Messages.get(DwarfMech.class, "approach"));
 			}
-			boolean unspentTalents = false;
+			if (Dungeon.level instanceof TrollGodLevel && !Dungeon.level.locked
+				&& Dungeon.level.map[Dungeon.level.exit()] != Terrain.EXIT) {
+			GLog.w(Messages.get(TrollGodLevel.class, "approach"));
+		}
+		boolean unspentTalents = false;
 			for (int i = 1; i <= Dungeon.hero.talents.size(); i++){
 				if (Dungeon.hero.talentPointsAvailable(i) > 0){
 					unspentTalents = true;
@@ -994,6 +1002,28 @@ public class GameScene extends PixelScene {
 	private boolean tagLoot      = false;
 	private boolean tagAction    = false;
 	private boolean tagResume    = false;
+
+	// 仅本层用临时全景。竖屏预留上方血条、日志和工具栏，手势放大仍可追随英雄。
+	static float trollZoom() {
+		if (!(Dungeon.level instanceof TrollGodLevel) || Game.width >= Game.height) return 0;
+		int tile = DungeonTilemap.SIZE;
+		int fit = Math.min(Game.width / ((TrollGodLevel.WIDTH-2)*tile),
+				(int)((Game.height-96*uiCamera.zoom) / ((TrollGodLevel.HEIGHT-2)*tile)));
+		return Math.max(minZoom, fit);
+	}
+
+	static void updateCameraFollow() {
+		if (Camera.main.zoom <= trollZoom()) {
+			Camera.main.setFollowDeadzone(0.82f);
+			return;
+		}
+		switch (SPDSettings.cameraFollow()) {
+			case 4: default:    Camera.main.setFollowDeadzone(0);      break;
+			case 3:             Camera.main.setFollowDeadzone(0.2f);   break;
+			case 2:             Camera.main.setFollowDeadzone(0.5f);   break;
+			case 1:             Camera.main.setFollowDeadzone(0.9f);   break;
+		}
+	}
 
 	public static void layoutTags() {
 
@@ -1799,7 +1829,7 @@ public class GameScene extends PixelScene {
 			objects.add(Dungeon.hero);
 
 		} else if (Dungeon.level.heroFOV[cell]) {
-			Mob mob = (Mob) Actor.findChar(cell);
+			Mob mob = (Mob) Actor.findChar(Dungeon.level.targetCell(cell));
 			if (mob != null) objects.add(mob);
 		}
 

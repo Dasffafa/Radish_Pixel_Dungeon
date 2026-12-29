@@ -378,7 +378,7 @@ public abstract class Actor implements Bundlable {
 	
 	public static synchronized Char findChar( int pos ) {
 		for (Char ch : chars){
-			if (ch.pos == pos)
+			if (ch.pos == pos && ch.occupiesCell())
 				return ch;
 		}
 		return null;

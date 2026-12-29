@@ -25,6 +25,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.PrimedBom
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.CaveDragon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DemonEgg;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DemonWind;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.TrollGod;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.HellFiend;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.FireCrystalFlower;
@@ -278,7 +281,8 @@ public enum MobBestiary {
                 DwarfKing.class, PrimedBomb.class, DwarfMech.class,
                 YogDzewa.Larva.class, YogFist.BurningFist.class, YogFist.SoiledFist.class, YogFist.RottingFist.class,
                 YogFist.RustedFist.class, YogFist.BrightFist.class, YogFist.DarkFist.class,
-                YogOrgan.Heart.class, YogOrgan.Brain.class, YogOrgan.Teeth.class, YogOrgan.Shadow.class, YogDzewa.class);
+                YogOrgan.Heart.class, YogOrgan.Brain.class, YogOrgan.Teeth.class, YogOrgan.Shadow.class, YogDzewa.class,
+				DemonEgg.class, DemonWind.class, TrollGod.LeftHand.class, TrollGod.RightHand.class, TrollGod.class);
 
         UNIVERSAL.addEntities(Wraith.class, Piranha.class, Mimic.class, GoldenMimic.class, EbonyMimic.class, Statue.class, GuardianTrap.Guardian.class, SentryRoom.Sentry.class);
 
@@ -353,6 +357,7 @@ public enum MobBestiary {
         classConversions.put(KingAltars.Gunner.class,          Artillerist.class);
 
         classConversions.put(YogDzewa.YogRipper.class,         RipperDemon.class);
+		classConversions.put(DemonEgg.Seductress.class, Succubus.class);
         classConversions.put(YogDzewa.YogEye.class,            Eye.class);
         classConversions.put(YogDzewa.YogScorpio.class,        Scorpio.class);
     }

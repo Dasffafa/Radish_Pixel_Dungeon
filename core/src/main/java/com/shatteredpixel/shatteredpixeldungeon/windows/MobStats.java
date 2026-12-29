@@ -5,6 +5,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.PrimedBom
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.MechStatue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.RegionBoss;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DemonEgg;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DemonWind;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.TrollGod;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.*;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
@@ -93,6 +96,11 @@ class MobStats extends Button {
 		base(RoyalGuard.class, "?", "?", 30);
 		base(DemonLord.class, "?", "1-10", 30);
 		base(ClusteredSkeleton.class, "20-35", "2-6", 35);
+		base(TrollGod.class, "0", "0-15", 0);
+		base(TrollGod.LeftHand.class, "0", "0-15", 0);
+		base(TrollGod.RightHand.class, "0", "0", 0);
+		base(DemonEgg.class, "0", "0", 0);
+		base(DemonWind.class, "0", "0", 0);
 		base(YogDzewa.Larva.class, "15-25", "0-4", 30);
 		base(YogOrgan.Shadow.class, "15-25", "0-4", 30);
 		base(YogOrgan.Heart.class, "18-36", "0-15", 36);
@@ -113,6 +121,7 @@ class MobStats extends Button {
 	static boolean hasNormalAttack(Mob mob) {
 		return !(mob instanceof DragonCore || mob instanceof PrimedBomb || mob instanceof MechStatue || mob instanceof DemonSpawner
 				|| mob instanceof RotHeart || mob instanceof Pylon || mob instanceof YogDzewa
+				|| mob instanceof TrollGod || mob instanceof DemonWind || mob instanceof DemonEgg
 				|| mob instanceof WhitePlasticChair || mob instanceof Necromancer || mob instanceof FungalCore);
 	}
 

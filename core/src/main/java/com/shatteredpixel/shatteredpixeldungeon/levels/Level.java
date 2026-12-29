@@ -875,9 +875,14 @@ public abstract class Level implements Bundlable {
 		return Math.round(count);
 	}
 
+	/** 只有多格目标会把命中点映射到另一格。原始射线和地形操作仍用所选地格。 */
+	public int targetCell(int cell) {
+		return cell;
+	}
+
 	public Mob findMob( int pos ){
 		for (Mob mob : mobs){
-			if (mob.pos == pos){
+			if (mob.pos == pos && mob.occupiesCell()){
 				return mob;
 			}
 		}
@@ -1172,6 +1177,7 @@ public abstract class Level implements Bundlable {
 				}
 			}
 		}
+		if (level instanceof TrollGodLevel) ((TrollGodLevel)level).terrainChanged(cell, previous);
 		if (level == Dungeon.level && level.mobs != null && previous != terrain
 				&& (previous == Terrain.MINE_BOULDER || terrain == Terrain.MINE_BOULDER
 				|| previous == Terrain.MINE_CRYSTAL || (level instanceof MiningLevel

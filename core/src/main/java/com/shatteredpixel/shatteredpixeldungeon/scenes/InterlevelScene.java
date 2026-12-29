@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
@@ -766,7 +767,7 @@ public class InterlevelScene extends PixelScene {
 			if (Dungeon.layout == FloorLayout.EXPANDED && Branches.MAIN.equals(Dungeon.branchId)
 					&& (Dungeon.level instanceof DragonBossLevel || Dungeon.level instanceof SewerBossLevel
 					|| Dungeon.level instanceof CityBossLevel || Dungeon.level instanceof CavesBossLevel
-					|| Dungeon.level instanceof GnollKingBossLevel)) {
+					|| Dungeon.level instanceof GnollKingBossLevel || Dungeon.level instanceof HallsBossLevel)) {
 				// 早期扩层档用同一个房间类保存粘咕和大蛇。
 				Dungeon.forcedLevelClass = Dungeon.level.getClass() == SewerBossLevel.class && Statistics.bigsnake_zikk
 						? SewerBossLevel.Serpent.class : Dungeon.level.getClass();
@@ -792,15 +793,23 @@ public class InterlevelScene extends PixelScene {
 			BArray.setFalse(level.visited);
 			BArray.setFalse(level.mapped);
 			int invPos = Dungeon.hero.pos;
-			int tries = 0;
-			do {
-				Dungeon.hero.pos = level.randomRespawnCell(Dungeon.hero);
-				tries++;
-
-				//prevents spawning on traps or plants, prefers farther locations first
-			} while (level.traps.get(Dungeon.hero.pos) != null
-					|| (level.plants.get(Dungeon.hero.pos) != null && tries < 500)
-					|| level.trueDistance(invPos, Dungeon.hero.pos) <= 30 - (tries/10));
+			// 入口附近可能已被书架围住。选好合法落点前不移动英雄，避免 -1 参与距离计算和地图访问。
+			int respawn = -1;
+			for (int tries = 1; tries <= 500; tries++) {
+				int cell = level.randomRespawnCell(Dungeon.hero);
+				if (!level.insideMap(cell) || level.traps.get(cell) != null) continue;
+				if (level.plants.get(cell) != null && tries < 500) continue;
+				if (level.trueDistance(invPos, cell) <= 30 - tries/10) continue;
+				respawn = cell;
+				break;
+			}
+			if (respawn == -1) {
+				int entrance = level.entrance();
+				respawn = level.insideMap(entrance) && level.passable[entrance]
+						&& Actor.findChar(entrance) == null && level.traps.get(entrance) == null
+						? entrance : invPos;
+			}
+			Dungeon.hero.pos = respawn;
 
 			//directly trample grass
 			if (level.map[Dungeon.hero.pos] == Terrain.HIGH_GRASS || level.map[Dungeon.hero.pos] == Terrain.FURROWED_GRASS){
