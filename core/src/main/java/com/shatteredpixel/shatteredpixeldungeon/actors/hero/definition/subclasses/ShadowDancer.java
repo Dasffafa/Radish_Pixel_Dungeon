@@ -12,10 +12,12 @@ import com.shatteredpixel.shatteredpixeldungeon.events.AttackMissEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.ShadowDecoy;
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -66,15 +68,10 @@ public class ShadowDancer extends HeroSubClass {
 		if (pts <= 0) {
 			return;
 		}
-		Item w = hero.belongings.attackingWeapon();
-		if (!(w instanceof KindOfWeapon)) {
-			return;
-		}
-		// 双重打击：武器 / 投掷武器共结算两次伤害（每次 55%/65%）
-		float pct = pts >= 2 ? 0.65f : 0.55f;
-		int extra = Math.round( damage * (2f * pct - 1f) );
-		if (extra > 0 && enemy.isAlive()) {
-			enemy.damage( new DamageInfo( extra, DamageType.PHYSICAL, hero, w, this ) );
+		AttackBundle attack = AttackBundle.active();
+		if (attack != null && attack.attacker == hero && attack.defender == enemy
+				&& attack.attackerWeapon instanceof KindOfWeapon) {
+			attack.doubleStrike( pts >= 2 ? 65 : 55 );
 		}
 	}
 
@@ -149,7 +146,7 @@ public class ShadowDancer extends HeroSubClass {
 			@Override
 			public void onSelect( Integer target ) {
 				Hero h = Dungeon.hero;
-				if (target == null || h == null || h.rooted || !h.isAlive()) {
+				if (target == null || h == null || h.rooted || !h.isAlive() || target == h.pos) {
 					return;
 				}
 				Invisibility.dispel( h );
@@ -173,11 +170,9 @@ public class ShadowDancer extends HeroSubClass {
 			return;
 		}
 		int w = Dungeon.level.width();
-		int stepx = Integer.signum( dest % w - hero.pos % w );
-		int stepy = Integer.signum( dest / w - hero.pos / w );
-		if (stepx == 0 && stepy == 0) {
-			return;
-		}
+		if (dest < 0 || dest >= Dungeon.level.length() || dest == hero.pos) return;
+		// 后续冲刺沿用同一条射线，避免从中间格重新取整而偏离目标。
+		Ballistica ray = new Ballistica( hero.pos, dest, Ballistica.WONT_STOP );
 		float ang = (float) Math.toDegrees( Math.atan2( dest / w - hero.pos / w, dest % w - hero.pos % w ) );
 
 		int pts = hero.pointsInTalent( Talent.SHADOW_RUSH );
@@ -188,7 +183,7 @@ public class ShadowDancer extends HeroSubClass {
 		HashSet<Char> passed = new HashSet<>();
 		int dist = 5;
 		for (int r = 0; r < maxRushes && dist > 0; r++) {
-			int hit = dashOnce( hero, stepx, stepy, dist, r == 0 ? dest : -1, ang, passed, allowSame );
+			int hit = dashOnce( hero, ray, dist, r == 0 ? dest : -1, ang, passed, allowSame );
 			if (hit == -1 || !hero.isAlive()) {
 				break;
 			}
@@ -205,21 +200,17 @@ public class ShadowDancer extends HeroSubClass {
 	}
 
 	// 返回击中的格子，未击中返回 -1。敌人身后受阻时可能击中却没穿过。
-	private static int dashOnce( Hero hero, int stepx, int stepy, int maxDist, int dest, float ang,
+	private static int dashOnce( Hero hero, Ballistica ray, int maxDist, int dest, float ang,
 								  HashSet<Char> passed, boolean allowSame ) {
-		int w = Dungeon.level.width();
+		int start = ray.path.indexOf( hero.pos );
+		if (start < 0 || hero.rooted) return -1;
 		int pos = hero.pos;
 		// lastFree：冲刺途中最后一个没有别的角色站着的格子，冲刺只能停在这样的格子上
 		int lastFree = hero.pos;
 		boolean reachedDest = false;
 		int hitCell = -1;
-		for (int i = 0; i < maxDist; i++) {
-			int nx = pos % w + stepx;
-			int ny = pos / w + stepy;
-			if (nx < 0 || ny < 0 || nx >= w || ny >= Dungeon.level.height()) {
-				break;
-			}
-			int next = ny * w + nx;
+		for (int i = start + 1; i <= start + maxDist && i < ray.path.size(); i++) {
+			int next = ray.path.get( i );
 			if (!Dungeon.level.passable[next] || Dungeon.level.solid[next]) {
 				break;
 			}
@@ -229,15 +220,20 @@ public class ShadowDancer extends HeroSubClass {
 					// 突袭伤害通常为 125%；双重打击 +3 时改为结算两次、每次 75%
 					Item wp = hero.belongings.attackingWeapon();
 					if (hero.pointsInTalent( Talent.DOUBLE_STRIKE ) >= 3) {
-						int dmg = Math.round( hero.damageRoll() * 0.75f );
-						ch.damage( new DamageInfo( dmg, DamageType.PHYSICAL, hero, wp, hero ) );
-						if (ch.isAlive()) {
-							ch.damage( new DamageInfo( dmg, DamageType.PHYSICAL, hero, wp, hero ) );
+						DamageInfo damage = new DamageInfo( hero.damageRoll(), DamageType.PHYSICAL, hero, wp, hero );
+						AttackBundle rush = new AttackBundle( hero, ch, damage, wp, null, null, null );
+						AttackBundle previous = AttackBundle.begin( rush );
+						try {
+							rush.doubleStrike( 75 );
+							rush.applyToTarget();
+						} finally {
+							AttackBundle.end( previous );
 						}
 					} else {
 						int dmg = Math.round( hero.damageRoll() * 1.25f );
 						ch.damage( new DamageInfo( dmg, DamageType.PHYSICAL, hero, wp, hero ) );
 					}
+					if (!hero.isAlive() || hero.pos != ray.path.get( start )) return -1;
 					hitCell = next;
 					passed.add( ch );
 				} else {
@@ -272,7 +268,7 @@ public class ShadowDancer extends HeroSubClass {
 			hero.sprite.visible = true;
 			Dungeon.observe();
 		}
-		return hitCell;
+		return hero.pos == pos ? hitCell : -1;
 	}
 
 	// 连击闪避计数

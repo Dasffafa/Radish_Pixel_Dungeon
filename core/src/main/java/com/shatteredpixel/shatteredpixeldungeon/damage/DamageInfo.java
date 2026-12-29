@@ -131,6 +131,13 @@ public class DamageInfo {
 	// 已经在攻击处理中走过 defenseProc 的目标。英雄调整伤害后仍须保留这项标记。
 	Char defenseTarget;
 
+	// 多段攻击已在拆分前扣过该目标的护甲，转移给其他目标时仍要重新判定。
+	Char armorTarget;
+
+	public boolean armorProcessedFor(Char target) {
+		return target != null && armorTarget == target;
+	}
+
 	public boolean defenseProcessedFor(Char target) {
 		return target != null && defenseTarget == target;
 	}
@@ -838,6 +845,7 @@ public class DamageInfo {
 	public DamageInfo withResolvedDamage(int amount) {
 		DamageInfo copy = new DamageInfo(amount, type, attacker, sourceItem, source);
 		copy.defenseTarget = defenseTarget;
+		copy.armorTarget = armorTarget;
 		copy.indirect = indirect;
 		copy.weaponRollEdge = weaponRollEdge;
 		copy.mobAttackForm = mobAttackForm;

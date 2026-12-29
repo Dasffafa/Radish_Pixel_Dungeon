@@ -67,6 +67,7 @@ public final class AttackBundle {
 	private final List<PendingDamage> extraDamages = new ArrayList<>();
 	private int effectiveDamage;
 	private int primaryDealt;
+	private int strikePercent;
 	private boolean resolvingProcs;
 	private MeleeWeapon launcher;
 	private float launcherPower;
@@ -220,9 +221,35 @@ public final class AttackBundle {
 	/**
 	 * 先结算主伤害包，再按顺序结算所有附加伤害包；返回防御者在本轮中实际损失的生命值。
 	 */
+	public void doubleStrike(int percentPerStrike) {
+		strikePercent = percentPerStrike;
+	}
+
+	// 双重打击只掷一次护甲。合计后取整，避免每段单独取整让低伤武器凭空翻倍。
+	private void applyDoubleStrike() {
+		int damage = primaryDamage.getDamage();
+		int remaining = damage;
+		if (primaryDamage.getType() == DamageType.PHYSICAL && !ignoresDefenseRoll(attacker)) {
+			int reduction = rollDefenseReduction(attacker, defender, true);
+			remaining = Math.max(0, damage - Math.max(0, reduction));
+			primaryDamage.armorTarget = defender;
+		}
+		long total = (remaining * 2L * strikePercent + 50) / 100;
+		int second = (int) (total / 2);
+		int first = (int) (total - second);
+		// 首段保留原对象以供反击识别。两段都先结清攻击修正，受击方才会基于各段单独计算。
+		DamageInfo followUp = primaryDamage.withResolvedDamage(second);
+		boolean critical = primaryDamage.isCritical();
+		primaryDamage.clearModifiers().setCritical(critical, 1f);
+		primaryDamage.setBaseDamage(first);
+		apply(primaryDamage);
+		if (second > 0 && attacker.isAlive() && defender.isAlive()) apply(followUp);
+	}
+
 	public int applyToTarget() {
 		int hpBefore = defender.HP;
-		apply(primaryDamage);
+		if (strikePercent > 0) applyDoubleStrike();
+		else apply(primaryDamage);
 		primaryDealt = Math.max(0, hpBefore - defender.HP);
 		for (int i = 0; i < extraDamages.size(); i++) {
 			PendingDamage pending = extraDamages.get(i);

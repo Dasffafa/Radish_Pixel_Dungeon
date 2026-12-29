@@ -978,7 +978,8 @@ public abstract class Char extends Actor {
         int armorBlocked = 0;
         int armorReduction = 0;
         Char attackerChar = info.getAttacker() != null ? info.getAttacker() : (src instanceof Char ? (Char) src : null);
-        if (attackerChar != null && damageType == DamageType.PHYSICAL && !AttackBundle.ignoresDefenseRoll(attackerChar)) {
+        if (attackerChar != null && damageType == DamageType.PHYSICAL
+                && !info.armorProcessedFor(this) && !AttackBundle.ignoresDefenseRoll(attackerChar)) {
             int dr = AttackBundle.rollDefenseReduction(attackerChar, this, true);
             if (dr > 0) {
                 armorReduction = dr;
