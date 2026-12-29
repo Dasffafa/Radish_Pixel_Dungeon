@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_58_Changes(changeInfos);
         add_v09_57_Changes(changeInfos);
         add_v09_56_Changes(changeInfos);
         add_v09_55_Changes(changeInfos);
@@ -78,6 +79,21 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_58_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.58", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        changes = group(changeInfos, "rpd0958_pool");
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEWER_PAGE), "rpd0958_lair", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.AQUA_BLAST), "rpd0958_hunt", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.BREW_AQUA), "rpd0958_tears", 1);
+
+        changes = group(changeInfos, "rpd0958_fixes");
+        entry(changes, new ItemSprite(ItemSpriteSheet.MECHANICAL_FRAGMENT), "rpd0958_menu", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SKELETON_KEY), "rpd0958_underwater", 1);
     }
 
     public static void add_v09_57_Changes(ArrayList<ChangeInfo> changeInfos) {
