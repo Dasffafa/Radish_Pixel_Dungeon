@@ -52,10 +52,11 @@ public class AscentSkills implements Scenario {
 		Headcrab crab = h.spawn(new Headcrab() {
 			@Override public int attackSkill(Char target) { return Char.INFINITE_ACCURACY; }
 			@Override public int damageRoll() { return 5; }
-		}, Arena.c(7, 10));
+		}, Arena.c(4, 13));
 		Target meal = h.spawn(new Target(), Arena.c(7, 13));
 		h.spawn(new Target(), Arena.c(8, 12));
 		h.world("去程", () -> {
+			h.require(Reflect.<Boolean>call(crab, "canShootAt", new Class<?>[]{Char.class}, meal), "猎头蟹与目标之间无阻挡");
 			meal.alignment = Char.Alignment.ALLY;
 			int hp = meal.HP;
 			dog.attack(meal);
@@ -106,6 +107,11 @@ public class AscentSkills implements Scenario {
 			h.check(allied.hits == 1 && allied.last >= 25 && allied.last <= 60, "英雄侧只受一次出土冲击");
 			h.check(hostile.hits == 2 && hostile.first == 30 && hostile.last >= 25 && hostile.last <= 60,
 					"非友方保留两段出土伤害，各只放大一次");
+			drake.alignment = Char.Alignment.ALLY;
+			Reflect.call(drake, "erupt", new Class<?>[]{Callback.class, boolean.class}, (Callback) () -> {}, false);
+			h.check(allied.hits == 2 && allied.last >= 10 && allied.last <= 24, "收服后不放大土石对己方的误伤");
+			h.check(hostile.hits == 4 && hostile.last >= 25 && hostile.last <= 60, "收服后对敌人的冲击仍有返程强化");
+
 			int heal = fly.HealRoll();
 			h.check(heal == 13 || heal == 20 || heal == 26, "蜉蝣返程治疗 " + heal);
 			Buff.affect(fly, Corruption.class);

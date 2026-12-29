@@ -228,6 +228,11 @@ public class Ratmogrify extends ArmorAbility {
 
 		}
 
+		// 查看属性时不将鼠形的生命和位置写回原怪。
+		public float originalStatModifier() {
+			return original == null ? 1f : AscensionChallenge.statModifier(original);
+		}
+
 		public Mob getOriginal(){
 			if (original != null) {
 				original.HP = HP;

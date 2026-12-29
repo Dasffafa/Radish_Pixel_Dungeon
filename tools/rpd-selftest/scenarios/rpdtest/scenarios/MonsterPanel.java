@@ -274,6 +274,13 @@ public class MonsterPanel implements Scenario {
 				&& ascent[11].text().equals("48") && ascent[12].text().equals("144"), "返程猎犬按实际强化显示基础攻防");
 		h.closeInfoWindows();
 		checkBase(h, new Necromancer(), "?", "0~20", "?");
+		DM175 regional = new DM175();
+		regional.strengthenForRegion();
+		checkBase(h, regional, "13~43", "3~15", "40");
+		Elemental.FireElemental fire = h.spawn(new Elemental.FireElemental(), Arena.c(9, 10));
+		show(h, fire);
+		h.check(values(h)[11].text().equals("33.4"), "缺少攻击数据时仍显示返程闪避");
+		h.closeInfoWindows();
 		h.world("豁免返程强化", () -> Buff.affect(dog, AscensionChallenge.AscensionBuffBlocker.class));
 		checkBase(h, dog, "2~5", "1~2", "12");
 	}
