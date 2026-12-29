@@ -33,8 +33,10 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfAccuracy;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEvasion;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.HolyDecree;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MirrorSprite;
@@ -143,8 +145,18 @@ public class MirrorImage extends NPC {
 	}
 	
 	@Override
+	public Item borrowedWeapon() {
+		// 楼层读档时尚未通过 heroID 绑定英雄。
+		Hero source = hero == null ? Dungeon.hero : hero;
+		return source == null || source.belongings == null ? null : source.belongings.equippedWeapon();
+	}
+
+	@Override
 	public float attackDelay() {
 		float delay = hero.attackDelayBeforeKill();
+		if (borrowedWeapon() instanceof HolyDecree && getEnemy() != null && Dungeon.level != null) {
+			delay *= HolyDecree.rangeDelay(Dungeon.level.distance(pos, getEnemy().pos));
+		}
 		return delay > 0 ? delay : TICK;
 	}
 	

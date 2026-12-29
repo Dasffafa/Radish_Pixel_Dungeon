@@ -69,12 +69,23 @@ public class DisarmingTrap extends Trap{
 			teleportEffect();
 		} else if (target instanceof RoyalGuard && !target.flying) {
 			RoyalGuard guard = (RoyalGuard) target;
-			if (guard.equipment() == null || guard.equipment().cursed) return;
+			if (guard.equipment() == null) return;
+			if (guard.equipment().cursed) {
+				if (Dungeon.level.heroFOV[pos]) GLog.w(Messages.get(this, "guard_cursed"));
+				return;
+			}
 			int cell = destination(true);
-			if (cell != -1) {
-				KindOfWeapon weapon = guard.takeWeapon();
-				if (weapon == null) teleportEffect();
-				else teleportWeapon(weapon, cell);
+			if (cell == -1) {
+				if (Dungeon.level.heroFOV[pos]) GLog.w(Messages.get(this, "guard_no_space"));
+				return;
+			}
+			KindOfWeapon weapon = guard.takeWeapon();
+			if (weapon == null) {
+				// 祭坛卫兵的第一把武器只用于战斗，没有可供拾取的原件，也不能标记落点。
+				teleportEffect();
+				if (Dungeon.level.heroFOV[pos]) GLog.w(Messages.get(this, "guard_vanish"));
+			} else {
+				teleportWeapon(weapon, cell);
 				GLog.w(Messages.get(this, "guard_disarm"));
 			}
 		} else if (target == Dungeon.hero && !Dungeon.hero.flying) {

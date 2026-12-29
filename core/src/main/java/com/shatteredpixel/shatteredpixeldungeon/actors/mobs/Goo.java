@@ -212,7 +212,9 @@ public class Goo extends Mob {
 			spend( attackDelay() );
 
 			return true;
-		} else if (pumpedUp >= 2 || Random.Int( (HP*2 <= HT) ? 2 : 5 ) > 0) {
+		} else if (pumpedUp >= 2 || mobEquipment.bladeReady() || Random.Int( (HP*2 <= HT) ? 2 : 5 ) > 0) {
+			// 黏咕重击已经自行蓄力，持斩舰刀的普通攻击则沿用其他生物的准备动作。
+			if (pumpedUp == 0 && windUpWeapon()) return true;
 
 			boolean visible = Dungeon.level.heroFOV[pos];
 

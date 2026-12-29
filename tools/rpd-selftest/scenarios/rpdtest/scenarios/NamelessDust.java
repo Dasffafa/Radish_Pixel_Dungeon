@@ -45,7 +45,7 @@ public class NamelessDust implements Scenario {
 				boolean zh = lang == Languages.CHINESE;
 				String text = sword.statsInfo();
 				h.check(EnchantmentText.readable(text, zh) && text.contains(zh ? "第一次攻击" : "first attack")
-						&& text.contains(zh ? "每回合" : "each turn") && text.contains("5"), "剑痕说明 " + lang);
+						&& text.contains(zh ? "命中" : "hit") && text.contains(zh ? "每回合" : "each turn") && text.contains("5"), "剑痕说明 " + lang);
 				h.check(EnchantmentText.readable(new Scar().tileDesc(), zh), "地块说明 " + lang);
 				GameScene.show(new WndInfoItem(sword));
 			});
@@ -68,15 +68,27 @@ public class NamelessDust implements Scenario {
 		});
 		h.tap(target);
 		h.frames(8);
-		h.check(h.get(() -> ghost.struckByNameless && Blob.volumeAt(target, Scar.class) == 5
-				&& hero.pos == Arena.c(10, 10)), "首击落空也沿途留下永久剑痕");
-		h.check(h.get(() -> !ghost.isAlive()), "飞行怨灵被剑痕击杀");
-		h.screenshot("dust-hit");
+		h.check(h.get(() -> ghost.struckByNameless && Blob.volumeAt(target, Scar.class) == 0
+				&& ghost.isAlive() && !hero.canAttack(ghost) && hero.pos == Arena.c(10, 10)),
+				"未命中时怨灵存活，首击机会消耗且没有剑痕");
+		h.screenshot("dust-miss");
+		h.world("移除上一只怨灵", () -> { if (ghost.isAlive()) ghost.die(null); });
 		for (int i = 0; i < 6 && h.get(this::current) == null; i++) h.rest(1);
 		DustWraith next = h.get(this::current);
-		h.check(h.get(() -> next != null && !next.struckByNameless && hero.canAttack(next)), "下只怨灵也有独立首击");
+		h.require(h.get(() -> next != null && !next.struckByNameless && hero.canAttack(next)), "下只怨灵也有独立首击");
+		int cell = h.get(() -> next.pos);
+		h.world("飞行怨灵被命中", () -> {
+			next.state = next.PASSIVE;
+			next.HP = next.HT = 5;
+			h.require(hero.attack(next, 0, 0, Char.INFINITE_ACCURACY), "力量不足时仍可命中");
+			h.check(next.isAlive() && next.struckByNameless && Blob.volumeAt(cell, Scar.class) == 5,
+					"命中时留下剑痕");
+		});
+		h.rest(1);
+		h.check(h.get(() -> !next.isAlive()), "飞行怨灵被剑痕击杀");
+		h.screenshot("dust-hit");
 		h.saveAndReload();
 		h.check(h.get(() -> Dungeon.hero.buff(DustGhostSpawner.class) != null
-				&& Blob.volumeAt(target, Scar.class) == 5), "重载保留尸尘和剑痕");
+				&& Blob.volumeAt(cell, Scar.class) == 5), "重载保留尸尘和剑痕");
 	}
 }

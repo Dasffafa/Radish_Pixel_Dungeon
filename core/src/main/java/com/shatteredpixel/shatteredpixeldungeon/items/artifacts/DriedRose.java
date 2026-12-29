@@ -630,6 +630,15 @@ public class DriedRose extends Artifact {
 		}
 		
 		@Override
+		public Item borrowedWeapon() {
+			DriedRose source = rose;
+			if (source == null && Dungeon.hero != null && Dungeon.hero.belongings != null) {
+				source = Dungeon.hero.belongings.getItem(DriedRose.class);
+			}
+			return source == null ? null : source.weapon;
+		}
+
+		@Override
 		public float attackDelay() {
 			float delay = super.attackDelay();
 			if (rose != null && rose.weapon != null){
@@ -953,6 +962,7 @@ public class DriedRose extends Artifact {
 						if (!rose.weapon.doPickUp(Dungeon.hero)){
 							Dungeon.level.drop( rose.weapon, Dungeon.hero.pos);
 						}
+						if (rose.ghost != null) rose.ghost.mobEquipment.cancelWindup();
 						rose.weapon = null;
 					} else {
 						GameScene.selectItem(new WndBag.ItemSelector() {

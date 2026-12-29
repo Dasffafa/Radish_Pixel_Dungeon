@@ -100,6 +100,7 @@ public class GoblinRider extends Goblin {
         // 相邻，或矛已投完 / 弹道被挡但仍在攻击距离内（精英的隔空攻击）：近战
         if (Dungeon.level.adjacent(pos, enemy.pos) || !canThrowAt(enemy)) {
             rangedAttack = false;
+            if (windUpWeapon()) return true;
             if (visible) {
                 sprite.attack(enemy.pos);
                 return false;

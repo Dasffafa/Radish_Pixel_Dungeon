@@ -64,6 +64,7 @@ public class NamelessCombat implements Scenario {
 			sword.identify();
 			h.check(sword.statsInfo().contains("8"), "鉴定后说明");
 			h.check(new PoemBuff().applyFinalDamage(hero, new Wraith(), 100) == 166, "无名与怨灵押韵");
+			far.defenseSkill = behindWall.defenseSkill = 0;
 			ally.alignment = Char.Alignment.ALLY;
 			h.check(!hero.canAttack(behindWall) && !hero.canAttack(ally), "首击不能穿墙或远袭友军");
 			h.check(hero.canAttack(far) && hero.canAttack(far) && scar(13,10) == 0, "预览不消耗首击且沿途生物不阻断");
@@ -85,12 +86,18 @@ public class NamelessCombat implements Scenario {
 		int hp = far.HP;
 		h.rest(2);
 		h.check(h.get(() -> hp - far.HP == 16 && ally.HP == ally.HT), "原地两回合仅敌人受到两次伤害，实扣 " + (hp - far.HP));
-		Evasive miss = h.spawn(new Evasive(), Arena.c(14,14));
+		Evasive miss = h.spawn(new Evasive(), Arena.c(14,15));
 		h.world("闪避也计作出手", () -> {
 			miss.state = miss.PASSIVE;
 			miss.HP = miss.HT = 100;
 			h.check(!hero.attack(miss) && miss.struckByNameless && !hero.canAttack(miss)
-					&& scar(12,12) == 5 && scar(14,14) == 5, "未命中也留下斜线剑痕");
+					&& scar(12,12) == 0 && scar(14,15) == 0, "首击打空不留痕，也不能再次远砍");
+		});
+		Rat diagonal = Arena.dummy(h, Arena.c(14,14));
+		h.world("打空后仍能对其他目标发动首击", () -> {
+			h.check(hero.attack(diagonal, 0, 0, Char.INFINITE_ACCURACY) && scar(12,12) == 5 && scar(14,14) == 5,
+					"命中即使直接伤害为零也留下斜线剑痕");
+			diagonal.state = diagonal.PASSIVE;
 		});
 		Rat cross = Arena.dummy(h, Arena.c(13,8));
 		h.world("从另一侧划出交叉剑痕", () -> {
@@ -108,7 +115,7 @@ public class NamelessCombat implements Scenario {
 			dying.HP = 1;
 			sword.enchant(new Reversal());
 			h.check(!hero.attack(dying) && !dying.isAlive(), "逆转补伤击杀");
-			h.check(scar(6,10) == 10 && scar(9,10) == 10, "补伤击杀仍留痕");
+			h.check(dying.struckByNameless && scar(6,10) == 0 && scar(9,10) == 0, "闪避后的逆转补伤不算首击命中");
 			sword.enchant(null);
 		});
 		Guarded guarded = h.spawn(new Guarded(), Arena.c(6,14));
@@ -116,7 +123,7 @@ public class NamelessCombat implements Scenario {
 			guarded.state = guarded.PASSIVE;
 			h.require(hero.canAttack(guarded), "对无敌目标仍可发动首击");
 			h.check(!hero.attack(guarded) && guarded.HP == guarded.HT && !hero.canAttack(guarded)
-					&& scar(6,14) == 10, "无敌抵挡不承伤但消耗首击并留下剑痕");
+					&& scar(6,14) == 0, "无敌抵挡消耗首击，不留痕");
 		});
 		h.frames(5);
 		h.screenshot("cross-scar");
@@ -127,6 +134,9 @@ public class NamelessCombat implements Scenario {
 		h.require(restored != null, "读档保留目标位置");
 		h.check(h.get(() -> restored.struckByNameless && !Dungeon.hero.canAttack(restored)
 				&& scar(16,10) == 8 && scar(14,14) == 5 && scar(13,13) == 10), "读档保留首击和各段伤害");
+		Mob missed = h.get(() -> (Mob) Actor.findChar(Arena.c(14,15)));
+		h.check(h.get(() -> missed != null && missed.struckByNameless && !Dungeon.hero.canAttack(missed)
+				&& scar(14,15) == 0), "读档后打空的目标不会返还首击，也不会补画剑痕");
 		int before = restored.HP;
 		h.rest(1);
 		h.check(h.get(() -> before - restored.HP == 8), "重载后剑痕仍然每回合一次");

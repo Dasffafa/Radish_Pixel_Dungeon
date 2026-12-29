@@ -160,6 +160,8 @@ class MobStats extends Button {
 			Goo goo = (Goo) mob;
 			base = new String[]{goo.attackMin() + "-" + goo.attackMax(), "0-2", String.valueOf(goo.attackSkill(null))};
 			evasion = goo.baseEvasion();
+		} else if (mob instanceof RoyalGuard && ((RoyalGuard) mob).equipment() == null) {
+			base = new String[]{"5-10", "1-8", "30"};
 		} else if (mob instanceof WardenPrototype) {
 			base = ((WardenPrototype) mob).model == 175
 					? new String[]{"4-10", "2-6", "16"} : new String[]{"2-7", "1-4", "12"};

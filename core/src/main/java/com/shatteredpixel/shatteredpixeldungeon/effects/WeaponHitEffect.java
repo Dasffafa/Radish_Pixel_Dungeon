@@ -2,6 +2,7 @@ package com.shatteredpixel.shatteredpixeldungeon.effects;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.events.AttackHitEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -23,15 +24,20 @@ import java.util.ArrayList;
 
 public class WeaponHitEffect extends Group {
 
-	// 一次攻击可能有多段伤害。只取命中事件里的实际武器，避免投射物套用主手的特效。
+	// 命中事件中的武器优先。只有镜像和幽灵需要另取借用的武器，不能拿主手覆盖投射物。
 	@SubscribeEvent(event = AttackHitEvent.class, priority = 90)
 	public static void onHit(AttackHitEvent event) {
-		Item weapon = event.getAttackerWeapon();
-		WeaponFamily family = WeaponFamily.of(weapon);
-		if (family == null || weapon instanceof KillBoatSword
-				|| family.form == Form.SLASH && !SwordSlashEffect.enabled) return;
-
 		Char attacker = event.getAttacker(), victim = event.getDefender();
+		Item actual = event.getAttackerWeapon();
+		Item weapon = actual == null && attacker instanceof Mob ? ((Mob) attacker).borrowedWeapon() : actual;
+		WeaponFamily family = WeaponFamily.of(weapon);
+		if (family == null) return;
+		// 英雄的斩舰刀由 SceneCutEffect 处理。怪物命中只显示刀光，不触发全屏斩杀。
+		boolean heavyBlade = weapon instanceof KillBoatSword;
+		if (heavyBlade) {
+			if (!(attacker instanceof Mob) || !KillBoatSlashEffect.enabled) return;
+		} else if (family.form == Form.SLASH && !SwordSlashEffect.enabled) return;
+
 		Level level = Dungeon.level;
 		int from = attacker.pos, to = victim.pos;
 		if (Dungeon.hero == null || !visible(level, from) || !visible(level, to) || from == to
@@ -42,6 +48,12 @@ public class WeaponHitEffect extends Group {
 				to % level.width() - from % level.width());
 		Game.runOnRenderThread(() -> {
 			if (Game.switchingScene() || Dungeon.level != level || !visible(level, to)) return;
+			if (heavyBlade) {
+				if (KillBoatSlashEffect.enabled && victim.sprite != null && victim.sprite.visible) {
+					KillBoatSlashEffect.preview(victim.sprite.parent, center, false);
+				}
+				return;
+			}
 			WeaponHitEffect effect = GameScene.weaponHitEffect();
 			if (effect != null) effect.reset(level, to, center, radians, family, weapon);
 		});

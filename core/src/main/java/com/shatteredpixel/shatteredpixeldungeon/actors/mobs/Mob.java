@@ -130,6 +130,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Lucky;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Beecomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.KillBoatSword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scythe;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart;
@@ -927,7 +928,19 @@ public abstract class Mob extends Char {
 		return delay;
 	}
 
+	// 只在普通武器攻击前调用。返回 true 时本次行动已经耗时，没有需要等待的动画回调。
+	protected final boolean windUpWeapon() {
+		if (!mobEquipment.beginWindup()) return false;
+		if (sprite != null && sprite.visible && sprite.parent != null) {
+			sprite.showStatus(CharSprite.DEFAULT, Messages.get(Hero.class, "wait"));
+			Sample.INSTANCE.play(Assets.Sounds.KILL_BOAT_SWORD_SWING);
+		}
+		spend(TICK);
+		return true;
+	}
+
 	protected boolean doAttack( Char enemy ) {
+		if (windUpWeapon()) return true;
 
 		if (sprite != null && (sprite.visible || enemy.sprite.visible)) {
 			sprite.attack( enemy.pos );
@@ -1073,6 +1086,12 @@ public abstract class Mob extends Char {
 	/** 只区分走普通攻击结算的射击。长柄、精英额外触及距离仍属近战。 */
 	public boolean usesRangedAttack(Char target) {
 		return false;
+	}
+
+	// 镜像和玫瑰幽灵各自结算伤害和附魔。借用的武器只补充出手前摇和命中特效，
+	// 若交给 attackingWeapon()，会覆盖镜像的半伤计算并重复结算附魔。
+	public Item borrowedWeapon() {
+		return null;
 	}
 
 	@Override
@@ -1610,6 +1629,7 @@ public abstract class Mob extends Char {
 
 	public String info(){
 		String desc = description();
+		if (mobEquipment.bladeReady()) desc += "\n\n" + Messages.get(KillBoatSword.class, "mob_ready");
 
 		for (Buff b : buffs(ChampionEnemy.class)){
 			desc += "\n\n_" + Messages.titleCase(b.name()) + "_\n" + b.desc();
@@ -1638,6 +1658,7 @@ public abstract class Mob extends Char {
 	public void move(int step, boolean travelling) {
 		int from = pos;
 		super.move(step, travelling);
+		if (pos != from) mobEquipment.cancelWindup();
 		if (patrol == null || !travelling || from == pos || !isAlive() || sprite == null
 				|| sprite.visible || Dungeon.level.distance(pos, Dungeon.hero.pos) > 6) return;
 
@@ -1895,6 +1916,7 @@ public abstract class Mob extends Char {
 
 		// 普攻动画结束时默认攻击 enemy。清障只打面前这颗球，不改变追击对象。
 		protected boolean attackBall(BreakBallEntity ball) {
+			if (windUpWeapon()) return true;
 			CharSprite attacker = sprite;
 			if (attacker != null && (attacker.visible || ball.sprite != null && ball.sprite.visible)) {
 				attacker.attack(ball.pos, () -> {

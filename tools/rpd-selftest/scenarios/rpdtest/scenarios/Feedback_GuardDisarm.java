@@ -106,8 +106,17 @@ public class Feedback_GuardDisarm implements Scenario {
 			int before = RegionBossSupport.items(Weapon.class);
 			DisarmingTrap trap = new DisarmingTrap();
 			trap.set(vessel.pos);
+			int landing = Dungeon.level.entrance();
+			Dungeon.level.mapped[landing] = false;
 			trap.activate();
+			h.check(!Dungeon.level.mapped[landing], "受肉武器消散时不标记虚假的传送落点");
 			h.check(vessel.equipment() == null && RegionBossSupport.items(Weapon.class) == before, "缴械只让受肉时的武器消失");
+			Greatsword replacement = new Greatsword();
+			vessel.mobEquipment.weapon = replacement;
+			trap.activate();
+			h.check(vessel.equipment() == null && Dungeon.level.mapped[landing]
+					&& Dungeon.level.heaps.get(landing).items.contains(replacement),
+					"玩家交给受肉卫兵的武器照常标记并传送原件");
 			vessel.banish();
 		});
 		RoyalGuard armed = h.spawn(new RoyalGuard() {

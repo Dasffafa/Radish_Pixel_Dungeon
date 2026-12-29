@@ -40,6 +40,7 @@ public class RoyalGuard extends Mob {
 
     public Weapon takeWeapon() {
         Weapon weapon = equipment();
+        mobEquipment.cancelWindup();
         mobEquipment.weapon = null;
         return weapon;
     }

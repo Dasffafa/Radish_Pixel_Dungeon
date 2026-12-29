@@ -169,7 +169,10 @@ public class MonsterPanel implements Scenario {
 		checkBase(h, new Gorgon(), "15~25", "1~8", "30");
 		checkBase(h, new ShieldMage(), "10~16", "1~6", "30");
 		checkBase(h, new Artillerist(), "12~18", "1~6", "26");
-		checkBase(h, new RoyalGuard(), "?", "?", "30");
+		RoyalGuard guard = new RoyalGuard();
+		checkBase(h, guard, "?", "?", "30");
+		guard.takeWeapon();
+		checkBase(h, guard, "5~10", "1~8", "30");
 		checkBase(h, new DemonLord(), "?", "1~10", "30");
 		checkBase(h, new ClusteredSkeleton(), "20~35", "2~6", "35");
 		checkBase(h, new Deminion(), "1", "0~5", "30");
@@ -272,6 +275,7 @@ public class MonsterPanel implements Scenario {
 		h.check(stats[9].text().equals(damage) && stats[10].text().equals(armor)
 				&& stats[12].text().equals(accuracy), mob.name() + " 基础伤害、护甲和精准");
 		if (mob.maxLvl < 0) h.check(stats[15].text().equals("0"), mob.name() + " 不显示内部等级上限");
+		if (mob instanceof RoyalGuard && ((RoyalGuard) mob).equipment() == null) h.screenshot("guard-unarmed");
 		h.closeInfoWindows();
 	}
 

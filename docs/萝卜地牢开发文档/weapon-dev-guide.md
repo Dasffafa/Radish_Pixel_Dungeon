@@ -43,7 +43,7 @@ public class ExampleSword extends MeleeWeapon {
 3. **本地化文本**：在 `core/src/main/assets/messages/items/items_zh.properties` 与 `items.properties` 添加 `name`、`desc`、`stats_desc`（英文缺失会显示 `Ms:...` 或 `NTF`）。
    玩家说明直接显示当前数值，使用与战斗同一计算方法。未鉴定时取基础值，不在说明里列强化公式。伤害范围、力量需求仍由通用面板显示。
    - 对照破碎与萝卜里的同类武器。用 `desc` 写外观或来历，用 `stats_desc` 说明会改变出手选择的条件、收益和代价。普通特性由 `traitsInfo()` 补充，检查最终窗口以免重复。
-   - 例如无名写明第一次攻击的距离和留痕效果，飞行或闪避如何处理留在场景测试里。轮刃始终说明护甲与护盾的代价，只在装备且护甲数值已知时补充转化量。特殊联动若会改变用法，可在生效时简短提示。
+   - 例如无名写明第一次攻击的距离和命中留痕的条件，飞行、无敌或逆转补伤如何处理留在场景测试里。轮刃始终说明护甲与护盾的代价，只在装备且护甲数值已知时补充转化量。特殊联动若会改变用法，可在生效时简短提示。
    禅杖在命中事件的斩杀阶段之后判断度化，目标离场时保留生命值，避免触发击杀奖励。朽木长枪扎根、外部缠绕和轮椅翻车各自管理持续时间，解除时统一检查剩余来源。
 4. **武器类别和物理伤害**　先核对实装图标、武器说明和既有同类，再在 `WeaponFamily` 注册。`category()` 决定详情中的类别及魔武士的剑类加成，字段 `form` 决定物理克制。`of` 优先查具体类，未登记时沿父类查找。圣宣复用长鞭的攻击逻辑，但应单独登记为火枪并保留打击。用 `BladeStyles` 验证偷袭、负面和范围流血，用 `WeaponMatchups` 和 `MagicWarriorGear` 验证类别、克制与魔武士。
 5. **掉落注册**：在 `items/Generator.java` 对应 `WEP_Tx` 的 `classes` 与 `probs` 中等长追加（不自然生成可将概率设为 `0`）。
@@ -210,6 +210,10 @@ Hero.attackDelay()
      ```
      当英雄真正发起攻击后，`Hero.actAttack()` 会移除 `KillBoatSwordWaitBuff`。
 
+   - 怪物的普通武器攻击走 `Mob.windUpWeapon()`。持斩舰刀时先在原地举刀一回合，下一次挥刀按正常攻速耗时。空挥也消耗准备状态。举刀中换刀、移动或缴械会打断，读档保留同格、同刀的准备状态。命中时只播放刀光。英雄斩杀时的全屏演出仍由 `SceneCutEffect` 单独处理。见 `MobWindup`。
+   - 圣宣的出手间隔按与实际目标的距离计算，贴身为 0.25 回合，2～4 格为 0.5 回合，5～8 格为 1 回合，再叠加持有者的速度修正。怪物和英雄分别取自己的目标，见 `HolyDecreeRange`。
+- 镜像与玫瑰幽灵通过 `Mob.borrowedWeapon()` 提供前摇和特效所需的武器。保留各自的伤害与附魔处理，圣宣按持枪者的位置计算距离。见 `MirrorWeapons` 和 `RoseWeaponProc`。
+
 2. **`PreAttackEvent`（`Char.attack()` 开头）**
    - 优先级约定：替换/取消 `+1000`，伤害乘区 `+500`。
    - 调用 `event.cancel()` 可取消本次攻击（`Char.attack()` 直接返回 `true`）；也可读写 `dmgMulti`、`dmgBonus`、`accMulti`。
@@ -358,7 +362,7 @@ public static void onHeroCleave(CharFinalDamageEvent event) {
 - `AttackBlockedEvent`（目标无敌时，出手已发生，未进入命中判定，不触发闪避附魔）
 - `AttackMissEvent`（未命中时，若需记录原目标和位置，须早于逆转的补伤）
 - `AttackEvent`（命中后、结算前，可取消）
-- `AttackHitEvent`（伤害结算后、血花前）。`WeaponHitEffect` 按本次攻击的 `WeaponFamily` 播放命中效果。已有族的新武器在 `WeaponFamily` 登记即可。新增武器族时在 `drawFrame` 核对轨迹，避免在 `proc` 里重复播放。斩舰刀由 `SceneCutEffect` 单独处理。
+- `AttackHitEvent`（伤害结算后、血花前）。`WeaponHitEffect` 按本次攻击的 `WeaponFamily` 播放命中效果。已有族的新武器在 `WeaponFamily` 登记即可。新增武器族时在 `drawFrame` 核对轨迹，避免在 `proc` 里重复播放。英雄的斩舰刀由 `SceneCutEffect` 单独处理。
 - `CharUnprocedDamageEvent` / `CharFinalDamageEvent`（承伤管线前/后）
 - `ShieldBreakEvent`（护盾被击破时）
 

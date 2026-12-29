@@ -22,7 +22,7 @@ public class Lamp extends Weapon.Enchantment {
     }
 
     public static int viewBonus(Weapon weapon, Char owner) {
-        return 3 + Math.max(0, weapon.buffedLvl()) + extra(ModEffects.weaponPower(owner, weapon, false));
+        return 3 + Math.max(0, weapon.buffedLvl()) / 3 + extra(ModEffects.weaponPower(owner, weapon, false));
     }
 
     @Override

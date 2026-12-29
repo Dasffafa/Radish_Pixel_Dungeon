@@ -282,6 +282,7 @@ public class Artificer extends HeroSubClass {
 		Item previous;
 		if (gear instanceof KindOfWeapon) {
 			previous = mob instanceof RoyalGuard ? ((RoyalGuard) mob).takeWeapon() : mob.mobEquipment.weapon;
+			mob.mobEquipment.cancelWindup();
 			mob.mobEquipment.weapon = (KindOfWeapon) gear;
 		} else {
 			previous = mob.mobEquipment.armor;
@@ -344,6 +345,7 @@ public class Artificer extends HeroSubClass {
 					if (Random.Int( 2 ) == 0) {
 						com.shatteredpixel.shatteredpixeldungeon.Dungeon.level.drop( mob.mobEquipment.weapon, mob.pos ).sprite.drop();
 					}
+					mob.mobEquipment.cancelWindup();
 					mob.mobEquipment.weapon = null;
 				}
 				if (gaveArmor && mob.mobEquipment.armor != null) {

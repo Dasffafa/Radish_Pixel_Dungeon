@@ -26,6 +26,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.talents.moonlight.WeaponMasteryTalent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
@@ -48,6 +50,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Reaping;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.KillBoatSword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Morello;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ArmorOutfit;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -141,7 +144,16 @@ public class Belongings implements Iterable<Item> {
 	public void setWeapon(KindOfWeapon next) {
 		KindOfWeapon previous = weapon;
 		weapon = next;
-		if (owner != null && owner.belongings == this) WeaponMasteryTalent.onMainHandChanged(owner);
+		if (owner != null && owner.belongings == this) {
+			WeaponMasteryTalent.onMainHandChanged(owner);
+			// 主副手可在镜像下一次行动前切换两次，换回原刀也要重新举刀。
+			if (previous instanceof KillBoatSword && previous != next && owner == Dungeon.hero
+					&& Dungeon.level != null && Dungeon.level.mobs != null) {
+				for (Mob mob : Dungeon.level.mobs) {
+					if (mob instanceof MirrorImage && mob.mobEquipment.weapon == null) mob.mobEquipment.cancelWindup();
+				}
+			}
+		}
 		if (previous instanceof Morello || next instanceof Morello) Morello.refreshWands(owner);
 	}
 

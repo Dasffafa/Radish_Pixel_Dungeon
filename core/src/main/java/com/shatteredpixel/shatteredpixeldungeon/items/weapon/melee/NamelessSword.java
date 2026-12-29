@@ -67,28 +67,29 @@ public class NamelessSword extends MeleeWeapon {
 				|| super.canReach(owner, target);
 	}
 
-	// 在反弹等取消判定之后、击退或致死位移之前记录原攻击路线。闪避也算一次出手。
+	// 在反弹等取消判定之后、击退或致死位移之前记录命中路线。
 	@SubscribeEvent(event = AttackEvent.class, priority = -1000)
 	public static void onAttack(AttackEvent event) {
-		if (!event.isCancelled()) strike(event.getAttacker(), event.getDefender(), event.getAttackerWeapon());
+		if (!event.isCancelled()) strike(event.getAttacker(), event.getDefender(), event.getAttackerWeapon(), true);
 	}
 
-	// 逆转等效果会在闪避后补伤甚至击杀目标，必须在它们之前落痕。
+	// 在逆转等补伤前记下这次出手。打空或被无敌挡下同样消耗首击机会。
 	@SubscribeEvent(event = AttackMissEvent.class, priority = 200)
 	public static void onMiss(AttackMissEvent event) {
-		strike(event.getAttacker(), event.getDefender(), event.getAttackerWeapon());
+		strike(event.getAttacker(), event.getDefender(), event.getAttackerWeapon(), false);
 	}
 
 	@SubscribeEvent(event = AttackBlockedEvent.class)
 	public static void onBlocked(AttackBlockedEvent event) {
-		strike(event.getAttacker(), event.getDefender(), event.getAttackerWeapon());
+		strike(event.getAttacker(), event.getDefender(), event.getAttackerWeapon(), false);
 	}
 
-	private static void strike(Char attacker, Char target, Item weapon) {
+	private static void strike(Char attacker, Char target, Item weapon, boolean hit) {
 		if (!(weapon instanceof NamelessSword) || !firstStrike(attacker, target)) return;
+		((Mob) target).struckByNameless = true;
+		if (!hit) return;
 		// 攻击距离已由 canAttack 判定。索敌精英等效果可以让首击越过遮挡。
 		Ballistica line = new Ballistica(attacker.pos, target.pos, Ballistica.STOP_TARGET);
-		((Mob) target).struckByNameless = true;
 		if (line.dist < 1) return;
 		int damage = scarDamage(weapon.buffedLvl());
 		Scar scar = Blob.seed(line.path.get(1), 0, Scar.class);

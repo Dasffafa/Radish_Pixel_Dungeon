@@ -16,7 +16,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Meteor
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Meteor.MeteorBuff;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Overwrite;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Overwrite.OverwriteMark;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.NamelessSword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sword;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.utils.Random;
 import rpdtest.H;
 import rpdtest.Scenario;
@@ -79,6 +81,17 @@ public class ArcanaTiming implements Scenario {
 			hero.belongings.setWeapon(sword);
 			sword.enchant(new Lamp());
 			sight(h, hero, 3);
+			for (int lvl : new int[]{-1, 2, 3, 5, 6, 9}) {
+				sword.level(lvl);
+				sight(h, hero, lvl < 3 ? 3 : lvl < 6 ? 4 : lvl < 9 ? 5 : 6);
+			}
+			NamelessSword nameless = new NamelessSword();
+			nameless.enchant(new Lamp());
+			nameless.level(9);
+			hero.belongings.setWeapon(nameless);
+			sight(h, hero, 6);
+			hero.belongings.setWeapon(sword);
+			sword.level(0);
 			swing(h, hero, rat, sword, 1.5f, 1.5f);
 			mark(h, hero, rat, sword, 20);
 			boost(h, hero, sword, 5);
@@ -96,9 +109,13 @@ public class ArcanaTiming implements Scenario {
 			swing(h, hero, rat, sword, high, high);
 			sword.enchant(new Lamp());
 			sight(h, hero, 4);
-			h.check(sword.enchantment.weaponDesc().contains("1"), "已鉴定时显示明灯额外视距");
+			h.check(sword.enchantment.weaponDesc().contains(Messages.get(Lamp.class, "extra", 1)), "已鉴定时显示明灯额外视距");
 			ring.level(20);
 			sight(h, hero, 5);
+			h.check(sword.enchantment.weaponDesc().contains(Messages.get(Lamp.class, "extra", 2)), "明灯的面板和实际加成一同封顶");
+			sword.level(9);
+			sight(h, hero, 8);
+			sword.level(0);
 			Buff.affect(hero, Blindness.class, 5);
 			sight(h, hero, 0);
 			Buff.detach(hero, Blindness.class);
