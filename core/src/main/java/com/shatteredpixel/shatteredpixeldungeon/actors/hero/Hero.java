@@ -53,6 +53,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.rector.Belief;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.LittleKnight;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.DeadKnight;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.ElementalStrike;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.NaturesPower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.AshKing;
@@ -2900,7 +2901,9 @@ public class Hero extends Char {
 
 		if (step != -1) {
 
-            float delay = 1 / speed();
+			int from = pos;
+			float pursuit = DeadKnight.pursuitSpeed(this, from, step);
+			float delay = 1 / (speed() * pursuit);
 
 			if (Dungeon.level.pit[step] && !Dungeon.level.solid[step]
 					&& (!flying || buff(Levitation.class) != null && buff(Levitation.class).detachesWithinDelay(delay))){
@@ -2935,12 +2938,14 @@ public class Hero extends Char {
 				if (pos/Dungeon.level.width()== step/Dungeon.level.width())	speedAdj=1.75f;
 				else speedAdj=5f/6f;
 			}
-			if (speedAdj*speed>4f && pointsInTalent(Talent.STORM_RUSH)>3 ) Buff.affect(this, Levitation.class,1f);
+			if (speedAdj * speed * pursuit > 4f && pointsInTalent(Talent.STORM_RUSH) > 3) Buff.affect(this, Levitation.class,1f);
 
 			sprite.move(pos, step);
 			move(step);
 
-			spend( 1 / (speed * speedAdj ));
+			// 眩晕或门可能改变这一步的落点，按实际接近的方向计算耗时。
+			if (pos != step) pursuit = DeadKnight.pursuitSpeed(this, from, pos);
+			spend(1 / (speed * speedAdj * pursuit));
 			justMoved = true;
 
 			search(false);

@@ -79,7 +79,8 @@ public class WndBless extends Window {
 			addRow(top + 5, new PrayerButton(SkillList.HOLYFIRE, new RectorSkills.HOLYFIRE()),
 					new PrayerButton(SkillList.HOLYLAND, new RectorSkills.HOLYLAND()));
 			top += SIZE + 5;
-		} else if (executor) {
+		}
+		if (executor) {
 			StyledButton mode = new StyledButton(Chrome.Type.RED_BUTTON,
 					Messages.get(this, hero.rectorDeadKngithDeadMode ? "mode_d" : "mode_s")) {
 				@Override protected void onClick() { showModes(); }

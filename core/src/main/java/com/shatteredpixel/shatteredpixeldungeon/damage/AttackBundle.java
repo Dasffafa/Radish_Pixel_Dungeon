@@ -12,6 +12,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.engineer.F
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.FatedDraw;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.skins.SphereSkin;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Battlepreist;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.DeadKnight;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.LittleKnight;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Torturer;
@@ -194,8 +195,9 @@ public final class AttackBundle {
 	}
 
 	public int foldPostProcessing() {
-		int ironSun = attacker instanceof Hero && (attackerWeapon == null || attackerWeapon instanceof MeleeWeapon)
-				? Battlepreist.ironSunBonus((Hero) attacker) : 0;
+		Hero meleeHero = attacker instanceof Hero && (attackerWeapon == null || attackerWeapon instanceof MeleeWeapon)
+				? (Hero) attacker : null;
+		int ironSun = meleeHero == null ? 0 : Battlepreist.ironSunBonus(meleeHero);
 		// 只在命中且通过取消判定后扣次数，伤害预览与同一击的附加伤害包不消耗。
 		PhysicalEmpower empower = attacker.buff(PhysicalEmpower.class);
 		if (empower != null) empower.applyToHit(primaryDamage);
@@ -209,10 +211,10 @@ public final class AttackBundle {
 		if (momentum != null) momentum.finishHit(attackerWeapon);
 		ModEffects.addSpellDamage(this);
 		// 钢铁烈阳只加在主伤害上，不参加暴击、武器处理或术战追加伤害的计算。
-		if (ironSun > 0) {
-			primaryDamage.addFinalAddModifier(ironSun, "iron sun", Talent.IRON_SUN);
-			effectiveDamage = primaryDamage.getDamage();
-		}
+		int sentence = meleeHero == null ? 0 : DeadKnight.spendSentence(meleeHero, defender);
+		if (ironSun > 0) primaryDamage.addFinalAddModifier(ironSun, "iron sun", Talent.IRON_SUN);
+		if (sentence > 0) primaryDamage.addFinalAddModifier(sentence, "lingering sentence", Talent.LINGERING_SENTENCE);
+		if (ironSun > 0 || sentence > 0) effectiveDamage = primaryDamage.getDamage();
 		// 附伤先击杀时，调用方会跳过主伤害。
 		if (!defender.isAlive()) finishHit();
 		return effectiveDamage;

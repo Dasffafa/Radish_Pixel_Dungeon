@@ -46,6 +46,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.Ratmogrify
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.HeroDefinition;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.TalentSet;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.DeadKnight;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SpellSprite;
@@ -626,6 +627,12 @@ public class Talent {
 		@Override public Class<? extends com.watabou.utils.Bundlable> requirement() { return BELIEF; }
 	};
 	public static final Talent EXP_IMPOTION = new Talent("EXP_IMPOTION", 3);
+
+	public static final Talent BLOOD_PURSUIT = new Talent("BLOOD_PURSUIT", 4);
+	public static final Talent LINGERING_SENTENCE = new Talent("LINGERING_SENTENCE", 4) {
+		@Override public Class<? extends com.watabou.utils.Bundlable> requirement() { return BELIEF; }
+		@Override public void onLoss(Hero hero) { Buff.detach(hero, DeadKnight.Sentence.class); }
+	};
 
  public static final Talent SUPERSTITION = new Talent("SUPERSTITION", 4) {
 		@Override public Class<? extends com.watabou.utils.Bundlable> requirement() { return BELIEF; }
