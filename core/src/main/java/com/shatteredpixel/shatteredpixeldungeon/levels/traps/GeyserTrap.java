@@ -61,22 +61,35 @@ public class GeyserTrap extends Trap {
 				&& Blob.volumeAt(cell, DragonBreath.FireWater.class) == 0;
 	}
 
+	protected boolean[] waterPath() {
+		return BArray.not(Dungeon.level.solid, null);
+	}
+
+	protected void flood(int cell) {
+		Dungeon.level.setCellToWater(true, cell);
+	}
+
 	@Override
 	public void activate() {
+		activate(null);
+	}
+
+	// 鳄鱼之泪沿用原地水爆的铺水、灭火和击退，只排除施放者。
+	public void activate(Char excluded) {
 		Splash.at( DungeonTilemap.tileCenterToWorld( pos ), -PointF.PI/2, PointF.PI/2, 0x5bc1e3, 100, 0.01f);
 		Sample.INSTANCE.play(Assets.Sounds.GAS, 1f, 0.75f);
 
 		boolean inBreath = Blob.volumeAt(pos, DragonBreath.class) > 0;
 		Fire fire = (Fire) Dungeon.level.blobs.get(Fire.class);
-		PathFinder.buildDistanceMap( pos, BArray.not( Dungeon.level.solid, null ), 2 );
+		PathFinder.buildDistanceMap(pos, waterPath(), 2);
 		for (int i = 0; i < PathFinder.distance.length; i++) {
 			if (PathFinder.distance[i] == 2 && Random.Int(3) > 0){
-				Dungeon.level.setCellToWater(true, i);
+				flood(i);
 				if (fire != null){
 					fire.clear(i);
 				}
 			} else if (PathFinder.distance[i] < 2){
-				Dungeon.level.setCellToWater(true, i);
+				flood(i);
 				if (fire != null){
 					fire.clear(i);
 				}
@@ -85,7 +98,7 @@ public class GeyserTrap extends Trap {
 
 		for (int i : PathFinder.NEIGHBOURS8){
 			Char ch = Actor.findChar(pos + i);
-			if (ch != null){
+			if (ch != null && ch != excluded){
 
 				//does the equivalent of a bomb's damage against fiery enemies.
 				if (Char.hasProp(ch, Char.Property.FIERY)){
@@ -112,7 +125,7 @@ public class GeyserTrap extends Trap {
 		}
 
 		Char ch = Actor.findChar(pos);
-		if (ch != null){
+		if (ch != null && ch != excluded){
 			int targetpos = -1;
 			if (centerKnockBackDirection != -1){
 				targetpos = centerKnockBackDirection;

@@ -53,14 +53,14 @@ public class CrocodileRoll implements Scenario {
 		h.screenshot("croc-afloat");
 		h.world("受伤不再蓄力翻滚", () -> {
 			SewerCrocodile c = croc();
-			h.check(c.baseStats()[0].equals("3-9") && c.baseStats()[1].equals("2-5") && c.speed() == 1.25f, "水地攻击、护甲和速度");
+			h.check(c.baseStats()[0].equals("3-10") && c.baseStats()[1].equals("2-6") && c.attackSkill(Dungeon.hero) == 14 && c.speed() == 1f, "水地攻击、护甲和速度");
 			for (int i=0;i<30;i++) {
 				int damage=c.damageRoll(), armor=c.drRoll();
-				h.check(damage >= 3 && damage <= 9 && armor >= 2 && armor <= 5, "水中掷点 " + damage + "/" + armor);
+				h.check(damage >= 3 && damage <= 10 && armor >= 2 && armor <= 6, "水中掷点 " + damage + "/" + armor);
 			}
 			c.state = c.HUNTING;
 			hit(c, 61);
-			h.check(Dungeon.level.locked && BossHealthBar.isAssigned(c) && c.speed() == 1.25f, "受伤不再蓄力或叠加速度");
+			h.check(Dungeon.level.locked && BossHealthBar.isAssigned(c) && c.speed() == 1f, "受伤不再蓄力或叠加速度");
 			h.check(!(boolean)Reflect.call(c,"canAttack",new Class[]{Char.class},Dungeon.hero), "空地不能隔四格攻击");
 		});
 		h.examine(p);
@@ -69,7 +69,7 @@ public class CrocodileRoll implements Scenario {
 		h.saveAndReload();
 		h.frames(18);
 		h.check(h.get(() -> pose("afloat")), "读档保留水面姿态");
-		h.check(h.get(() -> BossHealthBar.isAssigned(croc()) && croc().speed() == 1.25f), "重载后保留血条");
+		h.check(h.get(() -> BossHealthBar.isAssigned(croc()) && croc().speed() == 1f), "重载后保留血条");
 		advance(h,1);
 		h.check(h.get(() -> Dungeon.hero.HP == 1000 && croc().pos != p), "先走近，不扑击");
 		for (int i = 0; i < 5 && h.get(() -> Dungeon.hero.HP == 1000); i++) advance(h, 1);

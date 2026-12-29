@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.TrollGod;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BloodParticle;
+import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoMob;
@@ -239,6 +240,13 @@ public class BossHealthBar extends Component {
 		old.destroy();
 	}
 
+	private static boolean onLevel(Mob boss) {
+		if (Dungeon.level instanceof SewerBossLevel.Crocodile) {
+			return ((SewerBossLevel.Crocodile) Dungeon.level).hasBoss(boss);
+		}
+		return Dungeon.level != null && Dungeon.level.mobs.contains(boss);
+	}
+
 	@Override
 	public void update() {
 		super.update();
@@ -247,7 +255,7 @@ public class BossHealthBar extends Component {
 		// 更新每个Boss的血条状态
 		for (int i = 0; i < MAX_BOSSES; i++) {
 			Mob boss = getBoss(i);
-			if (boss != null && (!boss.isAlive() || !Dungeon.level.mobs.contains(boss))) {
+			if (boss != null && (!boss.isAlive() || !onLevel(boss))) {
 				// 检查存活状态期间，战斗线程可能已经把这个位置交给另一个首领。
 				removeBoss(boss);
 				boss = null;
@@ -336,7 +344,7 @@ public class BossHealthBar extends Component {
 		if (instance == null) {
 			for (int i = 0; i < MAX_BOSSES; i++) {
 				if (bosses[i] != null && shown[i]
-						&& (Dungeon.level == null || !Dungeon.level.mobs.contains(bosses[i]))) {
+						&& !onLevel(bosses[i])) {
 					removeBoss(i);
 				}
 			}
@@ -415,7 +423,7 @@ public class BossHealthBar extends Component {
 	public static boolean isAssigned() {
 		for (int i = 0; i < MAX_BOSSES; i++) {
 			Mob boss = getBoss(i);
-			if (boss != null && boss.isAlive() && Dungeon.level.mobs.contains(boss)) {
+			if (boss != null && boss.isAlive() && onLevel(boss)) {
 				return true;
 			}
 		}
@@ -428,7 +436,7 @@ public class BossHealthBar extends Component {
 	public static boolean isAssigned(Mob boss) {
 		if (boss == null) return false;
 		for (int i = 0; i < MAX_BOSSES; i++) {
-			if (getBoss(i) == boss && boss.isAlive() && Dungeon.level.mobs.contains(boss)) {
+			if (getBoss(i) == boss && boss.isAlive() && onLevel(boss)) {
 				return true;
 			}
 		}

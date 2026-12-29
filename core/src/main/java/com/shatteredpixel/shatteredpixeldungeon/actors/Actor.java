@@ -376,6 +376,12 @@ public abstract class Actor implements Bundlable {
 		}
 	}
 	
+	// 暂时离开地图的角色仍需保留原来的行动时间、编号和状态计时。
+	protected static synchronized void setMapPresence(Char ch, boolean present) {
+		if (present && all.contains(ch)) chars.add(ch);
+		else chars.remove(ch);
+	}
+
 	public static synchronized Char findChar( int pos ) {
 		for (Char ch : chars){
 			if (ch.pos == pos && ch.occupiesCell())

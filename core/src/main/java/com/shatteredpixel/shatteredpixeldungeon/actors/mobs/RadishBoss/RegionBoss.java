@@ -90,12 +90,16 @@ public abstract class RegionBoss extends Mob {
 
 	// 龙窟里的首领可能紧贴岩壁阵亡，有限候选可以避免没有相邻落点时一直重试。
 	protected void scatterParts() {
+		scatterParts(false);
+	}
+
+	protected void scatterParts(boolean atFeet) {
 		ArrayList<Integer> cells = new ArrayList<>();
 		int w = Dungeon.level.width();
 		for (int y = -1; y <= 1; y++) {
 			for (int x = -1; x <= 1; x++) {
 				int cell = pos + x + w * y;
-				if (cell != pos && Dungeon.level.insideMap(cell) && Dungeon.level.passable[cell]) cells.add(cell);
+				if (!atFeet && cell != pos && Dungeon.level.insideMap(cell) && Dungeon.level.passable[cell]) cells.add(cell);
 			}
 		}
 		int count = Random.chances(new float[]{0, 0, 6, 3, 1});

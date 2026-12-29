@@ -82,29 +82,57 @@ public class SewerBossLevel extends SewerLevel {
 	}
 
 	public static class Crocodile extends SewerBossLevel {
-		CrocodileAmbush ambush;
+		private volatile CrocodileAmbush ambush;
 
 		@Override
 		public Mob sewerBoss() {
 			return new SewerCrocodile();
 		}
 
-		public void tryDive(SewerCrocodile boss) {
-			if (ambush != null || !mobs.contains(boss)) return;
-			CrocodileAmbush next = new CrocodileAmbush();
-			if (next.start(this, boss)) ambush = next;
+		// 血条仍跟踪水下首领，地图占格、自动选敌和范围效果只看当前在场的生物。
+		public synchronized boolean hasBoss(Mob boss) {
+			return mobs.contains(boss) || ambush != null && ambush.crocodile == boss;
 		}
 
-		@Override
-		public void occupyCell(Char ch) {
-			super.occupyCell(ch);
-			if (ambush != null && ch == Dungeon.hero && ch.isActive()) ambush.checkExit(this);
+		public synchronized boolean beginDive(SewerCrocodile boss, Char prey, boolean reactive) {
+			if (ambush != null || !mobs.contains(boss)) return false;
+			ambush = CrocodileAmbush.begin(this, boss, prey, reactive);
+			if (ambush == null) return false;
+			mobs.remove(boss);
+			return true;
+		}
+
+		public boolean advanceDive(SewerCrocodile boss, Char prey, boolean force) {
+			CrocodileAmbush dive = ambush;
+			return dive != null && dive.crocodile == boss && dive.advance(this, prey, force);
+		}
+
+		public synchronized void endDive(SewerCrocodile boss, boolean alive) {
+			if (ambush != null && ambush.crocodile == boss) {
+				if (alive) mobs.add(boss);
+				ambush = null;
+			}
+		}
+
+		public boolean dangerousWater(int cell) {
+			CrocodileAmbush dive = ambush;
+			return dive != null && dive.inWater(this, cell);
 		}
 
 		@Override
 		public Actor addRespawner() {
-			if (ambush != null) Actor.add(ambush);
+			if (ambush != null) ambush.crocodile.resumeDive();
 			return null;
+		}
+
+		@Override
+		public Group addWallVisuals() {
+			// 此时场景的生物图层已经建好，水下状态结算需要可用的精灵。
+			if (ambush != null) {
+				GameScene.addSprite(ambush.crocodile);
+				ambush.crocodile.sprite.visible = false;
+			}
+			return super.addWallVisuals();
 		}
 
 		@Override

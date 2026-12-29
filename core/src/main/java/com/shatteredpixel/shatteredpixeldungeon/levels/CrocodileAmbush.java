@@ -1,38 +1,31 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
-import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
-import com.shatteredpixel.shatteredpixeldungeon.effects.ImpactBurst;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 
-// 潜伏是本层的计时事件。鳄鱼不再占据原格，清除英雄的负面效果也不能把首领一并清掉。
-public class CrocodileAmbush extends Actor {
+// 由当前楼层保存潜伏中的原对象。行动和状态仍由鳄鱼本身计时，不另排一个跟随英雄的行动。
+public class CrocodileAmbush implements Bundlable {
 
-	{
-		actPriority = HERO_PRIO + 1;
-	}
-
-	private SewerCrocodile crocodile;
+	SewerCrocodile crocodile;
 	private int turns;
+	private boolean unseen;
 
-	boolean start(SewerBossLevel.Crocodile level, SewerCrocodile boss) {
-		crocodile = boss;
-		if (!inPool(pool(level))) return false;
-		boss.dive();
-		splash(boss.pos);
-		Dungeon.hero.interrupt();
-		GLog.w(Messages.get(boss, "dive"));
-		spendConstant(TICK);
-		Actor.add(this);
-		return true;
+	static CrocodileAmbush begin(SewerBossLevel.Crocodile level, SewerCrocodile boss, Char prey, boolean reactive) {
+		CrocodileAmbush next = new CrocodileAmbush();
+		next.crocodile = boss;
+		if (!reactive && !inside(next.pool(level), prey)) return null;
+		next.unseen = !level.heroFOV[boss.pos];
+		return next;
 	}
 
 	// 水面会被冰冻或抽干，每次按下潜点重算。局部广搜不覆盖当前寻路缓存。
@@ -56,74 +49,118 @@ public class CrocodileAmbush extends Actor {
 		return water;
 	}
 
-	private boolean inPool(boolean[] water) {
-		return !Dungeon.hero.flying && water[Dungeon.hero.pos];
+	private static boolean inside(boolean[] water, Char prey) {
+		return prey != null && !prey.flying && water[prey.pos];
 	}
 
-	void checkExit(SewerBossLevel.Crocodile level) {
+	boolean inWater(Level level, int cell) {
+		return level.water[cell] && pool(level)[cell];
+	}
+
+	boolean advance(SewerBossLevel.Crocodile level, Char prey, boolean force) {
 		boolean[] water = pool(level);
-		if (!inPool(water)) surface(level, water, false);
-	}
-
-	@Override
-	protected boolean act() {
-		if (!(Dungeon.level instanceof SewerBossLevel.Crocodile)
-				|| ((SewerBossLevel.Crocodile) Dungeon.level).ambush != this) {
-			Actor.remove(this);
-			return true;
+		boolean bite = !force && inside(water, prey);
+		if (unseen) {
+			unseen = false;
+			Dungeon.hero.interrupt();
+			GLog.w(Messages.get(crocodile, "unseen"));
 		}
-		SewerBossLevel.Crocodile level = (SewerBossLevel.Crocodile) Dungeon.level;
-		boolean[] water = pool(level);
-		boolean inside = inPool(water);
-		if (!inside || ++turns > 3) {
-			surface(level, water, inside);
-		} else {
-			GameScene.ripple(Dungeon.hero.pos);
-			Dungeon.hero.sprite.showStatus(CharSprite.WARNING, String.valueOf(4 - turns));
-			if (turns == 3) {
-				Dungeon.hero.interrupt();
-				GLog.n(Messages.get(crocodile, "last_turn"));
+		if (bite && ++turns < 3) {
+			if (turns == 2) GLog.n(Messages.get(crocodile, "last_turn"));
+			return false;
+		}
+
+		int target = prey == null ? crocodile.pos : prey.pos;
+		int hole = !force && !bite && prey != null ? bank(level, water, target) : -1;
+		int spot = -1;
+		if (hole != -1) {
+			if (vacant(level, hole)) {
+				spot = hole;
+			} else {
+				// 坑被目标或其他角色占住时，沿锁链弹道向潜水点退一步。
+				Ballistica chain = new Ballistica(hole, crocodile.pos, Ballistica.STOP_TARGET);
+				if (chain.dist > 0 && vacant(level, chain.path.get(1))) spot = chain.path.get(1);
 			}
 		}
-		if (level.ambush == this) spendConstant(TICK);
+		// 被迫出水或原水域干涸时，只在下潜点附近找空位，不能借目标穿墙。
+		if (spot == -1 && !bite && hole == -1 && vacant(level, crocodile.pos)) spot = crocodile.pos;
+		if (spot == -1) spot = landing(level, water, bite ? target : hole >= 0 ? hole : crocodile.pos);
+		if (spot == -1) return false;
+
+		level.endDive(crocodile, true);
+		crocodile.surface(spot, prey, bite && level.adjacent(spot, target), hole);
 		return true;
 	}
 
-	private void surface(SewerBossLevel.Crocodile level, boolean[] water, boolean bite) {
-		int target = Dungeon.hero.pos;
-		int spot = landing(level, water, target, bite);
-		if (spot == -1) return;
-		// 先结束潜伏再触发落点上的地形，防止连锁位移重复出水。
-		level.ambush = null;
-		Actor.remove(this);
-		if (!bite && !level.water[target]) level.setCellToWater(false, target);
-		if (level.water[spot]) splash(spot);
-		Dungeon.hero.interrupt();
-		crocodile.surface(spot, bite && level.adjacent(spot, target));
-		Dungeon.observe();
+	// 只扩开紧贴这片水域的一格，不跨墙、淹楼梯或破坏带条件的门。
+	private static int bank(Level level, boolean[] water, int target) {
+		int best = -1;
+		float distance = Float.MAX_VALUE;
+		for (int cell = 0; cell < water.length; cell++) {
+			if (!water[cell]) continue;
+			for (int offset : PathFinder.NEIGHBOURS8) {
+				int near = cell + offset;
+				if (!level.insideMap(near) || water[near] || !diggable(level, near)) continue;
+				float d = level.trueDistance(near, target);
+				if (d < distance) {
+					distance = d;
+					best = near;
+				}
+			}
+		}
+		return best;
 	}
 
-	private static int landing(Level level, boolean[] water, int target, boolean bite) {
+	private static boolean diggable(Level level, int cell) {
+		switch (level.map[cell]) {
+			case Terrain.DOOR:
+			case Terrain.OPEN_DOOR:
+				return SpecialDoors.get(level, cell) == null;
+			case Terrain.EMPTY:
+			case Terrain.GRASS:
+			case Terrain.EMPTY_SP:
+			case Terrain.EMBERS:
+			case Terrain.EMPTY_DECO:
+			case Terrain.HIGH_GRASS:
+			case Terrain.FURROWED_GRASS:
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	public static void openDoorsToWater(Level level, boolean[] path) {
+		// 关闭的普通门带有实体标志，要在计算水爆范围之前纳入。
+		for (int cell = 0; cell < path.length; cell++) {
+			if (level.map[cell] == Terrain.DOOR && diggable(level, cell)) path[cell] = true;
+		}
+	}
+
+	public static boolean flood(Level level, int cell, boolean traps) {
+		if ((level.map[cell] == Terrain.DOOR || level.map[cell] == Terrain.OPEN_DOOR)
+				&& diggable(level, cell)) {
+			Level.set(cell, Terrain.WATER);
+			GameScene.updateMap(cell);
+			return true;
+		}
+		return level.setCellToWater(traps, cell);
+	}
+
+	private static boolean vacant(Level level, int cell) {
+		return level.insideMap(cell) && level.passable[cell] && !level.pit[cell] && Actor.findChar(cell) == null;
+	}
+
+	// 优先从目标旁的水格现身。水面干涸或全被占住时允许改用最近的安全位置。
+	private static int landing(Level level, boolean[] water, int target) {
 		int best = -1;
 		int priority = Integer.MAX_VALUE;
 		float distance = Float.MAX_VALUE;
 		for (int cell = 0; cell < water.length; cell++) {
-			if (!level.insideMap(cell) || !level.passable[cell] || cell == target || level.pit[cell]) continue;
-			boolean edge = false;
-			for (int offset : PathFinder.NEIGHBOURS8) {
-				int near = cell + offset;
-				if (level.passable[near] && water[near] != water[cell]) {
-					edge = true;
-					break;
-				}
-			}
-			// 离水优先岸边。伏击优先相邻水格，水面被占满时从相邻空地咬住。
-			// 水域消失时就近找可站立的格子，不能覆盖其他单位。
-			int rank = bite ? (level.adjacent(cell, target) ? (water[cell] ? 0 : 1) : 2)
-					: water[cell] ? (edge ? 0 : 1) : edge ? 2 : 3;
+			if (!level.insideMap(cell) || !level.passable[cell] || level.pit[cell]) continue;
+			int rank = (level.adjacent(cell, target) ? 0 : 2) + (water[cell] ? 0 : 1);
 			if (rank > priority) continue;
 			float d = level.trueDistance(cell, target);
-			if ((rank < priority || d < distance) && Actor.findChar(cell) == null) {
+			if ((rank < priority || d < distance) && vacant(level, cell)) {
 				priority = rank;
 				distance = d;
 				best = cell;
@@ -132,25 +169,19 @@ public class CrocodileAmbush extends Actor {
 		return best;
 	}
 
-	private static void splash(int cell) {
-		if (Dungeon.level.heroFOV[cell]) {
-			GameScene.ripple(cell);
-			ImpactBurst.water(cell, true);
-			Sample.INSTANCE.play(Assets.Sounds.WATER);
-		}
-	}
-
 	@Override
 	public void storeInBundle(Bundle bundle) {
-		super.storeInBundle(bundle);
 		bundle.put("crocodile", crocodile);
 		bundle.put("turns", turns);
+		bundle.put("unseen", unseen);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
-		super.restoreFromBundle(bundle);
 		crocodile = (SewerCrocodile) bundle.get("crocodile");
 		turns = bundle.getInt("turns");
+		unseen = bundle.getBoolean("unseen");
+		// 旧档把下一次行动时间存在潜伏事件上，原首领的时间戳早已脱离队列。
+		if (bundle.contains("time") && crocodile != null) crocodile.time = bundle.getFloat("time");
 	}
 }

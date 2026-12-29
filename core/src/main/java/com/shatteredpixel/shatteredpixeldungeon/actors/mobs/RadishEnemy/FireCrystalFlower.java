@@ -4,25 +4,19 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.MoonlightPainter;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.dicemage.DiceMageSpell;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RangedReaction;
 import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.events.AttackHitEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Profane;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPsionicBlast;
-import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfAggression;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
@@ -189,21 +183,8 @@ public class FireCrystalFlower extends RegionalMob {
 		}
 	}
 
-	private boolean engaged() {
-		for (Char ch : Actor.chars()) {
-			if (ch == this || !ch.isActive() || ch.invisible > 0 || isCharmedBy(ch)) continue;
-			if (ch.alignment == Alignment.NEUTRAL || (ch.alignment == alignment
-					&& buff(Amok.class) == null && ch.buff(StoneOfAggression.Aggression.class) == null)) continue;
-			if (distance(ch) <= viewDistance && canAttack(ch) && Dungeon.level.canSeeNow(this, ch.pos)
-					&& (ch != Dungeon.hero || !Profane.hides(this, Dungeon.hero))) return true;
-		}
-		return false;
-	}
-
 	boolean canCounter(Char attacker) {
-		return isActive() && paralysed == 0 && attacker != this && attacker.isActive()
-				&& !isInvulnerable(attacker.getClass()) && !isCharmedBy(attacker)
-				&& !canAttack(attacker) && !engaged();
+		return RangedReaction.canReact(this, attacker);
 	}
 
 	boolean canFireAt(Char target) {
@@ -234,18 +215,8 @@ public class FireCrystalFlower extends RegionalMob {
 	@Override
 	public void damage(DamageInfo info) {
 		if (!isActive()) return;
-		Char attacker = info.getAttacker();
-		AttackBundle attack = AttackBundle.active();
-		Object src = info.getSource();
-		if (attacker == null && src instanceof DiceMageSpell) attacker = Dungeon.hero;
-		// 一次命中的附伤不重复触发。受击解除麻痹时，本次仍不能反击。
-		boolean counter = attacker != null && !(src instanceof ReflectedFireball)
-				&& !(src instanceof ScrollOfRetribution) && !(src instanceof ScrollOfPsionicBlast)
-				&& !(src instanceof Deminion.DeminionCritClass)
-				&& (attack != null ? attack.getPrimaryDamage() == info
-					: !info.isDoT() && !(src instanceof Buff) && !(src instanceof Blob)
-						&& (info.isPhysical() || info.isMagical() || src == attacker))
-				&& canCounter(attacker);
+		Char attacker = RangedReaction.attacker(info);
+		boolean counter = canCounter(attacker);
 		super.damage(info);
 		if (counter) fireAt(counterTarget(attacker));
 	}

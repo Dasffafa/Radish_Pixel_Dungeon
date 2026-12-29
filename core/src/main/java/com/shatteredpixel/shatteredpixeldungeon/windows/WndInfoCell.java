@@ -22,8 +22,10 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
@@ -126,6 +128,11 @@ public class WndInfoCell extends Window {
 		titlebar.label(cellLabel);
 
 		String desc = visual.desc != null ? visual.desc : terrainDesc(cell);
+		if (Dungeon.level instanceof SewerBossLevel.Crocodile
+				&& ((SewerBossLevel.Crocodile) Dungeon.level).dangerousWater(cell)) {
+			if (!desc.isEmpty()) desc += "\n\n";
+			desc += Messages.get(SewerCrocodile.class, "water");
+		}
 		if (stair != null) {
 			String blocked = SpecialStairs.blockMessage(stair);
 			if (blocked != null) {

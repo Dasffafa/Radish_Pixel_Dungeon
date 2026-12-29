@@ -20,7 +20,7 @@ import rpdtest.Scenario;
 import static rpdtest.scenarios.RegionBossSupport.*;
 
 public class CrocodileDive implements Scenario {
-	public String describe() { return "鳄鱼下潜不占格，读档保留原倒计时，第四回合伏击并缠绕两回合"; }
+	public String describe() { return "鳄鱼下潜不占格，读档后按鳄鱼自己的次序伏击并缠绕两回合"; }
 
 	static boolean hidden() {
 		return Reflect.get(Dungeon.level, "ambush") != null;
@@ -28,6 +28,10 @@ public class CrocodileDive implements Scenario {
 
 	static int pool(H h) {
 		h.newGame(HeroClasses.WARRIOR, "SEWERROLL");
+		return resetPool(h);
+	}
+
+	static int resetPool(H h) {
 		h.setHeroHP(1000, 1000);
 		h.gotoLevel(6, SewerBossLevel.Crocodile.class);
 		int p = h.get(() -> find(SewerCrocodile.class).pos);
@@ -44,7 +48,7 @@ public class CrocodileDive implements Scenario {
 			SewerCrocodile boss = find(SewerCrocodile.class);
 			boss.notice();
 			boss.aggro(Dungeon.hero);
-			hit(boss, 37);
+			hit(boss, 12);
 			Reflect.set(Dungeon.hero, "defenseSkill", 50000);
 		});
 		return step;
@@ -57,6 +61,7 @@ public class CrocodileDive implements Scenario {
 		h.world("进入水域", () -> {
 			h.require(hidden(), "从岸上进入同一片水后下潜，实际落点 " + boss.pos + "，预计 " + origin);
 			h.check(Actor.findChar(origin) == null && Dungeon.level.findMob(origin) == null && !boss.isActive(), "原位置可以通行");
+			h.check(BossHealthBar.isAssigned(boss) && Actor.findById(boss.id()) == boss, "水下保留血条和原来的行动者");
 			h.check(!Actor.chars().contains(boss) && !Dungeon.level.mobs.contains(boss), "无法再选为目标");
 			h.check(Dungeon.level.locked && items(SkeletonKey.class) == 0, "没有误判为死亡");
 			DungeonMusic.update();
@@ -75,21 +80,22 @@ public class CrocodileDive implements Scenario {
 			h.check(hidden() && Dungeon.level.locked && Dungeon.level.mobs.stream().noneMatch(SewerCrocodile.class::isInstance),
 					"没有多刷一条鳄鱼");
 			h.check(DungeonMusic.current() == DungeonMusic.Theme.CROCODILE, "潜伏中读档仍播放战斗曲目");
+			h.check(BossHealthBar.isAssigned() && !Actor.chars().contains(BossHealthBar.getBoss(0)), "潜伏读档保留血条但不占格");
 			Reflect.set(Dungeon.hero, "defenseSkill", 50000);
 		});
 		advance(h, 1);
-		h.check(h.get(() -> hidden() && Dungeon.hero.HP == 1000), "三回合内安全");
+		h.check(h.get(() -> hidden() && Dungeon.hero.HP == 1000), "下潜后的前两个行动只潜伏");
 		h.screenshot("last-turn");
 		advance(h, 1);
 		h.world("伏击", () -> {
-			h.require(!hidden(), "停留第四回合出水");
+			h.require(!hidden(), "下潜后的第三次行动出水");
 			SewerCrocodile boss = find(SewerCrocodile.class);
-			h.check(boss.HP == 83 && BossHealthBar.isAssigned(boss), "受伤、血条和锁门保留");
+			h.check(boss.HP == 108 && BossHealthBar.isAssigned(boss), "受伤、血条和锁门保留");
 			h.check(Dungeon.level.adjacent(boss.pos, Dungeon.hero.pos) && Dungeon.level.water[boss.pos], "相邻水格现身");
 			h.check(Dungeon.hero.HP < 1000 && Dungeon.hero.rooted, "无视普通高闪避并缠绕");
 			Roots roots = Dungeon.hero.buff(Roots.class);
-			h.check(roots != null && roots.cooldown() == 2, "缠绕两回合");
-			h.check(boss.attackSkill(Dungeon.hero) == 12, "下一击恢复正常命中");
+			h.check(roots != null && roots.cooldown() == 1, "缠绕两回合");
+			h.check(boss.attackSkill(Dungeon.hero) == 14, "下一击恢复正常命中");
 		});
 		h.screenshot("bite");
 		advance(h, 1);
