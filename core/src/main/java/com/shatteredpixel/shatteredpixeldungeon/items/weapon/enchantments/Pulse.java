@@ -58,10 +58,9 @@ public class Pulse extends Weapon.Enchantment {
     }
 
     @Override
-    public String weaponDesc() {
-        Weapon weapon = describedWeapon();
+    protected String describeWeapon(Weapon weapon) {
         return weapon == null ? desc() : Messages.get(this, "active_desc", interval(weapon),
-                percent(DAMAGE_BONUS * descriptionPower()));
+                percent(DAMAGE_BONUS * descriptionPower(weapon)));
     }
 
     private static int interval(Weapon weapon) {
@@ -173,7 +172,7 @@ public class Pulse extends Weapon.Enchantment {
         @Override
         public String desc() {
             Weapon weapon = target instanceof Hero ? held((Hero) target) : null;
-            float power = weapon == null ? 1f : ((Pulse) weapon.enchantment).descriptionPower();
+            float power = weapon == null ? 1f : descriptionPower(weapon);
             return power == 1f ? super.desc()
                     : Messages.get(this, "active_desc", percent(DAMAGE_BONUS * power), dispTurns());
         }

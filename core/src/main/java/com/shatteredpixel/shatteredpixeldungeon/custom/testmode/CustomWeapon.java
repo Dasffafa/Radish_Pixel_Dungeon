@@ -148,6 +148,7 @@ public class CustomWeapon extends MeleeWeapon {
 
     @Override
     public boolean hasEnchant(Class<?extends Enchantment> type, Char owner) {
+        if (owner != null && owner.buff(MagicImmune.class) != null) return false;
         for(Enchantment e: enchList){
             if(e.getClass() == type) return true;
         }

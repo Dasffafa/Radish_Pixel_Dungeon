@@ -9,7 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.watabou.utils.Random;
 
 /**
- * 扭曲附魔：命中时有概率扭曲目标，使其攻击伤害与闪避降低，持续 5 回合。
+ * 扭曲附魔：命中时有概率扭曲目标，使其攻击伤害、精准与闪避降低，持续 5 至 6 回合。
  */
 public class Distortion extends Weapon.Enchantment {
 
@@ -19,11 +19,18 @@ public class Distortion extends Weapon.Enchantment {
 
     @Override
     public int proc( Weapon weapon, Char attacker, Char defender, int damage ) {
-        if (defender != null && defender.isAlive()
-                && Random.Float() < PROC_CHANCE * procChanceMultiplier( attacker )) {
-            Buff.prolong( defender, Distorted.class, 5f );
+        if (defender == null || !defender.isAlive()) return damage;
+        float chance = PROC_CHANCE * procChanceMultiplier(weapon, attacker);
+        float roll = Random.Float();
+        if (roll < chance) {
+            Buff.prolong(defender, Distorted.class, roll < procOverflow(chance) ? 6f : 5f);
         }
         return damage;
+    }
+
+    @Override
+    protected String describeWeapon(Weapon weapon) {
+        return overflowDesc(PROC_CHANCE * descriptionPower(weapon));
     }
 
     @Override

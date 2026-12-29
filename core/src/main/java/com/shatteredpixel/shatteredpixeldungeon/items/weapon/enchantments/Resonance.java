@@ -45,14 +45,13 @@ public class Resonance extends Weapon.Enchantment {
 
 	private static float multiplier(Char owner, Weapon weapon, boolean preview) {
 		if (!isResonanceActive(owner, weapon)) return 1f;
-		// 背包预览使用所看武器的回路，实际出手沿用投射物等攻击来源。
-		float power = preview ? ModEffects.weaponPower(owner, weapon, true) : ModEffects.weaponPower(owner);
+		float power = ModEffects.weaponPower(owner, weapon, preview);
 		return 1f + 0.5f * power;
 	}
 
 	@Override
-	public String weaponDesc() {
-		float power = descriptionPower();
+	protected String describeWeapon(Weapon weapon) {
+		float power = descriptionPower(weapon);
 		return power == 1f ? desc() : Messages.get(this, "active_desc", percent(0.5f * power));
 	}
 

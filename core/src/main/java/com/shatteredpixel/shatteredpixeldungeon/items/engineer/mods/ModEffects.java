@@ -50,6 +50,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.AntiMagic;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
@@ -221,6 +222,10 @@ public class ModEffects {
 			enemy.damage(new DamageInfo(damage, DamageType.PHYSICAL_NO_ARMOR, hero, item, type));
 		}
 		return true;
+	}
+
+	public static void finishLauncherHit(MeleeWeapon launcher, Char target) {
+		wear(launcher, ModType.WEAPON_CONDUIT, target);
 	}
 
 	@SubscribeEvent(event = AttackHitEvent.class)

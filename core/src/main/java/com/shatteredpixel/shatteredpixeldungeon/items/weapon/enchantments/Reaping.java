@@ -25,7 +25,11 @@ public class Reaping extends Weapon.Enchantment {
                 && defender.HP <= 1) {
             stacks++;
         }
-        return damage + stacks;
+        return damage + bonus(damagePower(weapon, attacker, false));
+    }
+
+    private int bonus(float power) {
+        return Math.round(stacks * limitedPower(power));
     }
 
     @Override
@@ -35,7 +39,7 @@ public class Reaping extends Weapon.Enchantment {
 
     @Override
     public int panelFlatBonus( Weapon weapon, Char owner ) {
-        return stacks;
+        return bonus(damagePower(weapon, owner, true));
     }
 
     @Override
@@ -44,8 +48,10 @@ public class Reaping extends Weapon.Enchantment {
     }
 
     @Override
-    public String weaponDesc() {
-        return desc() + "\n\n" + Messages.get(this, "current", stacks, LIMIT);
+    protected String describeWeapon(Weapon weapon) {
+        float power = descriptionPower(weapon);
+        String effect = power == 1f ? desc() : Messages.get(this, "active_desc", bonus(power));
+        return effect + "\n\n" + Messages.get(this, "current", stacks, LIMIT);
     }
 
     @Override

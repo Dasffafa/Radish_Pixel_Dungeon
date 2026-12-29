@@ -12,18 +12,29 @@ public class Combos extends Weapon.Enchantment {
     private static ItemSprite.Glowing COMBOS = new ItemSprite.Glowing( 0xD8BFD8 );
     @Override
     public int proc(Weapon weapon, Char attacker, Char defender, int damage) {
-        int level = Math.max( 0, weapon.buffedLvl() );
-        float procChance = 0.4f + level * 0.04f;
-        procChance *= procChanceMultiplier(attacker);
-        procChance = Math.min(1f,procChance);
+        float chance = baseChance(weapon) * procChanceMultiplier(weapon, attacker);
+        float firstBonus = 0.25f * procOverflow(chance);
+        float procChance = Math.min(1f, chance);
 
         while (attacker.isActive() && defender.isActive() && Random.Float() < procChance) {
-            defender.damage(DamageInfo.of(attacker.damageRoll() / 2, DamageType.PHYSICAL, attacker, weapon));
+            int roll = attacker.damageRoll();
+            int followUp = firstBonus > 0 ? (int)(roll * (0.5f + firstBonus)) : roll / 2;
+            defender.damage(DamageInfo.of(followUp, DamageType.PHYSICAL, attacker, weapon));
+            firstBonus = 0f;
             procChance /= 2;
         }
 
         return damage;
     }
+    private static float baseChance(Weapon weapon) {
+        return 0.4f + 0.04f * Math.max(0, weapon.buffedLvl());
+    }
+
+    @Override
+    protected String describeWeapon(Weapon weapon) {
+        return weapon == null ? desc() : overflowDesc(baseChance(weapon) * descriptionPower(weapon));
+    }
+
     @Override
     public ItemSprite.Glowing glowing() {
         return COMBOS;

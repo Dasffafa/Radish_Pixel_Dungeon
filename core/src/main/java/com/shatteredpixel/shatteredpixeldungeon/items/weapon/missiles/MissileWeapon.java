@@ -739,7 +739,7 @@ abstract public class MissileWeapon extends Weapon {
 		// 附魔
 		if (enchantment != null && (cursedKnown || !enchantment.curse())){
 			info += "\n\n" + Messages.get(Weapon.class, "enchanted", enchantment.name());
-			info += " " + enchantment.weaponDesc();
+			info += " " + enchantment.weaponDesc(this);
 		}
 
 		// 诅咒

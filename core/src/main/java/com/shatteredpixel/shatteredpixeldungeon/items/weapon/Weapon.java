@@ -38,6 +38,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.ElementalStrike;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.CustomWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
@@ -218,6 +219,7 @@ abstract public class Weapon extends KindOfWeapon {
 
 		if (enchantment != null && attacker.buff(MagicImmune.class) == null
 				&& !com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.LittleKnight.pokeIsPlain( attacker )) {
+			if (mods != null && !enchantment.curse()) AttackBundle.recordLauncher(this, attacker, defender);
 			damage = enchantment.proc( this, attacker, defender, damage );
 		}
 
@@ -729,31 +731,42 @@ abstract public class Weapon extends KindOfWeapon {
 			return false;
 		}
 
-		protected float procChanceMultiplier( Char attacker ){
+		protected float procChanceMultiplier(Weapon weapon, Char attacker) {
+			return genericProcChanceMultiplier(attacker, weapon);
+		}
+
+		protected final float procChanceMultiplier( Char attacker ){
 			return genericProcChanceMultiplier( attacker );
 		}
 
-		// 只放大附魔贡献的部分。预览取被检视的武器，实战沿用实际攻击的武器。
+		// 第一段 100% 用于触发，第二段用于增强这一次效果。不消耗额外掷骰或一次性增益。
+		protected static float procOverflow(float chance) {
+			return Math.max(0f, Math.min(1f, chance - 1f));
+		}
+
+		protected String overflowDesc(float chance) {
+			return chance > 1f ? desc() + "\n\n" + Messages.get(this, "overflow") : desc();
+		}
+
+		// 层数、持续时间和伤害上界使用较缓的增幅。零表示魔免，不能留下基础收益。
+		protected static float limitedPower(float power) {
+			return power <= 0 ? 0 : Math.min(1.5f, 1f + 0.25f * (power - 1f));
+		}
+
+		// 飞镖结算弩的附魔、延迟落剑等情况下，附魔所属的武器不一定是当前攻击物。
 		protected static float damagePower(Weapon weapon, Char owner, boolean preview) {
 			if (owner != null && owner.buff(MagicImmune.class) != null) return 0f;
-			return preview ? ModEffects.weaponPower(owner, weapon, true) : ModEffects.weaponPower(owner);
+			return ModEffects.weaponPower(owner, weapon, preview);
 		}
 
-		// 图鉴与未鉴定武器保留基础值。查看主手时不能消耗下一击的技能增幅。
-		protected Weapon describedWeapon() {
-			if (hero == null || hero.belongings == null) return null;
-			Item held = hero.belongings.equippedWeapon();
-			if (!(held instanceof Weapon) || !held.levelKnown || ((Weapon) held).enchantment != this) return null;
-			return (Weapon) held;
+		// 图鉴和未知装备保留基础值，预览不消耗下一击的技能增幅。
+		protected static float descriptionPower(Weapon weapon) {
+			if (weapon == null || !weapon.levelKnown || hero == null || hero.buff(MagicImmune.class) != null) return 1f;
+			return ModEffects.weaponPower(hero, weapon, true);
 		}
 
-		protected float descriptionPower() {
-			Weapon weapon = describedWeapon();
-			return weapon == null ? 1f : ModEffects.weaponPower(hero, weapon, true);
-		}
-
-		protected String bonusDesc(float base) {
-			float power = descriptionPower();
+		protected String bonusDesc(Weapon weapon, float base) {
+			float power = descriptionPower(weapon);
 			return power == 1f ? desc() : Messages.get(this, "active_desc", percent(base * power));
 		}
 
@@ -762,7 +775,11 @@ abstract public class Weapon extends KindOfWeapon {
 		}
 
 		public static float genericProcChanceMultiplier( Char attacker ){
-			float multi = ModEffects.weaponPower(attacker);
+			return genericProcChanceMultiplier(attacker, attacker.attackingWeapon());
+		}
+
+		private static float genericProcChanceMultiplier(Char attacker, Item weapon) {
+			float multi = ModEffects.weaponPower(attacker, weapon, false);
 			Berserk rage = attacker.buff(Berserk.class);
 			if (rage != null) {
 				multi = rage.enchantFactor(multi);
@@ -807,8 +824,18 @@ abstract public class Weapon extends KindOfWeapon {
 			return Messages.get(this, "desc");
 		}
 
-		// 只有实际武器显示各自的进度，图鉴和附魔选择仍用通用说明。
+		// 无参调用只认当前主手。物品窗口直接传所查看的装备，弓、投武和背包中的武器也适用。
 		public String weaponDesc() {
+			Item held = hero == null || hero.belongings == null ? null : hero.belongings.equippedWeapon();
+			return weaponDesc(held instanceof Weapon ? (Weapon) held : null);
+		}
+
+		public final String weaponDesc(Weapon weapon) {
+			return describeWeapon(hero != null && weapon != null && weapon.levelKnown
+					&& weapon.enchantment == this ? weapon : null);
+		}
+
+		protected String describeWeapon(Weapon weapon) {
 			return desc();
 		}
 

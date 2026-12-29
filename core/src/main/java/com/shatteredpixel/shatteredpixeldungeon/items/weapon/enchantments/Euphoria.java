@@ -16,7 +16,7 @@ public class Euphoria extends Weapon.Enchantment {
     private static ItemSprite.Glowing EUPHORIA = new ItemSprite.Glowing( 0xFF4400 );
     public int proc(Weapon weapon, Char attacker, Char defender, int damage ) {
         if(damage > defender.HP && defender.isAlive()){
-            float duration = (6f + weapon.buffedLvl()) * procChanceMultiplier(attacker);
+            float duration = (6f + weapon.buffedLvl()) * procChanceMultiplier(weapon, attacker);
             Buff.affect(attacker, Adrenaline.class, (float) Math.ceil(duration));
         }
         return damage;

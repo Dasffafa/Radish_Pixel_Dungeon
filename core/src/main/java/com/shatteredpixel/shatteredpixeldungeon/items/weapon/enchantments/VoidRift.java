@@ -49,7 +49,7 @@ public class VoidRift extends Weapon.Enchantment {
 			return damage;
 		}
 		int level = Math.max( 0, weapon.buffedLvl() );
-		float chance = Math.min( 0.40f, 0.10f + 0.02f * level ) * procChanceMultiplier( attacker );
+		float chance = Math.min( 0.40f, 0.10f + 0.02f * level ) * procChanceMultiplier(weapon, attacker);
 		if (Random.Float() < chance){
 			VoidRiftTracker tracker = Buff.affect( defender, VoidRiftTracker.class );
 			tracker.setup( attacker, weapon, this, level );

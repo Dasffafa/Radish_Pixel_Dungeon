@@ -73,11 +73,10 @@ public class Eclipse extends Weapon.Enchantment {
     }
 
     @Override
-    public String weaponDesc() {
-        Weapon weapon = describedWeapon();
+    protected String describeWeapon(Weapon weapon) {
         if (weapon == null) return desc();
         float ratio = 0.20f + 0.02f * Math.max(0, weapon.buffedLvl());
-        return Messages.get(this, "active_desc", percent(ratio * descriptionPower()));
+        return Messages.get(this, "active_desc", percent(ratio * descriptionPower(weapon)));
     }
 
     @Override

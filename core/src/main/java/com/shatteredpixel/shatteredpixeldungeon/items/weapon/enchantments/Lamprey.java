@@ -24,18 +24,18 @@ public class Lamprey extends Weapon.Enchantment {
 
         // 优先给随身法杖充能。灌注在魔杖中的法杖不单独列在背包里。
         for (Wand wand : hero.belongings.getAllItems(Wand.class)) {
-            if (recharge(hero, wand)) return damage;
+            if (recharge(weapon, hero, wand)) return damage;
         }
         for (MagesStaff staff : hero.belongings.getAllItems(MagesStaff.class)) {
-            if (staff.wand != null && recharge(hero, staff.wand)) return damage;
+            if (staff.wand != null && recharge(weapon, hero, staff.wand)) return damage;
         }
         return damage;
     }
 
-    private boolean recharge(Hero hero, Wand wand) {
+    private boolean recharge(Weapon weapon, Hero hero, Wand wand) {
         float missing = wand.maxCharges - wand.curCharges - wand.partialCharge;
         if (missing <= 0) return false;
-        wand.gainCharge(Math.min(missing, procChanceMultiplier(hero)));
+        wand.gainCharge(Math.min(missing, procChanceMultiplier(weapon, hero)));
         return true;
     }
 

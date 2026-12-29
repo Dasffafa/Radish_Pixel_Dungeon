@@ -48,8 +48,8 @@ public class Harmony extends Weapon.Enchantment {
     }
 
     @Override
-    public String weaponDesc() {
-        float power = descriptionPower();
+    protected String describeWeapon(Weapon weapon) {
+        float power = descriptionPower(weapon);
         return power == 1f ? desc() : Messages.get(this, "active_desc",
                 percent(MAX_BONUS * power), percent((MAX_BONUS - 6 * PENALTY_PER_GAP) * power));
     }

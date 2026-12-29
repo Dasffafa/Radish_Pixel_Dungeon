@@ -22,7 +22,7 @@ public class Rainstorm extends Weapon.Enchantment {
 
     @Override
     public int proc( Weapon weapon, Char attacker, Char defender, int damage ) {
-        float chance = 0.25f * procChanceMultiplier( attacker );
+        float chance = 0.25f * procChanceMultiplier(weapon, attacker);
         if (Random.Float() >= chance) {
             return damage;
         }
@@ -59,7 +59,7 @@ public class Rainstorm extends Weapon.Enchantment {
             return damage;
         }
 
-        int splash = Math.max( 1, Math.round( damage * 0.15f ) );
+        int splash = Math.max( 1, Math.round(damage * (0.15f + 0.075f * procOverflow(chance))) );
         for (int offset : PathFinder.NEIGHBOURS9) {
             int cell = defender.pos + offset;
             if (cell < 0 || cell >= Dungeon.level.length()) {
@@ -72,6 +72,11 @@ public class Rainstorm extends Weapon.Enchantment {
             }
         }
         return damage;
+    }
+
+    @Override
+    protected String describeWeapon(Weapon weapon) {
+        return overflowDesc(0.25f * descriptionPower(weapon));
     }
 
     @Override

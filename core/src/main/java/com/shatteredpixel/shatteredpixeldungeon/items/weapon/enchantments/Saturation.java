@@ -38,8 +38,8 @@ public class Saturation extends Weapon.Enchantment {
     }
 
     @Override
-    public String weaponDesc() {
-        return bonusDesc(1f);
+    protected String describeWeapon(Weapon weapon) {
+        return bonusDesc(weapon, 1f);
     }
 
     @Override

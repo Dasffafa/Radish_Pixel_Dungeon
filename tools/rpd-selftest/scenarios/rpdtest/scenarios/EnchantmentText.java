@@ -120,9 +120,15 @@ public class EnchantmentText implements Scenario {
 			h.check(!new Lamp().desc().contains("更容易被"), "明灯没有额外暴露惩罚");
 			h.check(new WetEnchantment().name().equals(Talent.WET_ENCHANT.title()), "濡湿名称一致");
 			Sword sword = new Sword();
+			Eclipse eclipse = new Eclipse();
+			sword.enchant(eclipse);
+			String general = eclipse.desc();
+			h.check(sword.info().contains(general) && sword.name().contains("日蚀"), "未鉴定武器显示图鉴中的日蚀说明");
 			sword.identify();
-			sword.enchant(new Eclipse());
-			h.check(sword.info().contains(new Eclipse().desc()) && sword.name().contains("日蚀"), "武器面板与图鉴共用日蚀说明");
+			h.check(sword.info().contains(Messages.get(eclipse, "active_desc", "20")), "已鉴定背包武器显示日蚀的基础倍率");
+			sword.level(4);
+			h.check(sword.info().contains(Messages.get(eclipse, "active_desc", "28")) && eclipse.desc().equals(general),
+					"背包日蚀跟随武器等级，图鉴始终保留通用说明");
 			GameScene.show(new WndInfoItem(sword));
 		});
 		h.frames(24);

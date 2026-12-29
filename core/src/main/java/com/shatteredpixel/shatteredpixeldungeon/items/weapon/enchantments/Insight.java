@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
@@ -52,9 +53,8 @@ public class Insight extends Weapon.Enchantment {
         trackerId = bundle.getInt(TRACKER_ID);
     }
 
-    public static MindEyeTracker trackerFor(Char attacker, Weapon weapon) {
-        Weapon source = weapon.activeEnchantmentSource(attacker, Insight.class);
-        if (source == null) {
+    public static MindEyeTracker trackerFor(Char attacker, Weapon source) {
+        if (source == null || !(source.enchantment instanceof Insight)) {
             return null;
         }
 
@@ -71,6 +71,13 @@ public class Insight extends Weapon.Enchantment {
             if (fromBow) insight.trackerId = tracker.id();
         }
         return tracker;
+    }
+
+    @Override
+    protected String describeWeapon(Weapon weapon) {
+        float gain = CRIT_CHANCE_PER_STACK * limitedPower(descriptionPower(weapon));
+        return gain == CRIT_CHANCE_PER_STACK ? desc()
+                : Messages.get(this, "active_desc", Messages.decimalFormat("0.##", gain));
     }
 
     /** 未暴击的积累层数。 */
@@ -109,22 +116,30 @@ public class Insight extends Weapon.Enchantment {
             critDamage = bundle.getFloat( CRIT_DAMAGE );
         }
 
-        private boolean stillActive(Hero owner) {
+        public float chance(Weapon source, boolean preview) {
+            if (source == null || target == null) return critChance;
+            float power = ModEffects.weaponPower(target, source, preview);
+            // 旧档可能只记录过暴击率。有层数时，要在乘算之后才截断。
+            float base = stacks > 0 ? stacks * CRIT_CHANCE_PER_STACK : critChance;
+            return Math.min(MAX_CRIT_CHANCE, base * limitedPower(power));
+        }
+
+        private Weapon source(Hero owner) {
             if (fromBow) {
                 for (SpiritBow bow : owner.belongings.getAllItems(SpiritBow.class)) {
                     if (bow.enchantment instanceof Insight && ((Insight) bow.enchantment).trackerId == id()) {
-                        return true;
+                        return bow;
                     }
                 }
-                return false;
+                return null;
             }
             KindOfWeapon w = owner.belongings.weapon();
-            return w instanceof Weapon && ((Weapon) w).enchantment instanceof Insight;
+            return w instanceof Weapon && ((Weapon) w).enchantment instanceof Insight ? (Weapon) w : null;
         }
 
         @Override
         public boolean act() {
-            if (target instanceof Hero && !stillActive((Hero) target)) {
+            if (target instanceof Hero && source((Hero) target) == null) {
                 detach();
                 return true;
             }
@@ -134,7 +149,8 @@ public class Insight extends Weapon.Enchantment {
 
         @Override
         public String desc() {
-            return Messages.get(this, "desc", Messages.decimalFormat("#.##", critChance),
+            Weapon weapon = target instanceof Hero ? source((Hero) target) : null;
+            return Messages.get(this, "desc", Messages.decimalFormat("#.##", chance(weapon, true)),
                     Messages.decimalFormat("#.##", critDamage));
         }
 

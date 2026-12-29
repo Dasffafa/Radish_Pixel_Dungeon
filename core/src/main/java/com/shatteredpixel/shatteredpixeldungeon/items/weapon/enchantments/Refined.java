@@ -36,8 +36,8 @@ public class Refined extends Weapon.Enchantment {
     }
 
     @Override
-    public String weaponDesc() {
-        return bonusDesc(PERFORMANCE_BONUS);
+    protected String describeWeapon(Weapon weapon) {
+        return bonusDesc(weapon, PERFORMANCE_BONUS);
     }
 
     @Override

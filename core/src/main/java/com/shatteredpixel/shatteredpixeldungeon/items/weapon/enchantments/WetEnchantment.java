@@ -20,11 +20,13 @@ public class WetEnchantment extends Enchantment {
     public int proc(Weapon weapon, Char attacker, Char defender, int damage) {
         int lvl = weapon.buffedLvl();
         if (lvl > 0 && attacker.buff(MagicImmune.class) == null) {
+            // 天赋濡湿也能借用未附魔的弩。同一击只结算一次回路。
+            if (weapon.mods != null) AttackBundle.recordLauncher(weapon, attacker, defender);
             int magicDmg = Random.IntRange(0, lvl);
             AttackBundle.enqueue(defender, new DamageInfo(magicDmg, DamageType.MAGICAL, attacker, weapon, this));
 
             // 25%概率虚弱（受奥术加成）
-            if (Random.Float() < Math.min(1f, 0.25f * procChanceMultiplier(attacker))) {
+            if (Random.Float() < Math.min(1f, 0.25f * procChanceMultiplier(weapon, attacker))) {
                 Buff.prolong(defender, Weakness.class, Weakness.DURATION);
             }
         }

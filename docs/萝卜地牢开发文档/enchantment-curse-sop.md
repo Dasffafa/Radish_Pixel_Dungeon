@@ -20,7 +20,7 @@ public class Xxx extends Weapon.Enchantment {
     @Override
     public int proc(Weapon weapon, Char attacker, Char defender, int damage) {
         int level = Math.max(0, weapon.buffedLvl());   // 武器等级
-        float power = procChanceMultiplier(attacker);  // 奥术倍率等
+        float power = procChanceMultiplier(weapon, attacker);  // 只在实际触发时读取一次
         // ... 效果，返回修改后的 damage
         return damage;
     }
@@ -40,14 +40,34 @@ public class Xxx extends Weapon.Enchantment {
 ### 2. 数值成长规范
 
 - **等级**：`Math.max(0, weapon.buffedLvl())`
-- **附魔强度（奥术戒指）**：`RingOfArcana.enchantPowerMultiplier(owner)`；触发概率用 `procChanceMultiplier(attacker)`
-- 推荐形式：`procChance = f(level) * procChanceMultiplier(attacker)`
-- 单件武器的进度存进对应附魔，像收割这样在 `weaponDesc()` 中显示当前值，保留 `desc()` 给图鉴。相同投武能堆叠时还要用 `canStackWith` 核对进度，避免合堆时覆盖。
+- 正面附魔用 `procChance = f(level) * procChanceMultiplier(weapon, attacker)`。传入实际触发附魔的武器。每次判定只取一次倍率，以免重复消耗技能。直接计算伤害或时长用 `damagePower(weapon, owner, false)`。
+- 战斗法师的火焰、雷霆、冲击波杖芯和战术投掷分别重写双参方法。近战只读取蓄能打击，投掷只读取战术投掷等级。两者都不借用普通附魔的几率增幅。
+- 单件武器的进度存入对应附魔。物品页传 `weaponDesc(weapon)`，在 `describeWeapon` 里按被查看的装备计算，缺少可确认的装备时回退到 `desc()`。图鉴只用 `desc()`。叠放投武时用 `canStackWith` 核对进度，避免合堆覆盖。
 - 白帝圣剑在落剑排入队列时取武器的持久标识。待击读档后按标识在随身装备中找回原剑，找不到时沿用已保存的快照。换手和同名武器不能转移收割层数。
 - 附魔符石和注魔秘卷作用于选中的整叠投武。只接受可升级、能独立持有附魔的投武。千本、飞镖和从弓弩借用附魔的箭不能直接附魔。验证选物与拆叠用 `ThrownEnchantment`，验证候选池用 `RangedEnchantPool`。
 - 汲能在伤害严格超过目标当前生命时为一根未满的法杖充能。优先随身法杖，再检查魔杖中的杖芯。通过 `Wand.gainCharge` 保留不足一点的奥术加成，参见 `LampreyShots`。
 - 电击附魔和电击元素共用 `Shocking.arc` 搜寻传电目标。每跳先找齐分支，再推进下一跳，避免覆盖共用的距离表。电击附魔只伤害主目标以外的异阵营角色，电击元素近战还能额外电击站在水中的主目标。见 `ShockingChain`。
 - 强度作用于完整的基础几率或时长，包含零级武器的基础值。重击的几率超过 100% 时延长麻痹，狂热的持续时间在乘算后向上取整。用 `ArcanaPower` 对照无戒指、正面戒指和诅咒戒指。固定效果是否获得溢出收益按各自规则判定。
+
+#### 触发几率超过 100% 时
+
+用 `procOverflow` 将超过 100% 的部分限制在 0 到 1。沿用本次触发的随机数。检视时只按已鉴定装备给出提示。用 `ArcanaOverflow` 复测边界和未溢出时的原效果。
+
+| 附魔 | 超过 100% 的收益 | 保留的限制 |
+| --- | --- | --- |
+| 扭曲 | 按溢出几率多持续 1 回合 | 最多 6 回合 |
+| 流光 | 极速按比例延长，最多延长半回合 | 仍需满足原触发条件 |
+| 无瑕 | 生命不足 75% 时有机会多驱散一种负面效果 | 高生命时仍全部驱散，保留遗落行囊及友方控制效果 |
+| 连击 | 首次追击从普通攻击的 50% 提高至最多 75% | 后续追击仍为 50%，继续追击的几率逐次减半 |
+| 暴雨 | 水伤从本击的 15% 提高到最多 22.5% | 必须有新积水 |
+
+#### 层数、上限和时长
+
+`limitedPower` 只取强度相对原值变化的四分之一，最多为 1.5 倍。魔免单独判断。正面和诅咒戒指都要测到，摘下戒指后确认层数和已施加的效果没有被重复换算。
+
+- 收割仍存 10 层，按现有层数计算额外伤害后统一取整，最多 15 点。心眼按实际层数算暴击率，单层最多 7.5%，总上限 60%，不改变暴击倍率。波动只提高上限。见 `ArcanaStacks`。
+- 覆写只延长印记，从 20 回合延至最多 30 回合。流星的坠落和结束悬浮走同一入口，最多持续 7.5 回合，增伤仍为 50%。明灯每多一倍强度增加 1 格视野，最多额外 2 格。见 `ArcanaTiming`。
+- 弩、复合弩箭、追寻灵能弓、战术投掷和延迟落剑用 `ArcanaSources` 检查附魔来源和回路耐久。
 
 ### 3. 注册（必做）
 

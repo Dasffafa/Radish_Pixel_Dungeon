@@ -52,10 +52,9 @@ public class Midas extends Weapon.Enchantment {
     }
 
     @Override
-    public String weaponDesc() {
-        Weapon weapon = describedWeapon();
+    protected String describeWeapon(Weapon weapon) {
         if (weapon == null) return desc();
-        return Messages.get(this, "active_desc", percent(rate(weapon) * descriptionPower()), GOLD_CAP);
+        return Messages.get(this, "active_desc", percent(rate(weapon) * descriptionPower(weapon)), GOLD_CAP);
     }
 
     @Override

@@ -29,8 +29,8 @@ public class BlazingFury extends Weapon.Enchantment {
     }
 
     @Override
-    public String weaponDesc() {
-        int range = length(descriptionPower());
+    protected String describeWeapon(Weapon weapon) {
+        int range = length(descriptionPower(weapon));
         return range == PATH_LENGTH ? desc() : Messages.get(this, "active_desc", range);
     }
 

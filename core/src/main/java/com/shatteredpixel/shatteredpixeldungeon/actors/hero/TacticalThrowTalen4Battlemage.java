@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfPrismaticLight
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfTransfusion;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blazing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Elastic;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Shocking;
@@ -247,21 +248,21 @@ public class TacticalThrowTalen4Battlemage {
 
     private static class BlastWaveOnThrow extends Elastic {
         @Override
-        protected float procChanceMultiplier(Char attacker) {
+        protected float procChanceMultiplier(Weapon weapon, Char attacker) {
             return TacticalThrowTalen4Battlemage.procChanceMultiplier(attacker);
         }
     }
 
     private static class FireBlastOnThrow extends Blazing {
         @Override
-        protected float procChanceMultiplier(Char attacker) {
+        protected float procChanceMultiplier(Weapon weapon, Char attacker) {
             return TacticalThrowTalen4Battlemage.procChanceMultiplier(attacker);
         }
     }
 
     private static class LightningOnThrow extends Shocking {
         @Override
-        protected float procChanceMultiplier(Char attacker) {
+        protected float procChanceMultiplier(Weapon weapon, Char attacker) {
             return TacticalThrowTalen4Battlemage.procChanceMultiplier(attacker);
         }
     }

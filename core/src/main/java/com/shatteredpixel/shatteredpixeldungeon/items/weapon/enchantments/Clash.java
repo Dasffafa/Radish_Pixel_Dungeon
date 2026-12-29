@@ -32,8 +32,8 @@ public class Clash extends Weapon.Enchantment {
     }
 
     @Override
-    public String weaponDesc() {
-        return bonusDesc(BONUS_DAMAGE);
+    protected String describeWeapon(Weapon weapon) {
+        return bonusDesc(weapon, BONUS_DAMAGE);
     }
 
     @Override

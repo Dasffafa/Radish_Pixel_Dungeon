@@ -9,10 +9,11 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.events.CharUnprocedDamageEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
 /**
- * 流星附魔：从高处坠落后，接下来 5 回合的攻击伤害提高 50%。
+ * 流星附魔：从高处坠落后，攻击伤害提高 50%，奥术只延长持续时间。
  */
 public class Meteor extends Weapon.Enchantment {
 
@@ -38,27 +39,24 @@ public class Meteor extends Weapon.Enchantment {
             return;
         }
         Weapon weapon = (Weapon) hero.belongings.weapon();
-        if (weapon.enchantment instanceof Meteor) {
-            Buff.prolong( hero, MeteorBuff.class, 5f );
+        if (weapon.hasEnchant(Meteor.class, hero)) {
+            Buff.prolong(hero, MeteorBuff.class, turns(damagePower(weapon, hero, false)));
         }
     }
 
     @SubscribeEvent(event = CharUnprocedDamageEvent.class, priority = 0)
-    public static void onFallDamage( CharUnprocedDamageEvent event ) {
-        if (event.getType() != DamageType.FALL) {
-            return;
-        }
-        if (!(event.getTarget() instanceof Hero)) {
-            return;
-        }
-        Hero hero = (Hero) event.getTarget();
-        if (!(hero.belongings.weapon() instanceof Weapon)) {
-            return;
-        }
-        Weapon weapon = (Weapon) hero.belongings.weapon();
-        if (weapon.enchantment instanceof Meteor) {
-            Buff.prolong( hero, MeteorBuff.class, 5f );
-        }
+    public static void onFallDamage(CharUnprocedDamageEvent event) {
+        if (event.getType() == DamageType.FALL) onLanding(event.getTarget());
+    }
+
+    private static float turns(float power) {
+        return Math.round(50f * limitedPower(power)) / 10f;
+    }
+
+    @Override
+    protected String describeWeapon(Weapon weapon) {
+        float duration = turns(descriptionPower(weapon));
+        return duration == 5f ? desc() : Messages.get(this, "active_desc", Messages.decimalFormat("0.#", duration));
     }
 
     @Override

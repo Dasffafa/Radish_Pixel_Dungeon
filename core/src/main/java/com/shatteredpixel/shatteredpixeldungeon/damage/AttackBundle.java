@@ -68,6 +68,7 @@ public final class AttackBundle {
 	private int effectiveDamage;
 	private int primaryDealt;
 	private boolean resolvingProcs;
+	private MeleeWeapon launcher;
 	private long incoming;
 	private int fullDamage;
 	private int ceiling;
@@ -89,6 +90,16 @@ public final class AttackBundle {
 		// 防御触发可能先推开攻防双方，不能在命中事件里按结算后的位置推断远近。
 		this.rangedMobAttack = attacker instanceof Mob && (attackerWeapon instanceof MissileWeapon
 				|| attackerWeapon instanceof Wand || ((Mob) attacker).usesRangedAttack(defender));
+	}
+
+	/** 飞镖与复合弩箭都能借用发射器的附魔。以实际执行附魔的武器为准。 */
+	public static void recordLauncher(Weapon weapon, Char attacker, Char defender) {
+		AttackBundle hit = active();
+		if (hit != null && hit.resolvingProcs && hit.attacker == attacker && hit.defender == defender
+				&& attacker instanceof Hero && hit.attackerWeapon instanceof MissileWeapon
+				&& weapon instanceof MeleeWeapon) {
+			hit.launcher = (MeleeWeapon) weapon;
+		}
 	}
 
 	public static AttackBundle active() {
@@ -136,12 +147,17 @@ public final class AttackBundle {
 		if (hit.defender == target) hit.hpLost += lost;
 	}
 
-	private void awardGold() {
+	private void finishHit() {
 		if (goldPerHP > 0f) {
 			// 国王、天狗等会在扣血后锁回阶段血线，金币不能超过这一击最终扣掉的生命。
 			int net = Math.max(0, initialHP - Math.max(0, defender.HP));
 			Midas.award(Math.min(hpLost, net), goldPerHP);
 			goldPerHP = 0;
+		}
+		// 等最后一次附魔及点金结算完再扣耐久。耗尽时的动能破片不能抢在本击之前。
+		if (launcher != null) {
+			ModEffects.finishLauncherHit(launcher, defender);
+			launcher = null;
 		}
 	}
 
@@ -188,7 +204,7 @@ public final class AttackBundle {
 			effectiveDamage = primaryDamage.getDamage();
 		}
 		// 附伤先击杀时，调用方会跳过主伤害。
-		if (!defender.isAlive()) awardGold();
+		if (!defender.isAlive()) finishHit();
 		return effectiveDamage;
 	}
 
@@ -207,8 +223,9 @@ public final class AttackBundle {
 			}
 		}
 		incoming = 0;
-		awardGold();
-		return Math.max(0, hpBefore - defender.HP);
+		int lost = Math.max(0, hpBefore - defender.HP);
+		finishHit();
+		return lost;
 	}
 
 	private void apply(DamageInfo info) {
@@ -433,10 +450,11 @@ public final class AttackBundle {
 		}
 
 		// 心眼附魔：未暴击积累暴击率/暴击伤害，暴击后清空
-		Insight.MindEyeTracker insight = weapon instanceof Weapon
-				? Insight.trackerFor(attacker, (Weapon) weapon) : null;
+		Weapon insightWeapon = weapon instanceof Weapon
+				? ((Weapon) weapon).activeEnchantmentSource(attacker, Insight.class) : null;
+		Insight.MindEyeTracker insight = Insight.trackerFor(attacker, insightWeapon);
 		if (insight != null) {
-			chance += insight.critChance;
+			chance += insight.chance(insightWeapon, false);
 			multiplier += insight.critDamage;
 		}
 

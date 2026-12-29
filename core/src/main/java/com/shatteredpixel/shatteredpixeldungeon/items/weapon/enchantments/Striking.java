@@ -21,7 +21,7 @@ public class Striking extends Weapon.Enchantment {
     public int proc(Weapon weapon, Char attacker, Char defender, int damage ) {
 
         int level = Math.max( 0, weapon.buffedLvl() );
-        float procChance = (0.15f + level * 0.03f) * procChanceMultiplier(attacker);
+        float procChance = (0.15f + level * 0.03f) * procChanceMultiplier(weapon, attacker);
         float paralysisDuration = (4f + level) * Math.max(procChance,1f);
 
         if(Random.Float() < procChance){

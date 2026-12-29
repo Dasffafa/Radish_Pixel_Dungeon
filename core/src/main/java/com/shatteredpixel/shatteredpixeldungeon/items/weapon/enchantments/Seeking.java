@@ -30,21 +30,22 @@ public class Seeking extends Weapon.Enchantment {
     }
 
     @Override
-    public String weaponDesc() {
-        int turns = duration(descriptionPower());
+    protected String describeWeapon(Weapon weapon) {
+        int turns = duration(descriptionPower(weapon));
         return turns == BASE_DURATION ? desc() : Messages.get(this, "active_desc", turns);
     }
 
     @Override
     public int proc( Weapon weapon, Char attacker, Char defender, int damage ) {
         // 联动附魔传入的是投掷物，标记要绑定射击时的主手，不能绑定离手的弹药。
+        int turns = duration(damagePower(weapon, attacker, false));
         if ((weapon instanceof SpiritBow || weapon instanceof MissileWeapon) && attacker instanceof Hero) {
             KindOfWeapon held = ((Hero) attacker).belongings.equippedWeapon();
             if (!(held instanceof Weapon) || held instanceof SpiritBow || held instanceof MissileWeapon) return damage;
             weapon = (Weapon) held;
         }
         SeekingBuff buff = Buff.affect( defender, SeekingBuff.class );
-        buff.bind(attacker, weapon, duration(damagePower(weapon, attacker, false)));
+        buff.bind(attacker, weapon, turns);
         return damage;
     }
 

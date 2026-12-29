@@ -23,14 +23,14 @@ public class Crystal extends Weapon.Enchantment {
     private static final float VULNERABILITY = 0.15f;
 
     @Override
-    public String weaponDesc() {
-        return bonusDesc(VULNERABILITY);
+    protected String describeWeapon(Weapon weapon) {
+        return bonusDesc(weapon, VULNERABILITY);
     }
 
     @Override
     public int proc( Weapon weapon, Char attacker, Char defender, int damage ) {
         if (defender != null && defender.isAlive()
-                && Random.Float() < PROC_CHANCE * procChanceMultiplier( attacker )) {
+                && Random.Float() < PROC_CHANCE * procChanceMultiplier(weapon, attacker)) {
             Crystallized crystal = Buff.prolong(defender, Crystallized.class, 3f);
             float power = damagePower(weapon, attacker, false);
             crystal.bonus = VULNERABILITY * power;

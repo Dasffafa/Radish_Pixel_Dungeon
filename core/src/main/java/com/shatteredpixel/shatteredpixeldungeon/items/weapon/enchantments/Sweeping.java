@@ -33,7 +33,7 @@ public class Sweeping extends Weapon.Enchantment {
             return damage;
         }
 
-        float ratio = BASE_RATIO * ModEffects.weaponPower( attacker );
+        float ratio = BASE_RATIO * ModEffects.weaponPower(attacker, weapon, false);
         int sideDamage = Math.round( damage * ratio );
         if (sideDamage <= 0) {
             return damage;

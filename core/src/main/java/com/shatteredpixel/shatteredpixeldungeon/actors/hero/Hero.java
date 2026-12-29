@@ -1591,7 +1591,7 @@ public class Hero extends Char {
 		if (buff(Light.class) != null) distance = Math.max(distance, Light.DISTANCE);
 		KindOfWeapon main = belongings.equippedWeapon();
 		if (main instanceof Weapon && ((Weapon) main).hasEnchant(Lamp.class, this) && buff(Blindness.class) == null) {
-			distance += 3 + Math.max(0, main.buffedLvl());
+			distance += Lamp.viewBonus((Weapon) main, this);
 		}
 		if (viewDistance == distance) return false;
 		viewDistance = distance;

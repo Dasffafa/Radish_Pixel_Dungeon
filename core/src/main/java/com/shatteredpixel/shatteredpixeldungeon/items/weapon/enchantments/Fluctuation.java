@@ -22,14 +22,17 @@ public class Fluctuation extends Weapon.Enchantment {
     @Override
     public void modifyDamageInfo( Weapon weapon, Char attacker, Char defender, DamageInfo info ) {
         float swing = 0.50f + 0.05f * Math.max( 0, weapon.buffedLvl() );
-        float roll = Random.Float( -0.66f * swing, swing );
+        float high = swing * limitedPower(damagePower(weapon, attacker, false));
+        float roll = Random.Float(-0.66f * swing, high);
         info.addFinalMultModifier( 1f + roll, "fluctuation" );
     }
 
     @Override
     public float panelDamageMultiplier( Weapon weapon, Char owner, boolean max ) {
         float swing = 0.50f + 0.05f * Math.max( 0, weapon.buffedLvl() );
-        return max ? 1f + swing : 1f - 0.66f * swing;
+        float power = damagePower(weapon, owner, true);
+        if (power == 0) return 1f;
+        return max ? 1f + swing * limitedPower(power) : 1f - 0.66f * swing;
     }
 
     @Override

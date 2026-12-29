@@ -27,14 +27,20 @@ public class FlowingLight extends Weapon.Enchantment {
             return damage;
         }
         Hero hero = (Hero) attacker;
-        if (Random.Float() >= 0.25f * procChanceMultiplier( attacker )) {
+        float chance = 0.25f * procChanceMultiplier(weapon, attacker);
+        if (Random.Float() >= chance) {
             return damage;
         }
 
         float delay = Math.max( 0.4f, weapon.delayFactor( hero ) );
-        float duration = 1f + 1.5f / delay;
+        float duration = 1f + 1.5f / delay + 0.5f * procOverflow(chance);
         Buff.prolong( hero, Haste.class, duration );
         return damage;
+    }
+
+    @Override
+    protected String describeWeapon(Weapon weapon) {
+        return overflowDesc(0.25f * descriptionPower(weapon));
     }
 
     @Override

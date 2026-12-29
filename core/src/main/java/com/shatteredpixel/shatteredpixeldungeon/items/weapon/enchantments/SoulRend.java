@@ -28,8 +28,8 @@ public class SoulRend extends Weapon.Enchantment {
     }
 
     @Override
-    public String weaponDesc() {
-        return bonusDesc(TRUE_DAMAGE_RATIO);
+    protected String describeWeapon(Weapon weapon) {
+        return bonusDesc(weapon, TRUE_DAMAGE_RATIO);
     }
 
     @Override

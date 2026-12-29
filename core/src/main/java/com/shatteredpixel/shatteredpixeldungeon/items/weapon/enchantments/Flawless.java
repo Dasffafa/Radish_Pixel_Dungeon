@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
@@ -28,8 +29,9 @@ public class Flawless extends Weapon.Enchantment {
 
         float hpPercent = hero.HP / (float) hero.HT;
         //奥术之戒等附魔倍率也要作用于触发概率
-        float chance = Math.min(1f, (0.25f + 0.50f * hpPercent) * procChanceMultiplier(attacker));
-        if (Random.Float() >= chance) {
+        float chance = baseChance(hpPercent) * procChanceMultiplier(weapon, attacker);
+        float roll = Random.Float();
+        if (roll >= chance) {
             return damage;
         }
 
@@ -45,11 +47,22 @@ public class Flawless extends Weapon.Enchantment {
             return damage;
         }
 
-        int cleanse = hpPercent >= 0.75f ? debuffs.size() : 1;
+        int cleanse = hpPercent >= 0.75f ? debuffs.size() : (roll < procOverflow(chance) ? 2 : 1);
         for (int i = 0; i < cleanse && i < debuffs.size(); i++) {
             debuffs.get( i ).detach();
         }
         return damage;
+    }
+
+    private static float baseChance(float hpPercent) {
+        return 0.25f + 0.50f * hpPercent;
+    }
+
+    @Override
+    protected String describeWeapon(Weapon weapon) {
+        if (weapon == null) return desc();
+        float hp = Dungeon.hero.HP / (float) Dungeon.hero.HT;
+        return hp >= 0.75f ? desc() : overflowDesc(baseChance(hp) * descriptionPower(weapon));
     }
 
     @Override
