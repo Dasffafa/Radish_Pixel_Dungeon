@@ -202,7 +202,7 @@ public class WardenBossLevel extends Level {
 		Warden warden = new Warden();
 		warden.state = warden.HUNTING;
 		warden.pos = wardenCell;
-		GameScene.add( warden );
+		GameScene.add( warden, Actor.TICK );
 		warden.notice();
 
 		//把跟在英雄身边的友军一起带进来，否则门一锁它们就被关在外面。

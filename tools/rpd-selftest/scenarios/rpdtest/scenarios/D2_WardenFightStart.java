@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Warden;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.WardenPrototype;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 
 import rpdtest.H;
@@ -31,11 +32,14 @@ public class D2_WardenFightStart implements Scenario {
 		h.note( "after stepping in: " + h.get( WardenLab::field ) );
 
 		h.check( h.get( () -> Dungeon.level.locked ), "关卡已封锁（Dungeon.level.locked）" );
-		h.note( "door cell (6,12): terrain=" + h.get( () -> Dungeon.level.map[WardenLab.DOOR] ) + " passable=" + h.get( () -> Dungeon.level.passable[WardenLab.DOOR] ) );
+		h.check( h.get( () -> Dungeon.level.map[WardenLab.DOOR] == Terrain.LOCKED_DOOR
+				&& !Dungeon.level.passable[WardenLab.DOOR] ), "进门后空出的门格已上锁且不可通行" );
 
 		final Warden w = h.get( WardenLab::warden );
 		h.check( w != null && h.get( w::isAlive ), "典狱长在场且活着" );
 		if (w != null) {
+			h.check( h.get( () -> w.pos == WardenLab.BOSS_HOME && w.activationTarget() == null && w.activatedAllies() == 0 ),
+					"正常步速进门后，玩家先行动，典狱长还未移动或启动原型机" );
 			h.check( h.get( () -> w.pos / WardenLab.W < 12 && Dungeon.level.passable[w.pos] ), "典狱长站在战斗区里的可通行格上（实际 " + WardenLab.xy( h.get( () -> w.pos ) ) + "）" );
 			h.check( h.get( () -> w.sprite != null && w.sprite.parent != null ), "典狱长的精灵挂在场景里" );
 			h.check( h.get( () -> BossHealthBar.isAssigned( w ) ), "Boss 血条已经指向典狱长" );
@@ -72,5 +76,9 @@ public class D2_WardenFightStart implements Scenario {
 			}
 			return true;
 		} ), "没有怪和英雄站在同一格上" );
+
+		h.rest( 1 );
+		h.check( h.get( () -> w != null && (w.pos != WardenLab.BOSS_HOME || w.activationTarget() != null || w.activatedAllies() > 0) ),
+				"玩家等待一回合后，典狱长已移动或开始启动原型机" );
 	}
 }

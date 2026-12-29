@@ -42,8 +42,8 @@ final class WardenLab {
 	static final int DOOR = c( 6, 12 );
 	/** 进门后的第一格（战斗区里）。 */
 	static final int INSIDE = c( 6, 11 );
-	/** 基线代码里典狱长的初始位置。 */
-	static final int BOSS_HOME = c( 6, 10 );
+	/** 战斗区中心未被占用时，典狱长在此出场。 */
+	static final int BOSS_HOME = c( 6, 6 );
 
 	/** 开新局并直接进第 12 层的典狱长关卡，英雄在入口 (6,16)。 */
 	static void enter( H h ) {
