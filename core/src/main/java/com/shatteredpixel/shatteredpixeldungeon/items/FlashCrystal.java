@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Random;
 
@@ -104,34 +105,54 @@ public class FlashCrystal extends Item {
 		boolean stacked = item instanceof MissileWeapon && item.quantity() > 1;
 		if (stacked) item = ((MissileWeapon) item).splitForLevelChange();
 		if (item.trueLevel() == 0) {
-			GLog.n(Messages.get(FlashCrystal.class, "destroyed", item.name()));
-			if (!stacked) destroyEquipment(item);
+			if (stacked) GLog.n(Messages.get(FlashCrystal.class, "destroyed", item.name()));
+			else destroyEquipment(curUser, item);
 		} else {
 			item.degrade();
 			GLog.w(Messages.get(FlashCrystal.class, "down", item.name(), item.level()));
+			if (item instanceof Armor && ((Armor) item).crackFromCrystal()) {
+				GLog.w(Messages.get(Armor.class, "cracked"));
+			}
 			if (stacked && !item.collect()) Dungeon.level.drop(item, curUser.pos).sprite.drop();
 		}
 		Item.updateQuickslot();
 	}
 
-	private void destroyEquipment(Item item) {
-		//护甲上贴着的破损纹章先拆下来还给玩家：它是战士唯一的职业物品，不能跟着护甲一起消失。
-		//必须在 doUnequip 之前拆，那之后护甲连同附着物就被丢弃了
+	public static void confirmSealRemoval(Hero hero, Armor armor) {
+		BrokenSeal seal = armor.checkSeal();
+		if (hero == null || !armor.heldBySeal()) return;
+		GameScene.show(new WndOptions(Messages.titleCase(armor.name()),
+				Messages.get(FlashCrystal.class, "break_prompt"),
+				Messages.get(FlashCrystal.class, "keep"),
+				Messages.get(FlashCrystal.class, "remove")) {
+			@Override
+			protected void onSelect(int index) {
+				if (index != 1 || hero != Dungeon.hero || !hero.isAlive()
+						|| !hero.belongings.contains(armor) || armor.checkSeal() != seal
+						|| !armor.heldBySeal()) return;
+				destroyEquipment(hero, armor);
+			}
+		});
+	}
+
+	private static void destroyEquipment(Hero hero, Item item) {
+		String name = item.name();
+		if (item.isEquipped(hero)) {
+			if (!((EquipableItem) item).unequipForDestruction(hero)) return;
+		} else {
+			item.detachAll(hero.belongings.backpack);
+		}
+
+		// 确认护甲已取下再返还纹章，避免诅咒阻止脱甲时先丢失附着效果。
 		if (item instanceof Armor && ((Armor) item).checkSeal() != null) {
 			Armor armor = (Armor) item;
 			BrokenSeal seal = armor.checkSeal();
-			armor.detachSeal(curUser);
-			if (!seal.collect()) {
-				Dungeon.level.drop(seal, curUser.pos).sprite.drop();
+			armor.detachSeal(hero);
+			if (!seal.collect(hero.belongings.backpack)) {
+				Dungeon.level.drop(seal, hero.pos).sprite.drop();
 			}
 		}
-		if (item.isEquipped(curUser)) {
-			if (((EquipableItem) item).doUnequip(curUser, false, false)) {
-				curUser.spend(-curUser.cooldown());
-			}
-		} else {
-			item.detachAll(curUser.belongings.backpack);
-		}
+		GLog.n(Messages.get(FlashCrystal.class, "destroyed", name));
 	}
 
 	private final WndBag.ItemSelector itemSelector = new WndBag.ItemSelector() {

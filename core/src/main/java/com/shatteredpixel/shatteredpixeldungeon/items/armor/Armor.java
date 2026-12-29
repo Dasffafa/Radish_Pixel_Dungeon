@@ -15,6 +15,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.talents.moonlight.SharpeningEdgeTalent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
+import com.shatteredpixel.shatteredpixeldungeon.items.FlashCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.ItemArmorAttachable;
@@ -61,6 +62,7 @@ public class Armor extends EquipableItem {
 	// 玩具背包相关字段
 	public int toyCharge = 0; // 玩具背包充能
 	protected ArrayList<ItemArmorAttachable> attachedToys = new ArrayList<>();
+	boolean crackedByCrystal;
 
 	private static final Class<? extends ItemArmorAttachable>[][] TOY_CLASSES_BY_TIER = new Class[][]{
 		{
@@ -137,6 +139,7 @@ public class Armor extends EquipableItem {
 	private static final String AUGMENT			= "augment";
 	private static final String TOY_CHARGE      = "toy_charge";
 	private static final String ATTACHED_TOYS   = "attached_toys";
+	private static final String CRACKED_BY_CRYSTAL = "cracked_by_crystal";
 
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -154,6 +157,7 @@ public class Armor extends EquipableItem {
 		}
 		toyBundle.put("toy_count", attachedToys.size());
 		bundle.put(ATTACHED_TOYS, toyBundle);
+		if (heldBySeal()) bundle.put(CRACKED_BY_CRYSTAL, true);
 		if (mods != null) mods.storeInBundle( bundle );
 	}
 
@@ -186,6 +190,7 @@ public class Armor extends EquipableItem {
 				}
 			}
 		}
+		crackedByCrystal = bundle.getBoolean(CRACKED_BY_CRYSTAL);
 		mods = ModState.restoreFromBundle( bundle );
 	}
 
@@ -195,6 +200,7 @@ public class Armor extends EquipableItem {
 		identification.reset();
 		// armor can be kept in bones between runs, attachments cannot.
 		toyCharge = 0;
+		crackedByCrystal = false;
 		attachedToys.clear();
 		mods = null;
 	}
@@ -337,6 +343,22 @@ public class Armor extends EquipableItem {
 		attachToy(seal);
 	}
 
+	public boolean heldBySeal() {
+		return crackedByCrystal && trueLevel() == 0 && checkSeal() != null && checkSeal().level() > 0;
+	}
+
+	public boolean crackFromCrystal() {
+		BrokenSeal seal = checkSeal();
+		if (trueLevel() != 0 || seal == null || seal.level() <= 0) return false;
+		crackedByCrystal = true;
+		// 临时扩容结束时不能自动摘掉支撑护甲的纹章。
+		if (attachedToys.indexOf(seal) >= 2) {
+			attachedToys.remove(seal);
+			attachedToys.add(0, seal);
+		}
+		return true;
+	}
+
 	public BrokenSeal checkSeal(){
 		return getToy(BrokenSeal.class);
 	}
@@ -410,6 +432,8 @@ public class Armor extends EquipableItem {
 			toy.attachToArmor(replacement);
 		}
 		attachedToys.clear();
+		replacement.crackedByCrystal = crackedByCrystal;
+		crackedByCrystal = false;
 		replacement.toyCharge = toyCharge;
 		toyCharge = 0;
 	}
@@ -497,8 +521,13 @@ public class Armor extends EquipableItem {
 		});
 	}
 
-	// 主动卸下扩容袋可能一并挤掉树肤，先核算全部代价，避免扣血或腾出槽位后才拒绝。
 	public boolean tryRemoveToy(Hero hero, ItemArmorAttachable removed, ItemArmorAttachable replacement) {
+		if (heldBySeal() && removed == checkSeal()) {
+			if (replacement != null) GLog.w(Messages.get(Armor.class, "cracked_replace"));
+			else FlashCrystal.confirmSealRemoval(hero, this);
+			return false;
+		}
+		// 主动卸下扩容袋可能一并挤掉树肤，先核算全部代价，避免扣血或腾出槽位后才拒绝。
 		if (!(removed instanceof TieredToy.BagOfHolding) || replacement instanceof TieredToy.BagOfHolding) {
 			return removed.tryDetach(hero);
 		}
@@ -579,6 +608,7 @@ public class Armor extends EquipableItem {
 		ItemArmorAttachable toy = attachedToys.remove(index);
 		if (toy instanceof BrokenSeal) {
 			BrokenSeal seal = (BrokenSeal) toy;
+			crackedByCrystal = false;
 			if (seal.level() > 0) level(Math.max(0, trueLevel() - 1));
 			if (hero != null && hero.hasTalent(Talent.RUNIC_TRANSFERENCE)) {
 				if (glyph != null && seal.storedGlyph() == null) seal.inscribe(glyph);
@@ -1004,6 +1034,7 @@ public class Armor extends EquipableItem {
 		}
 
 		cursed = false;
+		crackedByCrystal = false;
 
 		BrokenSeal s = checkSeal();
 		if (s != null && s.level() == 0)
@@ -1116,6 +1147,7 @@ public class Armor extends EquipableItem {
 		BrokenSeal s = checkSeal();
 		if (s != null && levelKnown) {
 			info += "\n\n" + Messages.get(Armor.class, "seal_attached", s.maxShield(tier, level()));
+			if (heldBySeal()) info += "\n\n" + Messages.get(Armor.class, "cracked");
 			Glyph g = s.getGlyph();
 			if (showGlyph && sameGlyph(g)) {
 				info += "\n\n" + Messages.get(Armor.class, "seal_same_glyph", g.name());

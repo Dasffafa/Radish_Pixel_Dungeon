@@ -244,6 +244,19 @@ public abstract class EquipableItem extends Item {
 				&& (!hero.belongings.lostInventory() || keptThroughLostInventory());
 	}
 
+	private boolean beingDestroyed;
+
+	// 销毁也要走各类装备的卸下回调。先扣时间再退还会重复计算速度，消耗的时间气泡也退不回来。
+	final boolean unequipForDestruction(Hero hero) {
+		if (beingDestroyed) return false;
+		beingDestroyed = true;
+		try {
+			return doUnequip(hero, false, false);
+		} finally {
+			beingDestroyed = false;
+		}
+	}
+
 	public boolean doUnequip( Hero hero, boolean collect, boolean single ) {
 
 		// func 4 Muramasa mania
@@ -262,7 +275,7 @@ public abstract class EquipableItem extends Item {
 
 		if (single) {
 			hero.spendAndNext( timeToEquip( hero ) );
-		} else {
+		} else if (!beingDestroyed) {
 			hero.spend( timeToEquip( hero ) );
 		}
 
