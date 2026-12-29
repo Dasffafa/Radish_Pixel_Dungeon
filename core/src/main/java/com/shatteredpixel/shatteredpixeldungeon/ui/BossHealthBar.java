@@ -501,14 +501,9 @@ public class BossHealthBar extends Component {
 		return count;
 	}
 
-	public static void clearAllBossData() {
-		synchronized (BossHealthBar.class) {
-			for (int i = 0; i < MAX_BOSSES; i++) removeBoss(i);
-		}
-		if (instance != null) {
-			instance.destroy();
-			instance = null;
-		}
+	public static synchronized void clearAllBossData() {
+		// 返回主菜单只预约切换，处理点击后旧场景还会更新这一帧。血条随所属场景统一销毁。
+		for (int i = 0; i < MAX_BOSSES; i++) removeBoss(i);
 	}
 
 
