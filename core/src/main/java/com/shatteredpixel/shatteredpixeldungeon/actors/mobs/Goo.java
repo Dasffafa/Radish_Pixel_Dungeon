@@ -115,6 +115,11 @@ public class Goo extends Mob {
 	}
 
 	@Override
+	public boolean canTakeBait() {
+		return pumpedUp == 0 && super.canTakeBait();
+	}
+
+	@Override
 	public boolean act() {
 
 		if (state != HUNTING && pumpedUp > 0){

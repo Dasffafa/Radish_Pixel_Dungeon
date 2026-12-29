@@ -112,6 +112,11 @@ public class RipperDemon extends Mob implements Mob.MovingWarning {
 	private int lastEnemyPos = -1;
 
 	@Override
+	public boolean canTakeBait() {
+		return leapPos == -1 && super.canTakeBait();
+	}
+
+	@Override
 	protected boolean act() {
 		if (state != HUNTING || !Dungeon.level.insideMap(leapPos)) {
 			leapPos = -1;

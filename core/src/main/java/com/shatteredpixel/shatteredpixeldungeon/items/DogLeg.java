@@ -69,11 +69,20 @@ public class DogLeg extends Item {
 		// 落地时物堆会立即合并同类物品，须先将这一根变成独立诱饵。
 		stackable = false;
 		lure = new Lure().ignite(this);
-		Heap heap = Dungeon.level.drop(this, cell);
-		if (!heap.isEmpty()) {
-			heap.sprite.drop(cell);
-			Actor.add(lure);
+		// 落地压格可能将诱饵和怪物一起传送，甚至在 drop 返回前就已触发。
+		Actor.add(lure);
+		Dungeon.level.drop(this, cell);
+		if (lure == null) return;
+		int landed = lure.pos();
+		if (landed == -1) {
+			Actor.remove(lure);
+			lure = null;
+			return;
 		}
+		Heap heap = Dungeon.level.heaps.get(landed);
+		heap.sprite.drop(landed);
+		Char occupant = Actor.findChar(landed);
+		if (checkContact(heap, occupant)) ((Mob) occupant).eatBaitInPlace();
 	}
 
 	@Override
@@ -82,7 +91,33 @@ public class DogLeg extends Item {
 	}
 
 	/**
-	 * 诱饵实体：每 turn 吸引附近敌对怪物走向狗腿；一旦有怪物踏上目标格就销毁并净化该怪。
+	 * 只看已投掷的那一根，同格未投掷的掉落物不会被吃掉。
+	 */
+	public static DogLeg activeIn(Heap heap) {
+		if (heap != null) {
+			for (Item item : heap.items) {
+				if (item instanceof DogLeg && ((DogLeg) item).lure != null) return (DogLeg) item;
+			}
+		}
+		return null;
+	}
+
+	public static boolean checkContact(Heap heap, Char ch) {
+		if (heap == null || !(ch instanceof Mob) || !ch.isAlive()) return false;
+		DogLeg leg = activeIn(heap);
+		if (leg == null || !((Mob) ch).canTakeBait()) return false;
+
+		Actor.remove(leg.lure);
+		leg.lure = null;
+		heap.remove(leg);
+		Sample.INSTANCE.play(Assets.Sounds.HIT);
+		Splash.at(ch.pos, 0xFF8C3B, 3);
+		Lure.cleanse((Mob) ch);
+		return true;
+	}
+
+	/**
+	 * 唤醒附近的怪物，移动和攻击的优先级由怪物自己在行动时判断。
 	 */
 	public static class Lure extends Actor {
 
@@ -122,35 +157,16 @@ public class DogLeg extends Item {
 				return true;
 			}
 
-			//持续吸引 5 格内的敌对怪物；每个怪物只走向离它最近的诱饵
+			// 兼容旧存档中已经踩上诱饵、尚未结算的怪物。
+			checkContact(Dungeon.level.heaps.get(cell), Actor.findChar(cell));
+			if (owner.lure != this) return true;
+
 			for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
-				if (mob.alignment == Char.Alignment.ENEMY
-						&& mob.isAlive()
-						&& mob.nearestLure() == cell
-						&& Dungeon.level.distance(mob.pos, cell) <= LURE_RANGE) {
+				if (mob.state == mob.SLEEPING && mob.isAlive() && mob.canTakeBait()
+						&& Dungeon.level.distance(mob.pos, cell) <= LURE_RANGE && mob.nearestLure() == cell) {
 					mob.beckon(cell);
 				}
 			}
-
-			//第一个触及目标格的怪物使其消失
-			Char trigger = Actor.findChar(cell);
-			if (trigger instanceof Mob && ((Mob) trigger).alignment == Char.Alignment.ENEMY && trigger.isAlive()) {
-				Sample.INSTANCE.play(Assets.Sounds.HIT);
-				Splash.at(cell, 0xFF8C3B, 3);
-
-				Heap heap = Dungeon.level.heaps.get(cell);
-				if (heap != null) {
-					//只移除这根狗腿，不连带销毁同格的其他物品
-					heap.remove(owner);
-				}
-				owner.lure = null;
-				Actor.remove(this);
-
-				//触及的怪物失去当前追击目标（同净化飞镖，延迟一帧以免打断移动）
-				cleanse((Mob) trigger);
-				return true;
-			}
-
 			spend(TICK);
 			return true;
 		}
@@ -160,9 +176,7 @@ public class DogLeg extends Item {
 				{ actPriority = VFX_PRIO; }
 
 				public boolean act() {
-					if (mob.state == mob.HUNTING || mob.state == mob.FLEEING) {
-						mob.state = mob.WANDERING;
-					}
+					if (!mob.isAlive() || !mob.canTakeBait()) return super.act();
 					mob.clearEnemy();
 					mob.beckon(Dungeon.level.randomDestination(mob));
 					mob.sprite.showLost();

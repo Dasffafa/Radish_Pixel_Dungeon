@@ -114,6 +114,11 @@ public class Eye extends Mob {
 	}
 
 	@Override
+	public boolean canTakeBait() {
+		return !beamCharged && super.canTakeBait();
+	}
+
+	@Override
 	protected boolean act() {
 		if (beamCharged && state != HUNTING){
 			beamCharged = false;

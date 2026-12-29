@@ -64,6 +64,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Sheep;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.WindParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.items.DogLeg;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Stylus;
@@ -200,6 +201,8 @@ public abstract class Level implements Bundlable {
 
 	public HashSet<Mob> mobs;
 	public SparseArray<Heap> heaps;
+	// 仅作快速排除。投过诱饵的楼层仍以实际物堆为准，避免每只怪每步都遍历普通楼层的所有物品。
+	public boolean mayHaveLures;
 	public HashMap<Class<? extends Blob>,Blob> blobs;
 	public SparseArray<Plant> plants;
 	public SparseArray<Trap> traps;
@@ -467,8 +470,10 @@ public abstract class Level implements Bundlable {
 		Collection<Bundlable> collection = bundle.getCollection( HEAPS );
 		for (Bundlable h : collection) {
 			Heap heap = (Heap)h;
-			if (!heap.isEmpty())
+			if (!heap.isEmpty()) {
 				heaps.put( heap.pos, heap );
+				if (DogLeg.activeIn(heap) != null) mayHaveLures = true;
+			}
 		}
 
 		collection = bundle.getCollection( PLANTS );
@@ -1215,6 +1220,7 @@ public abstract class Level implements Bundlable {
 			heap.drop(item);
 		}
 
+		if (item instanceof DogLeg && ((DogLeg) item).lure != null) mayHaveLures = true;
 		if (Dungeon.level == this && (item instanceof Deviloon.BlastRune || heap.size() > 1)) {
 			Deviloon.BlastRune.checkContact(heap, Actor.findChar(cell));
 		}
@@ -1344,6 +1350,7 @@ public abstract class Level implements Bundlable {
 
 	public void occupyCell( Char ch ){
 		Deviloon.BlastRune.checkContact(heaps.get(ch.pos), ch);
+		if (mayHaveLures && ch instanceof Mob) DogLeg.checkContact(heaps.get(ch.pos), ch);
 		if (!ch.isImmune(Web.class) && Blob.volumeAt(ch.pos, Web.class) > 0){
 			blobs.get(Web.class).clear(ch.pos);
 			Web.affectChar( ch );

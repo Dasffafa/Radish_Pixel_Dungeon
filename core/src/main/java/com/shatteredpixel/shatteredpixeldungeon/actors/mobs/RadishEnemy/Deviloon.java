@@ -78,6 +78,11 @@ public class Deviloon extends Mob {
     }
 
     @Override
+    public boolean canTakeBait() {
+        return !blastCharged && super.canTakeBait();
+    }
+
+    @Override
     protected boolean act() {
         if (blastCharged && state != HUNTING) {
             blastCharged = false;

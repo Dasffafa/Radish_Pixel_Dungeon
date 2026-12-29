@@ -475,6 +475,15 @@ public abstract class Mob extends Char {
 			return true;
 		}
 
+		// 特殊追击也先检查诱饵。首领仍按原先的规则，仅在普通追击寻路时考虑诱饵。
+		if (Dungeon.level.mayHaveLures && (state == HUNTING || state == WANDERING)
+				&& !isLureBoss() && canTakeBait()) {
+			int oldPos = pos;
+			if (followLure()) {
+				enemySeen = state == HUNTING && enemyInFOV;
+				return finishStep(oldPos);
+			}
+		}
 		return state.act( enemyInFOV, justAlerted );
 	}
 
@@ -1538,22 +1547,56 @@ public abstract class Mob extends Char {
 	 * 没有则返回 -1。只有敌对怪物会被狗腿吸引。
 	 */
 	public int nearestLure() {
-		if (alignment != Alignment.ENEMY) return -1;
+		if (!Dungeon.level.mayHaveLures || alignment != Alignment.ENEMY || hasProp(this, Property.IMMOVABLE)) return -1;
 
 		int nearest = -1;
 		int bestDist = Integer.MAX_VALUE;
 		for (Heap heap : Dungeon.level.heaps.valueList()) {
-			for (Item item : heap.items) {
-				if (item instanceof DogLeg && ((DogLeg) item).lure != null) {
-					int d = Dungeon.level.distance(pos, heap.pos);
-					if (d <= DogLeg.LURE_RANGE && d < bestDist) {
-						bestDist = d;
-						nearest = heap.pos;
-					}
-				}
+			int d = Dungeon.level.distance(pos, heap.pos);
+			if (d <= DogLeg.LURE_RANGE && d < bestDist && DogLeg.activeIn(heap) != null && Actor.findChar(heap.pos) == null) {
+				bestDist = d;
+				nearest = heap.pos;
 			}
 		}
 		return nearest;
+	}
+
+	private boolean isLureBoss() {
+		return hasProp(this, Property.BOSS) || hasProp(this, Property.MINIBOSS);
+	}
+
+	// 已承诺的技能由对应怪物先结算，不能被一次试走或脚下投掷取消。
+	public boolean canTakeBait() {
+		return alignment == Alignment.ENEMY && (state == SLEEPING || state == WANDERING || state == HUNTING)
+				&& !hasProp(this, Property.IMMOVABLE) && buff(Terror.class) == null && buff(Dread.class) == null;
+	}
+
+	public void eatBaitInPlace() {
+		// 直接扔在脚下时没有走路的那一步。不叠加到尚未结束的行动上。
+		if (!isLureBoss()) postpone(1f / speed());
+	}
+
+	private boolean followLure() {
+		int lure = nearestLure();
+		if (lure == -1 || rooted) return false;
+
+		// 按游荡寻路，避免蝎子等把诱饵当作需要拉开距离的敌人。走不通时仍可正常行动。
+		AiState previous = state;
+		state = WANDERING;
+		try {
+			if (!getCloser(lure)) return false;
+			target = lure;
+			return true;
+		} finally {
+			if (state == WANDERING) state = previous;
+		}
+	}
+
+	private boolean finishStep(int oldPos) {
+		float speedAdj = 1f;
+		if (buff(CrabArmor.likeCrab.class) != null) speedAdj = vertical ? 5f / 6f : 1.75f;
+		spend(1 / (speed() * speedAdj));
+		return moveSprite(oldPos, pos);
 	}
 
 	public String description() {
@@ -1827,13 +1870,7 @@ public abstract class Mob extends Char {
 
 			int oldPos = pos;
 			if (target != -1 && getCloser( target )) {
-				float speedAdj=1f;
-				if (buff(CrabArmor.likeCrab.class)!= null){
-					if (vertical) speedAdj=5f/6f;
-					else speedAdj=1.75f;
-				}
-				spend( 1 / (speed() * speedAdj));
-				return moveSprite( oldPos, pos );
+				return finishStep(oldPos);
 			} else {
 				//走子类可以覆写的 randomDestination()：任务怪朝英雄靠拢、豺狼守卫守在原地都靠它
 				target = randomDestination();
@@ -1897,8 +1934,7 @@ public abstract class Mob extends Char {
 
 			} else {
 
-				//附近的狗腿诱饵优先于追捕玩家：有诱饵时走向最近的诱饵
-				int lure = nearestLure();
+				int lure = Dungeon.level.mayHaveLures && isLureBoss() && canTakeBait() ? nearestLure() : -1;
 				if (lure != -1) {
 					target = lure;
 				} else if (enemyInFOV) {
@@ -1913,15 +1949,7 @@ public abstract class Mob extends Char {
 
 				int oldPos = pos;
 				if (target != -1 && getCloser( target )) {
-
-					float speedAdj=1f;
-					if (buff(CrabArmor.likeCrab.class)!= null){
-						if (vertical) speedAdj=5f/6f;
-						else speedAdj=1.75f;
-					}
-					spend( 1 / (speed() * speedAdj));
-					return moveSprite( oldPos,  pos );
-
+					return finishStep(oldPos);
 				} else {
 
 					//if moving towards an enemy isn't possible, try to switch targets to another enemy that is closer

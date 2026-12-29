@@ -75,6 +75,11 @@ public class Necromancer extends Mob {
 	private int storedSkeletonID = -1;
 
 	@Override
+	public boolean canTakeBait() {
+		return !summoning && super.canTakeBait();
+	}
+
+	@Override
 	protected boolean act() {
 		if (summoning && state != HUNTING){
 			summoning = false;
