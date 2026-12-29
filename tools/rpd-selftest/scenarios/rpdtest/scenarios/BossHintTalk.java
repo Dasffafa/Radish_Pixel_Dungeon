@@ -1,9 +1,11 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.CountessDress;
 import com.shatteredpixel.shatteredpixeldungeon.journal.BossHint;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
@@ -33,17 +35,27 @@ public class BossHintTalk implements Scenario {
 		});
 		h.require(shop != null, "监狱首层的商店");
 		h.world("先检查交谈入口", () -> {
+			Dungeon.gold = 19;
+			Dungeon.hero.belongings.armor = new CountessDress();
+			Dungeon.hero.HP = 10;
 			h.check(Notes.getRecords(BossHint.class).isEmpty(), "刚进商店不提前揭晓");
-			shop.interact(Dungeon.hero);
 		});
-		h.frames(5);
-		WndOptions menu = h.findWindow(WndOptions.class);
-		h.checkFatal(menu != null, "打开店主菜单");
-		int gold = h.get(() -> Dungeon.gold);
-		h.world("点击交谈", () -> {
-			menu.hide();
-			Reflect.call(menu, "onSelect", new Class<?>[]{int.class}, 1);
+		WndOptions poor = talk(h, shop);
+		h.check(!h.get(() -> Reflect.<Boolean>call(poor, "enabled", new Class<?>[]{int.class}, 0)),
+				"不足 20 金不能买");
+		h.screenshot("short");
+		h.world("余额复核", () -> {
+			h.check(BossHint.askShopkeeper() == null && Dungeon.gold == 19, "扣费时也要复核余额");
 		});
+		h.chooseOption(1);
+		h.frames(4);
+		h.world("交谈不付费", () -> {
+			h.check(Dungeon.gold == 19 && Notes.getRecords(BossHint.class).isEmpty()
+					&& Dungeon.hero.HP == 10, "只交谈或离开不收费、不回血、不记传闻");
+			Dungeon.gold = 20;
+		});
+		talk(h, shop);
+		h.chooseOption(0);
 		h.frames(4);
 		WndTitledMessage window = h.findWindow(WndTitledMessage.class);
 		h.checkFatal(window != null, "打开交谈");
@@ -53,15 +65,18 @@ public class BossHintTalk implements Scenario {
 			String text = Reflect.<RenderedTextBlock>get(window, "messageBody").text();
 			h.check(text.contains(record.desc()) && !text.contains(Messages.NO_TEXT_FOUND), "对话与手册一致");
 			h.check(record.depth() == 7 && record.title().contains("12"), "7 层打听 12 层");
-			h.check(Dungeon.gold == gold, "对话不收费");
-			String again = BossHint.shopTalk("test");
-			h.check(again.contains(record.desc()) && Notes.getRecords(BossHint.class).size() == 1, "重复询问不新增");
+			h.check(Dungeon.gold == 0 && Dungeon.hero.HP == 11, "只扣一次 20 金，伯爵礼服回复一次");
+			Dungeon.hero.HP = 10;
+			h.check(BossHint.shopPrice() == 0 && BossHint.askShopkeeper() == record
+					&& Notes.getRecords(BossHint.class).size() == 1
+					&& Dungeon.gold == 0 && Dungeon.hero.HP == 10, "重复打听免费且不回血");
 		});
 		h.screenshot("shop");
 		h.closeWindows();
 		h.saveAndReload();
 		h.world("探险手册", () -> {
 			h.require(Notes.getRecords(BossHint.class).size() == 1, "读档不丢失");
+			h.check(BossHint.shopPrice() == 0 && Dungeon.gold == 0, "读档后不重复收费");
 			WndJournal.last_index = 0;
 			GameScene.show(new WndJournal());
 		});
@@ -87,5 +102,23 @@ public class BossHintTalk implements Scenario {
 				.contains(Notes.getRecords(BossHint.class).get(0).desc())), "详情与原对话一致");
 		h.screenshot("clue");
 		h.closeWindows();
+		h.world("进过首领前一层", () -> {
+			Dungeon.depth = 13;
+			Statistics.deepestFloor = 16;
+			h.check(BossHint.shopPrice() == 30, "尚未进入 17 层");
+			Statistics.deepestFloor = 17;
+			h.check(BossHint.shopPrice() == 0 && BossHint.askShopkeeper() != null && Dungeon.gold == 0,
+					"进过 17 层回到商店可免费打听 18 层");
+		});
+	}
+
+	private WndOptions talk(H h, Shopkeeper shop) {
+		h.world("与店主交谈", () -> shop.interact(Dungeon.hero));
+		h.frames(5);
+		h.chooseOption(1);
+		h.frames(4);
+		WndOptions dialog = h.findWindow(WndOptions.class);
+		h.checkFatal(dialog != null, "店主交谈后可自主决定是否付费");
+		return dialog;
 	}
 }

@@ -318,7 +318,7 @@ public class Shopkeeper extends NPC {
 				int maxLen = PixelScene.landscape() ? 30 : 25;
 				int i = 0;
 				options[i++] = Messages.get(Shopkeeper.this, "sell");
-				options[i++] = Messages.get(Shopkeeper.this, "talk");
+				options[i++] = Messages.get(Shopkeeper.this, BossHint.shopPrice() < 0 ? "talk" : "talk_news");
 				for (Item item : buybackItems){
 					options[i] = Messages.get(Heap.class, "for_sale", buybackPrice(item), Messages.titleCase(item.title()));
 					if (options[i].length() > maxLen) options[i] = options[i].substring(0, maxLen-3) + "...";
@@ -331,7 +331,7 @@ public class Shopkeeper extends NPC {
 						if (index == 0){
 							sell();
 						} else if (index == 1){
-							GameScene.show(new WndTitledMessage(sprite(), Messages.titleCase(name()), BossHint.shopTalk(chatText())));
+							Shopkeeper.this.talk();
 						} else if (index > 1){
 							GLog.i(Messages.get(Shopkeeper.this, "buyback"));
 							Item returned = buybackItems.remove(index-2);
@@ -370,6 +370,32 @@ public class Shopkeeper extends NPC {
 			}
 		});
 		return true;
+	}
+
+	private void talk() {
+		int price = BossHint.shopPrice();
+		String title = Messages.titleCase(name());
+		if (price < 0) {
+			GameScene.show(new WndTitledMessage(sprite(), title, chatText()));
+			return;
+		}
+
+		String ask = price == 0 ? Messages.get(this, "news_free") : Messages.get(this, "news_price", price);
+		GameScene.show(new WndOptions(sprite(), title, chatText(), ask, Messages.get(this, "leave")) {
+			@Override
+			protected boolean enabled(int index) {
+				return index != 0 || Dungeon.gold >= price;
+			}
+
+			@Override
+			protected void onSelect(int index) {
+				if (index != 0) return;
+				BossHint hint = BossHint.askShopkeeper();
+				if (hint != null) {
+					GameScene.show(new WndTitledMessage(Shopkeeper.this.sprite(), title, hint.desc()));
+				}
+			}
+		});
 	}
 
 	public String chatText(){

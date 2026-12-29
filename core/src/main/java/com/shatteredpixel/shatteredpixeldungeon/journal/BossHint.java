@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.journal;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.CountessDress;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -31,17 +32,36 @@ public final class BossHint extends Notes.Record {
 		return hint == null ? farewell : hint.desc() + " " + farewell;
 	}
 
-	public static String shopTalk(String text) {
-		int boss;
+	private static int shopBoss() {
 		switch (Dungeon.ruleDepth()) {
-			case 6:  boss = 10; break;
-			case 11: boss = 15; break;
-			case 16: boss = 20; break;
-			case 20: boss = 25; break;
-			default: return text;
+			case 6:  return 10;
+			case 11: return 15;
+			case 16: return 20;
+			case 20: return 25;
+			default: return 0;
 		}
-		BossHint hint = learn(boss);
-		return hint == null ? text : text + "\n\n" + hint.desc();
+	}
+
+	/** 只报价，不提前抽取或记录传闻。负数表示本层没有可打听的消息。 */
+	public static int shopPrice() {
+		int boss = shopBoss();
+		if (boss == 0) return -1;
+		int floor = Dungeon.layout.at(boss);
+		if (!upcoming(floor)) return -1;
+		if (known(floor) != null || Statistics.deepestFloor >= floor - 1
+				|| Dungeon.levelHasBeenGenerated(floor - 1, Branches.MAIN)) return 0;
+		return 10 * (boss / 5);
+	}
+
+	public static BossHint askShopkeeper() {
+		int price = shopPrice();
+		if (price < 0 || price > Dungeon.gold) return null;
+		BossHint hint = learn(shopBoss());
+		if (hint != null && price > 0) {
+			Dungeon.gold -= price;
+			CountessDress.onGoldChanged();
+		}
+		return hint;
 	}
 
 	public static String pickaxeTalk(String text) {
@@ -51,16 +71,24 @@ public final class BossHint extends Notes.Record {
 		return text.isEmpty() ? hint.desc() : text + "\n\n" + hint.desc();
 	}
 
-	private static BossHint learn(int boss) {
-		int floor = Dungeon.layout.at(boss);
-		if (!Branches.MAIN.equals(Dungeon.branchId) || Dungeon.hero == null
-				|| Dungeon.hero.buff(AscensionChallenge.class) != null
-				|| Statistics.deepestFloor >= floor || Dungeon.levelHasBeenGenerated(floor, Branches.MAIN)) {
-			return null;
-		}
+	private static boolean upcoming(int floor) {
+		return Branches.MAIN.equals(Dungeon.branchId) && Dungeon.hero != null
+				&& Dungeon.hero.buff(AscensionChallenge.class) == null
+				&& Statistics.deepestFloor < floor && !Dungeon.levelHasBeenGenerated(floor, Branches.MAIN);
+	}
+
+	private static BossHint known(int floor) {
 		for (BossHint hint : Notes.getRecords(BossHint.class)) {
 			if (hint.destination == floor) return hint;
 		}
+		return null;
+	}
+
+	private static BossHint learn(int boss) {
+		int floor = Dungeon.layout.at(boss);
+		if (!upcoming(floor)) return null;
+		BossHint previous = known(floor);
+		if (previous != null) return previous;
 		BossHint hint = new BossHint(floor);
 		Notes.add(hint);
 		GLog.i(Messages.get(BossHint.class, "noted", floor));

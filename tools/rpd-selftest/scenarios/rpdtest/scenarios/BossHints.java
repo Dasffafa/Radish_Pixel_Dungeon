@@ -80,31 +80,33 @@ public class BossHints implements Scenario {
 			h.check(BossHint.pickaxeTalk("").equals(Notes.getRecords(BossHint.class).get(1).desc()),
 					"没有第二段任务文本的旧铁匠也能单独交代传闻");
 			Dungeon.depth = 13;
-			h.check(BossHint.shopTalk("shop").contains("巨龙") && Notes.getRecords(BossHint.class).size() == 2,
+			h.check(BossHint.shopPrice() == 0 && BossHint.askShopkeeper().desc().contains("巨龙") && Notes.getRecords(BossHint.class).size() == 2,
 					"商人与铁匠只有同一条记录");
 			Dungeon.branchId = Branches.MOSS;
-			h.check(BossHint.shopTalk("shop").equals("shop"), "支线同号层不提示");
+			h.check(BossHint.shopPrice() < 0 && BossHint.askShopkeeper() == null, "支线同号层不提示");
 			Dungeon.branchId = Branches.MAIN;
 			Statistics.deepestFloor = 18;
-			h.check(BossHint.shopTalk("shop").equals("shop"), "回头不再提示已抵达的首领");
+			h.check(BossHint.shopPrice() < 0 && BossHint.askShopkeeper() == null, "回头不再提示已抵达的首领");
 		});
 		h.screenshot("smith");
 		h.closeWindows();
 
 		h.world("验证其他地区与随机序列", () -> {
 			Dungeon.depth = Statistics.deepestFloor = 19;
+			Dungeon.gold = 90;
 			Random.pushGenerator(2002L);
 			long expected = Random.Long();
 			Random.popGenerator();
 			Random.pushGenerator(2002L);
 			try {
-				h.check(!BossHint.shopTalk("shop").equals("shop"), "都城可打听");
+				h.check(BossHint.shopPrice() == 40 && BossHint.askShopkeeper() != null && Dungeon.gold == 50, "都城打听花 40 金");
 				h.check(Random.Long() == expected, "打听不推进游戏随机序列");
 			} finally {
 				Random.popGenerator();
 			}
 			Dungeon.depth = Statistics.deepestFloor = 24;
-			h.check(!BossHint.shopTalk("shop").equals("shop"), "小恶魔商店可打听大厅首领");
+			h.check(BossHint.shopPrice() == 50 && BossHint.askShopkeeper() != null && Dungeon.gold == 0,
+					"小恶魔商店打听大厅首领花 50 金");
 			Dungeon.layout = FloorLayout.CLASSIC;
 			Dungeon.depth = Statistics.deepestFloor = 2;
 			Statistics.bigsnake_zikk = false;
