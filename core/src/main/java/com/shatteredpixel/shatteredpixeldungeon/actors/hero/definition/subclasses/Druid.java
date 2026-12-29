@@ -2,10 +2,12 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclass
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -50,7 +52,7 @@ import java.util.ArrayList;
 /**
  * 德鲁伊：女猎手的第三转职。
  *
- * 通过踩踏绿草或用灵能之弓击杀敌人收集自然能量，消耗能量召唤动物伙伴、植物与释放自然法术。
+ * 通过踩踏绿草或击败敌人收集自然能量，消耗能量召唤动物伙伴、植物与释放自然法术。
  */
 public class Druid extends HeroSubClass {
 
@@ -76,8 +78,10 @@ public class Druid extends HeroSubClass {
 	}
 
 	public static float maxEnergy( Hero hero ) {
-		// 设计稿：上限 = 当前等级 + 当前楼层 + 10
-		return hero.lvl + Dungeon.floorScalingDepth() + 10;
+		// 最深层保存的是主线实际层号，按本局布局折回进度。测试场和早期存档可能尚未记录。
+		int depth = Statistics.deepestFloor > 0
+				? Dungeon.layout.rules(Statistics.deepestFloor) : Dungeon.floorScalingDepth();
+		return (hero == null ? 1 : hero.lvl) + depth + 10;
 	}
 
 	public static void gainEnergy( Hero hero, float amount ) {
@@ -120,7 +124,9 @@ public class Druid extends HeroSubClass {
 
 	/** 击杀敌人时由 Hero.earnExp 调用。 */
 	public static void onKill( Hero hero ) {
-		gainEnergy( hero, 1f + 0.1f * Dungeon.floorScalingDepth() );
+		if (!hero.hasSubClass(HeroSubClasses.DRUID)) return;
+		int depth = hero.buff(AscensionChallenge.class) != null ? 25 : Dungeon.floorScalingDepth();
+		gainEnergy( hero, 1f + 0.1f * depth );
 	}
 
 	// ===== 召唤动物 =====
@@ -1007,13 +1013,12 @@ public class Druid extends HeroSubClass {
 		public float energy = 0f;
 
 		public float max() {
-			Hero hero = Dungeon.hero;
-			// 设计稿：上限 = 当前等级 + 当前楼层 + 10
-			return (hero == null ? 1 : hero.lvl) + Dungeon.floorScalingDepth() + 10;
+			return maxEnergy(Dungeon.hero);
 		}
 
 		public void gain( float amount ) {
-			energy = Math.min( max(), energy + amount );
+			float limit = max();
+			if (energy < limit) energy = Math.min(limit, energy + amount);
 			claimAction();
 		}
 

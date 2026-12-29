@@ -54,6 +54,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.rector.Belief;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.LittleKnight;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.DeadKnight;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Druid;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.ElementalStrike;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.NaturesPower;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.AshKing;
@@ -3190,6 +3191,7 @@ public class Hero extends Char {
 		}
 		// 杀怪升级按十分之一点累积。装备充能、鉴定和天赋仍按原经验触发。
 		expRemainder = (tenths + expRemainder) % 10;
+		Druid.onKill(this);
 		earnExp(base, mob.getClass(), points);
 	}
 
@@ -3202,7 +3204,6 @@ public class Hero extends Char {
 		// 扬升挑战的经验只触发获取经验效果，不计入升级进度。
 		if (source != AscensionChallenge.class) {
 			this.exp += levelExp;
-			com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Druid.onKill(this);
 		}
 
 		EventManager.emit(new HeroGainExperienceEvent(this, exp, source));
