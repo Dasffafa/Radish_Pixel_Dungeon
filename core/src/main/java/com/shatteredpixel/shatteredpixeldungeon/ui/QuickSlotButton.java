@@ -106,12 +106,7 @@ public class QuickSlotButton extends Button {
 					if (Dungeon.hero.belongings.contains(item) && !GameScene.cancel()) {
 						GameScene.centerNextWndOnInvPane();
 						String action = Dungeon.quickslot.getAction(slotNum);
-					if (action != null) {
-						item.execute(Dungeon.hero, action);
-					} else {
-						item.execute(Dungeon.hero);
-					}
-						if (item.usesTargeting) {
+						if (item.executeFromUI(Dungeon.hero, action) && item.usesTargeting) {
 							useTargeting();
 						}
 					}

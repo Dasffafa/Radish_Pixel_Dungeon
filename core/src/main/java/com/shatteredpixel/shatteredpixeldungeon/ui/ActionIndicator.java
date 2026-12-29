@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Muramasa;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -181,7 +182,7 @@ public class ActionIndicator extends Tag {
 	protected void onClick() {
 		super.onClick();
 		Action action = current();
-		if (action != null && action == displayed && Dungeon.hero.ready) {
+		if (action != null && action == displayed && Dungeon.hero.ready && !Muramasa.blocksAction(Dungeon.hero)) {
 			if (targetingIndicator == this && QuickSlotButton.lastTarget != null) {
 				int cell = QuickSlotButton.autoAim(QuickSlotButton.lastTarget);
 				if (cell != -1) {

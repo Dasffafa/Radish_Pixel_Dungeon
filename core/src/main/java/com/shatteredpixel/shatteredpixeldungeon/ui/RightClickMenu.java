@@ -102,9 +102,8 @@ public class RightClickMenu extends Component {
 				protected void onClick() {
 					super.onClick();
 					if (item != null){
-						item.execute(Dungeon.hero, options[finalI]);
-
-						if (options[finalI].equals(item.defaultAction()) && item.usesTargeting){
+						if (item.executeFromUI(Dungeon.hero, options[finalI])
+								&& options[finalI].equals(item.defaultAction()) && item.usesTargeting){
 							InventoryPane.useTargeting();
 						}
 					}

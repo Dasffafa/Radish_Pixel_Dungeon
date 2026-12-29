@@ -177,8 +177,7 @@ public class Toolbar extends Component {
 								});
 							} else {
 
-								item.execute(Dungeon.hero);
-								if (item.usesTargeting) {
+								if (item.executeFromUI(Dungeon.hero, null) && item.usesTargeting) {
 									QuickSlotButton.useTargeting(idx);
 								}
 							}
@@ -460,7 +459,7 @@ public class Toolbar extends Component {
 									super.onSelect(idx, alt);
 									Item item = items.get(idx);
 									if (alt && item.defaultAction() != null) {
-										item.execute(Dungeon.hero);
+										item.executeFromUI(Dungeon.hero, null);
 									} else {
 										InventoryPane.clearTargetingSlot();
 										Game.scene().addToFront(new WndUseItem(null, item));

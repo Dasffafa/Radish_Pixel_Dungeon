@@ -288,6 +288,15 @@ public class Item implements Bundlable {
 		return defaultAction;
 	}
 	
+	// 先判断能否发起操作，再分派给具体物品。部分子类在调用父类后还会继续消耗物品。
+	public final boolean executeFromUI(Hero hero, String action) {
+		if (Muramasa.blocksAction(hero)) return false;
+		if (action == null) action = defaultAction();
+		if (action == null) return false;
+		execute(hero, action);
+		return true;
+	}
+
 	public void execute( Hero hero ) {
 		String action = defaultAction();
 		if (action != null) {

@@ -141,6 +141,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.keys.IronKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.Key;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.SkeletonKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.InversionBeta;
+import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Muramasa;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Showdarker;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.utils.LegacyItemWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
@@ -1495,7 +1496,16 @@ public class Hero extends Char {
 			return false;
 		}
 
+		// 连续行走和休息途中也可能有敌人进入攻击范围。
+		if ((curAction != null || resting) && Muramasa.refresh(this)
+				&& (!(curAction instanceof HeroAction.Attack)
+				|| !Muramasa.canStrike(this, ((HeroAction.Attack) curAction).target))) {
+			resting = false;
+			curAction = null;
+			Muramasa.warn();
+		}
 		boolean actResult;
+
 		if (curAction == null) {
 
 			if (resting) {
@@ -1614,6 +1624,7 @@ public class Hero extends Char {
 		}
 		AttackIndicator.updateState();
 
+		Muramasa.refresh(this);
 		//多物品堆连续拾取：刚通过选择窗口拾取且堆中仍有物品时，英雄就绪后重新打开选择窗口
 		if (pickupWindowCell >= 0) {
 			int cell = pickupWindowCell;
@@ -2266,6 +2277,7 @@ public class Hero extends Char {
 	}
 
  	public void rest( boolean fullRest ) {
+		if (Muramasa.blocksAction(this)) return;
 		if (!fullRest) ModEffects.repairOnWait(this);
 
 		// 庇护：原地等待时获得（3+等级）点护盾（覆盖式，不叠加）
@@ -2964,6 +2976,16 @@ public class Hero extends Char {
 
 		if (cell == -1) {
 			return false;
+		}
+
+		if (Muramasa.refresh(this)) {
+			Char target = Actor.findChar(cell);
+			if (!Muramasa.canStrike(this, target)) {
+				Muramasa.warn();
+				return false;
+			}
+			curAction = new HeroAction.Attack(target);
+			return true;
 		}
 
 		// 特殊门：单向门需要手动开启，锁定/封死的门只提示不移动
@@ -3685,6 +3707,7 @@ public class Hero extends Char {
 	}
 
 	public boolean search( boolean intentional ) {
+		if (intentional && Muramasa.blocksAction(this)) return false;
 
 		if (!isAlive()) return false;
 

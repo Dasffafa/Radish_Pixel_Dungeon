@@ -41,6 +41,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Muramasa;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.GoldRadish;
@@ -585,6 +586,7 @@ public class MeleeWeapon extends Weapon {
 
 		@Override
 		public void doAction() {
+            if (Muramasa.blocksAction(Dungeon.hero)) return;
             if (!Dungeon.hero.hasSubClass(HeroSubClasses.CHAMPION)){
 				return;
 			}

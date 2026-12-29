@@ -638,8 +638,7 @@ public class InventoryPane extends Component {
 			}
 
 			if (selector == null && item.defaultAction() != null){
-				item.execute(Dungeon.hero);
-				if (item != null && item.usesTargeting) {
+				if (item.executeFromUI(Dungeon.hero, null) && item.usesTargeting) {
 					targetingSlot = this;
 					InventoryPane.useTargeting();
 				}

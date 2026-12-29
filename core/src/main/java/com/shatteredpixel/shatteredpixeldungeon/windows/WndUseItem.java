@@ -71,9 +71,7 @@ public class WndUseItem extends WndInfoItem {
 					protected void onClick() {
 						hide();
 						if (owner != null && owner.parent != null) owner.hide();
-						if (hasActions(item)){
-							item.execute( Dungeon.hero, action );
-						}
+						if (!hasActions(item) || !item.executeFromUI(Dungeon.hero, action)) return;
 						Item.updateQuickslot();
 						//默认动作要问 defaultAction() 而不是读字段：有的物品的默认动作是按当前状态算出来的，字段里是空的
 						if (action.equals(item.defaultAction()) && item.usesTargeting && owner == null){
