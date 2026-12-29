@@ -78,9 +78,18 @@ public class LampreyShots implements Scenario {
 			Rat rat = new Rat();
 			empty(first);
 			boom.proc(hero, rat, rat.HP - 1);
-			boom.proc(hero, rat, rat.HP);
-			h.check(first.partialCharge == 0 && first.curCharges == 0, "非致命与恰好致命都不吸能");
+			h.check(first.partialCharge == 0 && first.curCharges == 0, "伤害差一点时不吸能");
+			h.check(boom.proc(hero, rat, rat.HP) == rat.HP, "刚好致命不改伤害");
+			h.check(first.curCharges == 1 && first.partialCharge == 0 && second.curCharges == 1,
+					"刚好致命也只给一根法杖充能");
+			empty(first);
+			Rat dead = new Rat();
+			dead.HP = 0;
+			boom.proc(hero, dead, 0);
+			boom.proc(hero, dead, 1);
+			h.check(first.curCharges == 0 && first.partialCharge == 0, "目标已死不再吸能");
 			Buff.affect(hero, MagicImmune.class, 5f);
+			boom.proc(hero, rat, rat.HP);
 			boom.proc(hero, rat, rat.HP + 1);
 			h.check(first.curCharges == 0 && first.partialCharge == 0, "魔免封锁汲能");
 			Buff.detach(hero, MagicImmune.class);

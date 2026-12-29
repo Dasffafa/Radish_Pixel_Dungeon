@@ -25,22 +25,20 @@ import rpdtest.Scenario;
 public class ReviveBonuses implements Scenario {
 	public String describe() { return "实际读赐福卷轴、叠收割，用两种十字架复活再读档，核对赐福到期与收割上限"; }
 
-	private void read(H h, int choice) {
+	private void read(H h, int remaining) {
 		h.input("阅读赐福卷轴", () -> {
 			Hero hero = Dungeon.hero;
-			ScrollOfBlessGoTend scroll = new ScrollOfBlessGoTend();
-			h.require(scroll.collect(), "取得卷轴");
+			ScrollOfBlessGoTend scroll = hero.belongings.getItem(ScrollOfBlessGoTend.class);
+			h.require(scroll != null && scroll.quantity() == remaining + 1, "背包里有待使用的卷轴");
 			scroll.execute(hero, Scroll.AC_READ);
 		});
 		h.frames(6);
-		WndOptions options = h.findWindow(WndOptions.class);
-		h.require(options != null, "显示赐福选择");
-		h.input("选择赐福", () -> {
-			options.hide();
-			Reflect.call(options, "onSelect", new Class[]{int.class}, choice);
-		});
+		h.checkFatal(h.findWindow(WndOptions.class) == null, "读卷轴后直接赐福两件装备");
 		h.waitReady();
-		h.check(h.get(() -> Dungeon.hero.belongings.getItem(ScrollOfBlessGoTend.class) == null), "用掉一张卷轴");
+		h.world("每次只消耗一张", () -> {
+			ScrollOfBlessGoTend scroll = Dungeon.hero.belongings.getItem(ScrollOfBlessGoTend.class);
+			h.check((scroll == null ? 0 : scroll.quantity()) == remaining, "剩余赐福卷轴 " + remaining);
+		});
 	}
 
 	private void bonuses(H h, String label, int bless, int reaping) {
@@ -70,8 +68,10 @@ public class ReviveBonuses implements Scenario {
 				h.check(sword.enchantment.proc(sword, hero, rat, 5) == 5 + n, "新收割层数 " + n);
 			}
 		});
-		read(h, 0);
+		h.give(new ScrollOfBlessGoTend().quantity(2));
 		read(h, 1);
+		bonuses(h, "一张同时赐福", 1, 3);
+		read(h, 0);
 		bonuses(h, "复活前", 1, 3);
 		h.world("祝福十字架立即复活", () -> {
 			Ankh ankh = new Ankh();

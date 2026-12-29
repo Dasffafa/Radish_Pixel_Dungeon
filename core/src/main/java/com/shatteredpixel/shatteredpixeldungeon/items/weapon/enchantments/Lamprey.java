@@ -17,7 +17,7 @@ public class Lamprey extends Weapon.Enchantment {
     private static ItemSprite.Glowing LAMPREY = new ItemSprite.Glowing( 0x0000FF );
     @Override
     public int proc(Weapon weapon, Char attacker, Char defender, int damage) {
-        if (!(attacker instanceof Hero) || damage <= defender.HP || !defender.isAlive()) return damage;
+        if (!(attacker instanceof Hero) || damage <= 0 || damage < defender.HP || !defender.isAlive()) return damage;
 
         Hero hero = (Hero) attacker;
         if (hero.belongings == null) return damage;
