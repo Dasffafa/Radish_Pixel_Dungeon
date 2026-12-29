@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_57_Changes(changeInfos);
         add_v09_56_Changes(changeInfos);
         add_v09_55_Changes(changeInfos);
         add_v09_54_Changes(changeInfos);
@@ -77,6 +78,35 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_57_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.57", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        changes = group(changeInfos, "rpd0957_path");
+        entry(changes, new ItemSprite(ItemSpriteSheet.GOLD), "rpd0957_news", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.GLOVES), "rpd0957_troll", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CROWN), "rpd0957_court", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.BOMB), "rpd0957_signals", 3);
+
+        changes = group(changeInfos, "rpd0957_power");
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARTIFACT_CLOAK), "rpd0957_shadow", 3);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_SUNGRASS), "rpd0957_grove", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.DAGGER), "rpd0957_sentence", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.STYLUS), "rpd0957_paint", 1);
+
+        changes = group(changeInfos, "rpd0957_gear");
+        entry(changes, new ItemSprite(ItemSpriteSheet.RING_GARNET), "rpd0957_arcana", 4);
+        entry(changes, new ItemSprite(ItemSpriteSheet.KATANA), "rpd0957_blades", 3);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SCROLL_YNGVI), "rpd0957_bless", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.NAMELESS_SWORD), "rpd0957_scar", 1);
+
+        changes = group(changeInfos, "rpd0957_field");
+        entry(changes, new ItemSprite(ItemSpriteSheet.WAND_PRISMATIC_LIGHT), "rpd0957_floor", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SPEAR), "rpd0957_battle", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.TORCH), "rpd0957_book", 2);
     }
 
     public static void add_v09_56_Changes(ArrayList<ChangeInfo> changeInfos) {

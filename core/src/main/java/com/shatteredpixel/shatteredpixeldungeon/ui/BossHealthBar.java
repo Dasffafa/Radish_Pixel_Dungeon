@@ -60,25 +60,19 @@ public class BossHealthBar extends Component {
 	private static boolean[] shown = new boolean[MAX_BOSSES];
 
 	private static String asset = Assets.Interfaces.BOSSHP;
-	private static BossHealthBar instance;
+	private static volatile BossHealthBar instance;
 
 	// 巨魔神三段血条按战场站位排列，分配槽位在读档后可能不同。
-	private float segment(int i) {
-		return bosses[i] instanceof TrollGod ? Math.min(64, (int)(PixelScene.uiCamera.width-2)/3) / 64f : 1f;
+	private float segment(Mob boss) {
+		return boss instanceof TrollGod ? Math.min(64, (int)(PixelScene.uiCamera.width-2)/3) / 64f : 1f;
 	}
 
 	public BossHealthBar() {
 		super();
-		// 检查是否有活跃的Boss
-		boolean hasActiveBoss = false;
-		for (Mob boss : bosses) {
-			if (boss != null) {
-				hasActiveBoss = true;
-				break;
-			}
+		synchronized (BossHealthBar.class) {
+			visible = active = getBossCount() > 0;
+			instance = this;
 		}
-		visible = active = hasActiveBoss;
-		instance = this;
 	}
 
 	@Override
@@ -134,15 +128,17 @@ public class BossHealthBar extends Component {
 				@Override
 				protected void onClick() {
 					super.onClick();
-					if (bosses[index] != null) {
-						GameScene.show(new WndInfoMob(bosses[index]));
+					Mob boss = getBoss(index);
+					if (boss != null) {
+						GameScene.show(new WndInfoMob(boss));
 					}
 				}
 
 				@Override
 				protected String hoverText() {
-					if (bosses[index] != null) {
-						return bosses[index].name();
+					Mob boss = getBoss(index);
+					if (boss != null) {
+						return boss.name();
 					}
 					return super.hoverText();
 				}
@@ -150,9 +146,13 @@ public class BossHealthBar extends Component {
 			add(bossInfos[i]);
 
 			// Buff指示器
-			if (bosses[i] != null) {
-				shown[i] = true;
-				buffs[i] = new BuffIndicator(bosses[i], false);
+			Mob boss;
+			synchronized (BossHealthBar.class) {
+				boss = bosses[i];
+				if (boss != null) shown[i] = true;
+			}
+			if (boss != null) {
+				buffs[i] = new BuffIndicator(boss, false);
 				BuffIndicator.setBossInstance(index, buffs[i]);
 				add(buffs[i]);
 				// 新增：强制刷新Buff布局
@@ -172,7 +172,7 @@ public class BossHealthBar extends Component {
 			bloods[i].on = false;
 			add(bloods[i]);
 
-			setComponentVisible(i, bosses[i] != null);
+			setComponentVisible(i, boss != null);
 		}
 
 		// 设置组件总尺寸
@@ -186,12 +186,13 @@ public class BossHealthBar extends Component {
 		for (int i = 0; i < MAX_BOSSES; i++) {
 			if (bars[i] == null) continue;
 
-			float scale = segment(i);
+			Mob boss = getBoss(i);
+			float scale = segment(boss);
 			float barY = y + (i * BAR_HEIGHT);
 			bars[i].x = x;
 			bars[i].scale.x = scale;
-			if (bosses[i] instanceof TrollGod) {
-				int slot = ((TrollGod)bosses[i]).slot();
+			if (boss instanceof TrollGod) {
+				int slot = ((TrollGod)boss).slot();
 				int column = slot == 0 ? 1 : slot == 1 ? 0 : 2;
 				bars[i].x = PixelScene.align((PixelScene.uiCamera.width - 3*bars[i].width())/2 + column*bars[i].width());
 				barY = y + 14;
@@ -229,6 +230,15 @@ public class BossHealthBar extends Component {
 		}
 	}
 
+	// 状态按钮持有图形缓冲。战斗线程只清除首领记录，下一帧或血条被复用时再由渲染线程释放。
+	private void releaseIndicator(int index) {
+		BuffIndicator old = buffs[index];
+		if (old == null) return;
+		buffs[index] = null;
+		remove(old);
+		old.destroy();
+	}
+
 	@Override
 	public void update() {
 		super.update();
@@ -236,35 +246,34 @@ public class BossHealthBar extends Component {
 
 		// 更新每个Boss的血条状态
 		for (int i = 0; i < MAX_BOSSES; i++) {
-			Mob boss = bosses[i];
+			Mob boss = getBoss(i);
+			if (boss != null && (!boss.isAlive() || !Dungeon.level.mobs.contains(boss))) {
+				// 检查存活状态期间，战斗线程可能已经把这个位置交给另一个首领。
+				removeBoss(boss);
+				boss = null;
+			}
 			if (boss != null) {
 				hasActiveBoss = true;
-
-				// 检查Boss是否存活
-				if (!boss.isAlive() || !Dungeon.level.mobs.contains(boss)) {
-					// 移除已死亡的Boss
-					removeBoss(i);
-					continue;
-				}
 
 				// 更新血条数值
 				int health = boss.HP;
 				int shield = boss.shielding();
 				int max = boss.HT;
 
-				float scale = segment(i);
+				float scale = segment(boss);
 				hps[i].scale.x = scale * Math.max(0, (health - shield) / (float) max);
 				shieldedHPs[i].scale.x = scale * health / (float) max;
 				rawShieldings[i].scale.x = scale * shield / (float) max;
 
 				// 更新流血特效
-				if (bleeding[i] != bloods[i].on) {
-					if (bleeding[i]) {
+				boolean bleed = bleedingAt(i);
+				if (bleed != bloods[i].on) {
+					if (bleed) {
 						skulls[i].tint(0xcc0000, 0.6f);
 					} else {
 						skulls[i].resetColor();
 					}
-					bloods[i].on = bleeding[i];
+					bloods[i].on = bleed;
 				}
 
 				// 更新生命值文本
@@ -283,8 +292,8 @@ public class BossHealthBar extends Component {
 				// 显示当前血条组件
 				setComponentVisible(i, true);
 			} else {
-				// 隐藏空的血条组件
 				setComponentVisible(i, false);
+				releaseIndicator(i);
 			}
 		}
 
@@ -314,16 +323,10 @@ public class BossHealthBar extends Component {
 	/**
 	 * 分配Boss到第一个空的位置
 	 */
-	public static void assignBoss(Mob boss) {
+	public static synchronized void assignBoss(Mob boss) {
 		// 检查是否已存在
 		for (int i = 0; i < MAX_BOSSES; i++) {
-			if (bosses[i] == boss) {
-				// 如果已存在，强制刷新其Buff（只打标记：重排由渲染线程里的 update() 每帧做，这里可能是逻辑线程）
-				if (instance != null && instance.buffs[i] != null) {
-					instance.buffs[i].needsRefresh = true;
-				}
-				return;
-			}
+			if (bosses[i] == boss) return;
 		}
 
 		// 没有血条实例 = 正在读档或生成关卡。这时还占着槽位、并且在之前的场景里显示过的 Boss，
@@ -360,15 +363,11 @@ public class BossHealthBar extends Component {
 				final int index = emptyIndex;
 				Game.runOnRenderThread(() -> {
 					// 排到渲染线程的这一会儿里，场景可能已经销毁，这个槽位也可能已经换了 Boss
-					if (instance == null || bosses[index] != boss) return;
+					if (instance == null || getBoss(index) != boss) return;
 
 					instance.visible = instance.active = true;
 
-					// 更新BuffIndicator
-					if (instance.buffs[index] != null) {
-						instance.remove(instance.buffs[index]);
-						instance.buffs[index].destroy();
-					}
+					instance.releaseIndicator(index);
 					instance.buffs[index] = new BuffIndicator(boss, false);
 					BuffIndicator.setBossInstance(index, instance.buffs[index]);
 					instance.add(instance.buffs[index]);
@@ -390,7 +389,7 @@ public class BossHealthBar extends Component {
 	/**
 	 * 移除指定的Boss
 	 */
-	public static void removeBoss(Mob boss) {
+	public static synchronized void removeBoss(Mob boss) {
 		for (int i = 0; i < MAX_BOSSES; i++) {
 			if (bosses[i] == boss) {
 				removeBoss(i);
@@ -402,21 +401,11 @@ public class BossHealthBar extends Component {
 	/**
 	 * 移除指定索引的Boss
 	 */
-	public static void removeBoss(int index) {
+	public static synchronized void removeBoss(int index) {
 		if (index >= 0 && index < MAX_BOSSES) {
 			bosses[index] = null;
 			bleeding[index] = false;
 			shown[index] = false;
-
-			if (instance != null && instance.buffs[index] != null) {
-				BuffIndicator.setBossInstance(index, null);
-				instance.remove(instance.buffs[index]);
-				instance.buffs[index].destroy();
-				instance.buffs[index] = null;
-			}
-
-			// 移除后刷新剩余Boss的Buff
-			BuffIndicator.refreshAllBosses();
 		}
 	}
 
@@ -424,7 +413,8 @@ public class BossHealthBar extends Component {
 	 * 检查是否有已分配的Boss
 	 */
 	public static boolean isAssigned() {
-		for (Mob boss : bosses) {
+		for (int i = 0; i < MAX_BOSSES; i++) {
+			Mob boss = getBoss(i);
 			if (boss != null && boss.isAlive() && Dungeon.level.mobs.contains(boss)) {
 				return true;
 			}
@@ -436,8 +426,9 @@ public class BossHealthBar extends Component {
 	 * 检查指定Boss是否已分配
 	 */
 	public static boolean isAssigned(Mob boss) {
-		for (Mob b : bosses) {
-			if (b == boss && b.isAlive() && Dungeon.level.mobs.contains(b)) {
+		if (boss == null) return false;
+		for (int i = 0; i < MAX_BOSSES; i++) {
+			if (getBoss(i) == boss && boss.isAlive() && Dungeon.level.mobs.contains(boss)) {
 				return true;
 			}
 		}
@@ -447,7 +438,11 @@ public class BossHealthBar extends Component {
 	/**
 	 * 设置指定Boss的流血状态
 	 */
-	public static void bleed(Mob boss, boolean value) {
+	private static synchronized boolean bleedingAt(int index) {
+		return bleeding[index];
+	}
+
+	public static synchronized void bleed(Mob boss, boolean value) {
 		for (int i = 0; i < MAX_BOSSES; i++) {
 			if (bosses[i] == boss) {
 				bleeding[i] = value;
@@ -459,7 +454,7 @@ public class BossHealthBar extends Component {
 	/**
 	 * 设置指定索引Boss的流血状态（兼容原有方法）
 	 */
-	public static void bleed(boolean value) {
+	public static synchronized void bleed(boolean value) {
 		// 兼容原有调用方式，设置第一个Boss的流血状态
 		if (MAX_BOSSES > 0) {
 			bleeding[0] = value;
@@ -471,8 +466,8 @@ public class BossHealthBar extends Component {
 	 */
 	public static boolean isBleeding(Mob boss) {
 		for (int i = 0; i < MAX_BOSSES; i++) {
-			if (bosses[i] == boss) {
-				return isAssigned(boss) && bleeding[i];
+			if (getBoss(i) == boss) {
+				return isAssigned(boss) && bleedingAt(i);
 			}
 		}
 		return false;
@@ -482,13 +477,13 @@ public class BossHealthBar extends Component {
 	 * 兼容原有方法
 	 */
 	public static boolean isBleeding() {
-		return isAssigned() && bleeding[0];
+		return isAssigned() && bleedingAt(0);
 	}
 
 	/**
 	 * 获取已分配的Boss数量
 	 */
-	public static int getBossCount() {
+	public static synchronized int getBossCount() {
 		int count = 0;
 		for (Mob boss : bosses) {
 			if (boss != null) {
@@ -499,10 +494,8 @@ public class BossHealthBar extends Component {
 	}
 
 	public static void clearAllBossData() {
-		for (int i = 0; i < MAX_BOSSES; i++) {
-			bosses[i] = null;
-			bleeding[i] = false;
-			shown[i] = false;
+		synchronized (BossHealthBar.class) {
+			for (int i = 0; i < MAX_BOSSES; i++) removeBoss(i);
 		}
 		if (instance != null) {
 			instance.destroy();
@@ -514,7 +507,7 @@ public class BossHealthBar extends Component {
 	/**
 	 * 获取指定索引的Boss
 	 */
-	public static Mob getBoss(int index) {
+	public static synchronized Mob getBoss(int index) {
 		if (index >= 0 && index < MAX_BOSSES) {
 			return bosses[index];
 		}
