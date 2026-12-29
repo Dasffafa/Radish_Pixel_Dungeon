@@ -1,8 +1,10 @@
 package com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite;
 
 import com.shatteredpixel.shatteredpixeldungeon.effects.DragonEffects;
+import com.shatteredpixel.shatteredpixeldungeon.effects.ImpactBurst;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.tweeners.Tweener;
 import com.watabou.noosa.ColorBlock;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
 import com.watabou.utils.PointF;
@@ -58,6 +60,67 @@ public abstract class BossSprite extends MobSprite {
 
 	public static class Crocodile extends BossSprite {
 		private final Animation crawl = run;
+		// 水面待机帧上方八行完全透明，按实际有像素的八行计时。
+		private static final int WATER_ROWS = 8;
+		private int coveredRows;
+
+		// 只移动可见的顶点并裁掉水线以下的纹理，不改变精灵中心、血条位置或触控区域。
+		@Override
+		protected void updateVertices() {
+			super.updateVertices();
+			if (coveredRows > 0) {
+				vertices[1] = vertices[5] = coveredRows;
+				vertices[11] = vertices[15] = frame.bottom - (float) coveredRows / texture.height;
+			}
+		}
+
+		private void cover(int rows) {
+			coveredRows = rows;
+			updateFrame();
+			updateVertices();
+		}
+
+		public void dive(int cell) {
+			visible = true;
+			play(afloat);
+			isMoving = true;
+			waterline(false, () -> {
+				visible = false;
+				cover(0);
+				if (ch != null && ch.isAlive() && Dungeon.level.heroFOV[cell]) {
+					GameScene.ripple(cell);
+					ImpactBurst.water(cell, true);
+				}
+				// 反远程潜水时可能立即轮到本体，等水花出现后才能从别处现身。
+				synchronized (this) {
+					isMoving = false;
+					notifyAll();
+				}
+			});
+		}
+
+		public void rise(Callback after) {
+			cover(WATER_ROWS);
+			waterline(true, after);
+		}
+
+		private void waterline(boolean rising, Callback after) {
+			// 0.2 秒短于四帧攻击。计时器不挂在精灵上，途中精灵离场也可结束行动。
+			GameScene.effectOverFog(new Tweener(this, 0.2f) {
+				@Override
+				protected void updateValues(float progress) {
+					int rows = Math.round(WATER_ROWS * progress);
+					cover(rising ? WATER_ROWS - rows : rows);
+				}
+
+				@Override
+				protected void onComplete() {
+					killAndErase();
+					after.call();
+				}
+			});
+		}
+
 		private final Animation afloat = new Animation(5, true).frames(film, 20, 21, 20, 22, 20, 21, 23, 22);
 		private final Animation swim = new Animation(12, true).frames(film, 20, 21, 22, 23);
 

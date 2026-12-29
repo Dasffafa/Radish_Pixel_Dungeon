@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BreakBall;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.BranchStairsVisual;
 import com.badlogic.gdx.Gdx;
@@ -111,6 +112,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.AttackIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Banner;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.ui.CharHealthIndicator;
+import com.shatteredpixel.shatteredpixeldungeon.ui.CrocodileWarning;
 import com.shatteredpixel.shatteredpixeldungeon.ui.GameLog;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.InventoryPane;
@@ -579,6 +581,7 @@ public class GameScene extends PixelScene {
 		Camera.main.panTo(hero.center(), 2.5f);
 		if (Camera.main.zoom <= overview) Camera.main.panFollow(hero, 5f);
 
+		boolean continuing = InterlevelScene.mode == InterlevelScene.Mode.CONTINUE;
 		if (InterlevelScene.mode != InterlevelScene.Mode.NONE) {
 			LevelTransition travelTransition = InterlevelScene.curTransition;
 			String destinationBranch = travelTransition == null
@@ -764,6 +767,9 @@ public class GameScene extends PixelScene {
 		}
 
 		if (!invVisible) toggleInvPane();
+		if (Dungeon.level instanceof SewerBossLevel.Crocodile) {
+			add(new CrocodileWarning((SewerBossLevel.Crocodile) Dungeon.level, log, continuing));
+		}
 		fadeIn();
 
 		//re-show WndResurrect if needed

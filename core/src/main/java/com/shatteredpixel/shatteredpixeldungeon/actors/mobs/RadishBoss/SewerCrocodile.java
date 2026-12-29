@@ -42,6 +42,8 @@ public class SewerCrocodile extends RegionBoss {
 
 	private boolean submerged;
 	private boolean ambushing;
+	private boolean greeting;
+	private boolean surfacing;
 	private boolean stayedInWater;
 	private int diveCooldown;
 	private int pendingFear;
@@ -151,10 +153,31 @@ public class SewerCrocodile extends RegionBoss {
 		if (Dungeon.level.heroFOV[pos]) {
 			Dungeon.hero.interrupt();
 			GLog.w(Messages.get(this, "dive"));
-			GameScene.ripple(pos);
-			ImpactBurst.water(pos, true);
+			if (sprite instanceof BossSprite.Crocodile && sprite.parent != null && !sprite.isMoving) {
+				((BossSprite.Crocodile) sprite).dive(pos);
+			} else {
+				GameScene.ripple(pos);
+				ImpactBurst.water(pos, true);
+			}
 		}
 		return true;
+	}
+
+	public void startAmbush(Char prey) {
+		submerged = true;
+		state = HUNTING;
+		enemy = prey;
+		target = prey.pos;
+		Actor.addDelayed(this, TICK);
+		setMapPresence(this, false);
+		GameScene.addSprite(this);
+		sprite.visible = false;
+		engage();
+	}
+
+	@Override
+	protected void announce() {
+		if (!submerged) super.announce();
 	}
 
 	// 加载时 Actor.init 只登记地图里的生物。潜伏者另行接回原来的行动时间和状态。
@@ -167,7 +190,7 @@ public class SewerCrocodile extends RegionBoss {
 		BossHealthBar.bleed(this, HP * 2 <= HT);
 	}
 
-	public void surface(int cell, Char prey, boolean bite, int dig) {
+	public void surface(int cell, Char prey, boolean bite, int dig, boolean opening) {
 		pos = cell;
 		path = null;
 		submerged = false;
@@ -185,15 +208,27 @@ public class SewerCrocodile extends RegionBoss {
 			ImpactBurst.water(cell, true);
 			Sample.INSTANCE.play(Assets.Sounds.WATER, 0.5f, 1f);
 		}
+		surfacing = true;
+		greeting = opening;
 		Dungeon.level.occupyCell(this);
 		stayedInWater = inWater();
 		Dungeon.observe();
 	}
 
 	@Override
+	protected boolean act() {
+		// 手机暂停时可能存到出水或挥击的中间帧。继续未结算的动作，不再选敌、结算地形或推进冷却。
+		if (surfacing || ambushing || hole >= 0 || crying) return finishSurface();
+		return super.act();
+	}
+
+	@Override
 	protected boolean actAfterTerrain() {
-		fearAfterAction = pendingFear;
-		pendingFear = 0;
+		// 普通近战动画中暂停时，本次攻击结束后要结算的恐惧已经从队列取出。
+		if (fearAfterAction == 0) {
+			fearAfterAction = pendingFear;
+			pendingFear = 0;
+		}
 		if (paralysed > 0) return super.actAfterTerrain();
 
 		if (submerged) {
@@ -205,30 +240,51 @@ public class SewerCrocodile extends RegionBoss {
 				return true;
 			}
 			if (!isAlive()) return true;
-			if (hole >= 0) return attackWater(false);
-			if (!ambushing && !tears) {
-				spend(TICK);
-				return true;
+			if (sprite instanceof BossSprite.Crocodile && sprite.visible && sprite.parent != null) {
+				((BossSprite.Crocodile) sprite).rise(() -> {
+					if (finishSurface()) next();
+				});
+				return false;
 			}
-		} else {
-			if (!inWater()) stayedInWater = false;
-			if (diveCooldown > 0 && !Dungeon.hero.rooted) diveCooldown--;
+			return finishSurface();
 		}
+		if (!inWater()) stayedInWater = false;
+		if (diveCooldown > 0 && !Dungeon.hero.rooted) diveCooldown--;
 		if (tears) return attackWater(true);
-		if (ambushing) {
-			if (valid(enemy) && !frightened() && !isCharmedBy(enemy) && Dungeon.level.adjacent(pos, enemy.pos)) {
-				return doAttack(enemy);
-			}
+		return super.actAfterTerrain();
+	}
+
+	private boolean finishSurface() {
+		surfacing = false;
+		if (!isAlive() || !Dungeon.level.mobs.contains(this)) return true;
+		if (greeting) {
+			greeting = false;
+			announce();
+		}
+		if (hole >= 0) return attackWater(false);
+		if (tears || crying) return attackWater(true);
+		if (ambushing && valid(enemy) && !frightened() && !isCharmedBy(enemy)
+				&& Dungeon.level.adjacent(pos, enemy.pos)) {
+			return doAttack(enemy);
+		}
+		ambushing = false;
+		spend(TICK);
+		return true;
+	}
+
+	@Override
+	public void onAttackComplete() {
+		if (ambushing && (!valid(enemy) || !Dungeon.level.adjacent(pos, enemy.pos))) {
 			ambushing = false;
 			spend(TICK);
-			return true;
+			next();
+			return;
 		}
-		return super.actAfterTerrain();
+		super.onAttackComplete();
 	}
 
 	private boolean attackWater(boolean weep) {
 		int cell = weep ? pos : hole;
-		hole = -1;
 		crying = weep;
 		if (weep) {
 			tears = false;
@@ -248,6 +304,7 @@ public class SewerCrocodile extends RegionBoss {
 	}
 
 	private void finishWater(int cell, boolean weep) {
+		hole = -1;
 		if (isActive() && Dungeon.level.mobs.contains(this)) {
 			if (weep) {
 				GeyserTrap geyser = new GeyserTrap() {
@@ -356,7 +413,12 @@ public class SewerCrocodile extends RegionBoss {
 		if (stayedInWater) bundle.put("stayed", true);
 		if (diveCooldown > 0) bundle.put("dive_delay", diveCooldown);
 		if (tears) bundle.put("tears", true);
-		if (pendingFear != 0 || fearAfterAction != 0) bundle.put("fear", pendingFear != 0 ? pendingFear : fearAfterAction);
+		if (pendingFear != 0) bundle.put("fear", pendingFear);
+		if (fearAfterAction != 0) bundle.put("fear_after", fearAfterAction);
+		if (surfacing) bundle.put("surfacing", true);
+		if (greeting) bundle.put("greeting", true);
+		if (hole >= 0) bundle.put("hole", hole);
+		if (crying) bundle.put("crying", true);
 	}
 
 	@Override
@@ -368,5 +430,10 @@ public class SewerCrocodile extends RegionBoss {
 		diveCooldown = bundle.getInt("dive_delay");
 		tears = bundle.getBoolean("tears");
 		pendingFear = bundle.getInt("fear");
+		fearAfterAction = bundle.getInt("fear_after");
+		surfacing = bundle.getBoolean("surfacing");
+		greeting = bundle.getBoolean("greeting");
+		hole = bundle.contains("hole") ? bundle.getInt("hole") : -1;
+		crying = bundle.getBoolean("crying");
 	}
 }

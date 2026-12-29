@@ -39,6 +39,7 @@ public class GameLog extends Component implements Signal.Listener<String> {
 
 	private RenderedTextBlock lastEntry;
 	private int lastColor;
+	private RenderedTextBlock warning;
 
 	private static ArrayList<Entry> entries = new ArrayList<>();
 
@@ -105,15 +106,16 @@ public class GameLog extends Component implements Signal.Listener<String> {
 					do {
 						nLines = 0;
 						for (int i = 0; i < length-1; i++) {
-							nLines += ((RenderedTextBlock) members.get(i)).nLines;
+							if (members.get(i) != warning) nLines += ((RenderedTextBlock) members.get(i)).nLines;
 						}
 
 						if (nLines > maxLines) {
-							RenderedTextBlock r = ((RenderedTextBlock) members.get(0));
+							int oldest = members.get(0) == warning ? 1 : 0;
+							RenderedTextBlock r = ((RenderedTextBlock) members.get(oldest));
 							remove(r);
 							r.destroy();
 
-							entries.remove( 0 );
+							entries.remove(oldest);
 						}
 					} while (nLines > maxLines);
 					if (entries.isEmpty()) {
@@ -143,6 +145,41 @@ public class GameLog extends Component implements Signal.Listener<String> {
 		add( lastEntry );
 	}
 
+	// 日志只存一条原文，展开状态由当前场景控制，不把重复文本带进其他楼层。
+	synchronized void holdWarning(String text, int count) {
+		if (warning != null) return;
+		for (int i = entries.size() - 1; i >= 0; i--) {
+			if (entries.get(i).warning) {
+				warning = (RenderedTextBlock) members.get(i);
+				break;
+			}
+		}
+		if (warning == null) {
+			Entry entry = new Entry(text, CharSprite.WARNING);
+			entry.warning = true;
+			addLine(entry);
+			entries.add(entry);
+			warning = lastEntry;
+		}
+		lastEntry = null;
+		StringBuilder full = new StringBuilder(text);
+		for (int i = 1; i < count; i++) full.append(' ').append(text);
+		warning.text(full.toString());
+		layout();
+	}
+
+	synchronized void releaseWarning() {
+		if (warning == null) return;
+		int index = members.indexOf(warning);
+		if (index >= 0 && index < entries.size()) {
+			Entry entry = entries.get(index);
+			entry.warning = false;
+			warning.text(entry.text);
+			layout();
+		}
+		warning = null;
+	}
+
 	public synchronized void newLine() {
 		lastEntry = null;
 	}
@@ -165,6 +202,7 @@ public class GameLog extends Component implements Signal.Listener<String> {
 	}
 
 	private static class Entry {
+		boolean warning;
 		public String text;
 		public int color;
 		public Entry( String text, int color ) {

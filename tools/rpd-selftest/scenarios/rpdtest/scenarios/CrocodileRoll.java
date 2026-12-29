@@ -30,7 +30,7 @@ public class CrocodileRoll implements Scenario {
 		h.newGame(HeroClasses.WARRIOR, "SEWERROLL");
 		h.setHeroHP(1000, 1000);
 		h.gotoLevel(6, SewerBossLevel.Crocodile.class);
-		int p = h.get(() -> croc().pos);
+		int p = CrocodileDive.arrangeBoss(h);
 		int step = h.get(() -> p % Dungeon.level.width() > 6 ? -1 : 1);
 		for (int i=0; i<=4; i++) h.setTerrain(p+step*i, Terrain.EMPTY);
 		move(h, p+4*step);

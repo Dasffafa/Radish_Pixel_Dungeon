@@ -17,8 +17,28 @@ import com.watabou.utils.PathFinder;
 public class CrocodileAmbush implements Bundlable {
 
 	SewerCrocodile crocodile;
-	private int turns;
+	volatile int turns;
 	private boolean unseen;
+	private boolean opening;
+	private volatile boolean blockInput;
+
+	static CrocodileAmbush opening(int cell) {
+		CrocodileAmbush first = new CrocodileAmbush();
+		first.crocodile = new SewerCrocodile();
+		first.crocodile.pos = cell;
+		first.opening = true;
+		return first;
+	}
+
+	boolean warningActive() {
+		return opening && turns > 0;
+	}
+
+	boolean consumeInput() {
+		if (!blockInput) return false;
+		blockInput = false;
+		return true;
+	}
 
 	static CrocodileAmbush begin(SewerBossLevel.Crocodile level, SewerCrocodile boss, Char prey, boolean reactive) {
 		CrocodileAmbush next = new CrocodileAmbush();
@@ -66,6 +86,12 @@ public class CrocodileAmbush implements Bundlable {
 			GLog.w(Messages.get(crocodile, "unseen"));
 		}
 		if (bite && ++turns < 3) {
+			if (opening && turns == 1) {
+				// 踩水即退不经过这一轮。警示保留到第一次出水，按一次只解除操作限制。
+				Dungeon.hero.interrupt();
+				GameScene.resetKeyHold();
+				blockInput = true;
+			}
 			if (turns == 2) GLog.n(Messages.get(crocodile, "last_turn"));
 			return false;
 		}
@@ -88,7 +114,7 @@ public class CrocodileAmbush implements Bundlable {
 		if (spot == -1) return false;
 
 		level.endDive(crocodile, true);
-		crocodile.surface(spot, prey, bite && level.adjacent(spot, target), hole);
+		crocodile.surface(spot, prey, bite && level.adjacent(spot, target), hole, opening);
 		return true;
 	}
 
@@ -174,6 +200,8 @@ public class CrocodileAmbush implements Bundlable {
 		bundle.put("crocodile", crocodile);
 		bundle.put("turns", turns);
 		bundle.put("unseen", unseen);
+		if (opening) bundle.put("opening", true);
+		if (blockInput) bundle.put("block_input", true);
 	}
 
 	@Override
@@ -181,6 +209,8 @@ public class CrocodileAmbush implements Bundlable {
 		crocodile = (SewerCrocodile) bundle.get("crocodile");
 		turns = bundle.getInt("turns");
 		unseen = bundle.getBoolean("unseen");
+		opening = bundle.getBoolean("opening");
+		blockInput = bundle.getBoolean("block_input");
 		// 旧档把下一次行动时间存在潜伏事件上，原首领的时间戳早已脱离队列。
 		if (bundle.contains("time") && crocodile != null) crocodile.time = bundle.getFloat("time");
 	}

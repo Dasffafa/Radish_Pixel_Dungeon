@@ -56,6 +56,7 @@ import com.watabou.utils.Point;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 
 public class SewerBossLevel extends SewerLevel {
 
@@ -83,6 +84,54 @@ public class SewerBossLevel extends SewerLevel {
 
 	public static class Crocodile extends SewerBossLevel {
 		private volatile CrocodileAmbush ambush;
+		private int[] lair;
+
+		// 柱廊房的外围也有水，只在中央巢穴内落脚才开战。
+		public void preparePool(GooBossRoom.GooNest nest) {
+			int[] cells = new int[nest.tileW * nest.tileH];
+			int count = 0;
+			for (int y = 0; y < nest.tileH; y++) {
+				for (int x = 0; x < nest.tileW; x++) {
+					if ((x == 0 || x == nest.tileW - 1) && (y == 0 || y == nest.tileH - 1)) continue;
+					int cell = nest.tileX + x + (nest.tileY + y) * width();
+					if (map[cell] == Terrain.WATER) cells[count++] = cell;
+				}
+			}
+			lair = Arrays.copyOf(cells, count);
+		}
+
+		@Override
+		public void occupyCell(Char ch) {
+			super.occupyCell(ch);
+			if (lair == null || this != Dungeon.level || ch != Dungeon.hero || ch.flying || !ch.isAlive()) return;
+			boolean central = false;
+			boolean dry = true;
+			for (int cell : lair) {
+				if (ch.pos == cell) central = true;
+				if (water[cell]) dry = false;
+			}
+			// 全部抽干时仍允许从原池底触发，避免这一层再也拿不到钥匙。
+			if (central && (water[ch.pos] || dry)) {
+				lair = null;
+				ambush = CrocodileAmbush.opening(ch.pos);
+				ambush.crocodile.startAmbush(ch);
+			}
+		}
+
+		public boolean warningActive() {
+			CrocodileAmbush dive = ambush;
+			return dive != null && dive.warningActive();
+		}
+
+		public boolean aboutToSurface() {
+			CrocodileAmbush dive = ambush;
+			return dive != null && dive.turns == 2;
+		}
+
+		public boolean consumeWarningInput() {
+			CrocodileAmbush dive = ambush;
+			return dive != null && dive.consumeInput();
+		}
 
 		@Override
 		public Mob sewerBoss() {
@@ -138,12 +187,15 @@ public class SewerBossLevel extends SewerLevel {
 		@Override
 		public void storeInBundle(Bundle bundle) {
 			super.storeInBundle(bundle);
+			if (lair != null) bundle.put("lair", lair);
 			if (ambush != null) bundle.put("ambush", ambush);
 		}
 
 		@Override
 		public void restoreFromBundle(Bundle bundle) {
 			super.restoreFromBundle(bundle);
+			// 旧版本已放置过本体，缺字段的楼层不重开战斗。
+			lair = bundle.contains("lair") ? bundle.getIntArray("lair") : null;
 			ambush = (CrocodileAmbush) bundle.get("ambush");
 		}
 	}
@@ -156,7 +208,7 @@ public class SewerBossLevel extends SewerLevel {
 			return;
 		}
 
-		boolean bossAlive = false;
+		boolean bossAlive = this instanceof Crocodile && ((Crocodile) this).lair != null;
 		for (Mob m : mobs){
 			if (m instanceof Goo || m instanceof BigSnake_Zikk || m instanceof SewerCrocodile) {
 				bossAlive = true;

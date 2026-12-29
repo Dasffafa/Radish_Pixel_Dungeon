@@ -99,6 +99,15 @@ public class BossRoutes implements Scenario {
 				&& items(StoneOfClairvoyance.class) == 2 && items(PotionOfPurity.class) == 1;
 	}
 
+	private static boolean sewerRoute(Class<?> type) {
+		if (type == SewerCrocodile.class) {
+			return Dungeon.level instanceof SewerBossLevel.Crocodile && !Dungeon.level.locked
+					&& Dungeon.level.mobs.stream().noneMatch(type::isInstance)
+					&& rpdtest.Reflect.get(Dungeon.level, "lair") != null;
+		}
+		return Dungeon.level.mobs.stream().filter(type::isInstance).count() == 1;
+	}
+
 	private static void revive(H h) {
 		h.world("无祝福复活，重建已封门楼层", () -> {
 			h.require(Dungeon.level.locked, "首领战已开始");
@@ -117,9 +126,9 @@ public class BossRoutes implements Scenario {
 			seed(h,6,i);
 			h.gotoLevel(6,null);
 			Class<?> type=new Class[]{Goo.class,BigSnake_Zikk.class,SewerCrocodile.class}[i];
-			h.check(h.get(() -> Dungeon.level.mobs.stream().filter(type::isInstance).count()==1),"六层单首领 " + type.getSimpleName());
+			h.check(h.get(() -> sewerRoute(type)),"六层首领路线 " + type.getSimpleName());
 			h.saveAndReload();
-			h.check(h.get(() -> Dungeon.level.mobs.stream().filter(type::isInstance).count()==1),"读档不重抽 " + type.getSimpleName());
+			h.check(h.get(() -> sewerRoute(type)),"读档不重抽 " + type.getSimpleName());
 		}
 		seed(h,18,0);
 		h.gotoLevel(18,null);

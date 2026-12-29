@@ -59,6 +59,7 @@ public abstract class GooBossRoom extends StandardRoom {
 	}
 	
 	protected void placeBoss(Level level) {
+		if (level instanceof SewerBossLevel.Crocodile) return;
 		Mob boss = ((SewerBossLevel) level).sewerBoss();
 		boss.pos = level.pointToCell(center());
 		level.mobs.add(boss);
@@ -69,6 +70,9 @@ public abstract class GooBossRoom extends StandardRoom {
 		nest.setRect(left + width()/2 - 2, top + height()/2 - 2, 4 + width()%2, 4 + height()%2);
 		
 		level.customTiles.add(nest);
+		if (level instanceof SewerBossLevel.Crocodile) {
+			((SewerBossLevel.Crocodile) level).preparePool(nest);
+		}
 	}
 	
 	public static class GooNest extends CustomTilemap {

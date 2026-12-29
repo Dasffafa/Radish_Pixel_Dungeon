@@ -31,10 +31,21 @@ public class CrocodileDive implements Scenario {
 		return resetPool(h);
 	}
 
+	// 旧追猎场景单独布置陆上首领，中央水潭首次触发另用实走场景覆盖。
+	static int arrangeBoss(H h) {
+		int p = h.get(() -> {
+			int[] cells = Reflect.get(Dungeon.level, "lair");
+			return cells[cells.length / 2 - 1];
+		});
+		h.world("略过开场", () -> Reflect.set(Dungeon.level, "lair", null));
+		h.spawn(new SewerCrocodile(), p);
+		return p;
+	}
+
 	static int resetPool(H h) {
 		h.setHeroHP(1000, 1000);
 		h.gotoLevel(6, SewerBossLevel.Crocodile.class);
-		int p = h.get(() -> find(SewerCrocodile.class).pos);
+		int p = arrangeBoss(h);
 		int step = h.get(() -> p % Dungeon.level.width() > 7 ? -1 : 1);
 		h.world("鳄鱼在岸上，英雄在水中", () -> {
 			int w = Dungeon.level.width();

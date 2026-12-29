@@ -36,6 +36,10 @@ public abstract class RegionBoss extends Mob {
 		engaged = true;
 		BossHealthBar.assignBoss(this);
 		if (!Dungeon.level.locked) Dungeon.level.seal();
+		announce();
+	}
+
+	protected void announce() {
 		yell(Messages.get(this, "notice"));
 		for (Char ally : Actor.chars()) {
 			if (ally instanceof DriedRose.GhostHero) ((DriedRose.GhostHero) ally).sayBoss();
