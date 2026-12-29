@@ -37,9 +37,10 @@ public class RingOfArcana extends Ring {
 		if (isIdentified()){
 			String info = Messages.get(this, "stats",
 					Messages.decimalFormat("#.##", 100f * (Math.pow(1.175f, soloBuffedBonus()) - 1f)));
-			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
+			int combined = isEquipped(Dungeon.hero) ? knownBonus(Dungeon.hero) : soloBuffedBonus();
+			if (soloBuffedBonus() != combined){
 				info += "\n\n" + Messages.get(this, "combined_stats",
-						Messages.decimalFormat("#.##", 100f * (Math.pow(1.175f, combinedBuffedBonus(Dungeon.hero)) - 1f)));
+						Messages.decimalFormat("#.##", 100f * (Math.pow(1.175f, combined) - 1f)));
 			}
 			return info;
 		} else {
@@ -67,10 +68,16 @@ public class RingOfArcana extends Ring {
 			bonus = getBuffedBonus(target, Arcana.class);
 		} else if (target.buff(MagicImmune.class) == null) {
 			// 检视装备时不借用未鉴定戒指的真实等级。
-			for (Arcana buff : target.buffs(Arcana.class)) bonus += buff.knownBonus();
+			bonus = knownBonus(target);
 		}
 		float base = (float)Math.pow(1.175f, bonus);
 		return base * com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.MagicWarrior.stormAssaultMultiplier(target);
+	}
+
+	private static int knownBonus(Char target) {
+		int bonus = 0;
+		for (Arcana buff : target.buffs(Arcana.class)) bonus += buff.knownBonus();
+		return bonus;
 	}
 
 	public class Arcana extends RingBuff {

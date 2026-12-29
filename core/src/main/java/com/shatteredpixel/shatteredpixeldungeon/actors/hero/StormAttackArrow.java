@@ -10,7 +10,6 @@ import com.shatteredpixel.shatteredpixeldungeon.events.AttackHitEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.EventManager;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Midas;
 
 // 在主箭命中回调内结算，沿用原目标和灵能弓，不再次瞄准或推进回合。
 public final class StormAttackArrow extends DamageInfo {
@@ -54,8 +53,7 @@ public final class StormAttackArrow extends DamageInfo {
 		try {
 			int effective = arrow.foldPostProcessing();
 			if (!target.isAlive()) return;
-			int dealt = arrow.applyToTarget();
-			Midas.flushPending(main.attacker, target, dealt);
+			arrow.applyToTarget();
 			EventManager.emit(new AttackHitEvent(main.attacker, target, effective, this,
 					main.attackerWeapon, main.defenderArmor, null));
 			if (target.sprite != null && target.sprite.visible) Splash.at(target.pos, 0xCC99FFFF, 3);

@@ -3,12 +3,17 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.CountessDress;
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
 /**
  * 点金附魔：对敌人造成伤害时获得金币。
- * 比例为 (等级+1)/(等级+3)，单次最多获得 50 金币。
+ * 比例为 (等级+1)/(等级+3) 乘附魔强度，单次最多获得 50 金币。
  */
 public class Midas extends Weapon.Enchantment {
 
@@ -16,45 +21,41 @@ public class Midas extends Weapon.Enchantment {
 
     private static final int GOLD_CAP = 50;
 
-    private static Char pendingAttacker;
-    private static Char pendingDefender;
-    private static int pendingLevel;
+    private static float rate(Weapon weapon) {
+        int level = Math.max(0, weapon.buffedLvl());
+        return (level + 1f) / (level + 3f);
+    }
 
     @Override
-    public int proc( Weapon weapon, Char attacker, Char defender, int damage ) {
-        if (!(attacker instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero)) {
-            return damage;
+    public int proc(Weapon weapon, Char attacker, Char defender, int damage) {
+        AttackBundle hit = AttackBundle.active();
+        if (damage > 0 && attacker instanceof Hero && defender != null && defender.alignment == Char.Alignment.ENEMY
+                && hit != null && hit.attacker == attacker && hit.defender == defender) {
+            // 反击、追击各自结算。未结算就中止的攻击不能给下一击留下金币。
+            hit.enableMidas(rate(weapon) * damagePower(weapon, attacker, false));
         }
-        if (damage <= 0 || defender.alignment != Char.Alignment.ENEMY) {
-            return damage;
-        }
-
-        pendingAttacker = attacker;
-        pendingDefender = defender;
-        pendingLevel = Math.max( 0, weapon.buffedLvl() );
         return damage;
     }
 
-    // 按实际扣血量结算金币，避免对无敌目标或被护甲全挡掉的攻击刷金币
-    public static void flushPending( Char attacker, Char defender, int actualDamage ) {
-        if (pendingAttacker != attacker || pendingDefender != defender) {
-            return;
-        }
-        pendingAttacker = null;
-        pendingDefender = null;
-        if (actualDamage <= 0) {
-            return;
-        }
+    // 白帝落剑不走普通攻击链，取发出这一剑的武器，不能借用后来换上的导能回路。
+    public static void awardFallingSword(Hero hero, Weapon weapon, int lostHP) {
+        award(lostHP, rate(weapon) * ModEffects.weaponPower(hero, weapon, false));
+    }
 
-        int gold = Math.round( actualDamage * ((pendingLevel + 1f) / (pendingLevel + 3f)) );
-        gold = Math.min( gold, GOLD_CAP );
-        if (gold <= 0) {
-            return;
-        }
+    public static void award(int lostHP, float rate) {
+        int gold = Math.min(GOLD_CAP, Math.round(lostHP * rate));
+        if (gold <= 0) return;
 
         Dungeon.gold += gold;
-        com.shatteredpixel.shatteredpixeldungeon.items.armor.CountessDress.onGoldChanged();
+        CountessDress.onGoldChanged();
         Statistics.goldCollected += gold;
+    }
+
+    @Override
+    public String weaponDesc() {
+        Weapon weapon = describedWeapon();
+        if (weapon == null) return desc();
+        return Messages.get(this, "active_desc", percent(rate(weapon) * descriptionPower()), GOLD_CAP);
     }
 
     @Override

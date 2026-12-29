@@ -18,29 +18,28 @@ public class Saturation extends Weapon.Enchantment {
         return damage;
     }
 
-    @Override
-    public void modifyDamageInfo( Weapon weapon, Char attacker, Char defender, DamageInfo info ) {
-        if (!(attacker instanceof Hero)) {
-            return;
-        }
-        Hero hero = (Hero) attacker;
-        int surplus = Math.max( 0, hero.STR() - weapon.STRReq() );
-        int highTier = Math.max( 0, weapon.STRReq() - 8 );
-        float bonus = Math.min( 1.0f, 0.05f * surplus + 0.02f * highTier );
-        if (bonus > 0) {
-            info.addFinalMultModifier( 1f + bonus, "saturation" );
-        }
+    private float bonus(Weapon weapon, Char owner) {
+        if (!(owner instanceof Hero)) return 0f;
+        Hero hero = (Hero) owner;
+        int surplus = Math.max(0, hero.STR() - weapon.STRReq());
+        int highTier = Math.max(0, weapon.STRReq() - 8);
+        return Math.min(1f, 0.05f * surplus + 0.02f * highTier);
     }
 
     @Override
-    public float panelDamageMultiplier( Weapon weapon, Char owner, boolean max ) {
-        if (!(owner instanceof Hero)) {
-            return 1f;
-        }
-        Hero hero = (Hero) owner;
-        int surplus = Math.max( 0, hero.STR() - weapon.STRReq() );
-        int highTier = Math.max( 0, weapon.STRReq() - 8 );
-        return 1f + Math.min( 1.0f, 0.05f * surplus + 0.02f * highTier );
+    public void modifyDamageInfo(Weapon weapon, Char attacker, Char defender, DamageInfo info) {
+        float bonus = bonus(weapon, attacker) * damagePower(weapon, attacker, false);
+        if (bonus > 0) info.addFinalMultModifier(1f + bonus, "saturation");
+    }
+
+    @Override
+    public float panelDamageMultiplier(Weapon weapon, Char owner, boolean max) {
+        return 1f + bonus(weapon, owner) * damagePower(weapon, owner, true);
+    }
+
+    @Override
+    public String weaponDesc() {
+        return bonusDesc(1f);
     }
 
     @Override

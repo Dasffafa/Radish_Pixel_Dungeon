@@ -4,24 +4,37 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
+import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
 /**
- * 水晶附魔：命中时有概率使目标结晶，结晶期间目标受到的伤害提高 15%。
+ * 水晶附魔：命中时有概率使目标结晶，基础易伤为 15%，按施加时的附魔强度保存。
  */
 public class Crystal extends Weapon.Enchantment {
 
     private static final ItemSprite.Glowing CRYSTAL = new ItemSprite.Glowing( 0xAFEEEE );
 
     private static final float PROC_CHANCE = 0.20f;
+    private static final float VULNERABILITY = 0.15f;
+
+    @Override
+    public String weaponDesc() {
+        return bonusDesc(VULNERABILITY);
+    }
 
     @Override
     public int proc( Weapon weapon, Char attacker, Char defender, int damage ) {
         if (defender != null && defender.isAlive()
                 && Random.Float() < PROC_CHANCE * procChanceMultiplier( attacker )) {
-            Buff.prolong( defender, Crystallized.class, 3f );
+            Crystallized crystal = Buff.prolong(defender, Crystallized.class, 3f);
+            float power = damagePower(weapon, attacker, false);
+            crystal.bonus = VULNERABILITY * power;
+            crystal.unknown = power != damagePower(weapon, attacker, true);
         }
         return damage;
     }
@@ -32,7 +45,10 @@ public class Crystal extends Weapon.Enchantment {
     }
 
     /** 结晶：受到的伤害提高。 */
-    public static class Crystallized extends FlavourBuff implements com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier {
+    public static class Crystallized extends FlavourBuff implements IncomingDamageModifier {
+
+        private float bonus = VULNERABILITY;
+        private boolean unknown;
 
         {
             type = buffType.NEGATIVE;
@@ -41,12 +57,33 @@ public class Crystal extends Weapon.Enchantment {
 
         @Override
         public float finalMultiply(int dmg, DamageInfo info) {
-            return 1.15f;
+            return 1f + bonus;
+        }
+
+        @Override
+        public void storeInBundle(Bundle bundle) {
+            super.storeInBundle(bundle);
+            bundle.put("vulnerability", bonus);
+            bundle.put("unknown", unknown);
+        }
+
+        @Override
+        public void restoreFromBundle(Bundle bundle) {
+            super.restoreFromBundle(bundle);
+            unknown = bundle.getBoolean("unknown");
+            if (bundle.contains("vulnerability")) bonus = bundle.getFloat("vulnerability");
+        }
+
+        @Override
+        public String desc() {
+            if (unknown) return Messages.get(this, "unknown_desc", dispTurns());
+            return bonus == VULNERABILITY ? super.desc()
+                    : Messages.get(this, "active_desc", percent(bonus), dispTurns());
         }
 
         @Override
         public String icon() {
-            return com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator.CRYSTALLIZED;
+            return BuffIndicator.CRYSTALLIZED;
         }
     }
 }

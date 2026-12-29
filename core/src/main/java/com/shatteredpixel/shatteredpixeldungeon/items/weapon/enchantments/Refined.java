@@ -27,12 +27,17 @@ public class Refined extends Weapon.Enchantment {
 
     @Override
     public void modifyDamageInfo( Weapon weapon, Char attacker, Char defender, DamageInfo info ) {
-        info.addFinalMultModifier( 1f + PERFORMANCE_BONUS, "refined" );
+        info.addFinalMultModifier( 1f + PERFORMANCE_BONUS * damagePower(weapon, attacker, false), "refined" );
     }
 
     @Override
     public float panelDamageMultiplier( Weapon weapon, Char owner, boolean max ) {
-        return 1f + PERFORMANCE_BONUS;
+        return 1f + PERFORMANCE_BONUS * damagePower(weapon, owner, true);
+    }
+
+    @Override
+    public String weaponDesc() {
+        return bonusDesc(PERFORMANCE_BONUS);
     }
 
     @Override

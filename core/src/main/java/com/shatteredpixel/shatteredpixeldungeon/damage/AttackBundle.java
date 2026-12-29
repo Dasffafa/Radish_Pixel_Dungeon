@@ -21,6 +21,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Insight;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Midas;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scythe;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
@@ -70,12 +71,16 @@ public final class AttackBundle {
 	private long incoming;
 	private int fullDamage;
 	private int ceiling;
+	private float goldPerHP;
+	private final int initialHP;
+	private int hpLost;
 
 	public AttackBundle(Char attacker, Char defender, DamageInfo primaryDamage,
 						Item attackerWeapon, Item defenderWeapon, Item defenderArmor,
 						Preparation preparation) {
 		this.attacker = attacker;
 		this.defender = defender;
+		initialHP = defender.HP;
 		this.primaryDamage = primaryDamage;
 		this.attackerWeapon = attackerWeapon;
 		this.defenderWeapon = defenderWeapon;
@@ -121,6 +126,29 @@ public final class AttackBundle {
 		return primaryDamage;
 	}
 
+	// 武器可能先造成附伤，再调用点金。逐段记主目标的扣血量，不能把嵌套攻击计入两次。
+	public static void recordLoss(Char target, DamageInfo info, int lost) {
+		AttackBundle hit = info.resolvingHit;
+		if (hit == null) {
+			hit = active();
+			if (hit == null || !hit.resolvingProcs || info.getAttacker() != hit.attacker) return;
+		}
+		if (hit.defender == target) hit.hpLost += lost;
+	}
+
+	private void awardGold() {
+		if (goldPerHP > 0f) {
+			// 国王、天狗等会在扣血后锁回阶段血线，金币不能超过这一击最终扣掉的生命。
+			int net = Math.max(0, initialHP - Math.max(0, defender.HP));
+			Midas.award(Math.min(hpLost, net), goldPerHP);
+			goldPerHP = 0;
+		}
+	}
+
+	public void enableMidas(float rate) {
+		goldPerHP = rate;
+	}
+
 	// 只计主伤害造成的生命损失，不含随后结算的附加伤害。
 	public int getPrimaryDealt() {
 		return primaryDealt;
@@ -159,6 +187,8 @@ public final class AttackBundle {
 			primaryDamage.addFinalAddModifier(ironSun, "iron sun", Talent.IRON_SUN);
 			effectiveDamage = primaryDamage.getDamage();
 		}
+		// 附伤先击杀时，调用方会跳过主伤害。
+		if (!defender.isAlive()) awardGold();
 		return effectiveDamage;
 	}
 
@@ -177,6 +207,7 @@ public final class AttackBundle {
 			}
 		}
 		incoming = 0;
+		awardGold();
 		return Math.max(0, hpBefore - defender.HP);
 	}
 

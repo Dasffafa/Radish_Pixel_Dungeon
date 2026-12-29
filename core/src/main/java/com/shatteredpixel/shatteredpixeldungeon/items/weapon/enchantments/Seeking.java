@@ -22,8 +22,18 @@ public class Seeking extends Weapon.Enchantment {
 
     private static final ItemSprite.Glowing SEEKING = new ItemSprite.Glowing( 0xF0FFF0 );
 
-    /** 标记的绝对上限，不随附魔倍率延长。 */
-    public static final float MAX_DURATION = 20f;
+    private static final int BASE_DURATION = 20;
+    public static final float MAX_DURATION = 30f;
+
+    private static int duration(float power) {
+        return Math.min((int) MAX_DURATION, Math.round(BASE_DURATION + 5f * (power - 1f)));
+    }
+
+    @Override
+    public String weaponDesc() {
+        int turns = duration(descriptionPower());
+        return turns == BASE_DURATION ? desc() : Messages.get(this, "active_desc", turns);
+    }
 
     @Override
     public int proc( Weapon weapon, Char attacker, Char defender, int damage ) {
@@ -34,7 +44,7 @@ public class Seeking extends Weapon.Enchantment {
             weapon = (Weapon) held;
         }
         SeekingBuff buff = Buff.affect( defender, SeekingBuff.class );
-        buff.bind( attacker, weapon );
+        buff.bind(attacker, weapon, duration(damagePower(weapon, attacker, false)));
         return damage;
     }
 
@@ -63,10 +73,11 @@ public class Seeking extends Weapon.Enchantment {
         private String weaponKey;
         private String savedWeaponClass;
         public float left = 0;
+        private float limit = BASE_DURATION;
 
         @Override
         public void extendDuration(int turns) {
-            left = Math.min(MAX_DURATION, left + turns);
+            left = Math.min(limit, left + turns);
         }
 
         private static final String ATTACKER_ID = "attacker_id";
@@ -74,13 +85,13 @@ public class Seeking extends Weapon.Enchantment {
         private static final String WEAPON_KEY = "weapon_key";
         private static final String WEAPON_CLASS = "weapon_class";
 
-        /** 与施加标记的武器绑定，并把持续时间重置为 20 回合上限。 */
-        public void bind( Char attacker, Weapon weapon ) {
+        /** 标记始终绑定命中的主手。延长和读档不再按当前戒指重算上限。 */
+        private void bind(Char attacker, Weapon weapon, int duration) {
             this.attackerID = attacker.id();
             this.weapon = weapon;
             this.weaponKey = weapon.seekingKey();
             this.savedWeaponClass = null;
-            this.left = MAX_DURATION;
+            this.left = limit = duration;
         }
 
         public boolean isBoundWeapon( KindOfWeapon w ) {
@@ -102,6 +113,7 @@ public class Seeking extends Weapon.Enchantment {
             super.storeInBundle( bundle );
             bundle.put( ATTACKER_ID, attackerID );
             bundle.put( LEFT, left );
+            bundle.put("limit", limit);
             if (weaponKey != null) {
                 bundle.put( WEAPON_KEY, weaponKey );
             } else if (savedWeaponClass != null) {
@@ -114,7 +126,8 @@ public class Seeking extends Weapon.Enchantment {
         public void restoreFromBundle( Bundle bundle ) {
             super.restoreFromBundle( bundle );
             attackerID = bundle.getInt( ATTACKER_ID );
-            left = Math.min( MAX_DURATION, bundle.getFloat( LEFT ) );
+            limit = bundle.contains("limit") ? Math.min(MAX_DURATION, bundle.getFloat("limit")) : BASE_DURATION;
+            left = Math.min(limit, bundle.getFloat(LEFT));
             weapon = null;
             weaponKey = bundle.contains(WEAPON_KEY) ? bundle.getString(WEAPON_KEY) : null;
             savedWeaponClass = bundle.contains( WEAPON_CLASS ) ? bundle.getString( WEAPON_CLASS ) : null;

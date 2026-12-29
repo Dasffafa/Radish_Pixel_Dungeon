@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.EclipseRing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
 /**
@@ -35,7 +36,7 @@ public class Eclipse extends Weapon.Enchantment {
         EclipseRing.show(hero.pos);
 
         int level = Math.max( 0, weapon.buffedLvl() );
-        int aoe = Math.max( 1, Math.round( damage * (0.20f + 0.02f * level) ) );
+        int aoe = Math.max( 1, Math.round(damage * (0.20f + 0.02f * level) * damagePower(weapon, attacker, false)) );
 
         for (Char ch : Actor.chars()) {
             if (ch == attacker || ch == defender || !ch.isAlive()) {
@@ -69,6 +70,14 @@ public class Eclipse extends Weapon.Enchantment {
             }
         }
         return false;
+    }
+
+    @Override
+    public String weaponDesc() {
+        Weapon weapon = describedWeapon();
+        if (weapon == null) return desc();
+        float ratio = 0.20f + 0.02f * Math.max(0, weapon.buffedLvl());
+        return Messages.get(this, "active_desc", percent(ratio * descriptionPower()));
     }
 
     @Override

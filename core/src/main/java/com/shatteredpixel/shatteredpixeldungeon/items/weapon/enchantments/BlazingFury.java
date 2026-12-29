@@ -10,6 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
@@ -22,6 +23,16 @@ public class BlazingFury extends Weapon.Enchantment {
     private static final ItemSprite.Glowing ORANGE = new ItemSprite.Glowing( 0xFF6600 );
 
     private static final int PATH_LENGTH = 3;
+
+    private static int length(float power) {
+        return PATH_LENGTH + Math.min(2, Math.round(power - 1f));
+    }
+
+    @Override
+    public String weaponDesc() {
+        int range = length(descriptionPower());
+        return range == PATH_LENGTH ? desc() : Messages.get(this, "active_desc", range);
+    }
 
     @Override
     public int proc( Weapon weapon, Char attacker, Char defender, int damage ) {
@@ -41,8 +52,9 @@ public class BlazingFury extends Weapon.Enchantment {
         }
 
         int cell = defender.pos + stepY * w + stepX;
-        for (int i = 0; i < PATH_LENGTH; i++) {
-            if (cell < 0 || cell >= Dungeon.level.length()) {
+        int length = length(damagePower(weapon, attacker, false));
+        for (int i = 0; i < length; i++) {
+            if (cell < 0 || cell >= Dungeon.level.length() || (stepX != 0 && cell / w != dy)) {
                 break;
             }
             if (Dungeon.level.solid[cell]) {

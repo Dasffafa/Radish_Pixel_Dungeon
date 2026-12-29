@@ -10,6 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Midas;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
@@ -129,11 +130,15 @@ public class WhiteKingGodSword extends MeleeWeapon {
                         }
                     }
                 }
+                // 濡湿等额外附魔在落剑时会先造成伤害，甚至直接击杀。
+                boolean midas = target.alignment == Char.Alignment.ENEMY && weapon.hasEnchant(Midas.class, hero);
+                int before = target.HP;
                 int enchantedDamage = weapon.proc(hero, target, damage);
                 if (target.isAlive()) {
                     target.damage(new DamageInfo(enchantedDamage, DamageType.PHYSICAL_NO_ARMOR, hero, weapon, this)
                             .setFloatingTextIcon(FloatingText.PHYS_DMG_NO_BLOCK));
                 }
+                if (midas) Midas.awardFallingSword(hero, weapon, before - Math.max(0, target.HP));
             }
             return true;
         }

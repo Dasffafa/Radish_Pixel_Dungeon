@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
 /**
@@ -22,37 +23,35 @@ public class Harmony extends Weapon.Enchantment {
         return damage;
     }
 
-    @Override
-    public void modifyDamageInfo( Weapon weapon, Char attacker, Char defender, DamageInfo info ) {
-        if (!(attacker instanceof Hero)) {
-            return;
-        }
-        Hero hero = (Hero) attacker;
+    private float bonus(Weapon weapon, Char owner, boolean preview) {
+        if (!(owner instanceof Hero)) return 0f;
+        Hero hero = (Hero) owner;
         Armor armor = hero.belongings.armor();
-
         int gap = 6;
         if (armor != null) {
-            gap = Math.abs( weapon.buffedLvl() - armor.buffedLvl() )
-                    + Math.abs( weapon.STRReq() - armor.STRReq() );
+            boolean unknown = preview && !armor.levelKnown;
+            gap = Math.abs(weapon.buffedLvl() - (unknown ? 0 : armor.buffedLvl()))
+                    + Math.abs(weapon.STRReq() - (unknown ? armor.STRReq(0) : armor.STRReq()));
         }
-
-        float bonus = Math.max( 0f, MAX_BONUS - PENALTY_PER_GAP * gap );
-        if (bonus > 0) {
-            info.addFinalMultModifier( 1f + bonus, "harmony" );
-        }
+        return Math.max(0f, MAX_BONUS - PENALTY_PER_GAP * gap);
     }
 
     @Override
-    public float panelDamageMultiplier( Weapon weapon, Char owner, boolean max ) {
-        if (!(owner instanceof Hero)) {
-            return 1f;
-        }
-        Hero hero = (Hero) owner;
-        Armor armor = hero.belongings.armor();
-        int gap = armor == null ? 6
-                : Math.abs( weapon.buffedLvl() - armor.buffedLvl() )
-                + Math.abs( weapon.STRReq() - armor.STRReq() );
-        return 1f + Math.max( 0f, MAX_BONUS - PENALTY_PER_GAP * gap );
+    public void modifyDamageInfo(Weapon weapon, Char attacker, Char defender, DamageInfo info) {
+        float bonus = bonus(weapon, attacker, false) * damagePower(weapon, attacker, false);
+        if (bonus > 0) info.addFinalMultModifier(1f + bonus, "harmony");
+    }
+
+    @Override
+    public float panelDamageMultiplier(Weapon weapon, Char owner, boolean max) {
+        return 1f + bonus(weapon, owner, true) * damagePower(weapon, owner, true);
+    }
+
+    @Override
+    public String weaponDesc() {
+        float power = descriptionPower();
+        return power == 1f ? desc() : Messages.get(this, "active_desc",
+                percent(MAX_BONUS * power), percent((MAX_BONUS - 6 * PENALTY_PER_GAP) * power));
     }
 
     @Override

@@ -72,7 +72,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.YetWand.HolyLand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blazing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Grim;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Midas;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CircleSword;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
@@ -493,8 +492,7 @@ public abstract class Char extends Actor {
 					return true;
 				}
 
-				int totalDealt = bundle.applyToTarget();
-				Midas.flushPending(this, enemy, totalDealt);
+				bundle.applyToTarget();
 
 				// 命中后事件：附带 debuff（火/冰赋能）、控制（圆球皮肤）、斩杀（箭矢）、暗杀（潜行）等
 				EventManager.emit(new AttackHitEvent(this, enemy, effectiveDamage, attackDamage,
@@ -1126,6 +1124,7 @@ public abstract class Char extends Actor {
         // 角色最终伤害事件（伤害减免计算后）：携带实际造成的伤害
         int dealt = Math.max(0, hpBefore - Math.max(0, HP));
         if (dealt > 0) {
+            AttackBundle.recordLoss(this, info, dealt);
             Char attacker = src instanceof Char ? (Char) src : null;
             EventManager.emit(new CharFinalDamageEvent(this, attacker, src, info.getSourceItem(), dealt, damageType, hpBefore, HP));
         }

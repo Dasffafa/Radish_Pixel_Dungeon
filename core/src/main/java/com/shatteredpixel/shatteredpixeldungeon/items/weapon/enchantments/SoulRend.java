@@ -22,9 +22,14 @@ public class SoulRend extends Weapon.Enchantment {
         if (damage <= 0 || defender == null || !defender.isAlive()) {
             return damage;
         }
-        int extra = Math.max( 1, Math.round( damage * TRUE_DAMAGE_RATIO ) );
+        int extra = Math.max( 1, Math.round(damage * TRUE_DAMAGE_RATIO * damagePower(weapon, attacker, false)) );
         AttackBundle.enqueue( defender, new DamageInfo( extra, DamageType.TRUE, attacker, weapon, this ) );
         return damage;
+    }
+
+    @Override
+    public String weaponDesc() {
+        return bonusDesc(TRUE_DAMAGE_RATIO);
     }
 
     @Override

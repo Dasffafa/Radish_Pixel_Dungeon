@@ -255,7 +255,7 @@ abstract public class Weapon extends KindOfWeapon {
 	private static final String SEEKING_KEY = "seeking_key";
 	private String seekingKey;
 
-	// 追寻标记与白帝落剑需要在读档后认出原武器，同名的另一把不能代替。
+	// 追寻标记、白帝落剑与脉冲蓄力需要在读档后认出原武器，同名的另一把不能代替。
 	public String seekingKey() {
 		if (seekingKey == null) seekingKey = UUID.randomUUID().toString();
 		return seekingKey;
@@ -336,7 +336,7 @@ abstract public class Weapon extends KindOfWeapon {
 		}
 
 		//脉冲附魔：强化期间命中提高
-		if (enchantment instanceof Pulse && owner.buff(Pulse.PulseBoost.class) != null){
+		if (enchantment instanceof Pulse && Pulse.boosted(this, owner)){
 			ACC *= Pulse.ACCURACY_BONUS;
 		}
 
@@ -733,12 +733,28 @@ abstract public class Weapon extends KindOfWeapon {
 			return genericProcChanceMultiplier( attacker );
 		}
 
+		// 只放大附魔贡献的部分。预览取被检视的武器，实战沿用实际攻击的武器。
+		protected static float damagePower(Weapon weapon, Char owner, boolean preview) {
+			if (owner != null && owner.buff(MagicImmune.class) != null) return 0f;
+			return preview ? ModEffects.weaponPower(owner, weapon, true) : ModEffects.weaponPower(owner);
+		}
+
 		// 图鉴与未鉴定武器保留基础值。查看主手时不能消耗下一击的技能增幅。
-		protected float descriptionPower() {
-			if (hero == null || hero.belongings == null) return 1f;
+		protected Weapon describedWeapon() {
+			if (hero == null || hero.belongings == null) return null;
 			Item held = hero.belongings.equippedWeapon();
-			if (!(held instanceof Weapon) || !held.levelKnown || ((Weapon) held).enchantment != this) return 1f;
-			return ModEffects.weaponPower(hero, true);
+			if (!(held instanceof Weapon) || !held.levelKnown || ((Weapon) held).enchantment != this) return null;
+			return (Weapon) held;
+		}
+
+		protected float descriptionPower() {
+			Weapon weapon = describedWeapon();
+			return weapon == null ? 1f : ModEffects.weaponPower(hero, weapon, true);
+		}
+
+		protected String bonusDesc(float base) {
+			float power = descriptionPower();
+			return power == 1f ? desc() : Messages.get(this, "active_desc", percent(base * power));
 		}
 
 		protected static String percent(float fraction) {

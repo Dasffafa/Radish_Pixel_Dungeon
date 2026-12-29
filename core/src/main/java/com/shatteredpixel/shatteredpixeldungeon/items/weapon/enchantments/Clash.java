@@ -23,12 +23,17 @@ public class Clash extends Weapon.Enchantment {
         if (defender != null && defender.isAlive()) {
             Buff.affect( defender, ClashMark.class );
         }
-        return Math.round( damage * (1f + BONUS_DAMAGE) );
+        return Math.round(damage * (1f + BONUS_DAMAGE * damagePower(weapon, attacker, false)));
     }
 
     @Override
     public float panelDamageMultiplier( Weapon weapon, Char owner, boolean max ) {
-        return 1f + BONUS_DAMAGE;
+        return 1f + BONUS_DAMAGE * damagePower(weapon, owner, true);
+    }
+
+    @Override
+    public String weaponDesc() {
+        return bonusDesc(BONUS_DAMAGE);
     }
 
     @Override
