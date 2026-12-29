@@ -731,6 +731,18 @@ abstract public class Weapon extends KindOfWeapon {
 			return false;
 		}
 
+		protected static void applySplashDamage(Char defender, Char target, DamageInfo info) {
+			if (!target.isAlive()) return;
+			Char attacker = info.getAttacker();
+			target.damage(info);
+			// 主目标阵亡由 Mob.attackProc 结算。这里仅补记被邻格附伤击杀的英雄。
+			if (target != defender && target == Dungeon.hero && !target.isAlive()
+					&& attacker != null && target.lastAttacker == attacker) {
+				Dungeon.fail(attacker.getClass());
+				GLog.n(Messages.capitalize(Messages.get(Char.class, "kill", attacker.name())));
+			}
+		}
+
 		protected float procChanceMultiplier(Weapon weapon, Char attacker) {
 			return genericProcChanceMultiplier(attacker, weapon);
 		}

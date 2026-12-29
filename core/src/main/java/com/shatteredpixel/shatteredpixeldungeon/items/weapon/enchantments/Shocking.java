@@ -62,7 +62,8 @@ public class Shocking extends Weapon.Enchantment {
 			affected.remove(defender); //defender isn't hurt by lightning
 			for (Char ch : affected) {
 				if (ch.alignment != attacker.alignment) {
-					ch.damage(new DamageInfo(Math.round(damage * 0.4f * powerMulti), DamageType.LIGHTNING, attacker, weapon, this));
+					int splash = Math.round(damage * 0.4f * powerMulti);
+					applySplashDamage(defender, ch, new DamageInfo(splash, DamageType.LIGHTNING, attacker, weapon, this));
 				}
 			}
 

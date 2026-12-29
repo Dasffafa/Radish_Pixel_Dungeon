@@ -59,6 +59,8 @@ public class Rainstorm extends Weapon.Enchantment {
             return damage;
         }
 
+        Char.Alignment enemies = attacker.alignment == Char.Alignment.ENEMY
+                ? Char.Alignment.ALLY : Char.Alignment.ENEMY;
         int splash = Math.max( 1, Math.round(damage * (0.15f + 0.075f * procOverflow(chance))) );
         for (int offset : PathFinder.NEIGHBOURS9) {
             int cell = defender.pos + offset;
@@ -66,9 +68,8 @@ public class Rainstorm extends Weapon.Enchantment {
                 continue;
             }
             Char ch = Actor.findChar( cell );
-            if (ch != null && ch != attacker && ch.isAlive()
-                    && ch.alignment == Char.Alignment.ENEMY) {
-                ch.damage( new DamageInfo( splash, DamageType.WATER, attacker, weapon, this ) );
+            if (ch != null && ch.alignment == enemies) {
+                applySplashDamage(defender, ch, new DamageInfo(splash, DamageType.WATER, attacker, weapon, this));
             }
         }
         return damage;

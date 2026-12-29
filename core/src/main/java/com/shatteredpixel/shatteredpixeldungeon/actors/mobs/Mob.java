@@ -2199,9 +2199,9 @@ public abstract class Mob extends Char {
 						com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle.active();
 				Weapon w = (Weapon) mobEquipment.weapon;
 				damage = bundle != null ? w.proc(bundle, damage) : w.proc(this, enemy, damage);
-				//附魔在这里就把英雄打死时，Char.attack 会在「目标已死」处提前返回，走不到它自己的死亡结算，
-				//这一局既不进排行榜也没有击杀提示。原来只有石像和皇家守卫各自补了这一段，这里统一处理。
-				if (wasAlive && !enemy.isAlive() && enemy == Dungeon.hero) {
+				// 附魔先杀死主目标时，Char.attack 会提前返回。若骨爆等已由其他攻击者致死，保留原死因。
+				if (wasAlive && enemy == Dungeon.hero && !enemy.isAlive()
+						&& (enemy.lastAttacker == null || enemy.lastAttacker == this)) {
 					Dungeon.fail(getClass());
 					GLog.n(heroKilledMessage());
 				}
