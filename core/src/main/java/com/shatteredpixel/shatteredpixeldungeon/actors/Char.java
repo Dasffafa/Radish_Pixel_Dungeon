@@ -52,6 +52,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.CrabArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.DarkCoat;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Brimstone;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Resonance;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Masamune;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCleansing;
@@ -742,10 +743,7 @@ public abstract class Char extends Actor {
             Item armorItem = defendingArmor(this);
             if (armorItem != null) {
 				int armorDr = combatRoll(((Armor) armorItem).DRMin(), ((Armor) armorItem).DRMax());
-				dr += armorDr;
-				if (com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Resonance.isResonanceActive(this)) {
-					dr += Math.round(armorDr * 0.5f);
-				}
+				dr += armorDr + Resonance.bonus(this, armorDr);
             }
 			Item weaponItem = defendingWeapon(this);
 			if (weaponItem instanceof KindOfWeapon) {

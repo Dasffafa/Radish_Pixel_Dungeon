@@ -480,6 +480,15 @@ abstract public class KindOfWeapon extends EquipableItem {
 		return false;
 	}
 
+	// 借用武器的盟友也需要把附伤放进本次攻击。反击等嵌套结算不能借用外层的目标。
+	public final int procForAttack(Char attacker, Char defender, int damage) {
+		AttackBundle current = AttackBundle.active();
+		if (current != null && current.attacker == attacker && current.defender == defender) {
+			return proc(current, damage);
+		}
+		return proc(attacker, defender, damage);
+	}
+
 	/** 攻击命中回调入口：透传至三参 proc，新武器可直接覆写此方法往 bundle 追加附加伤害包。 */
 	public int proc( AttackBundle bundle, int damage ) {
 		return proc( bundle.attacker, bundle.defender, damage );

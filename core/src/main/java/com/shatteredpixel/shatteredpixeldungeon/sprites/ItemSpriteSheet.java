@@ -224,6 +224,7 @@ public class ItemSpriteSheet {
 	public static final String SHADOW_BOOK = "shadow_book"; 	//8 free slots
 
 	public static final String SPIRIT_BOW = "spirit_bow";
+	public static final String SPIRIT_BOW_AWAKENED = "spirit_bow_awakened";
 	public static final String BOXED_CHALK = "boxed_chalk";
 	
 	public static final String THROWING_SPIKE = "throwing_spike";

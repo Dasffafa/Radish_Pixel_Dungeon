@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
@@ -56,11 +57,26 @@ public class RingOfArcana extends Ring {
 	}
 
 	public static float enchantPowerMultiplier(Char target ){
-		float base = (float)Math.pow(1.175f, getBuffedBonus(target, Arcana.class));
+		return enchantPowerMultiplier(target, false);
+	}
+
+	public static float enchantPowerMultiplier(Char target, boolean preview) {
+		if (target == null) return 1f;
+		int bonus = 0;
+		if (!preview) {
+			bonus = getBuffedBonus(target, Arcana.class);
+		} else if (target.buff(MagicImmune.class) == null) {
+			// 检视装备时不借用未鉴定戒指的真实等级。
+			for (Arcana buff : target.buffs(Arcana.class)) bonus += buff.knownBonus();
+		}
+		float base = (float)Math.pow(1.175f, bonus);
 		return base * com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.MagicWarrior.stormAssaultMultiplier(target);
 	}
 
 	public class Arcana extends RingBuff {
+		private int knownBonus() {
+			return RingOfArcana.this.isIdentified() ? buffedLvl() : 0;
+		}
 	}
 
 }

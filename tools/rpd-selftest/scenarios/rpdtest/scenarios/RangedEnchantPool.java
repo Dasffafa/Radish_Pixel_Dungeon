@@ -31,11 +31,12 @@ public class RangedEnchantPool implements Scenario {
 	public String describe() { return "逐项筛查短弓和投掷物的附魔与诅咒，核对三选一、过滤耗尽和旧档"; }
 
 	private boolean allowed(Weapon w, Class<?> c) {
+		if (c == Jealousy.class || c == Survival.class || c == Reversal.class) return false;
 		if (w instanceof MissileWeapon && (c == Seeking.class || c == Insight.class)) return false;
 		if (w instanceof SpiritBow && (c == Heavy.class || c == Ultralight.class)) return false;
 		if (w instanceof Sword) return true;
 		return !Arrays.asList(FlowingLight.class, Pulse.class, Sweeping.class, Propulsion.class, Lamp.class,
-				Jealousy.class, Refined.class, Meteor.class, DoubleEdged.class, Slippery.class).contains(c);
+				Refined.class, Meteor.class, DoubleEdged.class, Slippery.class).contains(c);
 	}
 
 	@SuppressWarnings("unchecked")

@@ -94,10 +94,10 @@ public class SpiritBow extends Weapon {
 
 	@Override
 	public String image() {
-		if (isBallisticsProfessor() && !SnakeBiteChallengeManager.shouldReplaceItemSprite(this)) {
-			return ItemSpriteSheet.BOXED_CHALK;
-		}
-		return super.image();
+		String sprite = super.image();
+		if (!ItemSpriteSheet.SPIRIT_BOW.equals(sprite)) return sprite;
+		if (isBallisticsProfessor()) return ItemSpriteSheet.BOXED_CHALK;
+		return level() > 0 ? ItemSpriteSheet.SPIRIT_BOW_AWAKENED : sprite;
 	}
 
 	@Override

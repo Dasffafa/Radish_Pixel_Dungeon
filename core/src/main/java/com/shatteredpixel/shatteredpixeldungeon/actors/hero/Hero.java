@@ -117,6 +117,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.PrismArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.PrisonArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.RatArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Brimstone;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Resonance;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Viscosity;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.AlchemistsToolkit;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CapeOfThorns;
@@ -1065,11 +1066,7 @@ public class Hero extends Char {
 			if (STR() < belongings.armor().STRReq()) {
 				armDr -= 2 * (belongings.armor().STRReq() - STR());
 			}
-            if (armDr > 0) dr += armDr;
-
-            if (com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Resonance.isResonanceActive(this)) {
-                dr += Math.round(armDr * 0.5f);
-            }
+            if (armDr > 0) dr += armDr + Resonance.bonus(this, armDr);
             dr += CloakOfShadows.darkArmorRoll(this);
         }
 		// 次要护甲过重只影响闪避和特殊效果，仍提供面板格挡。
@@ -2495,6 +2492,9 @@ public class Hero extends Char {
 		if (belongings.armor() != null) {
 			damage = belongings.armor().proc( enemy, this, damage );
 		}
+
+		SecondaryArmor secondary = belongings.secondaryArmor();
+		if (this == Dungeon.hero && secondary != null) secondary.onHit(this);
 
 		subClass.onDefenseProc(this, enemy, damage);
 		if (heroClass == HeroClasses.JUMBLE && subClass == HeroSubClasses.JUMBLE) {

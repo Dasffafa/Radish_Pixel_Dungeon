@@ -4,34 +4,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.VoidRift;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Annoying;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Dazzling;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Displacing;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.DoubleEdged;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Explosive;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Friendly;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Heavy;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Polarized;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Sacrificial;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Temporal;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Ultralight;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Wayward;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blazing;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blocking;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blooming;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Chilling;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Corrupting;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Elastic;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Grim;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Jealousy;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Kinetic;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Lucky;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Projecting;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Shocking;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Striking;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Survival;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Vampiric;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.*;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -50,7 +24,9 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 
 public class CustomWeapon extends MeleeWeapon {
     {
@@ -82,6 +58,23 @@ public class CustomWeapon extends MeleeWeapon {
         adjustStatus();
     }
 
+    // 只用于旧档的 ench_on。固定退役前的位序，后续增删选项不要改这张表。
+    private static final List<Class<? extends Enchantment>> LEGACY_BITS = Arrays.asList(
+            Blazing.class, Blocking.class, Blooming.class, Chilling.class, Corrupting.class, Elastic.class,
+            Grim.class, Jealousy.class, Kinetic.class, Lucky.class, Projecting.class, Shocking.class,
+            Vampiric.class, Striking.class, Survival.class, Annoying.class, Displacing.class, Dazzling.class,
+            Explosive.class, Friendly.class, Polarized.class, Sacrificial.class, Wayward.class, Temporal.class,
+            DoubleEdged.class, Heavy.class, Ultralight.class, Lamprey.class, FlowingLight.class, Midas.class,
+            BlazingFury.class, Crystal.class, Pulse.class, Seeking.class, Sweeping.class, Resonance.class,
+            Combos.class, Insight.class, Clash.class, Distortion.class, Propulsion.class, Lamp.class,
+            Rainstorm.class, Flawless.class, Overwrite.class, Fluctuation.class, Reaping.class, Eclipse.class,
+            Euphoria.class, Refined.class, Reversal.class, Saturation.class, Harmony.class, Meteor.class,
+            SoulRend.class, Stubbornness.class, Slippery.class, VoidRift.class);
+
+    private static boolean retired(Class<?> type) {
+        return type == Jealousy.class || type == Survival.class || type == Reversal.class;
+    }
+
     private long enchOn = 0L;
     // 每把武器各有一份。以前这是所有自定义武器共用的一张表：同一次启动里再开一局，
     // 新武器会带着上一局勾的附魔（它的勾选框却显示一个都没勾），读别的存档里的那把也会把这一把的附魔冲掉
@@ -95,14 +88,12 @@ public class CustomWeapon extends MeleeWeapon {
         enchPrio.put(Corrupting.class, 0);
         enchPrio.put(Elastic.class, 1);
         enchPrio.put(Grim.class, 0);
-        enchPrio.put(Jealousy.class, 1);
         enchPrio.put(Kinetic.class, 0);
         enchPrio.put(Lucky.class, 0);
         enchPrio.put(Projecting.class, 2);
         enchPrio.put(Shocking.class, 1);
         enchPrio.put(Vampiric.class, 1);
         enchPrio.put(Striking.class, 1);
-        enchPrio.put(Survival.class, 1);
 
         enchPrio.put(Annoying.class, 0);
         enchPrio.put(Displacing.class, 1);
@@ -118,7 +109,7 @@ public class CustomWeapon extends MeleeWeapon {
         enchPrio.put(Ultralight.class, 2);
 
         // 池数组驱动扫描(与TestArmor的GLYPH_LISTS同思路)：追加四个池中未显式注册的附魔，
-        // 使新增附魔入池后自动出现在选框。追加在末尾，保证既有存档 ench_on 位掩码的位序不变。
+        // 使新增附魔入池后自动出现在选框。
         for (Class<?>[] pool : new Class<?>[][]{Enchantment.common, Enchantment.uncommon, Enchantment.rare, Enchantment.curses}) {
             for (Class<?> c : pool) {
                 @SuppressWarnings("unchecked")
@@ -133,10 +124,7 @@ public class CustomWeapon extends MeleeWeapon {
             }
         }
 
-        // ench_on 按这张表的迭代顺序逐位存档。虚空是在上面的位序都定下来之后才加入的：
-        // 把它登记在表中间，或者让池扫描按 rare 池的位置把它排到诅咒前面，
-        // 都会让排在它后面的附魔在旧存档里整体错一位，所以单独接在最后。
-        // 优先级 0：和死神一样排在其它附魔之后结算。
+        // 虚空保持排在最后，和死神一样在其它附魔之后结算。
         enchPrio.put(VoidRift.class, 0);
     }
 
@@ -175,6 +163,7 @@ public class CustomWeapon extends MeleeWeapon {
             for(int i=2;i>=0;--i){
                 for(Enchantment e: enchList){
                     Integer prio = enchPrio.get(e.getClass());
+                    if (retired(e.getClass())) prio = 1;
                     if (prio != null && prio == i) damage = e.proc(this, attacker, defender, damage);
                 }
             }
@@ -194,7 +183,7 @@ public class CustomWeapon extends MeleeWeapon {
                         if (c == ench) break;
                         ++id;
                     }
-                    enchOn &= ~(1L << id);
+                    if (id < enchPrio.size()) enchOn &= ~(1L << id);
                     return true;
                 }
             }
@@ -208,7 +197,9 @@ public class CustomWeapon extends MeleeWeapon {
     }
 
     public void setEnchant(long index){
-        dispelAllEnch();
+        // 勾选框只修改仍然可选的附魔。旧附魔仅在主动清空或重置时移除。
+        enchList.removeIf(e -> !retired(e.getClass()));
+        enchOn = 0L;
         int id = 0;
         for(Class<? extends Enchantment> ench : enchPrio.keySet()){
             if(((index >> id)&1)!=0){
@@ -234,13 +225,14 @@ public class CustomWeapon extends MeleeWeapon {
         bundle.put("s_delay", s_delay);
         bundle.put("s_delay_swap", s_delay_swap);
         bundle.put("s_reach", s_reach);
-        bundle.put("ench_on", enchOn);
-        // ench_on 只记「表里的第几位」，而表里靠扫描附魔池补进来的条目和排在表尾的虚空，位置都会随着
-        // 往池里加新附魔而移动：旧存档读回来会整体错成别的附魔。所以另外按类名存一份，读档以它为准
+        long legacyMask = 0L;
         Class[] classes = new Class[enchList.size()];
         for (int i = 0; i < classes.length; i++) {
             classes[i] = enchList.get(i).getClass();
+            int bit = LEGACY_BITS.indexOf(classes[i]);
+            if (bit >= 0) legacyMask |= 1L << bit;
         }
+        bundle.put("ench_on", legacyMask);
         bundle.put("ench_classes", classes);
     }
 
@@ -261,21 +253,21 @@ public class CustomWeapon extends MeleeWeapon {
         s_delay_swap = bundle.getBoolean("s_delay_swap");
         s_reach = bundle.getInt("s_reach");
         adjustStatus();
+        dispelAllEnch();
         if (bundle.contains("ench_classes")) {
-            dispelAllEnch();
             Class[] classes = bundle.getClassArray("ench_classes");
             if (classes != null) {
                 for (Class<?> c : classes) {
-                    // 已经从游戏里删掉的附魔读出来是 null；不在表里的也跳过，否则它没有对应的勾选框，取消不掉
-                    if (c != null && enchPrio.containsKey(c)) {
+                    if (c != null && (enchPrio.containsKey(c) || retired(c))) {
                         enchant((Enchantment) Reflection.newInstance(c));
                     }
                 }
             }
         } else {
-            // 这一版之前的存档只有位掩码，只能按现在的位序解读
-            enchOn = bundle.getLong("ench_on");
-            setEnchant(enchOn);
+            long mask = bundle.getLong("ench_on");
+            for (int i = 0; i < LEGACY_BITS.size(); i++) {
+                if ((mask & (1L << i)) != 0) enchant(Reflection.newInstance(LEGACY_BITS.get(i)));
+            }
         }
     }
 
@@ -368,9 +360,8 @@ public class CustomWeapon extends MeleeWeapon {
         s_delay = 1f;
         s_delay_swap = false;
         s_reach = 1;
-        enchOn = 0L;
         adjustStatus();
-        setEnchant(enchOn);
+        dispelAllEnch();
     }
 
     protected class SettingsWindow extends Window {
@@ -1045,9 +1036,8 @@ public class CustomWeapon extends MeleeWeapon {
             }
 
             private void allEnchOff(){
-                enchOn = 0L;
+                dispelAllEnch();
                 updateCheckBox();
-                setEnchant(enchOn);
             }
 
             private void kindEnchOn(boolean isCurse){
@@ -1078,7 +1068,7 @@ public class CustomWeapon extends MeleeWeapon {
                 for(int i=0;i<max_size;i++){
                     ench += (checkBoxes.get(i).checked()?1L<<i:0);
                 }
-                setEnchant(ench);
+                if (ench != enchOn) setEnchant(ench);
                 super.onBackPressed();
             }
         }

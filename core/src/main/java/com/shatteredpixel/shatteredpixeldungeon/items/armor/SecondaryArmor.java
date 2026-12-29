@@ -21,8 +21,12 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.watabou.utils.Bundle;
+import com.watabou.utils.Reflection;
 
 public abstract class SecondaryArmor extends EquipableItem {
+
+	private final ArmorIdentification identification = new ArmorIdentification();
 
 	public int tier;
 	public int blockMin;
@@ -34,6 +38,44 @@ public abstract class SecondaryArmor extends EquipableItem {
 		this.blockMin = blockMin;
 		this.blockMax = blockMax;
 		this.strReq = strReq;
+	}
+
+	@Override
+	public void storeInBundle(Bundle bundle) {
+		super.storeInBundle(bundle);
+		identification.store(bundle);
+	}
+
+	@Override
+	public void restoreFromBundle(Bundle bundle) {
+		super.restoreFromBundle(bundle);
+		identification.restore(bundle);
+	}
+
+	@Override
+	public void reset() {
+		super.reset();
+		identification.reset();
+	}
+
+	public void onHit(Hero hero) {
+		identification.onHit(this, hero);
+	}
+
+	@Override
+	public void onHeroGainExp(float levelPercent, Hero hero) {
+		identification.onExp(this, hero, levelPercent);
+	}
+
+	public boolean readyToIdentify() {
+		return !isIdentified() && identification.ready();
+	}
+
+	@Override
+	public SecondaryArmor upgrade() {
+		cursed = false;
+		super.upgrade();
+		return this;
 	}
 
 	private int kingBonus() {
@@ -73,8 +115,7 @@ public abstract class SecondaryArmor extends EquipableItem {
 
 	@Override
 	public int value() {
-		// 次要护甲的固有等级始终可见。临时加成与尚未发现的诅咒不影响标价。
-		int price = 20 * tier * (1 + Math.max(0, level()));
+		int price = 20 * tier * (1 + Math.max(0, visiblyUpgraded()));
 		return cursedKnown && cursed ? price / 2 : price;
 	}
 
@@ -155,21 +196,13 @@ public abstract class SecondaryArmor extends EquipableItem {
 		return new Object[0];
 	}
 
-	// 次要护甲没有「穿一阵子就认出等级」的途径，等级不做隐藏，未鉴定时也照实显示
-	@Override
-	public int visiblyUpgraded() {
-		return level;
-	}
-
-	@Override
-	public int buffedVisiblyUpgraded() {
-		return buffedLvl();
-	}
-
 	@Override
 	public String desc() {
 		StringBuilder sb = new StringBuilder();
-		sb.append(Messages.get(this, "base_desc", tier, DRMin(), DRMax(), STRReq()));
+		// 未鉴定时按同种原品描述格挡和特效，实际结算仍使用穿戴中的护甲。
+		SecondaryArmor shown = levelKnown ? this : Reflection.newInstance(getClass());
+		sb.append(Messages.get(this, levelKnown ? "base_desc" : "typical_desc",
+				tier, shown.DRMin(), shown.DRMax(), STRReq()));
 		String growth = tier < 4 ? "growth_max" : tier == 4 ? "growth_both" : "growth_split";
 		sb.append(" ").append(Messages.get(this, growth));
 		// 力量不足那段只在真的不满足力量需求时显示
@@ -179,9 +212,15 @@ public abstract class SecondaryArmor extends EquipableItem {
 		sb.append("\n\n");
 		sb.append(Messages.get(this, "flavor"));
 		sb.append("\n\n");
-		sb.append(Messages.get(this, "effect_desc", effectArgs()));
-		if (level > 0) {
+		sb.append(Messages.get(this, "effect_desc", shown.effectArgs()));
+		if (levelKnown && level > 0) {
 			sb.append("\n\n").append(Messages.get(this, "level_desc", level));
+		}
+		if (cursedKnown && cursed) {
+			boolean worn = Dungeon.hero != null && isEquipped(Dungeon.hero);
+			sb.append("\n\n").append(Messages.get(Armor.class, worn ? "cursed_worn" : "cursed"));
+		} else if (cursedKnown && !levelKnown) {
+			sb.append("\n\n").append(Messages.get(Armor.class, "not_cursed"));
 		}
 		return sb.toString();
 	}

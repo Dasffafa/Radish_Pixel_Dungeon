@@ -59,6 +59,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.cards.CardDeck;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HornOfPlenty;
@@ -1292,16 +1293,13 @@ public class Talent {
 			}
 		}
 
-		if (talent == ARMSMASTERS_INTUITION && hero.pointsInTalent(ARMSMASTERS_INTUITION) == 2){
-			if (hero.belongings.weapon() != null && !ShardOfOblivion.passiveIDDisabled()){
-				hero.belongings.weapon().identify();
-			}
-			if (hero.belongings.armor() != null&& !ShardOfOblivion.passiveIDDisabled()){
-				hero.belongings.armor.identify();
+		if ((talent == ARMSMASTERS_INTUITION || talent == MENTAL_TELEPATHY)
+				&& !ShardOfOblivion.passiveIDDisabled()) {
+			for (Item item : new Item[]{hero.belongings.equippedWeapon(), hero.belongings.armor(),
+					hero.belongings.secondaryArmor(), hero.belongings.ring(), hero.belongings.misc()}) {
+				if (identifiesOnEquip(hero, item) && !item.isIdentified()) item.identify();
 			}
 		}
-
-
 
 		if (talent == THIEFS_INTUITION && hero.pointsInTalent(THIEFS_INTUITION) == 2){
 			if (hero.belongings.ring instanceof Ring && !ShardOfOblivion.passiveIDDisabled()) hero.belongings.ring.identify();
@@ -1540,7 +1538,7 @@ public class Talent {
 		// 1.75x/2.5x speed with Huntress talent
 		float factor = 1f + 0.75f*hero.pointsInTalent(SURVIVALISTS_INTUITION);
 		// 2x/instant for Warrior (see onItemEquipped)
-		if (item instanceof MeleeWeapon || item instanceof Armor){
+		if (item instanceof MeleeWeapon || item instanceof Armor || item instanceof SecondaryArmor){
 			factor *= 1f + hero.pointsInTalent(ARMSMASTERS_INTUITION);
 		}
 		// 3x/instant for Mage (see Wand.wandUsed())
@@ -1657,46 +1655,22 @@ public class Talent {
 		}
 	}
 
-	public static void RectorGetIdentify(Hero hero,Item item){
-		switch (hero.pointsInTalent(MENTAL_TELEPATHY)){
-			case 1:
-				if(!item.cursed){
-					if((item instanceof Weapon || item instanceof Armor)){
-						item.identify();
-					}
-				}
-				break;
-			case 2:
-				if(!item.cursed){
-					if((item instanceof Weapon && hero.belongings.weapon() == item || item instanceof Armor && hero.belongings.armor() == item)){
-						item.identify();
-					}
-					if((item instanceof Ring && hero.belongings.ring() == item) ||(item instanceof Ring && hero.belongings.misc() == item) ){
-						item.identify();
-					}
-				}
-				break;
+	/** 穿戴时与遗忘碎片的手动鉴定共用同一套就绪条件。 */
+	public static boolean identifiesOnEquip(Hero hero, Item item) {
+		if (hero == null || item == null || !item.isEquipped(hero)) return false;
+		int telepathy = item.cursed ? 0 : hero.pointsInTalent(MENTAL_TELEPATHY);
+		if (item instanceof Weapon || item instanceof Armor || item instanceof SecondaryArmor) {
+			return telepathy >= 1 || hero.pointsInTalent(ARMSMASTERS_INTUITION) == 2
+					|| (item instanceof Weapon && hero.pointsInTalent(ADVENTURERS_INTUITION) == 2);
 		}
+		return item instanceof Ring && (telepathy >= 2 || hero.pointsInTalent(THIEFS_INTUITION) == 2);
 	}
 
-	public static void onItemEquipped( Hero hero, Item item ){
-		boolean identify = false;
-
-		if (hero.pointsInTalent(ARMSMASTERS_INTUITION) == 2 && (item instanceof Weapon || item instanceof Armor)){
-			item.identify();
-		}
-
-		RectorGetIdentify(hero,item);
-
-		if (hero.hasTalent(THIEFS_INTUITION) && item instanceof Ring){
-			if (hero.pointsInTalent(THIEFS_INTUITION) == 2){
-				identify = true;
-			}
+	public static void onItemEquipped(Hero hero, Item item) {
+		if (item instanceof Ring && hero.hasTalent(THIEFS_INTUITION)) {
 			((Ring) item).setKnown();
 		}
-
-
-		if (identify && !ShardOfOblivion.passiveIDDisabled()){
+		if (identifiesOnEquip(hero, item) && !ShardOfOblivion.passiveIDDisabled()) {
 			item.identify();
 		}
 	}

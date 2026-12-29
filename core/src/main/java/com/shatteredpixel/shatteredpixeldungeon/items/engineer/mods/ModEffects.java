@@ -87,12 +87,25 @@ public class ModEffects {
 	}
 
 	public static float weaponPower(Char owner) {
-		return RingOfArcana.enchantPowerMultiplier(owner)
-				* (ModState.has(owner.attackingWeapon(), ModType.WEAPON_CONDUIT) ? 2f : 1f);
+		return weaponPower(owner, false);
+	}
+
+	public static float weaponPower(Char owner, boolean preview) {
+		return owner == null ? 1f : weaponPower(owner, owner.attackingWeapon(), preview);
+	}
+
+	public static float weaponPower(Char owner, Item weapon, boolean preview) {
+		if (owner == null) return 1f;
+		return RingOfArcana.enchantPowerMultiplier(owner, preview)
+				* (ModState.has(weapon, ModType.WEAPON_CONDUIT) ? 2f : 1f);
 	}
 
 	public static float glyphPower(Char owner) {
-		return RingOfArcana.enchantPowerMultiplier(owner) * (owner instanceof Hero
+		return glyphPower(owner, false);
+	}
+
+	public static float glyphPower(Char owner, boolean preview) {
+		return RingOfArcana.enchantPowerMultiplier(owner, preview) * (owner instanceof Hero
 				&& ModState.has(((Hero) owner).belongings.armor(), ModType.ARMOR_CONDUIT) ? 2f : 1f);
 	}
 

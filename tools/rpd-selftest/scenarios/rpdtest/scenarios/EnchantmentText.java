@@ -37,7 +37,8 @@ public class EnchantmentText implements Scenario {
 		boolean chinese = language == Languages.CHINESE;
 		for (Class<?>[] group : new Class<?>[][]{Enchantment.common, Enchantment.uncommon,
 				Enchantment.rare, Enchantment.curses, {Blocking.class, Blooming.class, Elastic.class,
-				Kinetic.class, Lucky.class, Unstable.class, WetEnchantment.class}}) {
+				Kinetic.class, Lucky.class, Unstable.class, WetEnchantment.class,
+				Survival.class, Jealousy.class, Reversal.class}}) {
 			for (Class<?> type : group) {
 				Enchantment e = (Enchantment) Reflection.newInstance(type);
 				String id = language + " " + type.getSimpleName();

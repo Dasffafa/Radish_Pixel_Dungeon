@@ -117,10 +117,9 @@ public class WndUpgrade extends Window {
 
         // *** Computing current and next level to display ***
 
-        // 次要护甲的永久等级始终可见。国王之戒只改变穿戴时的格挡，不写进强化等级。
-        boolean knownLevel = toUpgrade.isIdentified() || toUpgrade instanceof SecondaryArmor;
+        boolean knownLevel = toUpgrade.isIdentified();
         int levelFrom = knownLevel ? toUpgrade.level() : 0;
-        if (toUpgrade instanceof SecondaryArmor) tempLevel = toUpgrade.buffedLvl() - levelFrom;
+        if (knownLevel && toUpgrade instanceof SecondaryArmor) tempLevel = toUpgrade.buffedLvl() - levelFrom;
         int levelTo = levelFrom + 1;
 
         if (toUpgrade instanceof Wand && ((Wand) toUpgrade).resinBonus > 0){

@@ -19,10 +19,21 @@ public class Feedback_Chalk implements Scenario {
 	public void run(H h) {
 		Arena.start(h, HeroClasses.HUNTRESS);
 		SpiritBow bow = h.get(() -> Dungeon.hero.belongings.getItem(SpiritBow.class));
+		h.world("灵能短弓随英雄成长", () -> {
+			Dungeon.hero.lvl = 4;
+			h.check("spirit_bow".equals(bow.image()), "升级前保留普通弓身");
+			Dungeon.hero.lvl = 5;
+			h.check("spirit_bow_awakened".equals(bow.image()), "首次升级换用完整弓身");
+			Dungeon.quickslot.setSlot(1, bow);
+			QuickSlotButton.refresh();
+		});
+		h.frames(10);
+		h.screenshot("awakened-bow");
 		h.setTerrain(Arena.c(11, 11), Terrain.WALL);
 		Rat rat = Arena.dummy(h, Arena.c(12, 11));
 		h.world("设置教授和粉笔", () -> {
 			Dungeon.hero.skin = HeroClasses.HUNTRESS_SKIN_PROFESSOR;
+			h.check("boxed_chalk".equals(bow.image()), "教授皮肤仍优先显示粉笔");
 			Dungeon.quickslot.setSlot(1, bow);
 			QuickSlotButton.refresh();
 		});

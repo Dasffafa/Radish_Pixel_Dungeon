@@ -192,6 +192,7 @@ public class SpawnWeapon extends TestItem {
         b.put("weapon_level", weapon_level);
         b.put("enchant_id", enchant_id);
         b.put("enchant_rarity", enchant_rarity);
+        RareEnchantSelection.store(b, enchant_rarity, enchant_id);
         b.put("weapon_id", weapon_id);
     }
 
@@ -201,8 +202,9 @@ public class SpawnWeapon extends TestItem {
         tier = b.getInt("tier");
         cursed = b.getBoolean("cursed");
         weapon_level = b.getInt("weapon_level");
-        enchant_id = b.getInt("enchant_id");
         enchant_rarity = b.getInt("enchant_rarity");
+        enchant_id = RareEnchantSelection.restore(b, enchant_rarity);
+        if (enchant_id < 0) enchant_rarity = enchant_id = 0;
         weapon_id = b.getInt("weapon_id");
     }
 

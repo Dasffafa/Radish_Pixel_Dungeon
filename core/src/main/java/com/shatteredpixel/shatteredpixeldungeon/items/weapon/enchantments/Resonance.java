@@ -24,25 +24,36 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
-/**
- * 共鸣附魔（武器）。
- * <p>
- * 平时不会显露出能量，只有同时装备了带有共鸣刻印的护甲时才生效：
- * 此时武器伤害提升50%。
- */
 public class Resonance extends Weapon.Enchantment {
 
 	private static final ItemSprite.Glowing RESONANCE = new ItemSprite.Glowing(0x66CCFF);
 
 	@Override
 	public int proc(Weapon weapon, Char attacker, Char defender, int damage) {
-		if (isResonanceActive(attacker, weapon)) {
-			damage = Math.round(damage * 1.5f);
-		}
-		return damage;
+		return Math.round(damage * multiplier(attacker, weapon, false));
+	}
+
+	@Override
+	public float panelDamageMultiplier(Weapon weapon, Char owner, boolean max) {
+		return multiplier(owner, weapon, true);
+	}
+
+	private static float multiplier(Char owner, Weapon weapon, boolean preview) {
+		if (!isResonanceActive(owner, weapon)) return 1f;
+		// 背包预览使用所看武器的回路，实际出手沿用投射物等攻击来源。
+		float power = preview ? ModEffects.weaponPower(owner, weapon, true) : ModEffects.weaponPower(owner);
+		return 1f + 0.5f * power;
+	}
+
+	@Override
+	public String weaponDesc() {
+		float power = descriptionPower();
+		return power == 1f ? desc() : Messages.get(this, "active_desc", percent(0.5f * power));
 	}
 
 	/**
@@ -61,9 +72,8 @@ public class Resonance extends Weapon.Enchantment {
 				? ((Hero) owner).belongings.armor()
 				: owner.armor();
 		if (arm == null) return false;
-		boolean weaponHasResonance = weapon.activeEnchantmentSource(owner, Resonance.class) != null;
-		boolean armorHasResonance = arm.glyph instanceof com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Resonance;
-		return weaponHasResonance && armorHasResonance;
+		return weapon.activeEnchantmentSource(owner, Resonance.class) != null
+				&& arm.hasGlyph(com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Resonance.class, owner);
 	}
 
 	@Override

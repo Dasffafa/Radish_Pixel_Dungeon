@@ -1162,6 +1162,8 @@ public class Generator {
 				(com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor)
 						Reflection.newInstance(pool[Random.Int(pool.length)]);
 		sa.level = Random.Int(0, 2);
+		// 次甲只会黏附，沿用主甲的诅咒概率，不生成刻印。
+		sa.cursed = Random.Float() < 0.3f * ParchmentScrap.curseChanceMultiplier();
 		return sa;
 	}
 

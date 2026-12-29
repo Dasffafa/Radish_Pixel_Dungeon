@@ -33,6 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
@@ -91,6 +92,9 @@ public class CursingTrap extends Trap {
 			else
 				canCurse.add(armor);
 		}
+
+		SecondaryArmor secondary = hero.belongings.secondaryArmor();
+		if (secondary != null && !secondary.cursed) canCurse.add(secondary);
 
 		Collections.shuffle(priorityCurse);
 		Collections.shuffle(canCurse);

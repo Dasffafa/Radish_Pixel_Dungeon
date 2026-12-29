@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
@@ -64,17 +65,25 @@ public class TacticalThrowTalen4Battlemage {
 
     ;
 
+    public static MagesStaff equippedStaff(Hero hero) {
+        if (hero != Dungeon.hero || !hero.hasTalent(Talent.WAR_THROW) || hero.buff(MagicImmune.class) != null) {
+            return null;
+        }
+        // 投掷结算中 weapon() 指向投武，投掷预览和实际命中都按原来的主手判定。
+        return hero.belongings.equippedWeapon() instanceof MagesStaff
+                ? (MagesStaff) hero.belongings.equippedWeapon() : null;
+    }
+
     public static void onThrow(MagesStaff staff, Char attacker, Char defender, int damage) {
 
-        int lvOfTalent = Dungeon.hero.pointsInTalent(Talent.WAR_THROW);
         Wand wand = staff.wand;
 
-        // if Mystical Charge exist
         if (attacker instanceof Hero && ((Hero) attacker).hasTalent(Talent.MYSTICAL_CHARGE)){
             Hero hero = (Hero) attacker;
             for (Buff b : hero.buffs()){
                 if (b instanceof Artifact.ArtifactBuff && !((Artifact.ArtifactBuff) b).isCursed() ) {
-                    ((Artifact.ArtifactBuff) b).charge(hero, hero.pointsInTalent(Talent.MYSTICAL_CHARGE)/2f);
+                    ((Artifact.ArtifactBuff) b).charge(hero,
+                            hero.pointsInTalent(Talent.MYSTICAL_CHARGE) / 2f * procChanceMultiplier(hero));
                     SpellSprite.show( attacker, SpellSprite.CHARGE, 0, 1, 1 );
                 }
             }
@@ -232,10 +241,8 @@ public class TacticalThrowTalen4Battlemage {
     }
 
     public static float procChanceMultiplier(Char attacker) {
-        if (attacker.buff(Talent.EmpoweredStrikeTracker.class) != null) {
-            return (1f + ((Hero) attacker).pointsInTalent(Talent.EMPOWERED_STRIKE) / 2f) * Dungeon.hero.pointsInTalent(Talent.WAR_THROW) * 0.5f;
-        }
-        return 1f * Dungeon.hero.pointsInTalent(Talent.WAR_THROW) * 0.5f;
+        // 蓄能打击只留给下一次老魔杖近战，投掷不借用也不消耗。
+        return attacker instanceof Hero ? ((Hero) attacker).pointsInTalent(Talent.WAR_THROW) / 3f : 0f;
     }
 
     private static class BlastWaveOnThrow extends Elastic {

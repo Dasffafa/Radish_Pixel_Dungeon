@@ -30,7 +30,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.toys.ClumsyShoes;
 import com.shatteredpixel.shatteredpixeldungeon.items.toys.TieredToy;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.GoldRadish;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ParchmentScrap;
-import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ShardOfOblivion;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CircleSword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
@@ -125,16 +124,12 @@ public class Armor extends EquipableItem {
 
 	public int tier;
 
-	private static final int USES_TO_ID = 10;
-	private float usesLeftToID = USES_TO_ID;
-	private float availableUsesToID = USES_TO_ID/2f;
+	private final ArmorIdentification identification = new ArmorIdentification();
 
 	public Armor( int tier ) {
 		this.tier = tier;
 	}
 
-	private static final String USES_LEFT_TO_ID = "uses_left_to_id";
-	private static final String AVAILABLE_USES  = "available_uses";
 	private static final String GLYPH			= "glyph";
 	private static final String GLYPH_HARDENED	= "glyph_hardened";
 	private static final String CURSE_INFUSION_BONUS = "curse_infusion_bonus";
@@ -146,8 +141,7 @@ public class Armor extends EquipableItem {
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
-		bundle.put( USES_LEFT_TO_ID, usesLeftToID );
-		bundle.put( AVAILABLE_USES, availableUsesToID );
+		identification.store(bundle);
 		bundle.put( GLYPH, glyph );
 		bundle.put( GLYPH_HARDENED, glyphHardened );
 		bundle.put( CURSE_INFUSION_BONUS, curseInfusionBonus );
@@ -166,8 +160,7 @@ public class Armor extends EquipableItem {
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle(bundle);
-		usesLeftToID = bundle.getInt( USES_LEFT_TO_ID );
-		availableUsesToID = bundle.getInt( AVAILABLE_USES );
+		identification.restore(bundle);
 		inscribe((Glyph) bundle.get(GLYPH));
 		glyphHardened = bundle.getBoolean(GLYPH_HARDENED);
 		curseInfusionBonus = bundle.getBoolean( CURSE_INFUSION_BONUS );
@@ -199,8 +192,7 @@ public class Armor extends EquipableItem {
 	@Override
 	public void reset() {
 		super.reset();
-		usesLeftToID = USES_TO_ID;
-		availableUsesToID = USES_TO_ID/2f;
+		identification.reset();
 		// armor can be kept in bones between runs, attachments cannot.
 		toyCharge = 0;
 		attachedToys.clear();
@@ -208,11 +200,11 @@ public class Armor extends EquipableItem {
 	}
 
 	public boolean readyToIdentify(){
-		return !isIdentified() && usesLeftToID <= 0;
+		return !isIdentified() && identification.ready();
 	}
 
 	public void completeIdentificationProgress(){
-		usesLeftToID = 0;
+		identification.complete();
 	}
 
 	@Override
@@ -1036,22 +1028,8 @@ public class Armor extends EquipableItem {
 			}
 		}
 
-		if (!levelKnown && defender == Dungeon.hero) {
-			float uses = Math.min( availableUsesToID, Talent.itemIDSpeedFactor(Dungeon.hero, this) );
-			availableUsesToID -= uses;
-			usesLeftToID -= uses;
-			if (usesLeftToID <= 0) {
-				if (ShardOfOblivion.passiveIDDisabled()){
-					if (usesLeftToID > -1){
-						GLog.p(Messages.get(ShardOfOblivion.class, "identify_ready"), name());
-					}
-					usesLeftToID = -1;
-				} else {
-					identify();
-					GLog.p(Messages.get(Armor.class, "identify"));
-					Badges.validateItemLevelAquired(this);
-				}
-			}
+		if (defender == Dungeon.hero) {
+			identification.onHit(this, Dungeon.hero);
 		}
 
 		return damage;
@@ -1059,11 +1037,7 @@ public class Armor extends EquipableItem {
 
 	@Override
 	public void onHeroGainExp(float levelPercent, Hero hero) {
-		levelPercent *= Talent.itemIDSpeedFactor(hero, this);
-		if (!levelKnown && isEquipped(hero) && availableUsesToID <= USES_TO_ID/2f) {
-			//gains enough uses to ID over 0.5 levels
-			availableUsesToID = Math.min(USES_TO_ID/2f, availableUsesToID + levelPercent * USES_TO_ID);
-		}
+		identification.onExp(this, hero, levelPercent);
 	}
 
 	@Override

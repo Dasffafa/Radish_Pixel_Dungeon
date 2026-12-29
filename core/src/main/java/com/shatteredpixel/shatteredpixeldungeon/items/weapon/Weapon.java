@@ -83,7 +83,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Fluctu
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Grim;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.VoidRift;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Harmony;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Jealousy;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Kinetic;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Lamp;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Lamprey;
@@ -96,7 +95,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Pulse;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Propulsion;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Overwrite;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Reaping;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Reversal;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Refined;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Rainstorm;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Resonance;
@@ -685,8 +683,7 @@ abstract public class Weapon extends KindOfWeapon {
 
 		public static final Class<?>[] rare = new Class<?>[]{
 				Corrupting.class, Grim.class, Vampiric.class, Striking.class, Euphoria.class,
-				Survival.class, Jealousy.class, Refined.class, Reversal.class,
-				Saturation.class, Harmony.class, Meteor.class, SoulRend.class, VoidRift.class};
+				Refined.class, Saturation.class, Harmony.class, Meteor.class, SoulRend.class, VoidRift.class};
 
 		public static final float[] typeChances = new float[]{
 				50, //权重 50
@@ -734,6 +731,18 @@ abstract public class Weapon extends KindOfWeapon {
 
 		protected float procChanceMultiplier( Char attacker ){
 			return genericProcChanceMultiplier( attacker );
+		}
+
+		// 图鉴与未鉴定武器保留基础值。查看主手时不能消耗下一击的技能增幅。
+		protected float descriptionPower() {
+			if (hero == null || hero.belongings == null) return 1f;
+			Item held = hero.belongings.equippedWeapon();
+			if (!(held instanceof Weapon) || !held.levelKnown || ((Weapon) held).enchantment != this) return 1f;
+			return ModEffects.weaponPower(hero, true);
+		}
+
+		protected static String percent(float fraction) {
+			return Messages.decimalFormat("0.##", 100f * fraction);
 		}
 
 		public static float genericProcChanceMultiplier( Char attacker ){

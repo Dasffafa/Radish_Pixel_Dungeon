@@ -32,7 +32,7 @@ public class Dict {
             kind = Messages.get(Glyph.class, "glyph");
         }
 
-        // 嫉妒等附魔会在构造时消耗随机数，查手册时只读取类型对应的文本。
+        // 只按类型查文本，避免查阅手册时构造附魔消耗随机数。
         StringBuilder text = new StringBuilder(intro);
         for (Class<?> type : group) {
             String name = Messages.titleCase(Messages.get(type, "name", kind));

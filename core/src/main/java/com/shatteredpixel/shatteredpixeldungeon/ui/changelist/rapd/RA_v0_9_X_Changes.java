@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_55_Changes(changeInfos);
         add_v09_54_Changes(changeInfos);
         add_v09_53_Changes(changeInfos);
         add_v09_52_Changes(changeInfos);
@@ -75,6 +76,23 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_55_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.55", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        changes = group(changeInfos, "rpd0955_armor");
+        entry(changes, new ItemSprite("black_belt"), "rpd0955_guard", 3);
+        entry(changes, new ItemSprite(ItemSpriteSheet.RING_AMETHYST), "rpd0955_pair", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARMOR_PLATE), "rpd0955_block", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.STONE_ENCHANT), "rpd0955_pool", 1);
+
+        changes = group(changeInfos, "rpd0955_attack");
+        entry(changes, new ItemSprite(ItemSpriteSheet.MAGES_STAFF), "rpd0955_throw", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARTIFACT_ROSE3), "rpd0955_rose", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SPIRIT_BOW_AWAKENED), "rpd0955_bow", 1);
     }
 
     public static void add_v09_54_Changes(ArrayList<ChangeInfo> changeInfos) {

@@ -55,6 +55,9 @@ public class SecondaryArmorWaiting implements Scenario {
 		h.world("护甲格挡与力量不足", () -> {
 			Andromeda gloves = (Andromeda) Dungeon.hero.belongings.secondaryArmor();
 			gloves.level(1);
+			h.check(!gloves.levelKnown && gloves.desc().contains("2~2") && !gloves.desc().contains("2~3"),
+					"鉴定前不泄露仙女座的强化等级");
+			gloves.identify(false);
 			h.check(gloves.DRMin() == 2 && gloves.DRMax() == 3 && gloves.desc().contains("2~3")
 					&& gloves.desc().contains("30"), "显示当前格挡与冷却");
 			gloves.level(3);

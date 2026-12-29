@@ -102,6 +102,7 @@ public class TestMelee extends TestGenerator {
         bundle.put("level_to_gen", levelToGen);
         bundle.put("enchant_rarity", enchant_rarity);
         bundle.put("enchant_id", enchant_id);
+        RareEnchantSelection.store(bundle, enchant_rarity, enchant_id);
         bundle.put("weapon_id", weapon_id);
     }
 
@@ -112,7 +113,8 @@ public class TestMelee extends TestGenerator {
         cursed = bundle.getBoolean("is_cursed");
         levelToGen = bundle.getInt("level_to_gen");
         enchant_rarity = bundle.getInt("enchant_rarity");
-        enchant_id = bundle.getInt("enchant_id");
+        enchant_id = RareEnchantSelection.restore(bundle, enchant_rarity);
+        if (enchant_id < 0) enchant_rarity = enchant_id = 0;
         weapon_id = bundle.getInt("weapon_id");
     }
 

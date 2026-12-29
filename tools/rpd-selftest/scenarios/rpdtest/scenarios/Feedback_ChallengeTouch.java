@@ -9,6 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndMessage;
 import com.watabou.input.PointerEvent;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Gizmo;
+import com.watabou.noosa.NinePatch;
 import com.watabou.utils.Point;
 import java.util.ArrayList;
 import rpdtest.Reflect;
@@ -77,7 +78,12 @@ public class Feedback_ChallengeTouch implements Scenario {
 		Point start = h.get(() -> window.camera().cameraToScreen(50, 130));
 		Point mid = h.get(() -> window.camera().cameraToScreen(50, 103));
 		Point end = h.get(() -> window.camera().cameraToScreen(50, 67));
-		Point outside = new Point(3, end.y);
+		// 窄屏上固定的横坐标可能正好落在边框内。选择留白较宽的一侧。
+		Point outside = h.get(() -> window.camera().y >= window.camera().x
+				? new Point(end.x, window.camera().y / 2)
+				: new Point(window.camera().x / 2, end.y));
+		h.require(h.get(() -> !Reflect.<NinePatch>get(window, "chrome")
+				.overlapsScreenPoint(outside.x, outside.y)), "触摸起点在边框外");
 		input(h, start, true);
 		input(h, mid, true);
 		input(h, end, true);

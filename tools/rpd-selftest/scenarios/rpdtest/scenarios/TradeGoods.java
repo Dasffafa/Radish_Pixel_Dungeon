@@ -38,9 +38,11 @@ public class TradeGoods implements Scenario {
 				armor.level(2);
 				armor.cursed = true;
 				armor.cursedKnown = false;
-				h.check(armor.value() == 3 * base, "固有强化等级可见，未知诅咒不泄露");
+				h.check(armor.value() == base, "售价不泄露未知强化和诅咒");
 				armor.cursedKnown = true;
-				h.check(armor.value() == 3 * base / 2, "已知诅咒折半");
+				h.check(armor.value() == base / 2, "已知诅咒折半，未鉴定等级仍隐藏");
+				armor.identify(false);
+				h.check(armor.value() == 3 * base / 2, "鉴定后计入固有强化");
 			}
 			Dungeon.gold = Dungeon.energy = 0;
 		});

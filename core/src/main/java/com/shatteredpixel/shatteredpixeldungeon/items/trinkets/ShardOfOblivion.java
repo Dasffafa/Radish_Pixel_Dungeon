@@ -30,6 +30,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Identification;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.SecondaryArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
@@ -98,22 +99,15 @@ public class ShardOfOblivion extends Trinket {
 
         @Override
         public void onSelect(Item item) {
-            boolean ready = false;
+            boolean ready = Talent.identifiesOnEquip(curUser, item);
             if (item instanceof Weapon){
-                ready = ((Weapon) item).readyToIdentify();
-                if (item.isEquipped(curUser) && curUser.pointsInTalent(Talent.ADVENTURERS_INTUITION) == 2){
-                    ready = true;
-                }
+                ready |= ((Weapon) item).readyToIdentify();
             } else if (item instanceof Armor){
-                ready = ((Armor) item).readyToIdentify();
-                if (item.isEquipped(curUser) && curUser.pointsInTalent(Talent.ARMSMASTERS_INTUITION) == 2){
-                    ready = true;
-                }
+                ready |= ((Armor) item).readyToIdentify();
+            } else if (item instanceof SecondaryArmor){
+                ready |= ((SecondaryArmor) item).readyToIdentify();
             } else if (item instanceof Ring){
-                ready = ((Ring) item).readyToIdentify();
-                if (item.isEquipped(curUser) && curUser.pointsInTalent(Talent.THIEFS_INTUITION) == 2){
-                    ready = true;
-                }
+                ready |= ((Ring) item).readyToIdentify();
             } else if (item instanceof Wand){
                 ready = ((Wand) item).readyToIdentify();
             }
@@ -172,6 +166,10 @@ public class ShardOfOblivion extends Trinket {
             wornUnIDed++;
         }
         if (Dungeon.hero.belongings.armor() != null && !Dungeon.hero.belongings.armor().isIdentified()){
+            wornUnIDed++;
+        }
+        SecondaryArmor secondary = Dungeon.hero.belongings.secondaryArmor();
+        if (secondary != null && !secondary.isIdentified()){
             wornUnIDed++;
         }
         if (Dungeon.hero.belongings.ring() != null && !Dungeon.hero.belongings.ring().isIdentified()){

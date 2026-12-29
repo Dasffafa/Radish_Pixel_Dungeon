@@ -21,41 +21,54 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 
-/**
- * 共鸣刻印（护甲）。
- * <p>
- * 平时不会显露出能量，只有同时装备了带有共鸣附魔的武器时才生效：
- * 此时护甲所能格挡的伤害提升50%。
- */
 public class Resonance extends Armor.Glyph {
 
 	private static final ItemSprite.Glowing RESONANCE = new ItemSprite.Glowing(0x66CCFF);
 
 	@Override
 	public int proc(Armor armor, Char attacker, Char defender, int damage) {
-		// 格挡提升在角色的 drRoll 中通过 isResonanceActive 判定生效
 		return damage;
 	}
 
-	/**
-	 * 共鸣是否激活：需要同时装备共鸣附魔武器与共鸣刻印护甲。
-	 */
 	public static boolean isResonanceActive(Char wearer) {
 		if (wearer == null) return false;
-		Item weapon = wearer.attackingWeapon();
-		Item armor = Char.defendingArmor(wearer);
-		Armor arm = armor instanceof Armor ? (Armor) armor : null;
-		if (weapon == null || arm == null) return false;
-		boolean weaponHasResonance = weapon instanceof Weapon
-				&& ((Weapon) weapon).enchantment instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Resonance;
-		boolean armorHasResonance = arm.glyph instanceof Resonance;
-		return weaponHasResonance && armorHasResonance;
+		Item weapon = Char.defendingWeapon(wearer);
+		return weapon instanceof Weapon
+				&& com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Resonance
+						.isResonanceActive(wearer, (Weapon) weapon);
+	}
+
+	// 只按力量惩罚后的主甲格挡加成，不能倒扣其他来源的格挡。
+	public static int bonus(Char wearer, int armorRoll) {
+		if (armorRoll <= 0 || !isResonanceActive(wearer)) return 0;
+		return Math.round(armorRoll * fraction(wearer, false));
+	}
+
+	private static float fraction(Char wearer, boolean preview) {
+		return 0.5f * ModEffects.glyphPower(wearer, preview) * wearer.sealGlyphMultiplier(Resonance.class);
+	}
+
+	@Override
+	public String desc() {
+		Hero hero = Dungeon.hero;
+		Armor armor = hero == null || hero.belongings == null ? null : hero.belongings.armor();
+		BrokenSeal seal = armor == null ? null : armor.checkSeal();
+		boolean worn = armor != null && armor.levelKnown
+				&& (armor.glyph == this || seal != null && seal.getGlyph() == this);
+		float amount = worn ? fraction(hero, true) : 0.5f;
+		return amount == 0.5f ? super.desc()
+				: Messages.get(this, "active_desc", Messages.decimalFormat("0.##", amount * 100f));
 	}
 
 	@Override

@@ -230,21 +230,20 @@ abstract public class MissileWeapon extends Weapon {
 	@Override
 	public int throwPos(Hero user, int dst) {
 
-		boolean projecting = hasEnchant(Projecting.class, user) || rollSharedBow(user, true) != null;
-
-		// Change: 4 battle mage talent: War throw (if magestaff inj Disint)
-		// date  : 2024-06-28
-		// by    : DoggingDog
-		if(user.hasTalent(Talent.WAR_THROW)){
-			MagesStaff magesStaff = Dungeon.hero.belongings.getItem(MagesStaff.class);
-			if(magesStaff != null && magesStaff.wand instanceof WandOfDisintegration){
-				projecting = true;
+		int range = 0;
+		if (hasEnchant(Projecting.class, user) || rollSharedBow(user, true) != null) {
+			range = 4;
+		} else {
+			MagesStaff staff = TacticalThrowTalen4Battlemage.equippedStaff(user);
+			if (staff != null && staff.wand instanceof WandOfDisintegration) {
+				// 穿过相邻目标至少需要两格。自带或共享的索敌附魔不受天赋降级。
+				range = 1 + user.pointsInTalent(Talent.WAR_THROW);
 			}
 		}
 
-		if (projecting
+		if (range > 0
 				&& (Dungeon.level.passable[dst] || Dungeon.level.avoid[dst] || Actor.findChar(dst) != null)
-				&& Dungeon.level.distance(user.pos, dst) <= Math.round(4 * Enchantment.genericProcChanceMultiplier(user))){
+				&& Dungeon.level.distance(user.pos, dst) <= Math.round(range * Enchantment.genericProcChanceMultiplier(user))){
 			return dst;
 		} else {
 			return super.throwPos(user, dst);
@@ -479,14 +478,9 @@ abstract public class MissileWeapon extends Weapon {
 			}
 		}
 
-		// Change: TALENT OF BATTLEMAGE:WAR_THROW(exc Distin)
-		// Data  : 2024-06-28
-		// by	 : DoggingDog
-		if(attacker == Dungeon.hero && Dungeon.hero.hasTalent(Talent.WAR_THROW)){
-			MagesStaff magesStaff = Dungeon.hero.belongings.getItem(MagesStaff.class);
-			if(magesStaff != null){
-				TacticalThrowTalen4Battlemage.onThrow(magesStaff,attacker,defender,damage);
-			}
+		if (attacker == Dungeon.hero) {
+			MagesStaff staff = TacticalThrowTalen4Battlemage.equippedStaff(Dungeon.hero);
+			if (staff != null) TacticalThrowTalen4Battlemage.onThrow(staff, attacker, defender, damage);
 		}
 
 		return super.proc(attacker, defender, damage);

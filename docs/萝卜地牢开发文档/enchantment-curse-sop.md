@@ -56,8 +56,10 @@ public class Xxx extends Weapon.Enchantment {
 | `Weapon.Enchantment.common/uncommon/rare` | 正面附魔加入对应稀有度数组 |
 | `Weapon.Enchantment.curses` | 诅咒加入数组 |
 | `ElementalStrike.effectTypes` | 仅当该附魔参与元素打击效果映射时添加；新增前检查未映射类型的处理路径 |
-| `CustomWeapon.enchPrio` | 测试自定义武器用，按测试需求维护 |
-| `TestMelee.generateEnchant` | 测试生成器，可选 |
+| `CustomWeapon.enchPrio` | 自定义武器的勾选项和结算优先级，自动追加各池中未单列的类型 |
+| `TestMelee`、`SpawnWeapon` | 两种测试生成器按池列出选项，罕见附魔按类名恢复上次选择 |
+
+逆转、求生、嫉妒已从武器罕见附魔池和自定义武器选项移除。图鉴、手册和测试生成器随池更新。护甲的求生刻印仍正常出现。保留旧武器的附魔类、文本、事件和结算，读档时不重抽。自定义武器优先读 `ench_classes`，仅有 `ench_on` 时按冻结的 `LEGACY_BITS` 还原。编辑其余选项会保留旧附魔，主动清空或重置才移除。测试生成器的旧预选项按 `RareEnchantSelection` 迁移，已退役的选项回到无附魔。用 `RetiredEnchants` 和 `RangedEnchantPool` 检查兼容性与新候选。
 
 ### 4. 本地化
 
@@ -141,6 +143,7 @@ items.armor.glyphs.xxx.desc=...
 - 踩踏等事件：静态方法加 `@SubscribeEvent(event = XxxEvent.class)`，注解处理器自动注册
 - 燃烧时长等外部交互：改对应类（如 `Burning.reignite()`）
 - 精巧纹章二级只增强当前纹章上的正面刻印。`Glyph.procChanceMultiplier` 已包含这项加成。独立结算强度时按刻印类型取 `sealGlyphMultiplier`，按等级成长时取 `Armor.procLvl()`。同种刻印只触发一次。用 `SealGlyphPower` 和 `SealGlyphEdges` 检查异种、同种、卸下与读档。
+- 共鸣武器与主甲或其纹章上的共鸣刻印配对。武器增伤和主甲额外格挡分别按 50% 乘对应的附魔或刻印强度。先扣主甲力量惩罚，再按正格挡计算。次甲、树肤和武器格挡不参与。魔免阻断配对，精巧纹章只强化格挡。检视时只统计已鉴定的奥术之戒。见 `ArcanaPair`、`ResonancePool`。
 - 邪秽、安魂对亡灵和恶魔的减伤固定为 30%，不随奥术之戒的强度变化。邪秽的察觉距离仍为两格，安魂仍免疫怨灵的攻击。
 - 狱火受到点燃时，两个点燃入口统一调用 `Brimstone.onIgnition`。每额外 50% 强度平均获得 1 点屏障，单次增加受剩余容量限制，已有更高屏障时不倒扣。参见 `BrimstonePower`。
 - 临时等级 / 力量需求：实现 `ITempLevelCurse`，检查护甲刻印与生效中的纹章刻印。护甲本身优先，同类修正只算一次。对照地面、背包和穿戴三种状态，检查格挡、力量和已鉴定的升级预览。
