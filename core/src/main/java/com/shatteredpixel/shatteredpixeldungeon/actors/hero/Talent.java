@@ -709,6 +709,8 @@ public class Talent {
 	public static final Talent MASTERSTROKE = new Talent("MASTERSTROKE", 3);
 	public static final Talent PAINTED_FEAST = new Talent("PAINTED_FEAST", 3);
 	public static final Talent INK_EROSION = new Talent("INK_EROSION", 3);
+	public static final Talent PAPER_RECOVERY = new Talent("PAPER_RECOVERY", 4);
+	public static final Talent INK_SPLASH = new Talent("INK_SPLASH", 4);
 
 	public static final Talent WONT_LOSE = new Talent("WONT_LOSE", 3);
 

@@ -20,6 +20,13 @@ import rpdtest.Scenario;
 public class PainterMaterials implements Scenario {
 	public String describe() { return "出神入化解锁顺序、背包容量、原件移走和纸不足时不扣费"; }
 
+	static void fillPack(H h) {
+		Bag bag = Dungeon.hero.belongings.backpack;
+		int empty = bag.capacity() - bag.items.size();
+		for (int i = 0; i < empty; i++) new ClothArmor().collect();
+		h.require(bag.items.size() == bag.capacity(), "没有可用空格");
+	}
+
 	public void run(H h) {
 		PainterDrawing.start(h);
 		Hero hero = h.get(() -> Dungeon.hero);
@@ -45,11 +52,7 @@ public class PainterMaterials implements Scenario {
 		h.world("原件已移出背包", () -> elixir.detachAll(hero.belongings.backpack));
 		PainterDrawing.select(h, selector, elixir);
 		h.check(h.get(() -> paper.quantity() == 11 && hero.paintedItems.isEmpty()), "选择回调重新核对原件");
-		h.world("填满普通背包", () -> {
-			Bag bag = hero.belongings.backpack;
-			for (int i = 0; i < 40 && bag.items.size() < bag.capacity(); i++) new ClothArmor().collect();
-			h.require(bag.items.size() == bag.capacity(), "没有可用空格");
-		});
+		h.world("填满普通背包", () -> fillPack(h));
 		PainterDrawing.draw(h, paper, ration);
 		h.check(h.get(() -> paper.quantity() == 11 && hero.paintedItems.isEmpty() && PainterDrawing.painting() == null),
 				"需要独立空位，收纳失败不扣纸也不记次数");

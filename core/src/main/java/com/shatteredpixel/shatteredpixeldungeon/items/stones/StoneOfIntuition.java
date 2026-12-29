@@ -72,6 +72,25 @@ public class StoneOfIntuition extends InventoryStone {
 		
 	}
 
+	// 猜测次数由英雄共享，画作是否用过则只跟随这块符石。
+	private boolean preservedPainting;
+
+	public boolean preservedPainting() {
+		return preservedPainting;
+	}
+
+	@Override
+	public void storeInBundle(Bundle bundle) {
+		super.storeInBundle(bundle);
+		if (preservedPainting) bundle.put("preserved_painting", true);
+	}
+
+	@Override
+	public void restoreFromBundle(Bundle bundle) {
+		super.restoreFromBundle(bundle);
+		preservedPainting = bundle.getBoolean("preserved_painting");
+	}
+
 	public static class IntuitionUseTracker extends Buff {
 		{ revivePersists = true; }
 
@@ -144,7 +163,6 @@ public class StoneOfIntuition extends InventoryStone {
 				@Override
 				protected void onClick() {
 					super.onClick();
-					useAnimation();
 					if (item.getClass() == curGuess){
 						if (item instanceof Ring){
 							((Ring) item).setKnown();
@@ -159,6 +177,8 @@ public class StoneOfIntuition extends InventoryStone {
 						consumeOrPreserve(false);
 						GLog.n( Messages.get(WndGuess.class, "incorrect") );
 					}
+					if (isPainting()) preservedPainting = curUser.belongings.contains(StoneOfIntuition.this);
+					useAnimation();
 					curGuess = null;
 					hide();
 				}

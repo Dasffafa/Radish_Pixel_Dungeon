@@ -129,6 +129,8 @@ if (event.isCancelled()) {
 - 投掷物在飞行前已离开背包，确认破碎、引爆或生效后用 `ItemUseEvent.consumed(user, item)`。符石落空或闪现失败时能捡回，掉进深渊的药水也没有破碎，这些情况不发布事件。
 - 需要选择目标的物品在确认并应用后触发。检查 `RegionalSupplies` 和 `RegionalConsumption`，覆盖成功、失败、取消和读档。
 
+画师的泼墨只在画作用尽时结算。第一顿留下的半份食物、猜对保留的直觉符石和嬗变失败退回的卷轴都不能触发。升级卷轴先读卷再出包，不能只靠检查背包判断。改动这些消耗顺序时运行 `PainterSplash` 和 `PainterRetained`。
+
 ## 最佳实践
 
 1. **命名**：事件用 `XxxEvent` 格式，字段用 getter 暴露。

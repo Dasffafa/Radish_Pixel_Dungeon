@@ -21,6 +21,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScrol
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.InventoryStone;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfDisarming;
+import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfIntuition;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -36,6 +37,7 @@ public class MagicPaper extends Item {
 
 	public static final String AC_PAINT = "PAINT";
 	public static final String AC_RATION = "RATION";
+	public static final String AC_ERASE = "ERASE";
 
 	{
 		image = ItemSpriteSheet.MAGIC_PAPER;
@@ -109,6 +111,30 @@ public class MagicPaper extends Item {
 				if (item != null) paint(hero, item);
 			}
 		});
+	}
+
+	static int recoverable(Hero hero, Item item) {
+		if (hero == null || !item.isPainting() || !hero.hasSubClass(HeroSubClasses.PAINTER)) return 0;
+		// 直接临摹半份食物仍是新画，吃过一半的画作则不能再换纸。
+		if (item instanceof HalfFood && ((HalfFood) item).original().isPainting()) return 0;
+		if (item instanceof StoneOfIntuition && ((StoneOfIntuition) item).preservedPainting()) return 0;
+		return hero.pointsInTalent(Talent.PAPER_RECOVERY);
+	}
+
+	static void erase(Hero hero, Item item) {
+		int sheets = recoverable(hero, item);
+		if (sheets <= 0 || !hero.belongings.backpack.contains(item)) return;
+
+		item.detachAll(hero.belongings.backpack);
+		Item paper = new MagicPaper().quantity(sheets);
+		if (!paper.collect(hero.belongings.backpack)) {
+			Dungeon.level.drop(paper, hero.pos).sprite.drop();
+		}
+		updateQuickslot();
+		GLog.p(Messages.get(MagicPaper.class, "erased", sheets));
+		hero.busy();
+		hero.spend(1f);
+		hero.sprite.operate(hero.pos);
 	}
 
 	static boolean hasPainting(Hero hero, Item except) {

@@ -60,9 +60,9 @@ public class ScrollOfRemoveCurse extends InventoryScroll {
 			}
 		}
 		if (spirit != null){
+			if (!anonymous) detach(curUser.belongings.backpack);
 			identify();
 			Sample.INSTANCE.play( Assets.Sounds.READ );
-			readAnimation();
 
 			new Flare( 6, 32 ).show( curUser.sprite, 2f );
 
@@ -72,6 +72,7 @@ public class ScrollOfRemoveCurse extends InventoryScroll {
 
 			GLog.p(Messages.get(this, "spirit"));
 			spirit.cleanse();
+			readAnimation();
 		} else {
 			super.doRead();
 		}

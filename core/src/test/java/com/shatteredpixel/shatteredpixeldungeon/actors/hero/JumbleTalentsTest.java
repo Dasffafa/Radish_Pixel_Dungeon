@@ -158,6 +158,46 @@ public class JumbleTalentsTest {
 	}
 
 	@Test
+	public void missingImpTalentsBlockNewPairsButPreserveLegacySlots() {
+		Hero previous = Dungeon.hero;
+		Random.pushGenerator(70454);
+		try {
+			for (int count = 0; count <= 1; count++) {
+				Hero hero = Dungeon.hero = new Hero();
+				hero.heroClass = HeroClasses.JUMBLE;
+				hero.subClass = HeroSubClasses.JUMBLE;
+				hero.powerOfImp = true;
+				Talent[] left = count == 0 ? new Talent[0] : new Talent[]{Talent.INK_SPLASH};
+				HeroSubClass first = new HeroSubClass("LEGACY_FIRST", null) {
+					@Override public Talent[] subclassT3() { return HeroSubClasses.PAINTER.subclassT3(); }
+					@Override public Talent[] subclassT4() { return left; }
+				};
+				HeroSubClass second = new HeroSubClass("LEGACY_SECOND", null) {
+					@Override public Talent[] subclassT3() { return HeroSubClasses.DEAD_KNIGHT.subclassT3(); }
+					@Override public Talent[] subclassT4() { return new Talent[0]; }
+				};
+				hero.jumbleFirst = first;
+				hero.jumbleSecond = second;
+				JumbleTalents.initClass(hero);
+				assertFalse(JumbleTalents.eligibleNewPair(hero, first, second));
+				JumbleTalents.initImp(hero);
+				assertEquals(5, hero.talents.get(3).size());
+				assertEquals(count == 1, hero.talents.get(3).containsKey(Talent.INK_SPLASH));
+				Talent locked = hero.talents.get(3).keySet().toArray(new Talent[0])[3];
+				JumbleTalents.lockTalent(hero, 3, locked);
+				JumbleTalents.metamorph(hero);
+				assertSame(first, hero.jumbleFirst);
+				assertSame(second, hero.jumbleSecond);
+				assertEquals(5, hero.talents.get(3).size());
+				assertSame(locked, hero.talents.get(3).keySet().toArray(new Talent[0])[3]);
+			}
+		} finally {
+			Random.popGenerator();
+			Dungeon.hero = previous;
+		}
+	}
+
+	@Test
 	public void allEligibleSubclassPairsKeepBothPoolsAndLocks() {
 		ArrayList<HeroSubClass> pool = new ArrayList<>();
 		for (HeroClass cls : HeroClasses.ALL) {
@@ -169,7 +209,6 @@ public class JumbleTalentsTest {
 		}
 		Hero previous = Dungeon.hero;
 		int checked = 0;
-		int rejected = 0;
 		Random.pushGenerator(70453);
 		try {
 			for (int i = 0; i < pool.size(); i++) {
@@ -191,8 +230,8 @@ public class JumbleTalentsTest {
 					JumbleTalents.initClass(hero);
 					boolean eligible = JumbleTalents.eligibleNewPair(hero, hero.jumbleFirst, hero.jumbleSecond);
 					assertEquals(pair, tier4.size() >= 2, eligible);
-					if (eligible) checked++;
-					else rejected++;
+					assertTrue(pair, eligible);
+					checked++;
 
 					// 旧档已经选定的身份即使不在新局候选中，也必须能保留、锁定和重抽。
 					assertTrue(pair, JumbleTalents.canRollWithReplacement(hero, null, null));
@@ -217,9 +256,7 @@ public class JumbleTalentsTest {
 				}
 			}
 			assertTrue(pool.size() >= 2);
-			assertTrue(checked > 0);
-			assertTrue(rejected > 0);
-			assertEquals(pool.size() * (pool.size() - 1) / 2, checked + rejected);
+			assertEquals(pool.size() * (pool.size() - 1) / 2, checked);
 		} finally {
 			Dungeon.hero = previous;
 			Random.popGenerator();

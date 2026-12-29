@@ -141,6 +141,7 @@ public class Item implements Bundlable {
 		ArrayList<String> actions = new ArrayList<>();
 		if (!painted) actions.add( AC_DROP );
 		if (!painted || MagicPaper.canThrowPainting(this)) actions.add( AC_THROW );
+		if (painted && MagicPaper.recoverable(hero, this) > 0) actions.add(MagicPaper.AC_ERASE);
 		return actions;
 	}
 
@@ -264,7 +265,9 @@ public class Item implements Bundlable {
 			}
 		}
 		
-		if (action.equals( AC_DROP )) {
+		if (painted && MagicPaper.AC_ERASE.equals(action)) {
+			MagicPaper.erase(hero, this);
+		} else if (action.equals( AC_DROP )) {
 			
 			if (hero.belongings.backpack.contains(this) || isEquipped(hero)) {
 				doDrop(hero);
@@ -699,7 +702,12 @@ public class Item implements Bundlable {
 			return Messages.getSnakeBiteItemDescription();
 		}
 		String info = info();
-		if (painted) info = Messages.get(MagicPaper.class, "note") + "\n\n" + info;
+		if (painted) {
+			int sheets = MagicPaper.recoverable(hero, this);
+			String note = sheets > 0 ? Messages.get(MagicPaper.class, "erase_note", sheets)
+					: Messages.get(MagicPaper.class, "note");
+			info = note + "\n\n" + info;
+		}
 		HeroClass owner = classSpecificOwner();
 		return owner == null ? info : Messages.get(Item.class, "class_specific", info, owner.title());
 	}
