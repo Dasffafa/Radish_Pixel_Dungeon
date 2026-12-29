@@ -54,6 +54,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.SpiritHawk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bestiary;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.BreakBallEntity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -815,12 +816,22 @@ public abstract class Level implements Bundlable {
 		}
 	}
 
+	// 落地的破坏球由实体持有，清场时需与地上的物品一起保留。
+	protected static void preserveBreakBall(Mob mob, Collection<Item> items) {
+		if (!(mob instanceof BreakBallEntity) || !mob.isAlive()) return;
+		BreakBallEntity ball = (BreakBallEntity) mob;
+		if (!ball.isBrokenAfterFlight() && ball.getSourceItem() != null) {
+			items.add(ball.getSourceItem());
+		}
+	}
+
 	public ArrayList<Item> getItemsToPreserveFromSealedResurrect(){
 		ArrayList<Item> items = new ArrayList<>();
 		for (Heap h : heaps.valueList()){
 			if (h.type == Heap.Type.HEAP) items.addAll(h.items);
 		}
 		for (Mob m : mobs){
+			preserveBreakBall(m, items);
 			for (PinCushion b : m.buffs(PinCushion.class)){
 				items.addAll(b.getStuckItems());
 			}

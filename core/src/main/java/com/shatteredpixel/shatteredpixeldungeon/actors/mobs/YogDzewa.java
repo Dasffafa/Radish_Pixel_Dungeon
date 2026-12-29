@@ -453,6 +453,8 @@ public class YogDzewa extends Mob implements IncomingDamageModifier {
 		int dmgTaken = preHP - HP;
 
 		if (dmgTaken > 0) {
+			// 先补回跨阶段这一击的时间。拳头出现后本体会进入无敌。
+			LockedFloor.extendRegen(dmgTaken / (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 3f : 2f));
 			float advance = dmgTaken / (extended ? 20f : 10f);
 			// 不把一次重击积成连续几轮的负冷却，终局主动召唤的那一批除外。
 			abilityCooldown -= extended ? Math.min(Math.max(0, abilityCooldown), advance) : advance;
@@ -477,14 +479,6 @@ public class YogDzewa extends Mob implements IncomingDamageModifier {
 			}
 
 		}
-
-		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
-		Object src = info.getSource();
-		if (lock != null && src != null && !isImmune(src.getClass()) && !isInvulnerable(src.getClass())){
-			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(dmgTaken/3f);
-			else                                                    lock.addTime(dmgTaken/2f);
-		}
-
 	}
 
 	public void addFist(YogFist fist){

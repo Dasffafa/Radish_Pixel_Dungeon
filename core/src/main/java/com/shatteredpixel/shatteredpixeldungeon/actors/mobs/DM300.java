@@ -492,15 +492,6 @@ public class DM300 extends Mob {
 			return;
 		}
 
-		int dmgTaken = preHP - HP;
-		if (dmgTaken > 0) {
-			LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
-			if (lock != null && !isImmune(src.getClass()) && !isInvulnerable(src.getClass())){
-				if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(dmgTaken/2f);
-				else                                                    lock.addTime(dmgTaken);
-			}
-		}
-
 		int threshold;
 		if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)){
 			threshold = HT / 4 * (3 - pylonsActivated);
@@ -512,6 +503,7 @@ public class DM300 extends Mob {
 			HP = threshold;
 			supercharge();
 		}
+		LockedFloor.extendRegen((preHP - HP) * (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 0.5f : 1f));
 
 	}
 

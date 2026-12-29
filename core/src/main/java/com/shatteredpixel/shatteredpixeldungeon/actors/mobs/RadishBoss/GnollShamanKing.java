@@ -182,13 +182,10 @@ public class GnollShamanKing extends Mob implements Callback {
 
     @Override
     public void damage(DamageInfo info) {
+        int before = HP;
         super.damage(GnollKing.withToughness(this, info));
         checkFirstHalfHealthTrigger();
-        LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
-        if (lock != null && !isImmune(info.getSource().getClass()) && !isInvulnerable(info.getSource().getClass())){
-            lock.addTime(info.getDamage()*1f);
-        }
-
+        LockedFloor.extendRegen(before - HP);
     }
 
     private void checkFirstHalfHealthTrigger() {

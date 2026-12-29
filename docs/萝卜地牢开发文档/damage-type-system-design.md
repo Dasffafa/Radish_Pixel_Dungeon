@@ -182,7 +182,7 @@ DamageInfo info = DamageInfo.physical(10, hero, sword);
 info.addFlatModifier(5, "天赋：猎杀直觉")
     .addDirectMultModifier(1.2f, "弱点攻击");
 int finalDamage = info.getDamage();  // (10+5) × 1.2 = 18
-DamagePipeline.apply(enemy, info);
+enemy.damage(info);
 ```
 
 ### 4.2 叠加乘区 vs 直接乘算
@@ -228,13 +228,13 @@ public void act() {
     if (target.buff(Vulnerable.class) != null) {
         info.addDirectMultModifier(1.33f, "易伤");
     }
-    DamagePipeline.apply(target, info);
+    target.damage(info);
 }
 ```
 
 ## 五、Char.java 集成
 
-推荐以 `DamageInfo` 显式携带类型和来源，再交由 `DamagePipeline.apply(target, info)` 处理。旧式 `damage(int, Object)` 入口仅为兼容遗留调用保留；新代码不要依赖来源对象推断伤害类型。
+用 `DamageInfo` 显式携带类型和来源，调用 `target.damage(info)`。由角色自己的受伤逻辑进入 `DamagePipeline`。外部命中直接调用管线会跳过首领的阶段锁血、延迟扣血与背水一战。破坏球碰撞保留独立的物理伤害来源，见 `BallBoss`。
 
 ## 六、与事件系统的配合
 

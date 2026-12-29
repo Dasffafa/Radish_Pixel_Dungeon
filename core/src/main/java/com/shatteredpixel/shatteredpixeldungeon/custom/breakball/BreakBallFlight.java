@@ -7,7 +7,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.BreakBallEntity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
-import com.shatteredpixel.shatteredpixeldungeon.damage.DamagePipeline;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -166,8 +165,7 @@ public class BreakBallFlight extends Actor {
 		// 碰撞伤害与动量（质量 × 速度）成正比
 		float massFactor = entity.mass() / BreakBallBallistics.REF_MASS;
 		int dmg = Math.max( 1, Math.round( MAX_IMPACT_DAMAGE * massFactor * (speed / FULL_SPEED) ) );
-		DamagePipeline.apply( ch, new DamageInfo( dmg, DamageType.PHYSICAL, null, null,
-				new BreakBallImpact() ) );
+		ch.damage( DamageInfo.of( dmg, DamageType.PHYSICAL, new BreakBallImpact() ) );
 
 		if ( ch instanceof Mob && ch.isAlive() ) {
 			((Mob) ch).aggro( entity );

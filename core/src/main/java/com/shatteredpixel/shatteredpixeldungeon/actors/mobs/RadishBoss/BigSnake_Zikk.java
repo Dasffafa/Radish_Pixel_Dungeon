@@ -144,12 +144,9 @@ public class BigSnake_Zikk extends Mob {
             BossHealthBar.assignBoss( this );
             Dungeon.level.seal();
         }
+        int before = HP;
         super.damage(info);
-        LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
-        if (lock != null && !isImmune(info.getSource().getClass()) && !isInvulnerable(info.getSource().getClass())){
-            if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(info.getDamage());
-            else                                                    lock.addTime(info.getDamage()*1.5f);
-        }
+        LockedFloor.extendRegen((before - HP) * (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 1f : 1.5f));
     }
 
     @Override

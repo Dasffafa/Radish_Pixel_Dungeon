@@ -266,11 +266,9 @@ public class GnollKing extends Mob implements Mob.MovingWarning {
 
         @Override
         public void damage(DamageInfo info) {
+            int before = HP;
             super.damage(info);
-            LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
-            if (lock != null && !isImmune(info.getSource().getClass()) && !isInvulnerable(info.getSource().getClass())){
-                lock.addTime(info.getDamage()*1.25f);
-            }
+            LockedFloor.extendRegen((before - HP) * 1.25f);
         }
 
         @Override
@@ -604,13 +602,10 @@ public class GnollKing extends Mob implements Mob.MovingWarning {
 
     @Override
     public void damage(DamageInfo info) {
+        int before = HP;
         super.damage(withToughness(this, info));
         checkFirstHalfHealthTrigger();
-
-        LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
-        if (lock != null && !isImmune(info.getSource().getClass()) && !isInvulnerable(info.getSource().getClass())){
-            lock.addTime(info.getDamage()*1.5f);
-        }
+        LockedFloor.extendRegen((before - HP) * 1.5f);
     }
 
     // 坚韧仍在护甲前结算。攻击者和来源都不能区分同一角色打出的物理与魔法伤害。

@@ -212,14 +212,12 @@ public abstract class YogFist extends Mob {
 	public void damage(DamageInfo info) {
 		int preHP = HP;
 		super.damage(info);
-		int dmgTaken = preHP - HP;
-
-		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
-		if (dmgTaken > 0 && lock != null && !isImmune(info.getSource().getClass()) && !isInvulnerable(info.getSource().getClass())){
-			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(dmgTaken/4f);
-			else                                                    lock.addTime(dmgTaken/2f);
-		}
+		afterFistHit(preHP);
+		LockedFloor.extendRegen((preHP - HP) / (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 4f : 2f));
 	}
+
+	// 辉耀与暗影之拳先处理半血撤退，再结算实际扣血。
+	protected void afterFistHit(int beforeHP) {}
 
 	protected abstract void zap();
 
@@ -582,9 +580,7 @@ public abstract class YogFist extends Mob {
 		}
 
 		@Override
-		public void damage(DamageInfo info) {
-			int beforeHP = HP;
-			super.damage(info);
+		protected void afterFistHit(int beforeHP) {
 			if (isAlive() && beforeHP > HT/2 && HP < HT/2){
 				HP = HT/2;
 				Buff.prolong( Dungeon.hero, Blindness.class, Blindness.DURATION*1.5f );
@@ -643,9 +639,7 @@ public abstract class YogFist extends Mob {
 		}
 
 		@Override
-		public void damage(DamageInfo info) {
-			int beforeHP = HP;
-			super.damage(info);
+		protected void afterFistHit(int beforeHP) {
 			if (isAlive() && beforeHP > HT/2 && HP < HT/2){
 				HP = HT/2;
 				Light l = Dungeon.hero.buff(Light.class);

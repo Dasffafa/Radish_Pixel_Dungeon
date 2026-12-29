@@ -200,18 +200,14 @@ public class Pylon extends Mob {
 	@Override
 	public void damage(DamageInfo info) {
 		int dmg = info.getDamage();
-		Object src = info.getSource();
 		if (dmg >= 15 && !info.ignoresDamageLimits()){
 			//takes 15/16/17/18/19/20 dmg at 15/17/20/24/29/36 incoming dmg
 			dmg = 14 + (int)(Math.sqrt(8*(dmg - 14) + 1) - 1)/2;
 		}
 
-		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
-		if (lock != null && !isImmune(src.getClass()) && !isInvulnerable(src.getClass())){
-			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(dmg/2f);
-			else                                                    lock.addTime(dmg);
-		}
+		int before = HP;
 		super.damage(info.withResolvedDamage(dmg));
+		LockedFloor.extendRegen((before - HP) * (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 0.5f : 1f));
 	}
 
 	@Override

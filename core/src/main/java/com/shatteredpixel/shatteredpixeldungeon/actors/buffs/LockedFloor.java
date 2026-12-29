@@ -46,6 +46,13 @@ public class LockedFloor extends Buff {
 		return true;
 	}
 
+	// 首领在各自的锁血、延迟扣血或破盾结算完成后换算回合。
+	public static void extendRegen(float turns) {
+		if (turns <= 0 || Dungeon.hero == null) return;
+		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
+		if (lock != null) lock.addTime(turns);
+	}
+
 	public void addTime(float time){
 		left += time;
 		left = Math.min(left, 50); //cannot build to more than 50

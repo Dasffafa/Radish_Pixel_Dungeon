@@ -118,6 +118,7 @@ public class DwarfKing extends Mob {
 	private int summonsMade = 0;
 	private boolean rituals = true;
 	private boolean defeated;
+	private boolean resolvingHit;
 
 	private float summonCooldown = 0;
 	private float abilityCooldown = 0;
@@ -511,7 +512,8 @@ public class DwarfKing extends Mob {
 		Object src = info.getSource();
 		checkThroneChallenge(info);
 
-		if (isInvulnerable(src.getClass())){
+		// 分摊伤害可能炸死与国王联结的骷髅，骨爆回击仍属于本次结算。
+		if (isInvulnerable(src.getClass()) || resolvingHit) {
 			super.damage(info);
 			return;
 		} else if (phase == 3 && !(src instanceof Viscosity.DeferedDamage)){
@@ -524,12 +526,11 @@ public class DwarfKing extends Mob {
 			return;
 		}
 		int preHP = HP;
-		super.damage(info);
-
-		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
-		if (lock != null && !isImmune(src.getClass()) && !isInvulnerable(src.getClass())){
-			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(dmg/5f);
-			else                                                    lock.addTime(dmg/3f);
+		resolvingHit = phase == 1;
+		try {
+			super.damage(info);
+		} finally {
+			resolvingHit = false;
 		}
 
 		if (phase == 1) {
@@ -572,6 +573,11 @@ public class DwarfKing extends Mob {
 		} else if (phase == 3 && preHP > 20 && HP < 20){
 			yell( Messages.get(this, "losing") );
 		}
+		extendRegen(preHP - HP);
+	}
+
+	private static void extendRegen(int lost) {
+		LockedFloor.extendRegen(lost / (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 5f : 3f));
 	}
 
 	// 爪牙数固定，国王的装备、生命上限与普通护盾都不参与波次结算。
@@ -590,8 +596,7 @@ public class DwarfKing extends Mob {
 		if (ward != null) {
 			int lost = SHIELD_PER_SUBJECT - ward.absorbDamage(SHIELD_PER_SUBJECT);
 			sprite.showStatus(CharSprite.WARNING, Integer.toString(lost));
-			LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
-			if (lock != null) lock.addTime(lost / (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 5f : 3f));
+			extendRegen(lost);
 		}
 		if (waveShield() == 0) enrage();
 	}

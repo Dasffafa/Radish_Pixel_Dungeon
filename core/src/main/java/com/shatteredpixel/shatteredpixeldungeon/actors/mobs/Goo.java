@@ -127,13 +127,13 @@ public class Goo extends Mob {
 			sprite.idle();
 		}
 
-		if (Dungeon.level.water[pos] && heal(healInc, Dungeon.level.heroFOV[pos]) > 0) {
+		int healed = Dungeon.level.water[pos] ? heal(healInc, Dungeon.level.heroFOV[pos]) : 0;
+		if (healed > 0) {
 			Statistics.qualifiedForBossChallengeBadge = false;
 
 			LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
 			if (lock != null){
-				if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.removeTime(healInc);
-				else                                                    lock.removeTime(healInc*1.5f);
+				lock.removeTime(healed * (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 1f : 1.5f));
 			}
 
 			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) && healInc < 3) {
@@ -306,6 +306,7 @@ public class Goo extends Mob {
 			BossHealthBar.assignBoss( this );
 			Dungeon.level.seal();
 		}
+		int before = HP;
 		boolean bleeding = (HP*2 <= HT);
 		super.damage(info);
 		if ((HP*2 <= HT) && !bleeding){
@@ -318,13 +319,7 @@ public class Goo extends Mob {
 			}
 			yell(Messages.get(this, "gluuurp"));
 		}
-		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
-		Object src = info.getSource();
-		int dmg = info.getDamage();
-		if (lock != null && src != null && !isImmune(src.getClass()) && !isInvulnerable(src.getClass())){
-			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(dmg);
-			else                                                    lock.addTime(dmg*1.5f);
-		}
+		LockedFloor.extendRegen((before - HP) * (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 1f : 1.5f));
 	}
 
 	@Override

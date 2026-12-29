@@ -367,6 +367,7 @@ public class PrisonBossLevel extends Level {
 		
 		for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])){
 			if (mob != tengu && (safeArea == null || !safeArea.inside(cellToPoint(mob.pos)))){
+				preserveBreakBall(mob, storedItems);
 				mob.destroy();
 				if (mob.sprite != null)
 					mob.sprite.killAndErase();

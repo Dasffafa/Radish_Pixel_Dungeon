@@ -1,6 +1,8 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.TestArenaLevel;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
@@ -8,6 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.watabou.utils.PathFinder;
 import rpdtest.H;
+import rpdtest.Reflect;
 import rpdtest.Scenario;
 
 public class FistEscape implements Scenario {
@@ -41,10 +44,13 @@ public class FistEscape implements Scenario {
 			if (blocked) {
 				for (int offset : PathFinder.NEIGHBOURS9) Level.set(level.exit() + offset, Terrain.WALL);
 			}
+			LockedFloor lock = Buff.affect(Dungeon.hero, LockedFloor.class);
+			Reflect.set(lock, "left", 0f);
+			if (!blocked) fist.HP = fist.HT / 2 + 1;
 			boolean stopped = false;
 			try {
 				level.limit = true;
-				fist.damage(DamageInfo.trueDamage(fist.HT/2 + 1, Dungeon.hero));
+				fist.damage(DamageInfo.trueDamage(blocked ? fist.HT/2 + 1 : 12, Dungeon.hero));
 			} catch (RepeatedSearch loop) {
 				stopped = true;
 			} finally {
@@ -55,6 +61,7 @@ public class FistEscape implements Scenario {
 			if (blocked) {
 				h.check(fist.pos == start, "无落点时留在原地");
 			} else {
+				h.check((float) Reflect.get(lock, "left") == 0.5f, "半血撤退只补实际损失的一点生命");
 				h.check(fist.pos != start && !level.heroFOV[fist.pos] && level.passable[fist.pos]
 						&& PathFinder.getStep(fist.pos, level.exit(), level.passable) != -1, "正常逃到视野外且能走回出口");
 			}
