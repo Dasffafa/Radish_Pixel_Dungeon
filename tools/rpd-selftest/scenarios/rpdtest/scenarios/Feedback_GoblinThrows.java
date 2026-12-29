@@ -4,12 +4,17 @@ import com.badlogic.gdx.audio.Sound;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MonkEnergy.MonkAbility.Focus;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Goblin;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.GoblinRider;
 import com.shatteredpixel.shatteredpixeldungeon.events.EventManager;
 import com.shatteredpixel.shatteredpixeldungeon.events.HitCheckEvent;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MissileSprite;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.FishingSpear;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingStone;
 import com.watabou.noosa.Gizmo;
 import com.watabou.noosa.audio.Sample;
 import rpdtest.Reflect;
@@ -37,7 +42,7 @@ public class Feedback_GoblinThrows implements Scenario {
 	private static void aim(HitCheckEvent event) {
 		if (!(event.getAttacker() instanceof Goblin)) return;
 		if (flight != null && flight.alive) order.add("未落地");
-		order.add("判定");
+		order.add(event.isMagic() ? "法术判定" : "判定");
 		rolls++;
 		if (forceHit) event.forceHit();
 		else event.forceMiss();
@@ -112,5 +117,15 @@ public class Feedback_GoblinThrows implements Scenario {
 				Reflect.set(Sample.INSTANCE, "enabled", enabled);
 			});
 		}
+		h.world("不强制结果时，武僧凝神可以招架石块和投矛", () -> {
+			for (Goblin attacker : new Goblin[]{goblin, rider}) {
+				Buff.prolong(Dungeon.hero, Focus.FocusBuff.class, 30f);
+				MissileWeapon projectile = attacker == rider ? new FishingSpear() : new ThrowingStone();
+				boolean hit = Reflect.call(attacker, "projectileHit",
+						new Class<?>[]{Char.class, MissileWeapon.class}, Dungeon.hero, projectile);
+				h.check(!hit && Dungeon.hero.buff(Focus.FocusBuff.class) == null,
+						projectile.name() + "触发并消耗一次凝神");
+			}
+		});
 	}
 }

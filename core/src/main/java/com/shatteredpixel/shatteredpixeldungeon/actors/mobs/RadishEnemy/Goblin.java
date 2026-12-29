@@ -89,7 +89,8 @@ public class Goblin extends Mob {
     }
 
     protected boolean projectileHit(Char target, MissileWeapon projectile) {
-        boolean hit = hit(this, target, true);
+        // 石块和骑手的投矛都是物理投掷，使用普通命中倍率，允许凝神招架。
+        boolean hit = hit(this, target, false);
         if ((sprite != null && sprite.visible) || (target.sprite != null && target.sprite.visible)) {
             if (hit) projectile.hitSound(1f);
             else Sample.INSTANCE.play(Assets.Sounds.MISS);
