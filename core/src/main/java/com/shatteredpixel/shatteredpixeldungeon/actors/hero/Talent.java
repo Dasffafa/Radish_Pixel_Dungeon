@@ -460,6 +460,9 @@ public class Talent {
 
 	public static final Talent SEER_SHOT = new Talent("SEER_SHOT", 3);
 
+	public static final Talent REGROUP = new Talent("REGROUP", 4);
+	public static final Talent GUARDING_ROOTS = new Talent("GUARDING_ROOTS", 4);
+
 	public static final Talent BRISK_PACE = new Talent("BRISK_PACE", 4);
 
 	public static final Talent PHASE_FILLING = new Talent("PHASE_FILLING", 4);
@@ -933,6 +936,14 @@ public class Talent {
 		public String icon() { return BuffIndicator.TIME; }
 		public void tintIcon(Image icon) { icon.hardlight(0.75f, 0f, 0f); }
 	};
+
+	public static class RegroupCooldown extends FlavourBuff {
+		{ actPriority = HERO_PRIO + 1; }
+		@Override public float visualcooldown() { return cooldown(); }
+		@Override public String iconTextDisplay() { return Integer.toString((int)Math.ceil(visualcooldown())); }
+		@Override public String icon() { return BuffIndicator.TIME; }
+		@Override public void tintIcon(Image icon) { icon.hardlight(0x97CB57); }
+	}
 
 	public static class SecondStepCooldown extends FlavourBuff {
 		@Override public String icon() { return BuffIndicator.TIME; }

@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.definition.subclasses.Druid;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -12,7 +13,9 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.HeroIcon;
 import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
+import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
+import com.shatteredpixel.shatteredpixeldungeon.ui.TalentIcon;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.ColorBlock;
@@ -133,7 +136,49 @@ public class WndDruidSkills extends Window {
 			}
 		}
 
-		resize( WIDTH, top + BTN_SIZE );
+		int bottom = top + BTN_SIZE;
+		if (Dungeon.hero.hasTalent( Talent.REGROUP )) {
+			Talent.RegroupCooldown cd = Dungeon.hero.buff( Talent.RegroupCooldown.class );
+			String label = Messages.titleCase( Talent.REGROUP.title() );
+			if (!info && cd != null) label += " (" + cd.iconTextDisplay() + ")";
+			RedButton recall = new RedButton( label ) {
+				@Override
+				protected void onClick() {
+					if (info || cd != null) {
+						showTalent();
+						return;
+					}
+					hide();
+					Hero hero = Dungeon.hero;
+					if (Druid.regroup( hero )) {
+						hero.sprite.operate( hero.pos );
+						hero.spendAndNext( 1f );
+					} else {
+						GLog.i( Messages.get( WndDruidSkills.this, "no_regroup" ) );
+					}
+				}
+
+				@Override
+				protected boolean onLongClick() {
+					showTalent();
+					return true;
+				}
+
+				@Override
+				protected void onRightClick() {
+					showTalent();
+				}
+
+				private void showTalent() {
+					GameScene.show( new WndInfoTalent( Talent.REGROUP, Dungeon.hero.pointsInTalent( Talent.REGROUP ), null ) );
+				}
+			};
+			recall.icon( new TalentIcon( Talent.REGROUP ) );
+			recall.setRect( 0, bottom + 4, WIDTH, BTN_SIZE );
+			add( recall );
+			bottom = (int) recall.bottom();
+		}
+		resize( WIDTH, bottom );
 
 		if (SPDSettings.interfaceSize() != 2) {
 			offset( 0, (int) (GameScene.uiCamera.height / 2 - 30 - height / 2) );

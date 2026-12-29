@@ -6,6 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
@@ -24,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -63,7 +65,7 @@ public class Druid extends HeroSubClass {
 
 	@Override
 	public Talent[] subclassT4() {
-		return new Talent[]{ Talent.BRISK_PACE, Talent.PHASE_FILLING };
+		return new Talent[]{ Talent.REGROUP, Talent.GUARDING_ROOTS };
 	}
 
 	// ===== 自然能量 =====
@@ -122,6 +124,73 @@ public class Druid extends HeroSubClass {
 	}
 
 	// ===== 召唤动物 =====
+
+	private static boolean isAnimal( Char ch ) {
+		return ch instanceof DruidBoar || ch instanceof DruidWolf || ch instanceof DruidBear;
+	}
+
+	private static final int[] REGROUP_COOLDOWNS = {36, 24, 16, 10};
+
+	public static boolean regroup( Hero hero ) {
+		int rank = hero.pointsInTalent( Talent.REGROUP );
+		if (rank == 0 || !hero.hasSubClass( HeroSubClasses.DRUID ) || !hero.isAlive()
+				|| hero.buff( Talent.RegroupCooldown.class ) != null) return false;
+
+		ArrayList<Mob> animals = new ArrayList<>();
+		for (Mob mob : Dungeon.level.mobs) {
+			if (isAnimal( mob ) && mob.isAlive() && mob.alignment == Char.Alignment.ALLY
+					&& !Dungeon.level.adjacent( hero.pos, mob.pos ) && !ScrollOfTeleportation.blocksExternalTeleport( mob )) {
+				animals.add( mob );
+			}
+		}
+		if (animals.isEmpty()) return false;
+		// 空地有限时优先召回离得最远的伙伴。
+		animals.sort( (a, b) -> {
+			int distance = Integer.compare( hero.distance( b ), hero.distance( a ) );
+			return distance != 0 ? distance : Integer.compare( a.pos, b.pos );
+		} );
+		boolean moved = false;
+		ArrayList<Mob> none = new ArrayList<>();
+		for (int offset : PathFinder.NEIGHBOURS8) {
+			if (animals.isEmpty()) break;
+			int cell = hero.pos + offset;
+			if (!Dungeon.level.insideMap( cell ) || !Dungeon.level.passable[cell] || Dungeon.level.solid[cell]
+					|| Dungeon.level.avoid[cell] || Dungeon.level.pit[cell] || Dungeon.level.traps.get( cell ) != null
+					|| Dungeon.level.plants.get( cell ) != null || Dungeon.level.map[cell] == Terrain.DOOR
+					|| !isVacant( cell, none )) continue;
+			for (int i = 0; i < animals.size(); i++) {
+				Mob mob = animals.get( i );
+				if (Char.hasProp( mob, Char.Property.LARGE ) && !Dungeon.level.openSpace[cell]) continue;
+				ScrollOfTeleportation.appear( mob, cell );
+				animals.remove( i );
+				moved = true;
+				break;
+			}
+		}
+		if (!moved) return false;
+		Buff.affect( hero, Talent.RegroupCooldown.class, REGROUP_COOLDOWNS[rank - 1] );
+		return true;
+	}
+
+	private static void guardCompanion( Hero hero ) {
+		int rank = hero.pointsInTalent( Talent.GUARDING_ROOTS );
+		if (rank == 0 || !hero.isAlive()) return;
+		Mob target = null;
+		for (Mob mob : Dungeon.level.mobs) {
+			// 橡木智者免疫伤害，也不能获得护盾。
+			if (!isAnimal( mob ) && !(mob instanceof DruidVines) && !(mob instanceof DruidSunflower)) continue;
+			if (mob.alignment != Char.Alignment.ALLY || !mob.isAlive() || mob.HT <= 0 || !Dungeon.level.heroFOV[mob.pos]) continue;
+			if (target == null) {
+				target = mob;
+				continue;
+			}
+			int ratio = Long.compare( (long) mob.HP * target.HT, (long) target.HP * mob.HT );
+			if (ratio < 0 || (ratio == 0 && mob.pos < target.pos)) target = mob;
+		}
+		if (target == null) return;
+		Barrier shield = Buff.affect( target, Barrier.class );
+		if (shield != null && shield.shielding() < 2 * rank) shield.setShieldAndShow( 2 * rank );
+	}
 
 	private static float animalPower( Hero hero ) {
 		return hero.pointsInTalent( Talent.ANIMAL_COMPANION ) >= 1 ? 1.25f : 1f;
@@ -183,7 +252,7 @@ public class Druid extends HeroSubClass {
 			int allowed = Math.max( 1, hero.pointsInTalent( Talent.ANIMAL_COMPANION ) );
 			java.util.HashSet<Class<?>> others = new java.util.HashSet<>();
 			for (Char ch : Actor.chars()) {
-				if (!(ch instanceof DruidBoar || ch instanceof DruidWolf || ch instanceof DruidBear)
+				if (!isAnimal( ch )
 						|| !ch.isAlive()) continue;
 				if (ch.getClass() != type) others.add( ch.getClass() );
 				if (replaced != null) replaced.add( (Mob) ch );
@@ -355,6 +424,7 @@ public class Druid extends HeroSubClass {
 			return false;
 		}
 		Buff.affect( hero, EnchantArrow.class, 20f );
+		guardCompanion( hero );
 		return true;
 	}
 
@@ -386,6 +456,7 @@ public class Druid extends HeroSubClass {
 		com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter.get( hero.pos ).burst(
 				com.shatteredpixel.shatteredpixeldungeon.effects.Speck.factory( com.shatteredpixel.shatteredpixeldungeon.effects.Speck.INFERNO ), 6 );
 		com.watabou.noosa.audio.Sample.INSTANCE.play( com.shatteredpixel.shatteredpixeldungeon.Assets.Sounds.BURNING );
+		guardCompanion( hero );
 		return true;
 	}
 
@@ -403,6 +474,7 @@ public class Druid extends HeroSubClass {
 		f.depth = Dungeon.depth;
 		f.branch = Dungeon.branchId;
 		f.fx( true );
+		guardCompanion( hero );
 		return true;
 	}
 
@@ -440,6 +512,7 @@ public class Druid extends HeroSubClass {
 		v.turnsUntilImpact = 2;
 		v.depth = Dungeon.depth;
 		v.branch = Dungeon.branchId;
+		guardCompanion( hero );
 		return true;
 	}
 
