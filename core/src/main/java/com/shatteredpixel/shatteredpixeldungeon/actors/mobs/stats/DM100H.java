@@ -169,11 +169,7 @@ public class DM100H extends Mob implements Callback {
 
         protected void lightningStrike(){
             VirtualActor.delay(0.5f, ()->{
-                float x = aim.sprite.center().x;
-                float y = aim.sprite.center().y;
-                aim.sprite.parent.add(new Lightning(aim.sprite.center(), new PointF( x, y-300f),null));
-                aim.sprite.parent.add(new Lightning(new PointF(x-5f, y), new PointF( x-5f, y-300f),null));
-                aim.sprite.parent.add(new Lightning(new PointF(x+5f, y), new PointF( x+5f, y-300f),null));
+                Lightning.strike(aim.sprite.parent, aim.sprite.center());
                 Sample.INSTANCE.play( Assets.Sounds.LIGHTNING, 1.5f);
                 boolean alive = aim.isAlive();
 

@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.effects;
 
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.glwrap.Blending;
 import com.watabou.noosa.Game;
@@ -42,6 +43,17 @@ public class Lightning extends Group {
 	private List<Arc> arcs;
 	
 	private Callback callback;
+	private PointF impact;
+
+	// 天降的三道雷共用一个落点。向上的屏幕距离只表示高度，不能当作沿地面的光路。
+	public static void strike(Group group, PointF target) {
+		for (int dx : new int[]{0, -5, 5}) {
+			float x = target.x + dx;
+			Lightning bolt = new Lightning(new PointF(x, target.y), new PointF(x, target.y - 300), null);
+			bolt.impact = target;
+			group.add(bolt);
+		}
+	}
 
 	public Lightning(int from, int to, Callback callback){
 		this(Arrays.asList(new Arc(from, to)), callback);
@@ -92,6 +104,18 @@ public class Lightning extends Group {
 			}
 
 			super.update();
+			AtmosphericLight light = GameScene.spellLight(this);
+			if (light != null && impact != null) {
+				light.spell(impact.x, impact.y + 2, 0x518BFF, 0.55f * alpha);
+			} else if (light != null) {
+				// 取本帧电弧已有的折点，光影开关不得改变随机序列。
+				for (Arc arc : arcs) {
+					if (!arc.exists || !arc.visible || arc.parent != this) continue;
+					float x = arc.arc2.x, y = arc.arc2.y;
+					light.ray(arc.start.x, arc.start.y + 2, x, y + 2, 0x518BFF, 0.22f * alpha);
+					light.ray(x, y + 2, arc.end.x, arc.end.y + 2, 0x518BFF, 0.22f * alpha);
+				}
+			}
 		}
 	}
 	

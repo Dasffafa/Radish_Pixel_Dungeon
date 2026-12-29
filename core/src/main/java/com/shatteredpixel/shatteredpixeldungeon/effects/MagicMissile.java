@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.effects;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BloodParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.CorrosionParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ElmoParticle;
@@ -54,6 +55,8 @@ public class MagicMissile extends Emitter {
 	private float sx;
 	private float sy;
 	private float time;
+	private int lightColor;
+	private float lightPower;
 
 	//missile types
 	public static final int MAGIC_MISSILE   = 0;
@@ -114,8 +117,30 @@ public class MagicMissile extends Emitter {
 				callback);
 	}
 
+	private static int lightColor(int type) {
+		switch (type) {
+			case FIRE: case FIRE_CONE: return 0xFF711C;
+			case FROST: case FROST_CONE: return 0x60C6FF;
+			case CORROSION: case CORROSION_CONE: return 0xEEB733;
+			case FOLIAGE: case FOLIAGE_CONE: return 0x89CF47;
+			case FORCE: case FORCE_CONE: return 0xBF8560;
+			case ELMO: case SHAMAN_ELMO: return 0x22EE66;
+			case POISON: return 0xA9E241;
+			case SHAMAN_RED: return 0xFF4D4D;
+			case SHAMAN_BLUE: return 0x6699FF;
+			case SHAMAN_PURPLE: case PURPLE_CONE:
+			case WARD: case WARD_CONE: return 0xAC50FF;
+			case BEACON: case RAINBOW: case RAINBOW_CONE: return 0xF6CAFF;
+			case EARTH: case EARTH_CONE: case SPARK_CONE: case STAR: return 0xFFCD55;
+			case MAGIC_MISSILE: case MAGIC_MISS_CONE: return 0xC2DFFF;
+			default: return 0;
+		}
+	}
+
 	public void reset( int type, PointF from, PointF to, Callback callback ) {
 		this.callback = callback;
+		lightColor = lightColor(type);
+		lightPower = type >= MAGIC_MISS_CONE ? 0.24f : 0.48f;
 
 		this.to = to;
 
@@ -306,6 +331,9 @@ public class MagicMissile extends Emitter {
 			if ((time -= d) <= 0) {
 				on = false;
 				if (callback != null ) callback.call();
+			} else if (lightColor != 0) {
+				AtmosphericLight light = GameScene.spellLight(this);
+				if (light != null) light.spell(x + width / 2, y + height / 2 + 4, lightColor, lightPower);
 			}
 		}
 	}

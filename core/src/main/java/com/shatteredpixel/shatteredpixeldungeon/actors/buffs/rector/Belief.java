@@ -66,7 +66,6 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
-import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
@@ -152,11 +151,7 @@ public class Belief extends Buff implements ActionIndicator.Action {
                         }
                         smite.payFaith();
 
-                        float x = mob.sprite.center().x;
-                        float y = mob.sprite.center().y;
-                        mob.sprite.parent.add(new Lightning(mob.sprite.center(), new PointF( x, y-300f),null));
-                        mob.sprite.parent.add(new Lightning(new PointF(x-5f, y), new PointF( x-5f, y-300f),null));
-                        mob.sprite.parent.add(new Lightning(new PointF(x+5f, y), new PointF( x+5f, y-300f),null));
+                        Lightning.strike(mob.sprite.parent, mob.sprite.center());
                         Sample.INSTANCE.play( Assets.Sounds.LIGHTNING, 1.5f);
                         mob.damage(DamageInfo.of(altFixedDamage + altFixedDamagePlus, DamageType.HOLY, null, this));
                         mob.sprite.centerEmitter().burst( SparkParticle.FACTORY, 32 );

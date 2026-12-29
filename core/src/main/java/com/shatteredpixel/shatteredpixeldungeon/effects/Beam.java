@@ -21,7 +21,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.effects;
 
+import com.badlogic.gdx.graphics.Color;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.watabou.glwrap.Blending;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
@@ -32,13 +34,20 @@ public class Beam extends Image {
 	
 	private static final double A = 180 / Math.PI;
 	
-	private  float duration;
+	private final float duration;
+	private final float fromX, fromY, toX, toY;
+	private final int lightColor;
 	
 	private float timeLeft;
 
-	private Beam(PointF s, PointF e, Effects.Type asset, float duration) {
+	private Beam(PointF s, PointF e, Effects.Type asset, float duration, int lightColor) {
 		super( Effects.get( asset ) );
 		
+		this.lightColor = lightColor;
+		fromX = s.x;
+		fromY = s.y;
+		toX = e.x;
+		toY = e.y;
 		origin.set( 0, height / 2 );
 		
 		x = s.x - origin.x;
@@ -56,19 +65,19 @@ public class Beam extends Image {
 
 	public static class DeathRay extends Beam{
 		public DeathRay(PointF s, PointF e){
-			super(s, e, Effects.Type.DEATH_RAY, 0.5f);
+			super(s, e, Effects.Type.DEATH_RAY, 0.5f, 0xFF3432);
 		}
 	}
 
 	public static class LightRay extends Beam{
 		public LightRay(PointF s, PointF e){
-			super(s, e, Effects.Type.LIGHT_RAY, 1f);
+			super(s, e, Effects.Type.LIGHT_RAY, 1f, 0xFFECAB);
 		}
 	}
 
 	public static class HealthRay extends Beam{
 		public HealthRay(PointF s, PointF e){
-			super(s, e, Effects.Type.HEALTH_RAY, 0.75f);
+			super(s, e, Effects.Type.HEALTH_RAY, 0.75f, 0xFF5894);
 		}
 	}
 	
@@ -82,6 +91,12 @@ public class Beam extends Image {
 		
 		if ((timeLeft -= Game.elapsed) <= 0) {
 			killAndErase();
+		} else {
+			AtmosphericLight light = GameScene.spellLight(this);
+			if (light != null) {
+				int color = rm == 1 && gm == 1 && bm == 1 ? lightColor : Color.rgb888(rm, gm, bm);
+				light.ray(fromX, fromY + 4, toX, toY + 4, color, 0.21f * p);
+			}
 		}
 	}
 	

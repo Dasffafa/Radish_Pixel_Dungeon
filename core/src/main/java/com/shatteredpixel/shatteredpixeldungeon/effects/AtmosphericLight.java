@@ -25,6 +25,9 @@ public final class AtmosphericLight extends Visual {
 	private static final int SIDE = RADIUS * 2 + 1;
 	private static final int SIZE = SIDE * TILE;
 	private static final int BATCH = 256;
+	private static final int GLOW_SIZE = 3 * TILE;
+	private static final int MAX_GLOWS = 128;
+	private static final String GLOW = AtmosphericLight.class.getName() + ".spell";
 	private static final String WARM = AtmosphericLight.class.getName() + ".torch";
 	private static final String COOL = AtmosphericLight.class.getName() + ".water";
 
@@ -34,6 +37,10 @@ public final class AtmosphericLight extends Visual {
 	private final int[] pools;
 	private final int[] scores;
 	private int torchCount, poolCount;
+	private final float[] glowX = new float[MAX_GLOWS], glowY = new float[MAX_GLOWS];
+	private final int[] glowColor = new int[MAX_GLOWS];
+	private final float[] glowPower = new float[MAX_GLOWS];
+	private int glowCount;
 	private volatile boolean dirty = true;
 	private float time;
 	private int setting;
@@ -58,7 +65,7 @@ public final class AtmosphericLight extends Visual {
 	public void update() {
 		time += Game.elapsed;
 		setting = SPDSettings.ambientLight();
-		torchCount = 0;
+		torchCount = glowCount = 0;
 	}
 
 	// 地面先更新，随后由实际可见的火把报告位置。其他区域的装饰墙不发光。
@@ -66,7 +73,43 @@ public final class AtmosphericLight extends Visual {
 		if (setting > 0 && torchCount < torches.length) torches[torchCount++] = cell;
 	}
 
-	// 用水面宽度和固定的位置次序选出局部中心，避免随英雄移动而改变光源或消耗游戏随机数。
+	public boolean acceptsSpells() {
+		return setting > 0 && level == Dungeon.level && level.length() == pools.length && glowCount < MAX_GLOWS;
+	}
+
+	// 只记录这一帧的落光，粒子复用、法术中断或场景切换都无需额外回调。
+	void spell(float x, float y, int color, float strength) {
+		if (glowCount == MAX_GLOWS || strength <= 0 || !(x >= 0 && y >= 0 && x < width && y < height)) return;
+		if (!open((int) (x / TILE) + (int) (y / TILE) * level.width())) return;
+		// 扇形法术的弹道会从同一点散开，交汇处只保留更亮的一个光斑。
+		for (int i = 0; i < glowCount; i++) {
+			float dx = x - glowX[i], dy = y - glowY[i];
+			if (dx * dx + dy * dy < TILE * TILE * 0.25f) {
+				if (strength > glowPower[i]) {
+					glowX[i] = x;
+					glowY[i] = y;
+					glowColor[i] = color;
+					glowPower[i] = strength;
+				}
+				return;
+			}
+		}
+		glowX[glowCount] = x;
+		glowY[glowCount] = y;
+		glowColor[glowCount] = color;
+		glowPower[glowCount++] = strength;
+	}
+
+	void ray(float x, float y, float endX, float endY, int color, float strength) {
+		float dx = endX - x, dy = endY - y;
+		int steps = Math.max(1, Math.min(MAX_GLOWS, Math.round((float) Math.sqrt(dx * dx + dy * dy) / (0.75f * TILE))));
+		for (int i = 0; i <= steps && glowCount < MAX_GLOWS; i++) {
+			float t = i / (float) steps;
+			spell(x + t * dx, y + t * dy, color, strength);
+		}
+	}
+
+	// 在当前可见水面内用固定的位置次序打破平局，不消耗游戏随机数。
 	private void findPools() {
 		dirty = false;
 		poolCount = 0;
@@ -86,7 +129,7 @@ public final class AtmosphericLight extends Visual {
 	}
 
 	private int surface(int cell, int w) {
-		// A hidden patch must not light up a lone visible tile or break a tie.
+		// 不让暗处的水影响视野边缘的光束位置。
 		int area = 0;
 		for (int i = cell - w; i <= cell + w; i += w) {
 			for (int k = i - 1; k <= i + 1; k++) {
@@ -115,8 +158,7 @@ public final class AtmosphericLight extends Visual {
 
 	// 从格心沿光路逐格检查。擦过格角时两侧都得透光，墙后一格不应出现亮斑。
 	private boolean torchReaches(int source, int dx, int dy) {
-		// Cast out from the open floor in front of the sconce. Neighbouring wall
-		// tiles above that floor shouldn't cut the cone down to a single square.
+		// 从灯下的地面向外照，避免两侧的墙把扇形光束裁成一条线。
 		if (dy == 0) return dx == 0;
 		int floor = source + level.width();
 		return dy > 0 && floor < level.length() && open(floor) && reaches(floor, dx, dy - 1);
@@ -151,6 +193,49 @@ public final class AtmosphericLight extends Visual {
 		float intensity = setting == 1 ? 0.64f : 1f;
 		if (poolCount > 0) drawLights(pools, poolCount, true, intensity);
 		if (torchCount > 0) drawLights(torches, torchCount, false, intensity);
+		if (glowCount > 0) drawSpells(intensity);
+	}
+
+	// 以移动的光心取纹理坐标，逐格裁掉视野外、实墙和墙后的部分。光影只画在地形层。
+	private void drawSpells(float intensity) {
+		if (vertices == null) vertices = Quad.createSet(BATCH);
+		((Buffer) vertices).position(0);
+		int w = level.width(), h = level.height(), n = 0;
+		int color = 0;
+		float power = 0;
+		for (int i = 0; i < glowCount; i++) {
+			float x = glowX[i], y = glowY[i];
+			int cx = (int) (x / TILE), cy = (int) (y / TILE);
+			int cell = cx + cy * w;
+			if (!open(cell)) continue;
+			if (n > 0 && (color != glowColor[i] || power != glowPower[i])) {
+				flushSpell(n, color, power * intensity);
+				((Buffer) vertices).position(0);
+				n = 0;
+			}
+			color = glowColor[i];
+			power = glowPower[i];
+			float left = x - GLOW_SIZE / 2f, top = y - GLOW_SIZE / 2f;
+			for (int ty = Math.max(0, (int) (top / TILE)); ty < h && ty * TILE < top + GLOW_SIZE; ty++) {
+				for (int tx = Math.max(0, (int) (left / TILE)); tx < w && tx * TILE < left + GLOW_SIZE; tx++) {
+					if (!reaches(cell, tx - cx, ty - cy)) continue;
+					float u = (tx * TILE - left) / GLOW_SIZE, v = (ty * TILE - top) / GLOW_SIZE;
+					Quad.fill(quad, tx * TILE, (tx + 1) * TILE, ty * TILE, (ty + 1) * TILE,
+							u, u + TILE / (float) GLOW_SIZE, v, v + TILE / (float) GLOW_SIZE);
+					vertices.put(quad);
+					if (++n == BATCH) {
+						flushSpell(n, color, power * intensity);
+						((Buffer) vertices).position(0);
+						n = 0;
+					}
+				}
+			}
+		}
+		if (n > 0) flushSpell(n, color, power * intensity);
+	}
+
+	private void flushSpell(int n, int color, float power) {
+		drawBatch(n, glowTexture(), (color >>> 16) / 255f, ((color >>> 8) & 255) / 255f, (color & 255) / 255f, power);
 	}
 
 	private void drawLights(int[] sources, int count, boolean water, float intensity) {
@@ -188,15 +273,19 @@ public final class AtmosphericLight extends Visual {
 	private void flush(int n, boolean water, float intensity) {
 		float pulse = water ? (float) (0.96 + 0.04 * Math.sin(time * 1.45))
 				: (float) (0.94 + 0.04 * Math.sin(time * 7) + 0.02 * Math.sin(time * 13.7));
+		if (water && warmPool) {
+			drawBatch(n, texture(true), 1.3f, 0.61f, 0.32f, 0.68f * pulse * intensity);
+		} else {
+			drawBatch(n, texture(water), 1, 1, 1, pulse * intensity);
+		}
+	}
+
+	private void drawBatch(int n, SmartTexture texture, float r, float g, float b, float power) {
 		NoosaScript script = NoosaScript.get();
-		texture(water).bind();
+		texture.bind();
 		script.camera(camera());
 		script.uModel.valueM4(matrix);
-		if (water && warmPool) {
-			script.lighting(1.3f * rm, 0.61f * gm, 0.32f * bm, 0.68f * am * pulse * intensity, ra, ga, ba, aa);
-		} else {
-			script.lighting(rm, gm, bm, am * pulse * intensity, ra, ga, ba, aa);
-		}
+		script.lighting(r * rm, g * gm, b * bm, am * power, ra, ga, ba, aa);
 		Blending.setLightMode();
 		try {
 			script.drawQuadSet(vertices, n);
@@ -228,13 +317,29 @@ public final class AtmosphericLight extends Visual {
 	}
 
 	private static double flame(double x, double y) {
-		// The flame is on the wall, just above the first row of floor tiles.
+		// 火苗在第一行地面上方的墙上。
 		double depth = y - 0.09;
 		if (depth <= 0) return 0;
 		double edge = (0.14 + 0.97 * depth - Math.abs(x)) / (0.15 + 0.54 * depth);
 		double d = Math.hypot(x, depth);
 		return fade(edge) * fade(depth * 2.6) * fade((3.37 - d) / 1.42)
 				* (0.53 * Math.exp(-0.18 * d * d) + 0.20 * Math.exp(-0.99 * d * d));
+	}
+
+	private static SmartTexture glowTexture() {
+		if (TextureCache.contains(GLOW)) return TextureCache.get(GLOW);
+		Pixmap bitmap = new Pixmap(GLOW_SIZE, GLOW_SIZE, Pixmap.Format.RGBA8888);
+		bitmap.setBlending(Pixmap.Blending.None);
+		for (int y = 0; y < GLOW_SIZE; y++) {
+			for (int x = 0; x < GLOW_SIZE; x++) {
+				double d = Math.hypot(x + 0.5 - GLOW_SIZE / 2, y + 0.5 - GLOW_SIZE / 2);
+				double falloff = fade(1 - d / (GLOW_SIZE / 2 - 1));
+				bitmap.drawPixel(x, y, 0xFFFFFF00 | (int) Math.round(255 * falloff * falloff));
+			}
+		}
+		SmartTexture glow = new SmartTexture(bitmap, SmartTexture.LINEAR, SmartTexture.CLAMP, false);
+		TextureCache.put(GLOW, glow);
+		return glow;
 	}
 
 	private static SmartTexture texture(boolean water) {

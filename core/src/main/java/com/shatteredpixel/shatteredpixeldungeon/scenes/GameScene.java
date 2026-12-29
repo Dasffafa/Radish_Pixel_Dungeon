@@ -214,6 +214,15 @@ public class GameScene extends PixelScene {
 		if (scene != null && scene.lighting != null) scene.lighting.torch(cell);
 	}
 
+	public static AtmosphericLight spellLight(Gizmo effect) {
+		if (scene == null || scene.lighting == null || !scene.lighting.acceptsSpells()) return null;
+		// 背包预览、未挂到当前场景的特效和隐藏的父容器都不能照亮地牢。
+		for (Gizmo g = effect; g != scene; g = g.parent) {
+			if (g == null || !g.exists || !g.visible) return null;
+		}
+		return effect.camera() == Camera.main && effect.isVisible() ? scene.lighting : null;
+	}
+
 	public static SceneDetails details() {
 		return scene == null ? null : scene.details;
 	}

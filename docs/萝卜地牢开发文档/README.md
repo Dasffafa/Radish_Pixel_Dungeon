@@ -17,6 +17,7 @@ AI Agent 应先读项目根目录的 `AGENTS.md`，再按任务查阅本目录�
 | `hero-skin-system.md` | 英雄皮肤定义与持久化 |
 | `jumble-skin-and-shift-system.md` | 杂散职业、随机天赋与周期变身机制 |
 | `animation-no-time-block.md` | 不耗时动画阻塞机制 |
+| [环境光影](ambient-light.md) | 地形、投射物和射线的地面光影与验证 |
 | `门系统与CombatRoom使用指南.md` | 特殊门、特殊楼梯与战斗房 |
 | `enchantment-curse-sop.md` | 附魔与诅咒开发检查项 |
 | `PD-生物开发原则.md` | 生物、NPC 与 Boss 的可复用开发原则 |

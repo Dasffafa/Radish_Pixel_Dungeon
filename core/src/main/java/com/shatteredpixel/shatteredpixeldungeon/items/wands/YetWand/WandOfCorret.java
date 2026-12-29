@@ -37,7 +37,6 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Callback;
-import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
@@ -134,11 +133,7 @@ public class WandOfCorret extends DamageWand {
                 if (ch.properties().contains(Char.Property.DEMONIC) || ch.properties().contains(Char.Property.UNDEAD)) {
                     fixedDamage = (int) (fixedDamage * 1.25f);
                 }
-                float x = ch.sprite.center().x;
-                float y = ch.sprite.center().y;
-                ch.sprite.parent.add(new Lightning(ch.sprite.center(), new PointF( x, y-300f),null));
-                ch.sprite.parent.add(new Lightning(new PointF(x-5f, y), new PointF( x-5f, y-300f),null));
-                ch.sprite.parent.add(new Lightning(new PointF(x+5f, y), new PointF( x+5f, y-300f),null));
+                Lightning.strike(ch.sprite.parent, ch.sprite.center());
                 Sample.INSTANCE.play( Assets.Sounds.LIGHTNING, 1.5f);
                 ch.damage(directDamage(fixedDamage + fixedDamagePlus, DamageType.HOLY));
                 ch.sprite.centerEmitter().burst( SparkParticle.FACTORY, 32 );
