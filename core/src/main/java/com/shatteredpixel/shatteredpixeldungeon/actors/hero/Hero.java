@@ -998,6 +998,9 @@ public class Hero extends Char {
 			evasion *= 3;
 		}
 
+		FogSword.ActBless fog = buff(FogSword.ActBless.class);
+		if (fog != null) evasion *= 1f + fog.evasionBonus() / 100f;
+
 		if (paralysed > 0) {
 			evasion /= 2;
 		}
@@ -1018,14 +1021,15 @@ public class Hero extends Char {
 
 	@Override
 	public String defenseVerb() {
+		// 普通攻击和单独判定闪避的法术都会经过这里，招架提前返回也只触发一次。
+		if (belongings.equippedWeapon() instanceof FogSword) {
+			Buff.affect(this, Invisibility.class, 1f);
+		}
+
 		Combo.ParryTracker parry = buff(Combo.ParryTracker.class);
 		if (parry != null){
 			parry.parry();
 			return Messages.get(Monk.class, "parried");
-		}
-
-		if (hero.belongings.weapon() instanceof FogSword) {
-			Buff.affect(hero, Invisibility.class,1f);
 		}
 
 		if (buff(RoundShield.GuardTracker.class) != null){

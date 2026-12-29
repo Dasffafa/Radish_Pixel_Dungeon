@@ -1,14 +1,14 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
-import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
-
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.events.AttackMissEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
+import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
@@ -63,15 +63,27 @@ public class FogSword extends MeleeWeapon {
             return BuffIndicator.FOG_ROAD;
         }
 
+        private FogSword heldSword() {
+            if (!(target instanceof Hero)) return null;
+            KindOfWeapon weapon = ((Hero) target).belongings.equippedWeapon();
+            return weapon instanceof FogSword ? (FogSword) weapon : null;
+        }
+
+        // 闪避判定与已鉴定的状态面板使用同一有效等级，换下或遗失雾剑时暂停生效。
+        public int evasionBonus() {
+            FogSword sword = heldSword();
+            return sword == null ? 0 : 20 + sword.buffedLvl() * 4;
+        }
+
         private boolean showBonus() {
-            return hero != null && hero.belongings.weapon() instanceof FogSword
-                    && hero.belongings.weapon().levelKnown;
+            FogSword sword = heldSword();
+            return sword != null && sword.levelKnown;
         }
 
         @Override
         public String desc() {
             if (!showBonus()) return Messages.get(this, "unknown");
-            return Messages.get(this, "desc", 20 + hero.belongings.weapon().buffedLvl() * 4, dispTurns());
+            return Messages.get(this, "desc", evasionBonus(), dispTurns());
         }
 
         @Override
@@ -85,10 +97,10 @@ public class FogSword extends MeleeWeapon {
         }
     }
 
-    /** 未命中时，若防御者手持雾剑则使其获得短暂隐身（由攻击未命中事件驱动）。 */
+    // 英雄在 defenseVerb 中统一处理普通攻击和不发布此事件的法术。
     @SubscribeEvent(event = AttackMissEvent.class, priority = 0)
     public static void onAttackMiss(AttackMissEvent event) {
-        if (event.getDefenderWeapon() instanceof FogSword) {
+        if (!(event.getDefender() instanceof Hero) && event.getDefenderWeapon() instanceof FogSword) {
             Buff.affect(event.getDefender(), Invisibility.class, 1f);
         }
     }

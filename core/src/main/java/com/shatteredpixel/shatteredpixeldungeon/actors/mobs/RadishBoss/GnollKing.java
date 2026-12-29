@@ -33,7 +33,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Kineti
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.GnollGuardSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.GnollKingSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
@@ -466,9 +465,7 @@ public class GnollKing extends Mob implements Mob.MovingWarning {
                                 victim.sprite.flash();
                                 Sample.INSTANCE.play(Assets.Sounds.HIT);
 
-                                if (victim.isAlive()) {
-                                    victim.sprite.showStatus(CharSprite.NEUTRAL, victim.defenseVerb());
-                                } else if (victim == Dungeon.hero) {
+                                if (!victim.isAlive() && victim == Dungeon.hero) {
                                     //突进伤害不经过 Char.attack，撞死英雄要自己记录死因，否则这局不会进排行榜
                                     Dungeon.fail(GnollKing.this.getClass());
                                     GLog.n(Messages.capitalize(Messages.get(Char.class, "kill", name())));

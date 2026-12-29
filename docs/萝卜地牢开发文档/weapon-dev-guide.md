@@ -225,11 +225,11 @@ Hero.attackDelay()
    - 可修改 `accuracy` / `evasion`，或调用 `forceHit()` / `forceMiss()`（先写者胜，能覆盖偷袭必中）。
 2. **`AttackMissEvent`**（未命中分支开头）
    - 在 `defenseVerb` 文字与未命中音效前触发，不可改判为命中（改判用 `HitCheckEvent`）。
-   - **参考：`FogSword`（幻影雾剑）** 通过 `@SubscribeEvent` 监听未命中事件，防御者手持雾剑时获得 1 回合隐身：
+   - **幻影雾剑**让持剑者闪避时获得 1 回合隐身。英雄由 `Hero.defenseVerb()` 统一处理，涵盖单独进行命中判定的法术和勾爪。其余持剑者通过事件触发。同一次闪避只能结算一次。详见 `FogSwordTrail`。
      ```java
      @SubscribeEvent(event = AttackMissEvent.class, priority = 0)
      public static void onAttackMiss(AttackMissEvent event) {
-         if (event.getDefenderWeapon() instanceof FogSword) {
+         if (!(event.getDefender() instanceof Hero) && event.getDefenderWeapon() instanceof FogSword) {
              Buff.affect(event.getDefender(), Invisibility.class, 1f);
          }
      }

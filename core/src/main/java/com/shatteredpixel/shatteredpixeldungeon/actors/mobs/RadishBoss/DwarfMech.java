@@ -945,8 +945,9 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 			if (Char.hit(this, victim, false)) {
 				registerHit(victim);
 				if (victim.isActive() && victim.pos == line.impact && isActive()) pull(victim, line.landing);
-			} else if (victim.sprite != null) {
-				victim.sprite.showStatus(CharSprite.NEUTRAL, Messages.get(Char.class, "def_verb"));
+			} else {
+				String verb = victim.defenseVerb();
+				if (victim.sprite != null) victim.sprite.showStatus(CharSprite.NEUTRAL, verb);
 			}
 		} finally {
 			hooking = guaranteedCrit = false;
