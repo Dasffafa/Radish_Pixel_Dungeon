@@ -166,14 +166,8 @@ public class StoneOfIntuition extends InventoryStone {
 			guess.visible = false;
 			guess.icon( new ItemSprite(item) );
 			guess.enable(false);
-			guess.setRect(0, 80, WIDTH, 20);
 			add(guess);
-			
-			float left;
-			float top = text.bottom() + 5;
-			int rows;
-			int placed = 0;
-			
+
 			final ArrayList<Class<?extends Item>> unIDed = new ArrayList<>();
 			if (item.isIdentified()){
 				hide();
@@ -201,17 +195,18 @@ public class StoneOfIntuition extends InventoryStone {
 				return;
 			}
 			
-			if (unIDed.size() <= 5){
-				rows = 1;
-				top += BTN_SIZE/2f;
-				left = (WIDTH - BTN_SIZE*unIDed.size())/2f;
-			} else {
-				rows = 2;
-				left = (WIDTH - BTN_SIZE*((unIDed.size()+1)/2))/2f;
-			}
-			
+			int capacity = WIDTH / BTN_SIZE;
+			int remaining = unIDed.size();
+			int rows = remaining <= 5 ? 1 : Math.max(2, (remaining + capacity - 1) / capacity);
+			float top = text.bottom() + 5 + (rows == 1 ? BTN_SIZE / 2f : 0);
+			float left = 0;
+			int rowLeft = 0;
 			for (final Class<?extends Item> i : unIDed){
-
+				if (rowLeft == 0) {
+					rowLeft = (remaining + rows - 1) / rows;
+					left = (WIDTH - BTN_SIZE * rowLeft) / 2f;
+					rows--;
+				}
 				IconButton btn = new IconButton(){
 					@Override
 					protected void onClick() {
@@ -225,20 +220,15 @@ public class StoneOfIntuition extends InventoryStone {
 				Image im = ItemSpriteSheet.Icons.image(Reflection.newInstance(i).icon);
 				im.scale.set(2f);
 				btn.icon(im);
-				btn.setRect(left + placed*BTN_SIZE, top, BTN_SIZE, BTN_SIZE);
+				btn.setRect(left, top, BTN_SIZE, BTN_SIZE);
 				add(btn);
-				
-				placed++;
-				if (rows == 2 && placed == ((unIDed.size()+1)/2)){
-					placed = 0;
-					if (unIDed.size() % 2 == 1){
-						left += BTN_SIZE/2f;
-					}
-					top += BTN_SIZE;
-				}
+				left += BTN_SIZE;
+				remaining--;
+				if (--rowLeft == 0) top += BTN_SIZE;
 			}
-			
-			resize(WIDTH, 100);
+
+			guess.setRect(0, Math.max(80, top + 5), WIDTH, 20);
+			resize(WIDTH, (int) Math.ceil(guess.bottom()));
 			
 		}
 

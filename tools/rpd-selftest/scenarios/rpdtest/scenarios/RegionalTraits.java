@@ -66,6 +66,8 @@ public class RegionalTraits implements Scenario {
 			bait.defenseSkill = Char.INFINITE_EVASION;
 			h.check(!rabbit.attack(bait) && primed(rabbit), "闪避不消耗保底");
 			bait.defenseSkill = 0;
+			h.check(corpse.maxLvl == 10 && corpse.EXP == 4, "腐尸经验上限与狗、哥布林一致，每只仍给 4 点基础经验");
+			corpse.maxLvl = 8; // 模拟旧档已经生成在楼层上的腐尸。
 			Buff.affect(corpse, Barrier.class).setShield(5);
 			corpse.damage(DamageInfo.physicalNoArmor(19, bait));
 			h.check(corpse.HP == 16 && near.HP == 500, "护盾免去 5 点，损血不足 15 点");
@@ -98,6 +100,7 @@ public class RegionalTraits implements Scenario {
 			restored.attack(Actor.findChar(bait.pos), 1f, 0f, Char.INFINITE_ACCURACY);
 			h.check(!primed(restored), "命中后重置");
 			RottingCorpse body = (RottingCorpse) Actor.findChar(corpse.pos);
+			h.check(body.maxLvl == 10 && body.EXP == 4, "读回旧档腐尸的经验上限");
 			body.damage(DamageInfo.trueDamage(1));
 			Char victim = Actor.findChar(near.pos);
 			h.check(victim.HP == 498 && victim.buff(Vulnerable.class) != null

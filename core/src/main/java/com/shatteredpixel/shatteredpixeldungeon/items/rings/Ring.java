@@ -103,6 +103,18 @@ public class Ring extends KindofMisc {
 
 	private static ItemStatusHandler<Ring> handler;
 
+	// 旧局可能已生成未鉴定的挤压之戒。按整局记录候选范围，不能根据玩家选中的戒指泄露答案。
+	public static final String NO_COMPRESSION = "no_compression_ring";
+	private static boolean noCompression;
+
+	public static boolean available(Class<?> type) {
+		return type != RingOfCompression.class || !noCompression || Dungeon.testMode();
+	}
+
+	public static void includeLegacyRings() {
+		noCompression = false;
+	}
+
 	private String gem;
 
 	// rings cannot be 'used' like other equipment, so they ID purely based on exp
@@ -110,11 +122,13 @@ public class Ring extends KindofMisc {
 
 	@SuppressWarnings("unchecked")
 	public static void initGems() {
+		noCompression = Generator.COMPRESSION_WEIGHT == 0;
 		handler = new ItemStatusHandler<>((Class<? extends Ring>[]) Generator.Category.RING.classes, gems);
 	}
 
 	public static void save(Bundle bundle) {
 		handler.save(bundle);
+		bundle.put(NO_COMPRESSION, noCompression);
 	}
 
 	public static void saveSelectively(Bundle bundle, ArrayList<Item> items) {
@@ -123,6 +137,7 @@ public class Ring extends KindofMisc {
 
 	@SuppressWarnings("unchecked")
 	public static void restore(Bundle bundle) {
+		noCompression = Generator.COMPRESSION_WEIGHT == 0 && bundle.getBoolean(NO_COMPRESSION);
 		handler = new ItemStatusHandler<>((Class<? extends Ring>[]) Generator.Category.RING.classes, gems, bundle);
 	}
 
@@ -303,11 +318,13 @@ public class Ring extends KindofMisc {
 	}
 
 	public static HashSet<Class<? extends Ring>> getUnknown() {
-		return handler.unknown();
+		HashSet<Class<? extends Ring>> unknown = handler.unknown();
+		if (!available(RingOfCompression.class)) unknown.remove(RingOfCompression.class);
+		return unknown;
 	}
 
 	public static boolean allKnown() {
-		return handler.known().size() == Generator.Category.RING.classes.length;
+		return getUnknown().isEmpty();
 	}
 
 	@Override

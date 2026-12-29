@@ -30,6 +30,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.remains.RemainsItem;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfCompression;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.watabou.utils.Bundle;
@@ -55,6 +57,7 @@ public class Bones {
 	private static String branchId = null;
 
 	private static Item item;
+	private static boolean noCompression;
 	private static HeroClass heroClass;
 
 	public static void leave() {
@@ -75,6 +78,7 @@ public class Bones {
 		}
 
 		item = pickItem(Dungeon.hero);
+		noCompression = !Ring.available(RingOfCompression.class);
 		heroClass = Dungeon.hero.heroClass;
 
 		Bundle bundle = new Bundle();
@@ -82,6 +86,7 @@ public class Bones {
 		bundle.put( LEVEL, depth );
 		bundle.put( BRANCH_ID, branchId );
 		bundle.put( ITEM, item );
+		bundle.put( Ring.NO_COMPRESSION, noCompression );
 		bundle.put( HERO_CLASS, heroClass.name() );
 
 		try {
@@ -171,6 +176,7 @@ public class Bones {
 				Bundle bundle = FileUtils.bundleFromFile(BONES_FILE);
 
 				layout = FloorLayout.read(bundle);
+				noCompression = bundle.getBoolean(Ring.NO_COMPRESSION);
 				depth = Math.max(0, bundle.getInt( LEVEL ));
 				
 				if (bundle.contains(BRANCH_ID)) {
@@ -252,6 +258,8 @@ public class Bones {
 					}
 
 					item.reset();
+					// 只按来源局的候选池处理，不让选项变化暴露遗骸中戒指的种类。
+					if (item instanceof Ring && !noCompression) Ring.includeLegacyRings();
 				}
 
 				ArrayList<Item> result = new ArrayList<>();

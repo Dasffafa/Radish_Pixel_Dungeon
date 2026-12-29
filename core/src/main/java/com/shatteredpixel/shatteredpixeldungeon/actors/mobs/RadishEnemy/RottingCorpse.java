@@ -22,7 +22,7 @@ public class RottingCorpse extends RegionalMob {
 		defenseSkill = 0;
 		accuracy = 8;
 		EXP = 4;
-		maxLvl = 8;
+		maxLvl = 10;
 		properties.add(Property.UNDEAD);
 	}
 
@@ -61,6 +61,8 @@ public class RottingCorpse extends RegionalMob {
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
+		// 只迁移旧版自然生成的上限，保留陷阱等来源单独设置的数值。
+		if (maxLvl == 8) maxLvl = 10;
 		lost = bundle.getInt("lost");
 	}
 }

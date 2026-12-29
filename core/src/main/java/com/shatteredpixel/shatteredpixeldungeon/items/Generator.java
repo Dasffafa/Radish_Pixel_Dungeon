@@ -265,6 +265,8 @@ import java.util.LinkedHashMap;
 
 public class Generator {
 
+	public static final int COMPRESSION_WEIGHT = 0;
+
 	public enum Category {
 		TRINKET ( 0, 0, Trinket.class),
 
@@ -729,7 +731,8 @@ public class Generator {
 					RingOfTenacity.class,
 					RingOfWealth.class,
 					RingOfKing.class};
-			RING.probs = new float[]{ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+			// 挤压之戒暂不参与掉落和嬗变。保留它在表中的位置，避免打乱宝石和旧档的对应关系。
+			RING.probs = new float[]{ COMPRESSION_WEIGHT, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
 			
 			ARTIFACT.classes = new Class<?>[]{
 					AlchemistsToolkit.class,

@@ -199,8 +199,8 @@ public class CustomNoteButton extends IconButton {
             for (Class<?> potionCls : Generator.Category.SCROLL.classes) {
                 items.add((Item) Reflection.newInstance(potionCls));
             }
-            for (Class<?> potionCls : Generator.Category.RING.classes) {
-                items.add((Item) Reflection.newInstance(potionCls));
+            for (Class<?> ringCls : Generator.Category.RING.classes) {
+                if (Ring.available(ringCls)) items.add((Item) Reflection.newInstance(ringCls));
             }
             Collections.sort(items, itemVisualcomparator);
             for (Item item : items) {

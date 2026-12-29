@@ -1,6 +1,7 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.TestRing;
@@ -13,6 +14,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfBenediction;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfCompression;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfDestruction;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTransmutation;
+import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.OptionSlider;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
@@ -25,11 +27,28 @@ import rpdtest.Reflect;
 import rpdtest.Scenario;
 
 public class CompressionRing implements Scenario {
-	public String describe() { return "挤压之戒的测试工具、掉落与嬗变"; }
+	public String describe() { return "挤压之戒暂停随机生成，保留登记、旧物、测试工具和效果"; }
 
 	@Override
 	public void run(H h) {
 		Arena.start(h);
+		h.world("普通图鉴不要求新收集停产戒指", () -> {
+			boolean test = Dungeon.isChallenged(Challenges.TEST_MODE);
+			Dungeon.challenges &= ~Challenges.TEST_MODE;
+			try {
+				h.check(!Catalog.RINGS.items().contains(RingOfCompression.class)
+						&& Catalog.RINGS.totalItems() == Generator.Category.RING.classes.length - 1, "未收集挤压不影响图鉴完成");
+				Dungeon.challenges |= Challenges.TEST_MODE;
+				h.check(Catalog.RINGS.items().contains(RingOfCompression.class)
+						&& Catalog.RINGS.totalItems() == 16 && Catalog.RINGS.totalSeen() == 16, "测试模式仍可预览全部戒指");
+				Dungeon.challenges &= ~Challenges.TEST_MODE;
+				Catalog.setSeen(RingOfCompression.class);
+				h.check(Catalog.RINGS.items().contains(RingOfCompression.class)
+						&& Catalog.RINGS.totalItems() == 16 && Catalog.isSeen(RingOfCompression.class), "保留以往已收录的挤压之戒");
+			} finally {
+				if (test) Dungeon.challenges |= Challenges.TEST_MODE;
+			}
+		});
 		TestRing tool = h.give(new TestRing());
 		h.world("戒指列表完整，旧存档的序号不变", () -> {
 			int count = Reflect.call(tool, "total", new Class<?>[]{int.class}, 0);
@@ -72,25 +91,33 @@ public class CompressionRing implements Scenario {
 		h.world("普通生成和嬗变", () -> {
 			Random.pushGenerator(1329L);
 			try {
-				float[] weights = Generator.Category.RING.probs;
-				h.check(weights.length == Generator.Category.RING.classes.length, "每种戒指都有对应权重");
-				for (int i = 0; i < weights.length; i++) {
-					h.check(weights[i] == 1f, Generator.Category.RING.classes[i].getSimpleName() + " 权重为 1");
+				Generator.Category rings = Generator.Category.RING;
+				h.require(rings.probs.length == rings.classes.length, "每种戒指都有对应权重");
+				HashSet<Class<?>> available = new HashSet<>(Arrays.asList(rings.classes));
+				h.require(available.remove(RingOfCompression.class), "挤压仍参与宝石和旧存档映射");
+				for (int i = 0; i < rings.classes.length; i++) {
+					float expected = rings.classes[i] == RingOfCompression.class ? 0f : 1f;
+					h.check(rings.probs[i] == expected, rings.classes[i].getSimpleName() + " 权重应为 " + expected);
 				}
-				int direct = 0, changed = 0;
+				HashSet<Class<?>> direct = new HashSet<>(), defaults = new HashSet<>(), changed = new HashSet<>();
 				Ring source = new RingOfBenediction();
 				source.level(4);
 				source.cursed = source.cursedKnown = true;
+				boolean preserved = true;
 				for (int i = 0; i < 256; i++) {
-					if (Generator.random(Generator.Category.RING) instanceof RingOfCompression) direct++;
+					direct.add(Generator.random(rings).getClass());
+					defaults.add(Generator.randomUsingDefaults(rings).getClass());
 					Ring result = (Ring) ScrollOfTransmutation.changeItem(source);
-					if (result instanceof RingOfCompression) {
-						changed++;
-						h.check(result.level() == 4 && result.cursed && result.cursedKnown, "嬗变保留等级和已知诅咒");
-					}
+					changed.add(result.getClass());
+					preserved &= result.level() == 4 && result.cursed && result.cursedKnown;
 				}
-				h.check(direct > 0, "普通生成挤压之戒 " + direct + " 次");
-				h.check(changed > 0, "嬗变获得挤压之戒 " + changed + " 次");
+				h.check(direct.equals(available) && defaults.equals(available), "普通和默认池只生成其余十五种");
+				available.remove(source.getClass());
+				h.check(changed.equals(available) && preserved, "嬗变只出其余十四种，保留等级和已知诅咒");
+				Ring test = Dungeon.hero.belongings.getItem(RingOfCompression.class);
+				Ring replacement = (Ring) ScrollOfTransmutation.changeItem(test);
+				h.check(!(replacement instanceof RingOfCompression) && replacement.level() == 7
+						&& replacement.levelKnown, "已有的挤压仍能向外嬗变");
 			} finally {
 				Random.popGenerator();
 			}

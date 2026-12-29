@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Dewdrop;
 import com.shatteredpixel.shatteredpixeldungeon.items.EnergyCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.FlashCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfCompression;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Honeypot;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -166,6 +167,13 @@ public enum Catalog {
 	private final LinkedHashMap<Class<?>, Integer> useCount = new LinkedHashMap<>();
 
 	public Collection<Class<?>> items(){
+		// 挤压之戒暂停投放期间，普通档无需找到它才能完成图鉴。已收录和测试预览仍可见。
+		if (this == RINGS && Generator.COMPRESSION_WEIGHT == 0 && !previewAll()
+				&& Boolean.FALSE.equals(seen.get(RingOfCompression.class))) {
+			ArrayList<Class<?>> visible = new ArrayList<>(seen.keySet());
+			visible.remove(RingOfCompression.class);
+			return visible;
+		}
 		return seen.keySet();
 	}
 
@@ -182,7 +190,7 @@ public enum Catalog {
 	}
 
 	public int totalItems(){
-		return seen.size();
+		return items().size();
 	}
 
 	public int totalSeen(){
@@ -397,7 +405,8 @@ public enum Catalog {
 		ArrayList<Integer> uses = new ArrayList<>();
 
 		for (Catalog cat : values()) {
-			for (Class<?> item : cat.items()) {
+			// 存档不能按图鉴可见性过滤，旧物品可能尚未鉴定就有使用记录。
+			for (Class<?> item : cat.seen.keySet()) {
 				if (cat.seen.get(item) || cat.useCount.get(item) > 0){
 					classes.add(item);
 					seen.add(cat.seen.get(item));
@@ -431,7 +440,7 @@ public enum Catalog {
 		Badges.loadGlobal();
 		for (Catalog cat : values()){
 			if (Badges.isUnlocked(catalogBadges.get(cat))){
-				for (Class<?> item : cat.items()){
+				for (Class<?> item : cat.seen.keySet()){
 					cat.seen.put(item, true);
 				}
 			}
