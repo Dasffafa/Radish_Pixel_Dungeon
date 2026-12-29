@@ -717,7 +717,7 @@ public class GnollKing extends Mob implements Mob.MovingWarning {
         if (Statistics.gnoll_boss != 1) return;
         Statistics.gnoll_boss = 2;
 
-        Badges.validateRectorUnlock();
+        if (Dungeon.level instanceof GnollKingBossLevel) Badges.validateBossSlain();
         GameScene.bossSlain();
         Dungeon.level.unseal();
         Dungeon.level.drop(new Gold(1500), pos).sprite.drop();

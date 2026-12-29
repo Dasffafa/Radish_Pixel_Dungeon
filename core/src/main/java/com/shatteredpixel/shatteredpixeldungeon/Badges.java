@@ -307,6 +307,11 @@ public class Badges {
 			try {
 				Bundle bundle = FileUtils.bundleFromFile( BADGES_FILE );
 				global = restore( bundle );
+				// 旧版还要求无法选择的冠军勇士与武僧。仅根据档案中确实已有的转职记录补发。
+				if (global.containsAll(thirdBossSubclassBadges.values())
+						&& global.add(Badge.BOSS_SLAIN_3_ALL_SUBCLASSES)) {
+					saveNeeded = true;
+				}
 
 			} catch (IOException e) {
 				global = new HashSet<>();
@@ -806,8 +811,6 @@ public class Badges {
 		thirdBossSubclassBadges.put(HeroSubClasses.FREERUNNER, Badge.BOSS_SLAIN_3_FREERUNNER);
 		thirdBossSubclassBadges.put(HeroSubClasses.SNIPER, Badge.BOSS_SLAIN_3_SNIPER);
 		thirdBossSubclassBadges.put(HeroSubClasses.WARDEN, Badge.BOSS_SLAIN_3_WARDEN);
-		thirdBossSubclassBadges.put(HeroSubClasses.CHAMPION, Badge.BOSS_SLAIN_3_CHAMPION);
-		thirdBossSubclassBadges.put(HeroSubClasses.MONK, Badge.BOSS_SLAIN_3_MONK);
 	}
 
 	public static void validateBossSlain() {
@@ -821,6 +824,7 @@ public class Badges {
 				break;
 			case 15:
 				badge = Badge.BOSS_SLAIN_3;
+				validateRectorUnlock();
 				break;
 			case 20:
 				badge = Badge.BOSS_SLAIN_4;
@@ -832,53 +836,25 @@ public class Badges {
 			displayBadge( badge );
 
 			if (badge == Badge.BOSS_SLAIN_1) {
-				badge = firstBossClassBadges.get(Dungeon.hero.heroClass);
-				if (badge == null) return;
-				local.add( badge );
-				unlock(badge);
-
-				boolean allUnlocked = true;
-				for (Badge b : firstBossClassBadges.values()){
-					if (!isUnlocked(b)){
-						allUnlocked = false;
-						break;
-					}
-				}
-				if (allUnlocked) {
-
-					badge = Badge.BOSS_SLAIN_1_ALL_CLASSES;
-					if (!isUnlocked( badge )) {
-						displayBadge( badge );
-					}
-				}
+				validateBossProgress(firstBossClassBadges, Dungeon.hero.heroClass, Badge.BOSS_SLAIN_1_ALL_CLASSES);
 			} else if (badge == Badge.BOSS_SLAIN_3) {
-
-				badge = thirdBossSubclassBadges.get(Dungeon.hero.subClass);
-				if (badge == null) return;
-				local.add( badge );
-				unlock(badge);
-
-				boolean allUnlocked = true;
-				for (Badge b : thirdBossSubclassBadges.values()){
-					if (!isUnlocked(b)){
-						allUnlocked = false;
-						break;
-					}
-				}
-				if (allUnlocked) {
-					badge = Badge.BOSS_SLAIN_3_ALL_SUBCLASSES;
-					if (!isUnlocked( badge )) {
-						displayBadge( badge );
-					}
-				}
+				validateBossProgress(thirdBossSubclassBadges, Dungeon.hero.subClass, Badge.BOSS_SLAIN_3_ALL_SUBCLASSES);
 			}
 
 			if (Statistics.qualifiedForBossRemainsBadge && Dungeon.hero.belongings.getItem(RemainsItem.class) != null){
-				badge = Badge.BOSS_SLAIN_REMAINS;
-				local.add( badge );
-				displayBadge( badge );
+				local.add( Badge.BOSS_SLAIN_REMAINS );
+				displayBadge( Badge.BOSS_SLAIN_REMAINS );
 			}
+		}
+	}
 
+	private static <T> void validateBossProgress(LinkedHashMap<T, Badge> milestones, T heroType, Badge completion) {
+		Badge progress = milestones.get(heroType);
+		if (progress == null) return;
+		local.add(progress);
+		unlock(progress);
+		if (!isUnlocked(completion) && global.containsAll(milestones.values())) {
+			displayBadge(completion);
 		}
 	}
 
@@ -950,7 +926,7 @@ public class Badges {
 	}
 
 	public static void validateRectorUnlock(){
-		displayBadge( Badge.UNLOCK_RECTOR );
+		if (!isUnlocked(Badge.UNLOCK_RECTOR)) displayBadge( Badge.UNLOCK_RECTOR );
 	}
 
 	public static void validateHuntressUnlock(){
@@ -1283,7 +1259,7 @@ public class Badges {
 		String result = "\n";
 
 		if (badge == Badge.BOSS_SLAIN_1_ALL_CLASSES){
-			for (HeroClass cls : HeroClasses.ALL){
+			for (HeroClass cls : firstBossClassBadges.keySet()){
 				result += "\n";
 				if (isUnlocked(firstBossClassBadges.get(cls)))  result += "_" + Messages.titleCase(cls.title()) + "_";
 				else                                            result += Messages.titleCase(cls.title());
@@ -1293,7 +1269,7 @@ public class Badges {
 
 		} else if (badge == Badge.VICTORY_ALL_CLASSES) {
 
-			for (HeroClass cls : HeroClasses.ALL){
+			for (HeroClass cls : victoryClassBadges.keySet()){
 				result += "\n";
 				if (isUnlocked(victoryClassBadges.get(cls)))    result += "_" + Messages.titleCase(cls.title()) + "_";
 				else                                            result += Messages.titleCase(cls.title());
@@ -1303,8 +1279,7 @@ public class Badges {
 
 		} else if (badge == Badge.BOSS_SLAIN_3_ALL_SUBCLASSES){
 
-			for (HeroSubClass cls : HeroSubClasses.ALL){
-				if (cls == HeroSubClasses.NONE) continue;
+			for (HeroSubClass cls : thirdBossSubclassBadges.keySet()){
 				result += "\n";
 				if (isUnlocked(thirdBossSubclassBadges.get(cls)))   result += "_" + Messages.titleCase(cls.title()) + "_";
 				else                                                result += Messages.titleCase(cls.title()) ;

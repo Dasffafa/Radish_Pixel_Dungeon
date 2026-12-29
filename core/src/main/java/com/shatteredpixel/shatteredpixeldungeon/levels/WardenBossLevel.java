@@ -13,6 +13,7 @@ import static com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.LOCKED_DOO
 import static com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.WALL;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -366,7 +367,10 @@ public class WardenBossLevel extends Level {
 	}
 
 	public void onBossDeath() {
+		if (bossDead) return;
 		bossDead = true;
+		Badges.validateBossSlain();
+		Statistics.bossScores[1] += 2000;
 		Statistics.controllerReadyAt = Math.max(0, Statistics.controllerReadyAt);
 		for (Mob mob : new ArrayList<>(mobs)) {
 			if (mob instanceof WardenPrototype) {

@@ -590,8 +590,6 @@ public class DM300 extends Mob {
 
 		super.die( cause );
 
-		Badges.validateRectorUnlock();
-
 		GameScene.bossSlain();
 		Dungeon.level.unseal();
 
