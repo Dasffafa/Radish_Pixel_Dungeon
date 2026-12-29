@@ -38,6 +38,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ParchmentScrap;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.journal.BossHint;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.BlacksmithRoom;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -135,8 +136,9 @@ public class Blacksmith extends NPC {
 							}
 							Quest.pickaxe = null;
 
-							if (msg2Final != ""){
-								GameScene.show(new WndQuest(Blacksmith.this, msg2Final));
+							String followUp = BossHint.pickaxeTalk(msg2Final);
+							if (!followUp.isEmpty()){
+								GameScene.show(new WndQuest(Blacksmith.this, followUp));
 							}
 
 						}

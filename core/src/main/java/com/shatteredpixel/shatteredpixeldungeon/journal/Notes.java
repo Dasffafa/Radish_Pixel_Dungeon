@@ -564,6 +564,11 @@ public class Notes {
 		}
 	}
 
+	static void add(BossHint hint) {
+		records.add(hint);
+		Collections.sort(records, comparator);
+	}
+
 	public static boolean add( Landmark landmark ) {
 		LandmarkRecord l = new LandmarkRecord( landmark, Dungeon.depth );
 		if (!records.contains(l)) {
