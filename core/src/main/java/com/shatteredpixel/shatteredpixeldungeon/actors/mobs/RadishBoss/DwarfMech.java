@@ -256,6 +256,11 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		}
 
 		@Override
+		public String desc() {
+			return Messages.get(this, "desc", loss);
+		}
+
+		@Override
 		public String iconTextDisplay() {
 			return "-" + loss;
 		}

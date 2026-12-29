@@ -675,6 +675,9 @@ public abstract class Char extends Actor {
         for (ChampionEnemy buff : attacker.buffs(ChampionEnemy.class)) {
             accMod -= 1f - buff.evasionAndAccuracyFactor();
         }
+        for (ChampionHero buff : attacker.buffs(ChampionHero.class)) {
+            accMod -= 1f - buff.evasionAndAccuracyFactor();
+        }
         for (FlavourBuff buff : attacker.buffs(FlavourBuff.class)) {
             accMod -= 1f - buff.evasionAndAccuracyFactor();
         }

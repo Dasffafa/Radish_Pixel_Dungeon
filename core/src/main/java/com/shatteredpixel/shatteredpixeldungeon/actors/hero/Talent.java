@@ -1454,7 +1454,14 @@ public class Talent {
 	};
 
 	public static class CardScrollConditioningTracker extends Buff {
-		public int charges = 1;
+		// 读卷轴时按天赋等级累加，初次获得不能额外附送一次。
+		public int charges;
+
+		@Override
+		public String desc() {
+			return Messages.get(this, "desc", charges);
+		}
+
 		{ type = buffType.POSITIVE; }
 		public String icon() { return BuffIndicator.TIME; }
 		public void tintIcon(Image icon) { icon.hardlight(0.54f, 0.23f, 0.72f); }

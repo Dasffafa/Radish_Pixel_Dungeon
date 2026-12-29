@@ -361,7 +361,7 @@ public class MagesStaff extends MeleeWeapon {
 		// 旧档的短棍格斗与战斗法师共用下方的杖芯效果，单次命中只能结算一次。
 		int legacy = hero.pointsInTalent(Talent.MAGIC_STICK);
 		if (legacy >= 2){
-			if(Random.Int(100) <= 15 &&
+			if (Random.Int(100) < 15 &&
 					hero.buff(AfterImage.AnotabsoluteEvasion.class) == null){
 				Buff.affect(hero, AfterImage.AnotabsoluteEvasion.class);
 			}
@@ -402,7 +402,7 @@ public class MagesStaff extends MeleeWeapon {
 		if (wand != null && (hero.hasSubClass(HeroSubClasses.BATTLEMAGE) || legacy >= 1)) {
 			if (wand.curCharges < wand.maxCharges) wand.partialCharge += 0.5f;
 			ScrollOfRecharging.charge(hero);
-			wand.onHit(this, hero, defender, damage, true);
+			wand.onHit(this, hero, defender, damage);
 		}
 
 		if (empoweredStrike != null){

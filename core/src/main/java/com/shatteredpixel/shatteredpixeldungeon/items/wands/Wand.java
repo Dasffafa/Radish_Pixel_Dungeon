@@ -122,7 +122,6 @@ public abstract class Wand extends Item {
 	private float availableUsesToID = USES_TO_ID/2f;
 
 	protected int collisionProperties = Ballistica.MAGIC_BOLT;
-	public boolean isMagesStaff = false;
 
 	public int spellSelected = 0;
 
@@ -192,13 +191,6 @@ public abstract class Wand extends Item {
 	}
 
 	public abstract void onHit(MagesStaff staff, Char attacker, Char defender, int damage);
-
-	public void onHit(MagesStaff staff, Char attacker, Char defender, int damage , boolean isMagesStaff) {
-		if(isMagesStaff){
-			this.isMagesStaff = true;
-		}
-		onHit(staff, attacker,defender,damage);
-	}
 
 	//not affected by enchantment proc chance changers
 	public static float procChanceMultiplier( Char attacker ){
@@ -595,6 +587,14 @@ public abstract class Wand extends Item {
 		}
 	}
 
+	// 旧版短棍格斗按当前杖芯判断。近战记录会在读档后丢失，重新灌注时也可能过期。
+	private boolean isStaffCore(Hero owner) {
+		for (Item item : owner.belongings) {
+			if (item instanceof MagesStaff && ((MagesStaff) item).wand == this) return true;
+		}
+		return false;
+	}
+
 	public void wandUsed() {
 		TieredToyEffects.onAbilityUsed(hero);
 
@@ -607,13 +607,10 @@ public abstract class Wand extends Item {
 			Buff.affect(hero, MagicPoint.class).addPoints(0.2f + buffedLvl() * 0.2f);
 		}
 
-		if(hero.hasTalent(Talent.MAGIC_STICK) && hero.pointsInTalent(Talent.MAGIC_STICK) >=4 && ! isMagesStaff){
-			if(hero.buff(MagicStick.class) == null ){
-				Buff.affect(hero , MagicStick.class, 2);
-			}else{
-				hero.buff(MagicStick.class).resetTime();
-			}
-		}
+		MagicStick followUp = hero.buff(MagicStick.class);
+		boolean legacy = hero.pointsInTalent(Talent.MAGIC_STICK) >= 4;
+		boolean staffCore = (legacy || followUp != null) && isStaffCore(hero);
+		if (legacy && !staffCore) Buff.prolong(hero, MagicStick.class, MagicStick.DURATION);
 
 		if (Dungeon.hero.hasTalent(Talent.LINGERING_MAGIC)
 				&& charger != null && charger.target == Dungeon.hero){
@@ -737,8 +734,8 @@ public abstract class Wand extends Item {
 				timeToZap = -hero.cooldown();
 		}
 
-		if (hero.buff(MagicStick.class) != null && isMagesStaff) {
-			hero.buff(MagicStick.class).detach();
+		if (followUp != null && staffCore) {
+			followUp.detach();
 			timeToZap = 0;
 		}
 		Talent.finishDuelDanceAction(curUser, timeToZap, true);

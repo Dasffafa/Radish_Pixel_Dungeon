@@ -25,6 +25,7 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
+import java.util.UUID;
 
 public class EliteBadge extends Artifact{
     public static final String AC_ELITE       = "ELITE";
@@ -87,11 +88,25 @@ public class EliteBadge extends Artifact{
     }
     private static final String RT = "randomthree";
     private static final String GM = "growingmul";
+    private static final String GROWTH_KEY = "growth_key";
+    private String growthKey;
+
+    // 只标记实际启动成长的证章，其他同名证章不能继承这次进度。
+    public String growthKey() {
+        if (growthKey == null) growthKey = UUID.randomUUID().toString();
+        return growthKey;
+    }
+
+    public boolean startedGrowth(String key) {
+        return key != null && key.equals(growthKey);
+    }
+
     @Override
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
         bundle.put( RT, randthree );
         bundle.put( GM,growing_mul);
+        if (growthKey != null) bundle.put(GROWTH_KEY, growthKey);
     }
 
     @Override
@@ -103,6 +118,7 @@ public class EliteBadge extends Artifact{
             randthree[0]=0;
             randthree[1]=0;
         }
+        growthKey = bundle.contains(GROWTH_KEY) ? bundle.getString(GROWTH_KEY) : null;
         if (bundle.contains(GM)){
             growing_mul= bundle.getFloat(GM);
         }
@@ -202,7 +218,7 @@ public class EliteBadge extends Artifact{
             //FIXED Elite Badges Restart Game Bug
             charge-=(5+level()/5);
 
-            GameScene.show(new WndElite(ChampionHero.elitenames[randthree[0]],ChampionHero.elitenames[randthree[1]]));
+            GameScene.show(new WndElite(ChampionHero.eliteName(randthree[0]),ChampionHero.eliteName(randthree[1])));
         }
         else
             GLog.i(Messages.get(this,"already_elite"));
@@ -289,8 +305,8 @@ public class EliteBadge extends Artifact{
     public class WndElite extends WndOptions {
             //used in PixelScene.restoreWindows
             public WndElite(){
-                this(ChampionHero.elitenames[randthree[0]],
-                        ChampionHero.elitenames[randthree[1]]);
+                this(ChampionHero.eliteName(randthree[0]),
+                        ChampionHero.eliteName(randthree[1]));
             }
             public WndElite(String s1,String s2){
 
@@ -327,8 +343,8 @@ public class EliteBadge extends Artifact{
             protected void onInfo( int index ) {
                 GameScene.show(new WndTitledMessage(
                         Icons.get(Icons.INFO),
-                        Messages.titleCase(ChampionHero.elitenames[randthree[index]]),
-                        ChampionHero.elitedescs[randthree[index]]));
+                        Messages.titleCase(ChampionHero.eliteName(randthree[index])),
+                        ChampionHero.eliteDescription(randthree[index])));
             }
 
         @Override

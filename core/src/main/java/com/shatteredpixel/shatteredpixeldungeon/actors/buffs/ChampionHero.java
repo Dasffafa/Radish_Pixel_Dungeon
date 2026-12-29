@@ -128,20 +128,27 @@ public abstract class ChampionHero extends Buff implements IncomingDamageModifie
     }
 
     public float speedFactor(){return 1f;}
-    public static String elitenames[]={Messages.get(ChampionHero.Blazing.class, "name"),
-            Messages.get(ChampionHero.Projecting.class, "name"),
-            Messages.get(ChampionHero.AntiMagic.class, "name"),
-            Messages.get(ChampionHero.Giant.class, "name"),
-            Messages.get(ChampionHero.Blessed.class, "name"),
-            Messages.get(ChampionHero.Growing.class, "name")
-    };
-    public static String elitedescs[]={Messages.get(ChampionHero.Blazing.class, "descforshow"),
-            Messages.get(ChampionHero.Projecting.class, "descforshow"),
-            Messages.get(ChampionHero.AntiMagic.class, "descforshow"),
-            Messages.get(ChampionHero.Giant.class, "descforshow"),
-            Messages.get(ChampionHero.Blessed.class, "descforshow"),
-            Messages.get(ChampionHero.Growing.class, "descforshow")
-    };
+    // 证章与图鉴都按当前语言查找文本，切换语言时不复用旧译名。
+    private static Class<? extends ChampionHero> eliteClass(int index) {
+        switch (index) {
+            case 1: return Projecting.class;
+            case 2: return AntiMagic.class;
+            case 3: return Giant.class;
+            case 4: return Blessed.class;
+            case 5: return Growing.class;
+            case 6: return BattleRector.class;
+            default: return Blazing.class;
+        }
+    }
+
+    public static String eliteName(int index) {
+        return Messages.get(eliteClass(index), "name");
+    }
+
+    public static String eliteDescription(int index) {
+        return Messages.get(eliteClass(index), "descforshow");
+    }
+
     public static void rollForElite(Hero hero,float dur){
         getElite(hero, Random.Int(6),dur);
     }
@@ -155,18 +162,7 @@ public abstract class ChampionHero extends Buff implements IncomingDamageModifie
         }
     }
     public static void getElite(Hero hero,int el,float dur){
-        Class<?extends ChampionHero> buffCls;
-        switch (el){
-            case 0: default:    buffCls = Blazing.class;      break;
-            case 1:             buffCls = Projecting.class;   break;
-            case 2:             buffCls = AntiMagic.class;    break;
-            case 3:             buffCls = Giant.class;        break;
-            case 4:             buffCls = Blessed.class;      break;
-            case 5:             buffCls = Growing.class;      break;
-
-            case 6:             buffCls = BattleRector.class;      break;
-        }
-        Buff.affect(hero, buffCls).set(dur);
+        Buff.affect(hero, eliteClass(el)).set(dur);
     }
 
     public static class Blazing extends ChampionHero {
@@ -310,14 +306,16 @@ public abstract class ChampionHero extends Buff implements IncomingDamageModifie
         }
 
         public float multiplier = 1.19f;
-        Item source;
-        @SuppressWarnings("SuspiciousIndentation")
-        public void control(Item s){
-            source=s;
-            if (s instanceof EliteBadge)
-            multiplier=((EliteBadge) s).growing_mul;
+        private EliteBadge source;
+        private String sourceKey;
+        private int count;
+
+        public void control(Item item) {
+            source = item instanceof EliteBadge ? (EliteBadge) item : null;
+            sourceKey = source == null ? null : source.growthKey();
+            if (source != null) multiplier = source.growing_mul;
         }
-        private int count=0;
+
         @Override
         public boolean act() {
             count++;
@@ -327,18 +325,21 @@ public abstract class ChampionHero extends Buff implements IncomingDamageModifie
             }
             return super.act();
         }
-        void updateSource(){
-            if (source!=null){
-                if (source instanceof EliteBadge){
-                    ((EliteBadge) source).record_growing(multiplier);
+        @Override
+        public void detach() {
+            // 旧档或神明附体的成长没有来源标记，不能推断为身上的任意证章。
+            if (source == null && sourceKey != null && target instanceof Hero) {
+                for (Item item : ((Hero) target).belongings) {
+                    if (item instanceof EliteBadge && ((EliteBadge) item).startedGrowth(sourceKey)) {
+                        source = (EliteBadge) item;
+                        break;
+                    }
                 }
             }
-        }
-        @Override
-        public void detach(){
+            if (source != null) source.record_growing(multiplier);
             super.detach();
-            updateSource();
         }
+
         @Override
         public float meleeDamageFactor() {
             return multiplier;
@@ -356,21 +357,27 @@ public abstract class ChampionHero extends Buff implements IncomingDamageModifie
 
         @Override
         public String desc() {
-            return Messages.get(this, "desc", (int)(100*(multiplier-1)), (int)(100*(1 - 1f/multiplier)),dispTurns(left));
+            return Messages.get(this, "desc", Math.round(100*(multiplier-1)), (int)(100*(1 - 1f/multiplier)),dispTurns(left));
         }
 
         private static final String MULTIPLIER = "hero_multiplier";
+        private static final String GROWTH_TURNS = "growth_turns";
+        private static final String SOURCE_KEY = "growth_source";
 
         @Override
         public void storeInBundle(Bundle bundle) {
             super.storeInBundle(bundle);
             bundle.put(MULTIPLIER, multiplier);
+            bundle.put(GROWTH_TURNS, count);
+            if (sourceKey != null) bundle.put(SOURCE_KEY, sourceKey);
         }
 
         @Override
         public void restoreFromBundle(Bundle bundle) {
             super.restoreFromBundle(bundle);
-            multiplier = bundle.getFloat(MULTIPLIER);
+            if (bundle.contains(MULTIPLIER)) multiplier = bundle.getFloat(MULTIPLIER);
+            count = bundle.getInt(GROWTH_TURNS);
+            sourceKey = bundle.contains(SOURCE_KEY) ? bundle.getString(SOURCE_KEY) : null;
         }
     }
 

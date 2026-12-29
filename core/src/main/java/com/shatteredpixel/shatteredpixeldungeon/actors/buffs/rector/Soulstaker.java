@@ -124,6 +124,11 @@ public class Soulstaker extends FlavourBuff {
     }
 
     @Override
+    protected String dispTurns() {
+        return dispTurns(left);
+    }
+
+    @Override
     public String iconTextDisplay() {
         return Integer.toString((int) Math.ceil(left));
     }

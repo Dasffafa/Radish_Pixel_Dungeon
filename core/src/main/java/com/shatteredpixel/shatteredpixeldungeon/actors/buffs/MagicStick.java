@@ -5,7 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 public class MagicStick extends FlavourBuff{
 
 
-    public static float DURATION	= 2f;
+    public static final float DURATION = 2f;
 
     {
         type = buffType.POSITIVE;
@@ -21,8 +21,5 @@ public class MagicStick extends FlavourBuff{
         return Math.max(0, (DURATION - visualcooldown()) / DURATION);
     }
 
-    public void resetTime(){
-        DURATION = 2;
-    }
 
 }
