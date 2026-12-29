@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.EnchantmentEffect;
 import com.shatteredpixel.shatteredpixeldungeon.effects.ImpactBurst;
 import com.shatteredpixel.shatteredpixeldungeon.effects.WeaponHitEffect;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SceneDetails;
+import com.shatteredpixel.shatteredpixeldungeon.effects.AtmosphericLight;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
@@ -206,7 +207,12 @@ public class GameScene extends PixelScene {
 	private Group heaps;
 	private Group mobs;
 	private Group floorEmitters;
+	private AtmosphericLight lighting;
 	private SceneDetails details;
+
+	public static void lightTorch(int cell) {
+		if (scene != null && scene.lighting != null) scene.lighting.torch(cell);
+	}
 
 	public static SceneDetails details() {
 		return scene == null ? null : scene.details;
@@ -275,10 +281,11 @@ public class GameScene extends PixelScene {
 		terrain = new Group();
 		add( terrain );
 
+		String waterTexture = Dungeon.level.waterTex();
 		water = new SkinnedBlock(
 			Dungeon.level.width() * DungeonTilemap.SIZE,
 			Dungeon.level.height() * DungeonTilemap.SIZE,
-			Dungeon.level.waterTex() ){
+			waterTexture ){
 
 			@Override
 			protected NoosaScript script() {
@@ -314,6 +321,8 @@ public class GameScene extends PixelScene {
 		for (CustomTilemap visual : Dungeon.level.customTiles) {
 			if (visual instanceof BranchStairsVisual) addCustomTile(visual);
 		}
+
+		terrain.add(lighting = new AtmosphericLight(Dungeon.level, waterTexture));
 
 		visualGrid = new GridTileMap();
 		terrain.add( visualGrid );
@@ -1450,6 +1459,7 @@ public class GameScene extends PixelScene {
 
 	public static void resetMap() {
 		if (scene != null) {
+			if (scene.lighting != null) scene.lighting.invalidatePools();
 			scene.tiles.map(Dungeon.level.map, Dungeon.level.width() );
 			scene.visualGrid.map(Dungeon.level.map, Dungeon.level.width() );
 			scene.terrainFeatures.map(Dungeon.level.map, Dungeon.level.width() );
@@ -1462,6 +1472,7 @@ public class GameScene extends PixelScene {
 	//updates the whole map
 	public static void updateMap() {
 		if (scene != null) {
+			if (scene.lighting != null) scene.lighting.invalidatePools();
 			scene.tiles.updateMap();
 			scene.visualGrid.updateMap();
 			scene.terrainFeatures.updateMap();
@@ -1476,6 +1487,7 @@ public class GameScene extends PixelScene {
 			if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel) {
 				com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.vault.VaultDoorTiles.refresh();
 			}
+			if (scene.lighting != null) scene.lighting.invalidatePools();
 			scene.tiles.updateMapCell( cell );
 			scene.visualGrid.updateMapCell( cell );
 			scene.terrainFeatures.updateMapCell( cell );
@@ -1600,6 +1612,7 @@ public class GameScene extends PixelScene {
 	
 	public static void afterObserve() {
 		if (scene != null) {
+			if (scene.lighting != null) scene.lighting.invalidatePools();
 			boolean stealthyMimics = MimicTooth.stealthyMimics();
 			for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
 				if (mob.sprite != null) {

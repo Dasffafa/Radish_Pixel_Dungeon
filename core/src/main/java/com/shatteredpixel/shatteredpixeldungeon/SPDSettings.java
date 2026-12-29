@@ -54,6 +54,7 @@ public class SPDSettings extends GameSettings {
 	public static final String KEY_POWER_SAVER 	= "power_saver";
 	public static final String KEY_ZOOM			= "zoom";
 	public static final String KEY_BRIGHTNESS	= "brightness";
+	public static final String KEY_AMBIENT_LIGHT = "ambient_light";
 	public static final String KEY_GRID 	    = "visual_grid";
 	public static final String KEY_CAMERA_FOLLOW= "camera_follow";
 	public static final String KEY_SCREEN_SHAKE = "screen_shake";
@@ -109,6 +110,14 @@ public class SPDSettings extends GameSettings {
 		return getInt( KEY_BRIGHTNESS, 0, -1, 1 );
 	}
 	
+	public static void ambientLight(int value) {
+		put(KEY_AMBIENT_LIGHT, value);
+	}
+
+	public static int ambientLight() {
+		return getInt(KEY_AMBIENT_LIGHT, powerSaver() ? 0 : 1, 0, 2);
+	}
+
 	public static void visualGrid( int value ){
 		put( KEY_GRID, value );
 		GameScene.updateMap();

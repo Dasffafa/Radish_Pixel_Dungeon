@@ -229,6 +229,7 @@ public class WndSettings extends WndTabbed {
 		OptionSlider optVisGrid;
 		OptionSlider optFollowIntensity;
 		OptionSlider optScreenShake;
+		OptionSlider optLight;
 
 		@Override
 		protected void createChildren() {
@@ -347,6 +348,16 @@ public class WndSettings extends WndTabbed {
 			optScreenShake.setSelectedValue(SPDSettings.screenShake());
 			add(optScreenShake);
 
+			optLight = new OptionSlider(Messages.get(this, "ambient_light"),
+					Messages.get(this, "off"), Messages.get(this, "strong"), 0, 2) {
+				@Override
+				protected void onChange() {
+					SPDSettings.ambientLight(getSelectedValue());
+				}
+			};
+			optLight.setSelectedValue(SPDSettings.ambientLight());
+			add(optLight);
+
 		}
 
 		@Override
@@ -360,10 +371,16 @@ public class WndSettings extends WndTabbed {
 
 			bottom = sep1.y + 1;
 
-			if (width > 200 && chkSaver != null) {
-				chkFullscreen.setRect(0, bottom + GAP, width/2-1, BTN_HEIGHT);
-				chkSaver.setRect(chkFullscreen.right()+ GAP, bottom + GAP, width/2-1, BTN_HEIGHT);
-				bottom = chkFullscreen.bottom();
+			if (width > 200 && btnOrientation != null) {
+				float col = chkSaver == null ? (width - GAP) / 2 : 65;
+				chkFullscreen.setRect(0, bottom + GAP, col, BTN_HEIGHT);
+				float next = chkFullscreen.right() + GAP;
+				if (chkSaver != null) {
+					chkSaver.setRect(next, bottom + GAP, 76, BTN_HEIGHT);
+					next = chkSaver.right() + GAP;
+				}
+				btnOrientation.setRect(next, bottom + GAP, width - next, BTN_HEIGHT);
+				bottom = btnOrientation.bottom();
 			} else {
 				chkFullscreen.setRect(0, bottom + GAP, width, BTN_HEIGHT);
 				bottom = chkFullscreen.bottom();
@@ -372,11 +389,10 @@ public class WndSettings extends WndTabbed {
 					chkSaver.setRect(0, bottom + GAP, width, BTN_HEIGHT);
 					bottom = chkSaver.bottom();
 				}
-			}
-
-			if (btnOrientation != null) {
-				btnOrientation.setRect(0, bottom + GAP, width, BTN_HEIGHT);
-				bottom = btnOrientation.bottom();
+				if (btnOrientation != null) {
+					btnOrientation.setRect(0, bottom + GAP, width, BTN_HEIGHT);
+					bottom = btnOrientation.bottom();
+				}
 			}
 
 			if (optScale != null){
@@ -402,7 +418,8 @@ public class WndSettings extends WndTabbed {
 				optScreenShake.setRect(0, optFollowIntensity.bottom() + GAP, width, SLIDER_HEIGHT);
 			}
 
-			height = optScreenShake.bottom();
+			optLight.setRect(0, optScreenShake.bottom() + GAP, width, SLIDER_HEIGHT);
+			height = optLight.bottom();
 		}
 
 	}
