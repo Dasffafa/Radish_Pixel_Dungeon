@@ -1063,6 +1063,11 @@ public abstract class Mob extends Char {
 		}
 
 		public void aggro( Char ch ) {
+			aggroDirectly( ch );
+		}
+
+		// 已逐个检查即时视野的效果只改变自身目标，不向召唤物转发。
+		public final void aggroDirectly( Char ch ) {
 			enemy = ch;
 			if (state != PASSIVE){
 				state = HUNTING;

@@ -11,6 +11,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.events.AttackMissEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.ShadowDecoy;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -53,7 +54,7 @@ public class ShadowDancer extends HeroSubClass {
 
 	@Override
 	public Talent[] subclassT4() {
-		return new Talent[0];
+		return new Talent[]{ Talent.LINGERING_SHADOW, Talent.SECOND_STEP };
 	}
 
 	@Override
@@ -77,11 +78,17 @@ public class ShadowDancer extends HeroSubClass {
 		}
 	}
 
+	private static final int[] SECOND_STEP_COOLDOWNS = {30, 20, 12, 8};
+
 	@Override
 	public void onDefenseProc( Hero hero, Char enemy, int damage ) {
-		// 受到伤害，连击链重置
 		ShadowDodgeCounter c = hero.buff( ShadowDodgeCounter.class );
-		if (c != null) {
+		if (c == null || c.count == 0) return;
+		int rank = hero.pointsInTalent( Talent.SECOND_STEP );
+		if (rank > 0 && hero.buff( Talent.SecondStepCooldown.class ) == null) {
+			c.count = 1;
+			Buff.affect( hero, Talent.SecondStepCooldown.class, SECOND_STEP_COOLDOWNS[rank - 1] );
+		} else {
 			c.reset();
 		}
 	}
@@ -176,27 +183,36 @@ public class ShadowDancer extends HeroSubClass {
 		int pts = hero.pointsInTalent( Talent.SHADOW_RUSH );
 		int maxRushes = pts >= 2 ? 3 : pts >= 1 ? 2 : 1;
 		boolean allowSame = pts >= 3;
+		int origin = hero.pos;
+		int firstHit = -1;
 		HashSet<Char> passed = new HashSet<>();
 		int dist = 5;
 		for (int r = 0; r < maxRushes && dist > 0; r++) {
-			Char hit = dashOnce( hero, stepx, stepy, dist, r == 0 ? dest : -1, ang, passed, allowSame );
-			if (hit == null || !hero.isAlive()) {
+			int hit = dashOnce( hero, stepx, stepy, dist, r == 0 ? dest : -1, ang, passed, allowSame );
+			if (hit == -1 || !hero.isAlive()) {
 				break;
 			}
-			passed.add( hit );
+			if (r == 0) firstHit = hit;
 			dist--;
+		}
+
+		// 冲到敌人面前也能造成伤害，只有落到敌人身后才算穿过。
+		int rank = hero.pointsInTalent( Talent.LINGERING_SHADOW );
+		if (rank > 0 && firstHit != -1 && hero.isAlive()
+				&& Dungeon.level.distance( origin, hero.pos ) > Dungeon.level.distance( origin, firstHit )) {
+			ShadowDecoy.leave( origin, rank );
 		}
 	}
 
-	/** 一次冲刺，返回穿过的敌人（没有穿过就是 null）。 */
-	private static Char dashOnce( Hero hero, int stepx, int stepy, int maxDist, int dest, float ang,
+	// 返回击中的格子，未击中返回 -1。敌人身后受阻时可能击中却没穿过。
+	private static int dashOnce( Hero hero, int stepx, int stepy, int maxDist, int dest, float ang,
 								  HashSet<Char> passed, boolean allowSame ) {
 		int w = Dungeon.level.width();
 		int pos = hero.pos;
 		// lastFree：冲刺途中最后一个没有别的角色站着的格子，冲刺只能停在这样的格子上
 		int lastFree = hero.pos;
 		boolean reachedDest = false;
-		Char hitEnemy = null;
+		int hitCell = -1;
 		for (int i = 0; i < maxDist; i++) {
 			int nx = pos % w + stepx;
 			int ny = pos / w + stepy;
@@ -209,7 +225,7 @@ public class ShadowDancer extends HeroSubClass {
 			}
 			Char ch = Actor.findChar( next );
 			if (ch != null) {
-				if (ch.alignment == Char.Alignment.ENEMY && hitEnemy == null && (allowSame || !passed.contains( ch ))) {
+				if (ch.alignment == Char.Alignment.ENEMY && hitCell == -1 && (allowSame || !passed.contains( ch ))) {
 					// 突袭伤害通常为 125%；双重打击 +3 时改为结算两次、每次 75%
 					Item wp = hero.belongings.attackingWeapon();
 					if (hero.pointsInTalent( Talent.DOUBLE_STRIKE ) >= 3) {
@@ -222,7 +238,8 @@ public class ShadowDancer extends HeroSubClass {
 						int dmg = Math.round( hero.damageRoll() * 1.25f );
 						ch.damage( new DamageInfo( dmg, DamageType.PHYSICAL, hero, wp, hero ) );
 					}
-					hitEnemy = ch;
+					hitCell = next;
+					passed.add( ch );
 				} else {
 					break;
 				}
@@ -255,7 +272,7 @@ public class ShadowDancer extends HeroSubClass {
 			hero.sprite.visible = true;
 			Dungeon.observe();
 		}
-		return hitEnemy;
+		return hitCell;
 	}
 
 	// 连击闪避计数

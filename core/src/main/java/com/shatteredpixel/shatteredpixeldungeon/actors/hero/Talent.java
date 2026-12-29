@@ -412,6 +412,12 @@ public class Talent {
 
 	public static final Talent STORM_RUSH = new Talent("STORM_RUSH", 4);
 
+	public static final Talent LINGERING_SHADOW = new Talent("LINGERING_SHADOW", 4) {
+		@Override public Class<? extends com.watabou.utils.Bundlable> requirement() { return CloakOfShadows.class; }
+	};
+
+	public static final Talent SECOND_STEP = new Talent("SECOND_STEP", 4);
+
 	public static final Talent HASTY_RETREAT = new Talent("HASTY_RETREAT", 4);
 
 	public static final Talent BODY_REPLACEMENT = new Talent("BODY_REPLACEMENT", 4);
@@ -927,6 +933,11 @@ public class Talent {
 		public String icon() { return BuffIndicator.TIME; }
 		public void tintIcon(Image icon) { icon.hardlight(0.75f, 0f, 0f); }
 	};
+
+	public static class SecondStepCooldown extends FlavourBuff {
+		@Override public String icon() { return BuffIndicator.TIME; }
+		@Override public void tintIcon(Image icon) { icon.hardlight(0xB28BEC); }
+	}
 
 	public static class HideInCrowdCooldown extends FlavourBuff{
 		public String icon() { return BuffIndicator.TIME; }
