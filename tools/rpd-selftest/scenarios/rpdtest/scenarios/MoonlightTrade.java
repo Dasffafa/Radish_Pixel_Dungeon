@@ -15,6 +15,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sword;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Senbon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ThrowingKnife;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ItemButton;
@@ -64,7 +65,8 @@ public class MoonlightTrade implements Scenario {
 			for (Item item : hero.belongings) {
 				if (item instanceof MeleeWeapon && item != pickaxe && ((MeleeWeapon)item).tier == 2) {
 					rewards++;
-					h.check(item.isIdentified() && !item.cursed && item.level() == 0, "奖励已鉴定、无诅咒且没有额外升级");
+					h.check(item.isIdentified() && !item.cursed && !((MeleeWeapon)item).hasCurseEnchant()
+							&& item.level() == 0, "奖励已鉴定、无诅咒且没有额外升级");
 				}
 			}
 			h.check(rewards == 1, "得到一份二阶近战武器");
@@ -83,7 +85,14 @@ public class MoonlightTrade implements Scenario {
 			for (Item item : Dungeon.hero.belongings) {
 				if (item instanceof MissileWeapon && ((MissileWeapon)item).tier == 2) {
 					rewards++;
-					h.check(item.quantity() >= 2 && item.quantity() <= 4 && !item.cursed, "奖励为2至4件一组且没有诅咒");
+					h.check(item.isIdentified() && !item.cursed && !((MissileWeapon)item).hasCurseEnchant()
+							&& item.level() == 0, "投武奖励已鉴定、零级、无诅咒");
+					if (item instanceof Senbon) {
+						h.check(!item.stackable && item.quantity() == 1, "千本每次发放一束");
+					} else {
+						h.check(item.stackable && item.quantity() >= 2 && item.quantity() <= 4,
+								"普通投武奖励为二至四件一组");
+					}
 				}
 			}
 			h.check(rewards == 1, "代班猫给出一份二阶投掷武器");

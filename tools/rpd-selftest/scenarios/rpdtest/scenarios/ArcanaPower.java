@@ -59,6 +59,7 @@ public class ArcanaPower implements Scenario {
 			Hero hero = Dungeon.hero;
 			Armor armor = hero.belongings.armor();
 			armor.inscribe(new Profane());
+			armor.identify();
 			Skeleton undead = new Skeleton();
 			Sword sword = new Sword();
 			sword.identify();
@@ -89,8 +90,11 @@ public class ArcanaPower implements Scenario {
 			h.check(chance > 1f && Math.abs(strike(sword, hero, rat, mid) - 7f * chance) < 0.002f,
 					"重击的溢出几率延长麻痹");
 			ring.level(4);
-			h.check(armor.proc(undead, hero, 100) == 70 && armor.proc(new Succubus(), hero, 100) == 70,
-					"邪秽的三成减伤不随奥术增强");
+			h.check(armor.proc(undead, hero, 100) == 51 && armor.proc(new Succubus(), hero, 100) == 51,
+					"四级奥术增强邪秽，亡灵与恶魔一致");
+			h.check(armor.glyph.desc().equals(new Profane().desc()), "未知戒指只显示基础值");
+			ring.identify();
+			h.check(!armor.glyph.desc().equals(new Profane().desc()), "鉴定后已穿的护甲显示实值");
 			h.check(armor.proc(rat, hero, 100) == 100 && armor.proc(null, hero, 100) == 100,
 					"普通敌人和无来源伤害不减免");
 			undead.pos = Arena.c(12, 10);
@@ -101,26 +105,39 @@ public class ArcanaPower implements Scenario {
 			h.check(armor.proc(undead, hero, 100) == 100 && !Profane.hides(undead, hero), "魔免关闭刻印");
 			Buff.detach(hero, MagicImmune.class);
 			armor.inscribe(new Requiem());
-			h.check(armor.proc(undead, hero, 100) == 70 && armor.proc(new Succubus(), hero, 100) == 70
-					&& armor.proc(new Wraith(), hero, 100) == 0, "安魂固定减伤三成并保留怨灵免伤");
+			h.check(armor.proc(undead, hero, 100) == 51 && armor.proc(new Succubus(), hero, 100) == 51
+					&& armor.proc(new Wraith(), hero, 100) == 0, "安魂同样增强并保留怨灵免伤");
+			armor.checkSeal().setGlyph(new Profane());
+			h.check(armor.proc(undead, hero, 100) == 51, "未点天赋时只有主甲生效");
+			hero.talents.get(1).put(Talent.RUNIC_TRANSFERENCE, 1);
+			h.check(armor.proc(undead, hero, 100) == 26, "安魂和邪秽逐项削减剩余伤害");
+			ring.level(9);
+			h.check(armor.proc(undead, hero, 100) == 10 && armor.proc(undead, hero, 1) == 1,
+					"双刻印高强化仍保留正伤害");
+			hero.talents.get(1).put(Talent.RUNIC_TRANSFERENCE, 2);
+			h.check(armor.proc(undead, hero, 100) == 9, "只强化纹章上的邪秽");
+			hero.talents.get(1).put(Talent.RUNIC_TRANSFERENCE, 0);
+			armor.checkSeal().setGlyph(null);
+			ring.level(15);
+			h.check(armor.proc(undead, hero, 100) == 20, "单枚加十五约减免八成");
 			ring.level(30);
-			h.check(armor.proc(undead, hero, 100) == 70 && armor.proc(undead, hero, 0) == 0,
-					"高强化不增加安魂减伤，也不抬高零伤");
+			h.check(armor.proc(undead, hero, 100) == 11 && armor.proc(undead, hero, 0) == 0,
+					"高强化仍有递减收益，不抬高零伤");
 			ring.level(0);
 			ring.cursed = true;
-			h.check(armor.proc(undead, hero, 100) == 70 && adrenaline(sword, hero, rat) == 7,
-					"诅咒戒指会缩短狂热，但不削弱安魂");
+			h.check(armor.proc(undead, hero, 100) == 76 && adrenaline(sword, hero, rat) == 7,
+					"诅咒戒指缩短狂热并削弱安魂");
 			armor.inscribe(new Profane());
-			h.check(armor.proc(undead, hero, 100) == 70, "诅咒戒指不削弱邪秽");
+			h.check(armor.proc(undead, hero, 100) == 76, "诅咒戒指同样削弱邪秽");
 			armor.inscribe(new Requiem());
 			ring.onLoss(hero);
 			hero.belongings.ring = null;
 			hero.talents.get(1).put(Talent.RUNIC_TRANSFERENCE, 2);
 			armor.checkSeal().setGlyph(new Requiem());
-			h.check(armor.proc(undead, hero, 100) == 70, "同名纹章保留固定减伤");
+			h.check(armor.proc(undead, hero, 100) == 65, "摘戒后同名纹章只生效一次");
 		});
 		h.saveAndReload();
-		h.check(h.get(() -> Dungeon.hero.belongings.armor().proc(new Skeleton(), Dungeon.hero, 100) == 70),
+		h.check(h.get(() -> Dungeon.hero.belongings.armor().proc(new Skeleton(), Dungeon.hero, 100) == 65),
 				"纹章与刻印重载后倍率不变");
 	}
 }

@@ -1334,6 +1334,15 @@ public class Armor extends EquipableItem {
 			return ModEffects.glyphPower(defender) * defender.sealGlyphMultiplier(getClass());
 		}
 
+		// 物品栏只显示已鉴定装备的已知增幅。图鉴和未生效的纹章不能借用当前主甲的数值。
+		protected final float descriptionPower() {
+			Armor worn = hero == null || hero.belongings == null ? null : hero.belongings.armor();
+			if (worn == null || !worn.levelKnown || hero.buff(MagicImmune.class) != null) return 1f;
+			BrokenSeal seal = worn.checkSeal();
+			if (worn.glyph != this && (seal == null || seal.getGlyph() != this)) return 1f;
+			return ModEffects.glyphPower(hero, true) * hero.sealGlyphMultiplier(getClass());
+		}
+
 		public String name() {
 			if (!curse())
 				return name( Messages.get(this, "glyph") );

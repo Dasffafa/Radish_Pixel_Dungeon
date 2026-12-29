@@ -1271,7 +1271,7 @@ public abstract class Mob extends Char {
 			for (Mob mob : Dungeon.level.mobs.toArray( new Mob[0] )) {
 				if (mob.alignment == Char.Alignment.ENEMY && Dungeon.level.heroFOV[mob.pos]) {
 					CellEmitter.center( mob.pos ).start( ShadowParticle.UP, 0.05f, 10 );
-					mob.damage(DamageInfo.of(mob.EXP, DamageType.LIGHTNING, this, new DM100.LightningBolt()));
+					mob.damage(DamageInfo.indirect(mob.EXP, DamageType.LIGHTNING, this, new DM100.LightningBolt()));
 					//流血和闪电打的是同一批目标（视野内的敌人）；放在外面会连盟友、NPC 和看不见的怪一起流血
 					if(mob.isAlive() && hero.hasTalent(Talent.BLACK_LOVE)){
 						Buff.affect(mob, Bleeding.class).set(2 * hero.pointsInTalent(Talent.BLACK_LOVE));

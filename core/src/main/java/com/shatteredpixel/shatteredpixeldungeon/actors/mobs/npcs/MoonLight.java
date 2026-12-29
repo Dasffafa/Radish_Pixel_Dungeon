@@ -12,7 +12,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
@@ -224,10 +223,10 @@ public class MoonLight extends NPC{
                     ? Generator.Category.WEP_T2 : Generator.Category.MIS_T2;
             Weapon newWeapon = (Weapon) Generator.randomUsingDefaults(category);
             newWeapon.level(0);
+            // 委托奖励直接排除诅咒，不受玩家的戒指和顽疾祛邪进度影响。
+            newWeapon.cursed = false;
+            if (newWeapon.hasCurseEnchant()) newWeapon.enchant(null);
             newWeapon.identify(false);
-            // 顽疾需要净化两次。
-            ScrollOfRemoveCurse.uncurse(hero, newWeapon);
-            ScrollOfRemoveCurse.uncurse(hero, newWeapon);
             // 交出装备已经支付卸装时间，领取奖励不再额外消耗一回合。
             if (equipped ? newWeapon.doPickUpInstantly(hero) : newWeapon.doPickUp(hero)) {
                 GLog.p(Messages.get(this, npc.getMessagePrefix() + "new_weapon_gained", newWeapon.name()));

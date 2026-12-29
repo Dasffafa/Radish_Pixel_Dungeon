@@ -138,15 +138,11 @@ public class ScrollOfRemoveCurse extends InventoryScroll {
 			}
 			if (item instanceof Weapon){
 				Weapon w = (Weapon) item;
-				// DoggingDog 20241223
-				if(w.hasCurseEnchant() && w.enchantment instanceof Stubbornness ){
-					Stubbornness w1 = ((Stubbornness) w.enchantment);
-                    if (!w1.isRemoveOnce()) {
-                        procced = true;
-                        ((Stubbornness) (w.enchantment)).setRemovedOnce();
-                        continue;
-                    }
-                }
+				if (w.enchantment instanceof Stubbornness
+						&& ((Stubbornness) w.enchantment).resistsCleanse(hero)) {
+					procced = true;
+					continue;
+				}
 				if (w.hasCurseEnchant()){
 					w.enchant(null);
 					procced = true;

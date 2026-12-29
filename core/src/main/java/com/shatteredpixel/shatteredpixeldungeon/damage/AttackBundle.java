@@ -69,6 +69,8 @@ public final class AttackBundle {
 	private int primaryDealt;
 	private boolean resolvingProcs;
 	private MeleeWeapon launcher;
+	private float launcherPower;
+	private boolean launcherSpent;
 	private long incoming;
 	private int fullDamage;
 	private int ceiling;
@@ -100,6 +102,11 @@ public final class AttackBundle {
 				&& weapon instanceof MeleeWeapon) {
 			hit.launcher = (MeleeWeapon) weapon;
 		}
+	}
+
+	// 发射器先在 finishHit 扣耐久，随后才发布命中事件。只对本击实际用过的发射器保留强度。
+	public float weaponPowerOnHit(Weapon weapon) {
+		return launcherSpent && launcher == weapon ? launcherPower : ModEffects.weaponPower(attacker, weapon, false);
 	}
 
 	public static AttackBundle active() {
@@ -155,9 +162,11 @@ public final class AttackBundle {
 			goldPerHP = 0;
 		}
 		// 等最后一次附魔及点金结算完再扣耐久。耗尽时的动能破片不能抢在本击之前。
-		if (launcher != null) {
+		if (launcher != null && !launcherSpent) {
+			// 先结算本击新获得的骤雨攻势，再扣回路。空改装栏与未改装的弩在第五击取值相同。
+			launcherPower = ModEffects.weaponPower(attacker, launcher, false);
+			launcherSpent = true;
 			ModEffects.finishLauncherHit(launcher, defender);
-			launcher = null;
 		}
 	}
 
@@ -522,6 +531,7 @@ public final class AttackBundle {
 	 */
 	public static int foldPostProcessing(Char attacker, Char defender, DamageInfo info) {
 		int effectiveDamage = defender.defenseProc(attacker, info.getDamage());
+		info.defenseTarget = defender;
 
 		effectiveDamage = attacker.attackProc(defender, effectiveDamage);
 

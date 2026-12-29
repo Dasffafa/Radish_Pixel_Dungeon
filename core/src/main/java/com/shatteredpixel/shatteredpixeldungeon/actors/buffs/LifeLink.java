@@ -72,7 +72,7 @@ public class LifeLink extends FlavourBuff {
 		for (LifeLink link : links) {
 			Char ch = (Char) Actor.findById(link.object);
 			if (ch != null) {
-				ch.damage(DamageInfo.of(shared, type, victim, link));
+				ch.damage(DamageInfo.indirect(shared, type, victim, link));
 				if (!ch.isAlive()) {
 					link.detach();
 				}

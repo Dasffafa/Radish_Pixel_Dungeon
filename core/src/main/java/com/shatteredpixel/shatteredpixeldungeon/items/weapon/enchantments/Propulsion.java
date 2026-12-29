@@ -3,8 +3,10 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.events.AttackHitEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.AttackMissEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
@@ -32,7 +34,37 @@ public class Propulsion extends Weapon.Enchantment {
 
     private static final ItemSprite.Glowing AZURE = new ItemSprite.Glowing( 0x1E90FF );
 
-    private static Char pendingTarget = null;
+    // 选择框可能要等到英雄就绪才弹出。记录触发本次推进的武器和当时的增幅。
+    private static final class Dash {
+        final Char target;
+        final Weapon weapon;
+        final int shield;
+
+        Dash(Char target, Weapon weapon, float power) {
+            this.target = target;
+            this.weapon = weapon;
+            shield = barrier(power);
+        }
+
+        boolean valid(Hero hero) {
+            return hero != null && hero == Dungeon.hero && hero.isAlive() && Dungeon.level != null
+                    && hero.belongings.equippedWeapon() == weapon && weapon.hasEnchant(Propulsion.class, hero)
+                    && target.isAlive() && Actor.chars().contains(target)
+                    && Dungeon.level.distance(hero.pos, target.pos) >= 2;
+        }
+    }
+
+    private static int barrier(float power) {
+        return Math.max(0, Math.min(5, (int)Math.ceil(4f * (power - 1f))));
+    }
+
+    @Override
+    protected String describeWeapon(Weapon weapon) {
+        int shield = barrier(descriptionPower(weapon));
+        return shield == 0 ? desc() : Messages.get(this, "active_desc", shield);
+    }
+
+    private static Dash pending;
     private static boolean prompting = false;
 
     @Override
@@ -40,18 +72,21 @@ public class Propulsion extends Weapon.Enchantment {
         return damage;
     }
 
-    @SubscribeEvent(event = AttackHitEvent.class, priority = 0)
+    // 在导能回路扣耐久前确定本次增幅。
+    @SubscribeEvent(event = AttackHitEvent.class, priority = 1)
     public static void onAttackHit( AttackHitEvent event ) {
-        onAttack( event.getAttacker(), event.getDefender() );
+        AttackBundle hit = AttackBundle.active();
+        onAttack(event.getAttacker(), event.getDefender(),
+                hit != null && hit.getPrimaryDamage() == event.getDamage() ? hit : null);
     }
 
     @SubscribeEvent(event = AttackMissEvent.class, priority = 0)
     public static void onAttackMiss( AttackMissEvent event ) {
-        onAttack( event.getAttacker(), event.getDefender() );
+        onAttack(event.getAttacker(), event.getDefender(), null);
     }
 
     /** 统一入口：不管是近战远距、法术还是远程，只要不是贴脸就排队询问。 */
-    private static void onAttack( Char attacker, Char defender ) {
+    private static void onAttack(Char attacker, Char defender, AttackBundle hit) {
         if (attacker == null || defender == null || attacker == defender) {
             return;
         }
@@ -69,20 +104,14 @@ public class Propulsion extends Weapon.Enchantment {
             return;
         }
 
-        //看主手栏位里的武器，不能用 belongings.weapon()：投掷、射击结算期间它返回的是飞出去的那一件，
-        //于是投掷武器和灵能弓的攻击永远不会触发，与说明里的「远程物理均可」不符
-        KindOfWeapon held = hero.belongings.weapon;
-        if (held != null && hero.buff( LostInventory.class ) != null && !held.keptThoughLostInvent) {
-            held = null;
-        }
-        if (!(held instanceof Weapon) || !(((Weapon) held).enchantment instanceof Propulsion)) {
-            return;
-        }
-        if (!target.isAlive()) {
-            return;
-        }
-        if (Dungeon.level != null && Dungeon.level.distance( hero.pos, target.pos ) >= 2) {
-            queue( hero, target );
+        KindOfWeapon held = hero.belongings.equippedWeapon();
+        if (!(held instanceof Weapon) || !((Weapon) held).hasEnchant(Propulsion.class, hero)) return;
+        if (target.isAlive() && Dungeon.level != null && Dungeon.level.distance(hero.pos, target.pos) >= 2) {
+            Weapon weapon = (Weapon) held;
+            float power = hit != null && hit.attacker == hero && hit.defender == target
+                    ? hit.weaponPowerOnHit(weapon) : damagePower(weapon, hero, false);
+            pending = new Dash(target, weapon, power);
+            tryPrompt(hero);
         }
     }
 
@@ -91,37 +120,18 @@ public class Propulsion extends Weapon.Enchantment {
         tryPrompt( hero );
     }
 
-    private static void queue( Hero hero, Char target ) {
-        if (hero == null || target == null || target == hero || !target.isAlive()) {
-            return;
-        }
-        pendingTarget = target;
-        tryPrompt( hero );
-    }
-
     private static void tryPrompt( Hero hero ) {
-        if (pendingTarget == null || prompting) {
-            return;
-        }
-        if (hero == null || !hero.ready || hero.curAction != null
-                || !hero.isAlive() || Dungeon.level == null) {
-            return;
-        }
+        if (pending == null || prompting || hero == null || !hero.ready || hero.curAction != null) return;
+        final Dash dash = pending;
+        pending = null;
+        if (!dash.valid(hero)) return;
 
-        final Char target = pendingTarget;
-        pendingTarget = null;
-        if (!onLevel( target )) {
-            return;
-        }
         prompting = true;
         Game.runOnRenderThread( new Callback() {
             @Override
             public void call() {
                 prompting = false;
-                if (Dungeon.hero == null || !Dungeon.hero.ready
-                        || !Dungeon.hero.isAlive() || !onLevel( target )) {
-                    return;
-                }
+                if (!dash.valid(Dungeon.hero) || !Dungeon.hero.ready) return;
                 GameScene.show( new WndOptions(
                         Messages.get( Propulsion.class, "prompt_title" ),
                         Messages.get( Propulsion.class, "prompt_text" ),
@@ -130,7 +140,7 @@ public class Propulsion extends Weapon.Enchantment {
                     @Override
                     protected void onSelect( int index ) {
                         if (index == 0) {
-                            dashAdjacent( Dungeon.hero, target );
+                            dashAdjacent(Dungeon.hero, dash);
                         }
                     }
                 } );
@@ -138,23 +148,9 @@ public class Propulsion extends Weapon.Enchantment {
         } );
     }
 
-    /**
-     * 目标是否还活着并且还在当前这一层。
-     * 待询问的目标记在静态字段里，要等英雄下一次就绪才弹窗；英雄在那之前换了层、读了档或重开了一局
-     * （被远程攻击打死、边挨打边下楼）时，字段里留着的是上一层的怪物。不拦下的话会在新的一层弹出询问，
-     * 选「突进」就把英雄放到那只怪物旧坐标旁边的格子上。
-     */
-    private static boolean onLevel( Char target ) {
-        return target != null && target.isAlive() && Actor.chars().contains( target );
-    }
-
-    /** 传送到目标相邻的空格。 */
-    private static void dashAdjacent( Hero hero, Char target ) {
-        if (hero == null || !hero.isAlive() || !onLevel( target )
-                || Dungeon.level == null || hero.rooted) {
-            return;
-        }
-
+    private static void dashAdjacent(Hero hero, Dash dash) {
+        if (!dash.valid(hero) || hero.rooted) return;
+        Char target = dash.target;
         int w = Dungeon.level.width();
         int tx = target.pos % w, ty = target.pos / w;
         for (int offset : PathFinder.NEIGHBOURS8) {
@@ -176,6 +172,12 @@ public class Propulsion extends Weapon.Enchantment {
             //落点的蛛网要生效，英雄移动事件也要照常发出
             hero.sprite.interruptMotion();
             hero.move( cell, false );
+            if (hero.isAlive() && hero.pos == cell && dash.shield > 0 && Barrier.canGainShield(hero)) {
+                Barrier current = hero.buff(Barrier.class);
+                if (current == null || current.shielding() < dash.shield) {
+                    Buff.affect(hero, Barrier.class).setShieldAndShow(dash.shield);
+                }
+            }
             hero.sprite.place( hero.pos );
             hero.sprite.visible = true;
             Dungeon.observe();

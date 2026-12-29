@@ -169,14 +169,15 @@ public class Chasm implements Hero.Doom {
 
 		if (enterCell) Dungeon.level.occupyCell(hero);
 
-		// DoggingDog, 20241216
-		if(hero.belongings.armor() != null){
-			if(hero.belongings.armor().hasGlyph(SkyWalker.class,hero)){
-				Buff.affect( hero, Bleeding.class).set( Math.round(hero.HT/ 4f / (6f + (6f*(hero.HP/(float)hero.HT)))), Chasm.class);
-				int damage = Math.max( hero.HP / 8, Char.combatRoll( hero.HP / 8, hero.HT / 16 ));
-				hero.damage(new DamageInfo(damage, DamageType.CHASM, null, null, new Chasm()));
-				return;
-			}
+		if (hero.belongings.armor() != null && hero.belongings.armor().hasGlyph(SkyWalker.class, hero)) {
+			float scale = SkyWalker.fallScale(hero);
+			if (scale == 0) return;
+			float bleeding = hero.HT / 4f / (6f + 6f * (hero.HP / (float) hero.HT));
+			int wound = Math.round(bleeding * scale);
+			if (wound > 0) Buff.affect(hero, Bleeding.class).set(wound, Chasm.class);
+			int damage = Math.max(hero.HP / 8, Char.combatRoll(hero.HP / 8, hero.HT / 16));
+			hero.damage(new DamageInfo(Math.round(damage * scale), DamageType.CHASM, null, null, new Chasm()));
+			return;
 		}
 
 		Buff.prolong( hero, Cripple.class, Cripple.DURATION );

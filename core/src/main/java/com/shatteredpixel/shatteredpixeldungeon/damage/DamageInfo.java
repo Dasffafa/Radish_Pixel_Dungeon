@@ -95,6 +95,13 @@ public class DamageInfo {
 	
 	/** 攻击者（可能为空） */
 	private Char attacker;
+
+	// 伤害的传递者仍用于追溯，但不一定是发动攻击或法术的角色。
+	private boolean indirect;
+
+	public Char getDirectAttacker() {
+		return indirect ? null : attacker;
+	}
 	
 	/** 来源物品（武器、法杖等，可能为空） */
 	private Item sourceItem;
@@ -120,6 +127,13 @@ public class DamageInfo {
 
 	// 只在主目标结算这段伤害期间关联本次命中。反伤、溅射和后续的独立攻击不继承。
 	AttackBundle resolvingHit;
+
+	// 已经在攻击处理中走过 defenseProc 的目标。英雄调整伤害后仍须保留这项标记。
+	Char defenseTarget;
+
+	public boolean defenseProcessedFor(Char target) {
+		return target != null && defenseTarget == target;
+	}
 
 	// ========== 构造函数 ==========
 	
@@ -738,6 +752,13 @@ public class DamageInfo {
 	public static DamageInfo of(int baseDamage, DamageType type, Char attacker, Object source) {
 		return new DamageInfo(baseDamage, type, attacker, null, source);
 	}
+
+	/** 记录分摊或转发伤害的中间角色，保留原有击杀归属。 */
+	public static DamageInfo indirect(int amount, DamageType type, Char via, Object source) {
+		DamageInfo hit = of(amount, type, via, source);
+		hit.indirect = true;
+		return hit;
+	}
 	
 	/**
 	 * 按类型封装来源：将原本以任意 Object 表示的伤害来源归类到指定 DamageType，
@@ -816,6 +837,8 @@ public class DamageInfo {
 	// 受击方已按 getDamage() 算过减免。保留这次攻击的来源、成分和跳字，但不能再乘暴击或叠加攻击修正。
 	public DamageInfo withResolvedDamage(int amount) {
 		DamageInfo copy = new DamageInfo(amount, type, attacker, sourceItem, source);
+		copy.defenseTarget = defenseTarget;
+		copy.indirect = indirect;
 		copy.weaponRollEdge = weaponRollEdge;
 		copy.mobAttackForm = mobAttackForm;
 		copy.critical = this.critical;
