@@ -385,20 +385,21 @@ public class Ring extends KindofMisc {
 	}
 
 	@Override
-	public int buffedLvl() {
-		int lvl = super.buffedLvl();
+	protected int gearLevel(LevelUse use) {
+		int base = super.gearLevel(use);
+		int lvl = base;
 		if (Dungeon.hero != null && hero.belongings.contains(this)){
 			if (hero.buff(EnhancedRings.class) != null) {
 				lvl++;
 			}
 			RiverCrystal riverGlass = hero.belongings.getItem(RiverCrystal.class);
 			if(riverGlass != null){
-				return super.buffedLvl() + riverGlass.virtualLevel();
+				return base + riverGlass.virtualLevel();
 			}
 			if(hero.belongings.misc == this || hero.belongings.ring == this){
 				GoldRadish goldRadish = hero.belongings.getItem(GoldRadish.class);
 				if(goldRadish != null){
-					return goldRadish.fixedLevel(goldRadish.buffedLvl());
+					return goldRadish.fixedLevel(use == LevelUse.STRENGTH ? goldRadish.level() : goldRadish.buffedLvl());
 				}
 			}
 		}
@@ -425,22 +426,16 @@ public class Ring extends KindofMisc {
 		return bonus;
 	}
 
-	// just used for ring descriptions
-	public int soloBonus() {
-		if (cursed) {
-			return Math.min(0, Ring.this.level() - 2);
-		} else {
-			return Ring.this.level() + 1;
-		}
+	protected int bonusAt(int level) {
+		return cursed ? Math.min(0, level - 2) : level + 1;
 	}
 
-	// just used for ring descriptions
+	public int soloBonus() {
+		return bonusAt(level());
+	}
+
 	public int soloBuffedBonus() {
-		if (cursed) {
-			return Math.min(0, Ring.this.buffedLvl() - 2);
-		} else {
-			return Ring.this.buffedLvl() + 1;
-		}
+		return bonusAt(buffedLvl());
 	}
 
 	// just used for ring descriptions

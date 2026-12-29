@@ -243,32 +243,32 @@ public class MeleeWeapon extends Weapon {
 	}
 
 	@Override
-	public int buffedLvl() {
+	protected int gearLevel(LevelUse use) {
 		if (hero != null && hero.belongings.weapon == this) {
-			return mainHandLevel(hero.belongings.weapon() == this);
+			return mainHandLevel(hero.belongings.weapon() == this, use);
 		}
 		if (hero != null && (isEquipped(hero) || hero.belongings.contains(this))) {
-			return super.buffedLvl();
+			return super.gearLevel(use);
 		}
 		return level() + curseTempLevel();
 	}
 
 	public int launcherLevel() {
-		return hero != null && hero.belongings.equippedWeapon() == this ? mainHandLevel(false) : buffedLvl();
+		return hero != null && hero.belongings.equippedWeapon() == this ? mainHandLevel(false, LevelUse.EFFECT) : buffedLvl();
 	}
 
 	public int mainHandPreviewLevel() {
-		return hero == null || hero.belongings.weapon == this ? buffedLvl() : mainHandLevel(true);
+		return hero == null || hero.belongings.weapon == this ? buffedLvl() : mainHandLevel(true, LevelUse.EFFECT);
 	}
 
 	// 背包预览不能临时换装。实战中投掷物可能占用本次攻击，只有当前使用的主手能获得武器祝福。
-	private int mainHandLevel(boolean active) {
+	private int mainHandLevel(boolean active, LevelUse use) {
 		GoldRadish gold = hero.belongings.getItem(GoldRadish.class);
-		if (gold != null) return gold.fixedLevel(gold.buffedLvl()) + curseTempLevel();
+		if (gold != null) return gold.fixedLevel(use == LevelUse.STRENGTH ? gold.level() : gold.buffedLvl()) + curseTempLevel();
 
-		int base = buffedWeaponLevel(hero.belongings.weapon != this);
+		int base = buffedWeaponLevel(hero.belongings.weapon != this, use);
 		boolean ready = active && hero.buff(BlessAWP.WeaponGetReady.class) != null;
-		return effectiveGearLevel(hero, base, ready);
+		return effectiveGearLevel(hero, base, ready, use);
 	}
 
 	@Override

@@ -25,7 +25,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
@@ -58,17 +57,27 @@ public abstract class EquipableItem extends Item {
 		return chance > 0 && Random.Float(10) < chance / 10f;
 	}
 
+	// 降级降低装备的实际效果，但不能临时改变力量需求。两种计算共用其余装备加成。
+	protected enum LevelUse { EFFECT, STRENGTH }
+
+	@Override
+	public int buffedLvl() {
+		return gearLevel(LevelUse.EFFECT);
+	}
+
+	protected int gearLevel(LevelUse use) {
+		return use == LevelUse.STRENGTH ? level() : super.buffedLvl();
+	}
+
 	// 主手与护甲共用。黄金萝卜在调用前锁定等级，神赐之礼则先保底再叠加临时加成。
-	protected static int effectiveGearLevel(Hero hero, int base, boolean ready) {
+	protected static int effectiveGearLevel(Hero hero, int base, boolean ready, LevelUse use) {
 		int gift = hero.pointsInTalent(Talent.GIFT);
 		RiverCrystal crystal = hero.belongings.getItem(RiverCrystal.class);
 		if (gift > 0) base = Math.max(base, gift + 1) + (hero.buff(Bless.class) == null ? 0 : 2);
 		if (ready) base++;
 		if (crystal != null) base += crystal.virtualLevel();
-		if (hero.buff(Degrade.class) == null || gift > 0 || ready || crystal != null) {
-			base += RingOfKing.updateMultiplier(hero);
-		}
-		return base;
+		return base + (use == LevelUse.STRENGTH
+				? RingOfKing.strengthModifier(hero) : RingOfKing.updateMultiplier(hero));
 	}
 
 	public String customName = "";

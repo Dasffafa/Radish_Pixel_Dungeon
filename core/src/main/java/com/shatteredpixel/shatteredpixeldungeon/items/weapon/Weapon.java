@@ -418,14 +418,14 @@ abstract public class Weapon extends KindOfWeapon {
 	}
 
 	public int STRReq(){
-		int req2 = STRReq(buffedLvl());
+		int req2 = STRReq(gearLevel(LevelUse.STRENGTH));
 		int req = STRReq(level());
 		if(req2 != 0 ){
 			req = req2;
 		}
 
 		if(hero != null){
-			int multi = RingOfKing.updateMultiplier(hero);
+			int multi = RingOfKing.strengthModifier(hero);
 			RingOfKing ringOfKing = hero.belongings.getItem(RingOfKing.class);
 			if(ringOfKing != null){
 				if(hero.belongings.weapon == this && (hero.belongings.misc instanceof RingOfKing || hero.belongings.ring instanceof RingOfKing)) req = req + multi;
@@ -456,13 +456,13 @@ abstract public class Weapon extends KindOfWeapon {
 		return level;
 	}
 
-	public int buffedLvl(){
-		return buffedWeaponLevel(false);
+	protected int gearLevel(LevelUse use) {
+		return buffedWeaponLevel(false, use);
 	}
 
-	protected int buffedWeaponLevel(boolean previewEquipped) {
+	protected int buffedWeaponLevel(boolean previewEquipped, LevelUse use) {
 		int lvl;
-		if (Dungeon.hero != null && Dungeon.hero.buff( Degrade.class ) != null
+		if (use == LevelUse.EFFECT && Dungeon.hero != null && Dungeon.hero.buff( Degrade.class ) != null
 				&& (previewEquipped || isEquipped( Dungeon.hero ) || Dungeon.hero.belongings.contains( this ))) {
 			lvl = Degrade.reduceLevel(level());
 		} else {

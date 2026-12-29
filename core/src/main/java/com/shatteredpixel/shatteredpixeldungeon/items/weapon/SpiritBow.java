@@ -343,7 +343,7 @@ public class SpiritBow extends Weapon {
 	}
 
 	@Override
-	public int buffedLvl() {
+	protected int gearLevel(LevelUse use) {
 		//level isn't affected by buffs/debuffs
 		return level();
 	}

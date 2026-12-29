@@ -941,18 +941,18 @@ public class Armor extends EquipableItem {
 
 	//other things can equip these, for now we assume only the hero can be affected by levelling debuffs
 	@Override
-	public int buffedLvl() {
+	protected int gearLevel(LevelUse use) {
 		if (hero != null && hero.belongings.armor == this) {
 			GoldRadish goldRadish = hero.belongings.getItem(GoldRadish.class);
 			if(goldRadish != null){
-				return goldRadish.fixedLevel(goldRadish.buffedLvl()) + curseTempLevel();
+				return goldRadish.fixedLevel(use == LevelUse.STRENGTH ? goldRadish.level() : goldRadish.buffedLvl()) + curseTempLevel();
 			}
 
 			boolean ready = hero.buff(BlessAWP.ArmorGetReady.class) != null && hero.belongings.armor() == this;
-			return effectiveGearLevel(hero, super.buffedLvl() + curseTempLevel(), ready);
+			return effectiveGearLevel(hero, super.gearLevel(use) + curseTempLevel(), ready, use);
 		}
 
-		return super.buffedLvl() + curseTempLevel();
+		return super.gearLevel(use) + curseTempLevel();
 	}
 
 	/** 沉重/超轻等诅咒提供的临时等级（护甲刻印或纹章刻印）。 */
@@ -1175,13 +1175,13 @@ public class Armor extends EquipableItem {
 	}
 
 	public int STRReq(){
-		int req2 = STRReq(buffedLvl());
+		int req2 = STRReq(gearLevel(LevelUse.STRENGTH));
 		int req = STRReq(level());
 		if(req2 != 0 ){
 			req = req2;
 		}
 		if(hero != null){
-			int multi = RingOfKing.updateMultiplier(hero);
+			int multi = RingOfKing.strengthModifier(hero);
 			RingOfKing ringOfKing = hero.belongings.getItem(RingOfKing.class);
 			if(ringOfKing != null){
 				if(hero.belongings.armor == this && (hero.belongings.misc instanceof RingOfKing || hero.belongings.ring instanceof RingOfKing)) req = req + multi;

@@ -105,7 +105,8 @@ public abstract class SecondaryArmor extends EquipableItem {
 	}
 
 	public int STRReq() {
-		return strReq + kingBonus();
+		Hero hero = Dungeon.hero;
+		return strReq + (hero != null && isEquipped(hero) ? RingOfKing.strengthModifier(hero) : 0);
 	}
 
 	@Override
