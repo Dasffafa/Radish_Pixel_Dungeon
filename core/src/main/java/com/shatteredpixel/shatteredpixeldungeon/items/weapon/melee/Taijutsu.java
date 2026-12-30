@@ -27,26 +27,14 @@ public class Taijutsu extends MeleeWeapon {
         return 30 + lvl * 7;
     }
 
-    @Override
-    public boolean doEquip(Hero hero) {
-        // 装备可能失败（手里是脱不下来的诅咒武器、村正狂热），确认装上了再给 buff；
-        // 否则大太刀还在背包里，英雄就永久拿到了它的暴击伤害加成，配什么武器都生效
-        if (super.doEquip(hero)) {
+    // 复活、找回背包及主副手切换都可能跳过 doEquip。只认当前可用的主手。
+    public static void refresh(Hero hero) {
+        if (hero.belongings.equippedWeapon() instanceof Taijutsu) {
             Buff.affect(hero, Calm.class);
             Buff.affect(hero, CriticalAttack.class);
-            return true;
+        } else {
+            Buff.detach(hero, Calm.class);
+            Buff.detach(hero, CriticalAttack.class);
         }
-        return false;
-    }
-
-    @Override
-    public boolean doUnequip(Hero hero, boolean collect, boolean single){
-        // 同理，大太刀被诅咒卸不下来时 buff 不能丢
-        if (super.doUnequip(hero, collect, single)) {
-            if(hero.buff(Calm.class) != null) hero.buff(Calm.class).detach();
-            if(hero.buff(CriticalAttack.class) != null) hero.buff(CriticalAttack.class).detach();
-            return true;
-        }
-        return false;
     }
 }

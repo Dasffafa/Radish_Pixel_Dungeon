@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.talents.moonlight.WeaponMasteryTalent;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Masamune;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Taijutsu;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
@@ -129,6 +130,7 @@ public class Belongings implements Iterable<Item> {
 	private boolean lostInvent;
 	public void lostInventory( boolean val ){
 		lostInvent = val;
+		if (weapon instanceof Taijutsu && owner != null && owner.belongings == this) Taijutsu.refresh(owner);
 		if (weapon instanceof Masamune || secondWep instanceof Masamune) Masamune.refreshBlessing(owner);
 	}
 
@@ -147,6 +149,7 @@ public class Belongings implements Iterable<Item> {
 		KindOfWeapon previous = weapon;
 		weapon = next;
 		if (owner != null && owner.belongings == this) {
+			if (previous instanceof Taijutsu || next instanceof Taijutsu) Taijutsu.refresh(owner);
 			if (previous instanceof Masamune || next instanceof Masamune) Masamune.refreshBlessing(owner);
 			WeaponMasteryTalent.onMainHandChanged(owner);
 			// 主副手可在镜像下一次行动前切换两次，换回原刀也要重新举刀。
@@ -254,6 +257,7 @@ public class Belongings implements Iterable<Item> {
 		
 		weapon = (KindOfWeapon) bundle.get(WEAPON);
 		if (weapon() != null)       weapon().activate(owner);
+		if (owner != null && owner.belongings == this) Taijutsu.refresh(owner);
 		
 		armor = (Armor)bundle.get( ARMOR );
 		if (armor() != null)        armor().activate( owner );
@@ -597,6 +601,7 @@ public class Belongings implements Iterable<Item> {
 				throw new IllegalStateException();
 			case 0:
 				equipped[0] = weapon = null;
+					if (owner != null && owner.belongings == Belongings.this) Taijutsu.refresh(owner);
 				Masamune.refreshBlessing(owner);
 				break;
 			case 1:
