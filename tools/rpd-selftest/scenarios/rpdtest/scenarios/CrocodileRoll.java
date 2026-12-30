@@ -11,6 +11,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.watabou.utils.PathFinder;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -36,6 +37,10 @@ public class CrocodileRoll implements Scenario {
 		move(h, p+4*step);
 		h.world("核对基础能力", () -> {
 			SewerCrocodile c = croc();
+			// 隔离脚下的单格水，避免天然水道触发反远程潜伏，改变本例的追击路径。
+			for (int offset : PathFinder.NEIGHBOURS8) {
+				if (Dungeon.level.water[p + offset]) Level.set(p + offset, Terrain.EMPTY);
+			}
 			h.check(c.HP == 120 && c.baseEvasion() == 8 && c.attackSkill(Dungeon.hero) == 12
 					&& c.speed() == 1f && c.attackDelay() == 1f, "初始属性");
 			h.check(c.baseStats()[0].equals("2-8") && c.baseStats()[1].equals("1-4"), "陆地数值");
@@ -60,6 +65,7 @@ public class CrocodileRoll implements Scenario {
 			}
 			c.state = c.HUNTING;
 			hit(c, 61);
+			h.check(!CrocodileDive.hidden(), "单格孤水不能拉近距离，不触发被动潜水");
 			h.check(Dungeon.level.locked && BossHealthBar.isAssigned(c) && c.speed() == 1f, "受伤不再蓄力或叠加速度");
 			h.check(!(boolean)Reflect.call(c,"canAttack",new Class[]{Char.class},Dungeon.hero), "空地不能隔四格攻击");
 		});
