@@ -23,6 +23,8 @@ package com.shatteredpixel.shatteredpixeldungeon.journal;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.PrimedBomb;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.GnollKing;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.GnollShamanKing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.CaveDragon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DemonEgg;
@@ -277,7 +279,7 @@ public enum MobBestiary {
 
         BOSSES.addEntities(Goo.class, BigSnake_Zikk.class, SewerCrocodile.class,
                 Tengu.class,
-                Pylon.class, DM300.class, DragonCore.class, CaveDragon.class,
+                Pylon.class, DM300.class, GnollKing.class, GnollShamanKing.class, DragonCore.class, CaveDragon.class,
                 DwarfKing.class, PrimedBomb.class, DwarfMech.class,
                 YogDzewa.Larva.class, YogFist.BurningFist.class, YogFist.SoiledFist.class, YogFist.RottingFist.class,
                 YogFist.RustedFist.class, YogFist.BrightFist.class, YogFist.DarkFist.class,

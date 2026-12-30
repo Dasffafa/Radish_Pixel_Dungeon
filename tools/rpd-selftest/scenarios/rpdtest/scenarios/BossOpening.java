@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.GnollKing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.GnollShamanKing;
+import com.shatteredpixel.shatteredpixeldungeon.journal.MobBestiary;
 import com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GnollKingBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -57,6 +58,8 @@ public class BossOpening implements Scenario {
 			Theme.SHAMAN.choose(DungeonMusic.CLASSIC);
 		});
 		h.gotoLevel(18, GnollKingBossLevel.class);
+		h.check(MobBestiary.BOSSES.entities().contains(GnollKing.class)
+				&& MobBestiary.BOSSES.entities().contains(GnollShamanKing.class), "豺狼双王各有首领图鉴条目");
 		h.check(h.get(() -> Reflect.get(Music.INSTANCE, "lastPlayed") == null), "双王战前静音");
 		h.placeHero(182);
 		enter(h, 183, 2, "豺狼双王");
