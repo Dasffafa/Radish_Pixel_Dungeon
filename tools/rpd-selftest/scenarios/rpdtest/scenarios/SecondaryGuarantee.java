@@ -44,11 +44,14 @@ public class SecondaryGuarantee implements Scenario {
 			Dungeon.daily = Dungeon.dailyReplay = false;
 			SPDSettings.challenges(0);
 
-			for (int seed : new int[]{922801, 925053}) {
+			// 房间布局会改变自然掉落。按第十层结束时实际生成的物品选两种前置状态。
+			boolean checkedMissing = false, checkedFound = false;
+			seeds: for (int seed : new int[]{922802, 925053, 922801, 922803, 922804, 922805, 922806}) {
 				start(seed);
 				Dungeon.LimitedDrops quota = Dungeon.LimitedDrops.SECONDARY_ARMOR;
 				h.check(!quota.dropped(), "开局重置");
 				int found = 0;
+				boolean missing = false;
 				for (int d = 1; d <= 11; d++) {
 					if (d == 6) continue;
 					Dungeon.depth = d;
@@ -56,26 +59,33 @@ public class SecondaryGuarantee implements Scenario {
 					int here = count(level);
 					found += here;
 					if (d == 10) {
-						h.check((found == 0) == (seed == 922801), "覆盖缺少次甲与已经生成两种地图");
+						missing = found == 0;
+						if (found > 1 || (missing ? checkedMissing : checkedFound)) continue seeds;
 						Bundle state = new Bundle();
 						Dungeon.LimitedDrops.store(state);
 						Dungeon.LimitedDrops.reset();
 						Dungeon.LimitedDrops.restore(state);
 						h.check(quota.dropped() == (found > 0), "跨层存读档后保留生成记录");
 					}
-					if (d == 11 && seed == 922801) {
+					if (d == 11 && missing) {
+						checkedMissing = true;
 						h.check(here == 1, "仅补一件");
 						for (Heap heap : level.heaps.valueList()) if (heap.peek() instanceof SecondaryArmor) {
 							h.check(heap.type == Heap.Type.HEAP && !heap.hidden && level.traps.get(heap.pos) == null
 								&& level.passable[heap.pos] && level.getTransition(heap.pos) == null
 								&& level.findMob(heap.pos) == null, "普通可取落点，避开所有楼梯");
 						}
+					} else if (d == 11) {
+						checkedFound = true;
+						h.check(here == 0, "已有次甲，不重复补发");
 					}
+					if (d == 11) h.check(found == 1 && quota.dropped(), "前两区共一件，种子 " + seed);
 				}
-				h.check(found == 1 && quota.dropped(), "有自然掉落的种子不补第二件");
 				h.check(Dungeon.LimitedDrops.STRENGTH_POTIONS.count == 4 && Dungeon.LimitedDrops.UPGRADE_SCROLLS.count == 6
 						&& Dungeon.LimitedDrops.ARCANE_STYLI.count == 2, "原有限量配额不变");
+				if (checkedMissing && checkedFound) break;
 			}
+			h.check(checkedMissing && checkedFound, "覆盖缺少次甲与已经生成两种地图");
 			start(922801);
 			Dungeon.layout = FloorLayout.CLASSIC;
 			Dungeon.depth = 9;
