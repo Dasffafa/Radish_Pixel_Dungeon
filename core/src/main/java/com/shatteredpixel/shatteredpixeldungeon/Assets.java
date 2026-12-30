@@ -238,6 +238,7 @@ public class Assets {
 		public static final String DEWDROP  = "sounds/dewdrop.mp3";
 		public static final String STEP     = "sounds/step.mp3";
 		public static final String WATER    = "sounds/water.mp3";
+		public static final String CROCODILE_SPLASH = "sounds/crocodile_splash.mp3";
 		public static final String GRASS    = "sounds/grass.mp3";
 		public static final String TRAMPLE  = "sounds/trample.mp3";
 		public static final String STURDY   = "sounds/sturdy.mp3";
@@ -320,7 +321,7 @@ public class Assets {
 		public static final String[] all = new String[]{
 				CLICK, BADGE, GOLD,
 
-				OPEN, UNLOCK, ITEM, DEWDROP, AMBIENT_DRIP, MOSS_RAIN, STEP, WATER, GRASS, TRAMPLE, STURDY,
+				OPEN, UNLOCK, ITEM, DEWDROP, AMBIENT_DRIP, MOSS_RAIN, STEP, WATER, CROCODILE_SPLASH, GRASS, TRAMPLE, STURDY,
 
 				HIT, MISS, HIT_SLASH, HIT_STAB, HIT_CRUSH, HIT_MAGIC, HIT_STRONG, HIT_PARRY,
 				HIT_ARROW, ATK_SPIRITBOW, ATK_CROSSBOW, HEALTH_WARN, HEALTH_CRITICAL,

@@ -48,6 +48,8 @@ public class SewerCrocodile extends RegionBoss {
 	private int diveCooldown;
 	private int pendingFear;
 	private int fearAfterAction;
+	// 每次获得恐惧时蓄好一次水爆。恐惧结束不消耗，读档也不能重新蓄好。
+	private boolean canWeep;
 	private boolean tears;
 	private boolean crying;
 	private int hole = -1;
@@ -176,16 +178,26 @@ public class SewerCrocodile extends RegionBoss {
 	}
 
 	@Override
+	protected boolean shouldShowBossBar() {
+		// 存档载入时还不知道本次潜伏是否为开场，等关卡恢复潜伏记录再决定。
+		return !submerged;
+	}
+
+	@Override
 	protected void announce() {
 		if (!submerged) super.announce();
 	}
 
 	// 加载时 Actor.init 只登记地图里的生物。潜伏者另行接回原来的行动时间和状态。
-	public void resumeDive() {
+	public void resumeDive(boolean opening) {
 		submerged = true;
 		Actor.add(this);
 		setMapPresence(this, false);
 		restoreEnemy();
+		if (!opening) reveal();
+	}
+
+	private void reveal() {
 		BossHealthBar.assignBoss(this);
 		BossHealthBar.bleed(this, HP * 2 <= HT);
 	}
@@ -194,6 +206,7 @@ public class SewerCrocodile extends RegionBoss {
 		pos = cell;
 		path = null;
 		submerged = false;
+		if (opening) reveal();
 		setMapPresence(this, true);
 		enemy = prey;
 		if (prey != null) target = prey.pos;
@@ -206,7 +219,7 @@ public class SewerCrocodile extends RegionBoss {
 		if (sprite.visible) {
 			GameScene.ripple(cell);
 			ImpactBurst.water(cell, true);
-			Sample.INSTANCE.play(Assets.Sounds.WATER, 0.5f, 1f);
+			Sample.INSTANCE.play(Assets.Sounds.CROCODILE_SPLASH, 0.9f, 1f);
 		}
 		surfacing = true;
 		greeting = opening;
@@ -336,13 +349,15 @@ public class SewerCrocodile extends RegionBoss {
 	@Override
 	public void damage(DamageInfo info) {
 		int before = HP;
-		boolean scared = frightened();
 		Char attacker = RangedReaction.attacker(info);
 		boolean evade = inWater() && !crying && RangedReaction.canReact(this, attacker);
 		super.damage(info);
 		if (!isAlive()) return;
 		if (before > HP) {
-			if (scared && !crying) tears = true;
+			if (canWeep && !crying) {
+				canWeep = false;
+				tears = true;
+			}
 			if (before - HP >= 18 || before >= 90 && HP < 90 || before >= 60 && HP < 60 || before >= 30 && HP < 30) {
 				Char source = info.getAttacker();
 				pendingFear = source != null ? source.id() : valid(enemy) ? enemy.id() : Dungeon.hero.id();
@@ -356,9 +371,12 @@ public class SewerCrocodile extends RegionBoss {
 		if (!super.add(buff)) return false;
 		// 水下角色不参与地图选敌，但状态仍要进入调度队列。
 		if (submerged && Actor.findById(id()) == this) Actor.add(buff);
-		if ((buff instanceof Terror || buff instanceof Dread) && sprite != null && isAlive()) {
-			Dungeon.hero.interrupt();
-			GLog.w(Messages.get(this, "afraid"));
+		if (buff instanceof Terror || buff instanceof Dread) {
+			canWeep = true;
+			if (sprite != null && isAlive()) {
+				Dungeon.hero.interrupt();
+				GLog.w(Messages.get(this, "afraid"));
+			}
 		}
 		return true;
 	}
@@ -370,7 +388,10 @@ public class SewerCrocodile extends RegionBoss {
 		if (fearAfterAction != 0 && isCurrentActor()) {
 			int source = fearAfterAction;
 			fearAfterAction = 0;
-			if (!frightened() && isAlive()) Buff.affect(this, Terror.class, TICK).object = source;
+			if (!frightened() && isAlive()) {
+				Buff.affect(this, Terror.class, TICK).object = source;
+				if (frightened()) Sample.INSTANCE.play(Assets.Sounds.READ);
+			}
 		}
 	}
 
@@ -412,6 +433,7 @@ public class SewerCrocodile extends RegionBoss {
 		if (ambushing) bundle.put("ambushing", true);
 		if (stayedInWater) bundle.put("stayed", true);
 		if (diveCooldown > 0) bundle.put("dive_delay", diveCooldown);
+		bundle.put("can_weep", canWeep);
 		if (tears) bundle.put("tears", true);
 		if (pendingFear != 0) bundle.put("fear", pendingFear);
 		if (fearAfterAction != 0) bundle.put("fear_after", fearAfterAction);
@@ -423,8 +445,8 @@ public class SewerCrocodile extends RegionBoss {
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
-		super.restoreFromBundle(bundle);
 		submerged = bundle.getBoolean("submerged");
+		super.restoreFromBundle(bundle);
 		ambushing = bundle.getBoolean("ambushing");
 		stayedInWater = bundle.getBoolean("stayed");
 		diveCooldown = bundle.getInt("dive_delay");
@@ -435,5 +457,7 @@ public class SewerCrocodile extends RegionBoss {
 		greeting = bundle.getBoolean("greeting");
 		hole = bundle.contains("hole") ? bundle.getInt("hole") : -1;
 		crying = bundle.getBoolean("crying");
+		canWeep = bundle.contains("can_weep") ? bundle.getBoolean("can_weep")
+				: frightened() && !tears && !crying;
 	}
 }

@@ -17,7 +17,7 @@ import static rpdtest.scenarios.RegionBossSupport.*;
 
 public class CrocodileTears implements Scenario {
 
-	public String describe() { return "跨血线或一次实损十八点触发恐惧，恐惧时再受伤才使用水爆"; }
+	public String describe() { return "跨血线或一次实损十八点触发恐惧，每次恐惧后下一次受伤使用一次水爆"; }
 
 	private boolean afraid(SewerCrocodile boss) {
 		return boss.buff(Terror.class) != null;
@@ -74,7 +74,7 @@ public class CrocodileTears implements Scenario {
 		h.check(h.get(() -> afraid(boss) && boss.HP == 70), "未跨血线，恰好十八点也会恐惧");
 		h.world("外来恐惧", () -> {
 			Buff.detach(boss, Terror.class);
-			Buff.affect(boss, Terror.class, 8).object = Dungeon.hero.id();
+			Buff.affect(boss, Terror.class, 20).object = Dungeon.hero.id();
 			injure(boss, 1);
 			h.check(Reflect.<Boolean>get(boss, "tears"), "外来恐惧也能触发");
 		});
@@ -84,9 +84,12 @@ public class CrocodileTears implements Scenario {
 		advance(h, 1);
 		h.world("补齐其余两条血线", () -> {
 			h.check(!Reflect.<Boolean>get(current, "tears") && current.pos == start, "即使仍恐惧也优先施放水爆");
+			h.require(afraid(current), "较长的恐惧尚未消失");
+			injure(current, 1);
+			h.check(!Reflect.<Boolean>get(current, "tears"), "同一次恐惧只能哭一次");
 			Buff.detach(current, Terror.class);
 			current.state = current.PASSIVE;
-			injure(current, 10);
+			injure(current, 9);
 		});
 		advance(h, 1);
 		h.check(h.get(() -> current.HP == 59 && afraid(current)), "低于六十血");
@@ -99,5 +102,19 @@ public class CrocodileTears implements Scenario {
 		h.check(h.get(() -> current.HP == 29 && current.buffs(Terror.class).size() == 1), "重击与血线同时满足只有一次恐惧");
 		advance(h, 1);
 		h.check(h.get(() -> !afraid(current) && !Reflect.<Boolean>get(current, "tears")), "无人追击时恐惧只持续一回合");
+		h.world("保持原位等三回合", () -> current.state = current.PASSIVE);
+		advance(h, 3);
+		h.saveAndReload();
+		h.world("恐惧结束后仍有一次机会", () -> {
+			SewerCrocodile saved = find(SewerCrocodile.class);
+			injure(saved, 1);
+			h.check(Reflect.<Boolean>get(saved, "tears"), "等到恐惧消失再读档，仍会哭");
+		});
+		advance(h, 1);
+		h.world("只结算一次", () -> {
+			SewerCrocodile saved = find(SewerCrocodile.class);
+			injure(saved, 1);
+			h.check(!Reflect.<Boolean>get(saved, "tears"), "没有新恐惧就不能再哭");
+		});
 	}
 }

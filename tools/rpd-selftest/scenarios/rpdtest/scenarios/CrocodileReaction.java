@@ -59,14 +59,19 @@ public class CrocodileReaction implements Scenario {
 		advance(h, .5f);
 		h.check(h.get(() -> hidden() && Dungeon.level.map[door] == Terrain.DOOR), "未轮到首领时不提前掘门");
 		advance(h, .25f);
-		h.world("轮到鳄鱼", () -> {
-			h.check(!hidden() && boss.pos == door && Dungeon.level.water[door], "最近的外围普通门变成水坑");
-			h.check(!Dungeon.level.water[Dungeon.hero.pos] && Dungeon.hero.HP == 1000 && boss.cooldown() == .875f,
+		h.check(h.get(() -> hidden() && boss.cooldown() == .875f && Dungeon.level.map[door] == Terrain.DOOR),
+				"第一次轮到鳄鱼消耗自己的行动潜伏，英雄有机会踩水，门仍未被掘开");
+		h.saveAndReload();
+		advance(h, 1);
+		h.world("第二次轮到鳄鱼", () -> {
+			SewerCrocodile resumed = find(SewerCrocodile.class);
+			h.check(!hidden() && resumed.pos == door - step && resumed.inWater() && Dungeon.level.water[door], "最近的外围普通门变成水坑");
+			h.check(!Dungeon.level.water[Dungeon.hero.pos] && Dungeon.hero.HP == 1000 && resumed.cooldown() == .875f,
 					"本轮只扩展一格且耗时一回合");
 			Level.set(door-w, Terrain.LOCKED_DOOR);
 			h.check(!CrocodileAmbush.flood(Dungeon.level, door-w, false)
 					&& Dungeon.level.map[door-w] == Terrain.LOCKED_DOOR, "普通掘坑也不能破坏锁门");
-			hit(boss, 500);
+			hit(resumed, 500);
 		});
 
 		int dir = resetPool(h);
@@ -78,12 +83,15 @@ public class CrocodileReaction implements Scenario {
 			hit(second, 1);
 			h.require(hidden(), "岸上来袭时潜水");
 		});
+		h.saveAndReload();
+		advance(h, 1);
+		h.require(h.get(CrocodileDive::hidden), "潜水后读档仍留出一次入水机会");
 		h.tap(bank-dir);
 		h.check(h.get(() -> hidden() && !Dungeon.level.water[bank]), "不再追着旧位置挖坑");
 		advance(h, 2);
 		h.check(h.get(() -> !hidden() && Dungeon.hero.rooted && Dungeon.hero.HP < 1000), "改为伏击入水目标");
 		h.world("重置", () -> {
-			hit(second, 500);
+			hit(find(SewerCrocodile.class), 500);
 			Buff.detach(Dungeon.hero, Roots.class);
 		});
 

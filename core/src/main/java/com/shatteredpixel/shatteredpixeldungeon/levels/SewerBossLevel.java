@@ -104,18 +104,23 @@ public class SewerBossLevel extends SewerLevel {
 		public void occupyCell(Char ch) {
 			super.occupyCell(ch);
 			if (lair == null || this != Dungeon.level || ch != Dungeon.hero || ch.flying || !ch.isAlive()) return;
-			boolean central = false;
+			boolean onNest = false;
 			boolean dry = true;
 			for (int cell : lair) {
-				if (ch.pos == cell) central = true;
+				if (ch.pos == cell) onNest = true;
 				if (water[cell]) dry = false;
 			}
 			// 全部抽干时仍允许从原池底触发，避免这一层再也拿不到钥匙。
-			if (central && (water[ch.pos] || dry)) {
+			if ((water[ch.pos] && room(ch.pos) instanceof GooBossRoom) || (onNest && dry)) {
 				lair = null;
 				ambush = CrocodileAmbush.opening(ch.pos);
 				ambush.crocodile.startAmbush(ch);
 			}
+		}
+
+		public boolean waitingForSurface() {
+			CrocodileAmbush dive = ambush;
+			return dive != null && dive.isOpening();
 		}
 
 		public boolean warningActive() {
@@ -158,8 +163,15 @@ public class SewerBossLevel extends SewerLevel {
 
 		public synchronized void endDive(SewerCrocodile boss, boolean alive) {
 			if (ambush != null && ambush.crocodile == boss) {
+				boolean reveal = alive && ambush.isOpening();
 				if (alive) mobs.add(boss);
 				ambush = null;
+				if (reveal) {
+					// 首次伏击可能直接击倒英雄，不能等玩家下一次可操作时才切曲。
+					Game.runOnRenderThread(() -> {
+						if (Dungeon.level == this && locked && Game.scene() instanceof GameScene) DungeonMusic.update();
+					});
+				}
 			}
 		}
 
@@ -170,7 +182,7 @@ public class SewerBossLevel extends SewerLevel {
 
 		@Override
 		public Actor addRespawner() {
-			if (ambush != null) ambush.crocodile.resumeDive();
+			if (ambush != null) ambush.crocodile.resumeDive(ambush.isOpening());
 			return null;
 		}
 
@@ -203,12 +215,13 @@ public class SewerBossLevel extends SewerLevel {
 	@Override
 	public void playLevelMusic() {
         if (SnDBGM.playLevelMusic()) return;
-		if (locked){
+		boolean waiting = this instanceof Crocodile && ((Crocodile) this).waitingForSurface();
+		if (locked && !waiting) {
 			Music.INSTANCE.play(Assets.Music.SEWERS_BOSS, true);
 			return;
 		}
 
-		boolean bossAlive = this instanceof Crocodile && ((Crocodile) this).lair != null;
+		boolean bossAlive = waiting || (this instanceof Crocodile && ((Crocodile) this).lair != null);
 		for (Mob m : mobs){
 			if (m instanceof Goo || m instanceof BigSnake_Zikk || m instanceof SewerCrocodile) {
 				bossAlive = true;
@@ -328,6 +341,7 @@ public class SewerBossLevel extends SewerLevel {
 			GameScene.updateMap( entrance() );
 			GameScene.ripple( entrance() );
 
+			if (this instanceof Crocodile && ((Crocodile) this).waitingForSurface()) return;
 			Game.runOnRenderThread(new Callback() {
 				@Override
 				public void call() {

@@ -20,6 +20,7 @@ public class CrocodileAmbush implements Bundlable {
 	volatile int turns;
 	private boolean unseen;
 	private boolean opening;
+	private boolean waitForPrey;
 	private volatile boolean blockInput;
 
 	static CrocodileAmbush opening(int cell) {
@@ -28,6 +29,10 @@ public class CrocodileAmbush implements Bundlable {
 		first.crocodile.pos = cell;
 		first.opening = true;
 		return first;
+	}
+
+	boolean isOpening() {
+		return opening;
 	}
 
 	boolean warningActive() {
@@ -43,7 +48,8 @@ public class CrocodileAmbush implements Bundlable {
 	static CrocodileAmbush begin(SewerBossLevel.Crocodile level, SewerCrocodile boss, Char prey, boolean reactive) {
 		CrocodileAmbush next = new CrocodileAmbush();
 		next.crocodile = boss;
-		if (!reactive && !inside(next.pool(level), prey)) return null;
+		next.waitForPrey = !inside(next.pool(level), prey);
+		if (!reactive && next.waitForPrey) return null;
 		next.unseen = !level.heroFOV[boss.pos];
 		return next;
 	}
@@ -85,6 +91,11 @@ public class CrocodileAmbush implements Bundlable {
 			Dungeon.hero.interrupt();
 			GLog.w(Messages.get(crocodile, "unseen"));
 		}
+		if (waitForPrey) {
+			// 远程命中后先在水下行动一次，给岸上的目标留下踏入水域的机会。
+			waitForPrey = false;
+			if (!bite && !force) return false;
+		}
 		if (bite && ++turns < 3) {
 			if (opening && turns == 1) {
 				// 踩水即退不经过这一轮。警示保留到第一次出水，按一次只解除操作限制。
@@ -100,17 +111,19 @@ public class CrocodileAmbush implements Bundlable {
 		int hole = !force && !bite && prey != null ? bank(level, water, target) : -1;
 		int spot = -1;
 		if (hole != -1) {
-			if (vacant(level, hole)) {
-				spot = hole;
-			} else {
-				// 坑被目标或其他角色占住时，沿锁链弹道向潜水点退一步。
-				Ballistica chain = new Ballistica(hole, crocodile.pos, Ballistica.STOP_TARGET);
-				if (chain.dist > 0 && vacant(level, chain.path.get(1))) spot = chain.path.get(1);
+			// 坑是攻击目标。先沿锁链弹道退一步，落脚点仍须在原水域内。
+			Ballistica chain = new Ballistica(hole, crocodile.pos, Ballistica.STOP_TARGET);
+			if (chain.dist > 0) {
+				int step = chain.path.get(1);
+				if (water[step] && vacant(level, step)) spot = step;
 			}
+			if (spot == -1) spot = landing(level, water, target, true);
+			// 整片水域被占满时放弃掘坑，按被迫出水处理，不能把空地当水域。
+			if (spot == -1) hole = -1;
 		}
 		// 被迫出水或原水域干涸时，只在下潜点附近找空位，不能借目标穿墙。
 		if (spot == -1 && !bite && hole == -1 && vacant(level, crocodile.pos)) spot = crocodile.pos;
-		if (spot == -1) spot = landing(level, water, bite ? target : hole >= 0 ? hole : crocodile.pos);
+		if (spot == -1) spot = landing(level, water, bite ? target : crocodile.pos, false);
 		if (spot == -1) return false;
 
 		level.endDive(crocodile, true);
@@ -177,11 +190,12 @@ public class CrocodileAmbush implements Bundlable {
 	}
 
 	// 优先从目标旁的水格现身。水面干涸或全被占住时允许改用最近的安全位置。
-	private static int landing(Level level, boolean[] water, int target) {
+	private static int landing(Level level, boolean[] water, int target, boolean waterOnly) {
 		int best = -1;
 		int priority = Integer.MAX_VALUE;
 		float distance = Float.MAX_VALUE;
 		for (int cell = 0; cell < water.length; cell++) {
+			if (waterOnly && !water[cell]) continue;
 			if (!level.insideMap(cell) || !level.passable[cell] || level.pit[cell]) continue;
 			int rank = (level.adjacent(cell, target) ? 0 : 2) + (water[cell] ? 0 : 1);
 			if (rank > priority) continue;
@@ -201,6 +215,7 @@ public class CrocodileAmbush implements Bundlable {
 		bundle.put("turns", turns);
 		bundle.put("unseen", unseen);
 		if (opening) bundle.put("opening", true);
+		if (waitForPrey) bundle.put("wait_for_prey", true);
 		if (blockInput) bundle.put("block_input", true);
 	}
 
@@ -210,6 +225,7 @@ public class CrocodileAmbush implements Bundlable {
 		turns = bundle.getInt("turns");
 		unseen = bundle.getBoolean("unseen");
 		opening = bundle.getBoolean("opening");
+		waitForPrey = bundle.getBoolean("wait_for_prey");
 		blockInput = bundle.getBoolean("block_input");
 		// 旧档把下一次行动时间存在潜伏事件上，原首领的时间戳早已脱离队列。
 		if (bundle.contains("time") && crocodile != null) crocodile.time = bundle.getFloat("time");

@@ -161,7 +161,8 @@ public final class DungeonMusic {
 		// 封门时可能还未见到首领，读档后也可能暂时没有血条。
 		if (level.locked) {
 			if (level instanceof TrollGodLevel) return Theme.YOG;
-			if (level instanceof SewerBossLevel.Crocodile) return Theme.CROCODILE;
+			if (level instanceof SewerBossLevel.Crocodile
+					&& !((SewerBossLevel.Crocodile) level).waitingForSurface()) return Theme.CROCODILE;
 			if (level instanceof ConvictLevel) return Theme.FELON;
 			if (level instanceof CavesBossLevel) return Theme.DM300;
 		}
@@ -194,7 +195,8 @@ public final class DungeonMusic {
 			play(next);
 		} else if (next != current) {
 			// 原曲之间的过渡仍由关卡处理，避免击败首领时截断剧情淡出。
-			if (!custom && track(next) == CLASSIC) current = next;
+			// 鳄鱼开场封门时仍在潜伏，首次出水时才切到原版首领曲。
+			if (!custom && track(next) == CLASSIC && next != Theme.CROCODILE) current = next;
 			else play(next);
 		}
 	}

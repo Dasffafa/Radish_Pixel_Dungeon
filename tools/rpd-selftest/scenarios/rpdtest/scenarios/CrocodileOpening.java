@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -69,6 +70,14 @@ public class CrocodileOpening implements Scenario {
 		h.frames(5);
 	}
 
+	private static boolean revealed() {
+		return BossHealthBar.isAssigned() && DungeonMusic.current() == DungeonMusic.Theme.CROCODILE;
+	}
+
+	private static boolean concealed() {
+		return !BossHealthBar.isAssigned() && DungeonMusic.current() != DungeonMusic.Theme.CROCODILE;
+	}
+
 	static int enterPool(H h) {
 		h.setHeroHP(1000, 1000);
 		h.gotoLevel(6, SewerBossLevel.Crocodile.class);
@@ -85,8 +94,8 @@ public class CrocodileOpening implements Scenario {
 		h.frames(4);
 		h.world("第一步", () -> {
 			h.require(Dungeon.hero.pos == entry && floor().locked && hidden(), "踏入中央池才封门潜伏");
-			h.check(Actor.findChar(entry) == Dungeon.hero && BossHealthBar.isAssigned(ambusher())
-					&& !ambusher().sprite.visible, "英雄占格、鳄鱼有血条但不可见");
+			h.check(Actor.findChar(entry) == Dungeon.hero && concealed()
+					&& !ambusher().sprite.visible, "英雄占格，鳄鱼隐藏血条与战斗音乐");
 			h.check(!floor().warningActive() && occurrences("unseen") == 0 && occurrences("notice") == 0,
 					"第一步静默");
 		});
@@ -98,7 +107,7 @@ public class CrocodileOpening implements Scenario {
 		h.newGame(HeroClasses.WARRIOR, "SEWERROLL");
 		enterPool(h);
 		h.saveAndReload();
-		h.check(h.get(() -> hidden() && !floor().warningActive() && !ambusher().sprite.visible), "开场水下读档");
+		h.check(h.get(() -> hidden() && !floor().warningActive() && concealed() && !ambusher().sprite.visible), "开场水下读档");
 		advance(h, 1);
 		h.screenshot("eight");
 		h.require(h.get(() -> floor().warningActive() && occurrences("unseen") == 8), "第二步警示恰好八次");
@@ -121,14 +130,14 @@ public class CrocodileOpening implements Scenario {
 		h.saveAndReload();
 		h.frames(5);
 		h.screenshot("last-reload");
-		h.check(h.get(() -> occurrences("unseen") == 8 && occurrences("last_turn") == 1),
+		h.check(h.get(() -> concealed() && occurrences("unseen") == 8 && occurrences("last_turn") == 1),
 				"出水前重新载入仍有警示和末回合提醒");
 		advance(h, 1);
 		h.screenshot("surface");
-		h.check(h.get(() -> !hidden() && !floor().warningActive() && occurrences("unseen") == 1
-				&& occurrences("notice") == 1 && Dungeon.hero.rooted), "首次出水才折叠警示并吼叫和缠绕");
+		h.check(h.get(() -> !hidden() && revealed() && !floor().warningActive() && occurrences("unseen") == 1
+				&& occurrences("notice") == 1 && Dungeon.hero.rooted), "首次出水才有血条、战斗音乐、吼叫和缠绕");
 		h.saveAndReload();
-		h.check(h.get(() -> !hidden() && floor().locked && Reflect.get(floor(), "lair") == null
+		h.check(h.get(() -> !hidden() && revealed() && floor().locked && Reflect.get(floor(), "lair") == null
 				&& floor().mobs.stream().filter(SewerCrocodile.class::isInstance).count() == 1), "出水后重载不重开");
 	}
 }

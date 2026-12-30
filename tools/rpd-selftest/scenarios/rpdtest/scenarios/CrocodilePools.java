@@ -8,7 +8,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCroc
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
-import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 
 import rpdtest.H;
@@ -42,9 +41,8 @@ public class CrocodilePools implements Scenario {
 		h.world("被占据的水边", () -> {
 			h.require(!hidden(), "上岸即现身");
 			SewerCrocodile boss = find(SewerCrocodile.class);
-			int toward = new Ballistica(Dungeon.hero.pos, dive, Ballistica.STOP_TARGET).path.get(1);
-			h.check(Actor.findChar(hero - step) == occupied && boss.pos == (toward == hero - step ? hero : toward),
-					"落坑时目标占格，沿锁链方向退一步并避开旁人");
+			h.check(Actor.findChar(hero - step) == occupied && boss.pos == hero && boss.inWater(),
+					"退路不是空水格时，站在本水域距离目标最近的空水格");
 			h.check(boss.buff(Slow.class) != null && boss.buff(Slow.class).cooldown() > 0, "既有状态没有被清空");
 			h.check(Dungeon.hero.HP == 1000 && !Dungeon.hero.rooted, "没有伏击");
 		});

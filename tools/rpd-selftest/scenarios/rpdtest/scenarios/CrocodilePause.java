@@ -2,15 +2,18 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
-import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
-import com.watabou.noosa.Game;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
+import com.watabou.noosa.Game;
+import com.watabou.noosa.audio.Music;
+
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -24,12 +27,21 @@ public class CrocodilePause implements Scenario {
 	public String describe() { return "在出水、掘坑、泪水和伏击动画中暂停游戏，继续后完成原行动"; }
 
 	private void pause(H h, SewerCrocodile boss, boolean swing) {
+		boolean opening = h.get(() -> floor().waitingForSurface());
 		h.timeScale(.2f);
 		h.input("轮到鳄鱼", () -> Dungeon.hero.spendAndNext(1));
 		h.require(h.waitUntil(() -> !hidden() && (swing
 				? Reflect.get(boss.sprite, "curAnim") == Reflect.get(boss.sprite, "attack")
 				: Reflect.<Integer>get(boss.sprite, "coveredRows") > 0), 400), "暂停在" + (swing ? "挥击" : "浮出水面"));
+		h.frames(2);
 		h.get(() -> {
+			if (opening) {
+				h.require(Reflect.<Boolean>get(boss, "greeting"), "出水动画尚未结束");
+				String track = Reflect.get(Music.INSTANCE, "lastPlayed");
+				h.check(DungeonMusic.current() == DungeonMusic.Theme.CROCODILE
+								&& DungeonMusic.Theme.CROCODILE.file(DungeonMusic.SECOND).equals(track),
+						"第一次浮出水面期间已切换战斗曲，当前 " + track);
+			}
 			h.require(Reflect.getStatic(Actor.class, "current") == boss, "原行动尚未结束");
 			Game.scene().onPause();
 			InterlevelScene.mode = InterlevelScene.Mode.CONTINUE;
@@ -54,8 +66,10 @@ public class CrocodilePause implements Scenario {
 			hit(boss, 1);
 		});
 		h.frames(30);
+		advance(h, 1);
+		h.require(h.get(CrocodileDive::hidden), "受远程攻击后有一个潜伏行动");
 		pause(h, boss, swing);
-		h.check(h.get(() -> Dungeon.level.water[door] && Actor.findChar(door) == find(SewerCrocodile.class)
+		h.check(h.get(() -> Dungeon.level.water[door] && Actor.findChar(door - step) == find(SewerCrocodile.class)
 				&& Dungeon.hero.HP == 1000 && !Dungeon.hero.rooted), "继续后只完成挖坑 " + (swing ? "挥击" : "上浮"));
 		h.world("结束本次战斗", () -> hit(find(SewerCrocodile.class), 500));
 	}
@@ -87,6 +101,7 @@ public class CrocodilePause implements Scenario {
 		h.check(h.get(() -> find(SewerCrocodile.class).buff(Terror.class) != null), "普通挥击暂停后按原计划结算恐惧");
 		h.world("结束近战", () -> hit(find(SewerCrocodile.class), 500));
 
+		h.world("指定鳄鱼曲目", () -> DungeonMusic.Theme.CROCODILE.choose(DungeonMusic.SECOND));
 		enterPool(h);
 		advance(h, 2);
 		SewerCrocodile first = h.get(CrocodileOpening::ambusher);

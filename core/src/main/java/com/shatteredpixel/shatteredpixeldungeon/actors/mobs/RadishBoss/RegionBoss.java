@@ -31,10 +31,14 @@ public abstract class RegionBoss extends Mob {
 		properties.add(Property.BOSS);
 	}
 
+	protected boolean shouldShowBossBar() {
+		return true;
+	}
+
 	protected void engage() {
 		if (engaged || !isAlive()) return;
 		engaged = true;
-		BossHealthBar.assignBoss(this);
+		if (shouldShowBossBar()) BossHealthBar.assignBoss(this);
 		if (!Dungeon.level.locked) Dungeon.level.seal();
 		announce();
 	}
@@ -124,7 +128,7 @@ public abstract class RegionBoss extends Mob {
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 		engaged = bundle.getBoolean("boss_engaged");
-		if (engaged && HP > 0) {
+		if (engaged && HP > 0 && shouldShowBossBar()) {
 			BossHealthBar.assignBoss(this);
 			BossHealthBar.bleed(this, HP * 2 <= HT);
 		}

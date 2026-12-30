@@ -3,6 +3,7 @@ package rpdtest.scenarios;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 
@@ -38,6 +39,31 @@ public class CrocodileBank implements Scenario {
 		h.world("上岸后读档", () -> {
 			h.check(!hidden() && Dungeon.level.water[bank] && !Dungeon.hero.rooted, "地形已保存，不重复伏击");
 			h.check(Dungeon.level.mobs.stream().filter(SewerCrocodile.class::isInstance).count() == 1, "首领唯一");
+			hit(find(SewerCrocodile.class), 500);
+		});
+
+		int dir = resetPool(h);
+		SewerCrocodile other = h.get(() -> find(SewerCrocodile.class));
+		int origin = other.pos;
+		h.world("两格小水潭", () -> {
+			int w = Dungeon.level.width();
+			for (int k = -1; k <= 2; k++) for (int y = -1; y <= 1; y++) {
+				Level.set(origin + k * dir + y * w, y == 0 && (k == 0 || k == 1) ? Terrain.WATER : Terrain.EMPTY);
+			}
+			Level.set(Dungeon.hero.pos, Terrain.EMPTY);
+			other.time = Actor.now() + .25f;
+			hit(other, 1);
+			h.require(hidden(), "潜入小水潭");
+		});
+		Arena.dummy(h, origin);
+		Arena.dummy(h, origin + dir);
+		advance(h, 2);
+		h.world("整片水域被占满", () -> {
+			h.require(!hidden() && Actor.findChar(other.pos) == other, "仍能安全出水");
+			h.check(other.pos != origin && other.pos != origin + dir && other.pos != Dungeon.hero.pos,
+					"不与水里的角色重叠");
+			h.check(!Dungeon.level.water[origin + 2*dir] && Dungeon.hero.HP == 1000,
+					"无空水格时不从岸上挖坑或额外攻击");
 		});
 	}
 }
