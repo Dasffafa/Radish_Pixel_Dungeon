@@ -30,6 +30,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.MetalPart;
@@ -274,7 +275,7 @@ public class ModState {
 				|| (type.craftsmanOnly && !hero.hasSubClass(HeroSubClasses.CRAFTSMAN))) return "unavailable";
 		if (has(target, type)) return "already_installed";
 		if (part.quantity() < type.parts) return "no_enough_part";
-		if (Dungeon.energy < type.energy) return "no_enough_energy";
+		if (EngineerEnergy.available(hero) < type.energy) return "no_enough_energy";
 		return null;
 	}
 
@@ -298,8 +299,7 @@ public class ModState {
 			if (entry == null || find(target, entry.type) != entry) return false;
 			for (int j = 0; j < n; j++) if (replaced[j] == entry) return false;
 		}
-		if (!part.spendParts(hero, type.parts)) return false;
-		Dungeon.energy -= type.energy;
+		if (!EngineerEnergy.pay(hero, type.energy, part, type.parts)) return false;
 		ModState state = ensure(target);
 		for (Entry old : replaced) state.remove(old);
 		state.add(type, lifespan(hero, type), type.parts, type.energy > 0);

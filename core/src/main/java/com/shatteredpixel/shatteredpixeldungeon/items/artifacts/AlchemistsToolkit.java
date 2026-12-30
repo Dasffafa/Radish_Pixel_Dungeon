@@ -166,6 +166,10 @@ public class AlchemistsToolkit extends Artifact {
 		}
 	}
 
+	public boolean readyToBrew(Hero hero) {
+		return isEquipped(hero) && !cursed && warmUpDelay <= 0 && hero.buff(MagicImmune.class) == null;
+	}
+
 	public int availableEnergy(){
 		return charge;
 	}

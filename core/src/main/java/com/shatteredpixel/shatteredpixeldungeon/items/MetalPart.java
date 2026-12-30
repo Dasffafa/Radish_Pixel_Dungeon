@@ -28,6 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.GrenadierBombs;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
@@ -102,7 +103,7 @@ public class MetalPart extends Item {
 
 		@Override
 		public String textPrompt() {
-			return Messages.get(MetalPart.class, "modify");
+			return Messages.get(MetalPart.class, GrenadierBombs.active(Dungeon.hero) ? "modify_bomb" : "modify");
 		}
 
 		@Override
@@ -149,7 +150,7 @@ public class MetalPart extends Item {
 			}
 
 			RenderedTextBlock hint = PixelScene.renderTextBlock(
-					Messages.get(MetalPart.class, "cost_hint", part.quantity(), Dungeon.energy), 6);
+					Messages.get(MetalPart.class, "cost_hint", part.quantity(), EngineerEnergy.available(hero)), 6);
 			hint.maxWidth(WIDTH);
 			hint.setPos(0, pos + MARGIN);
 			add(hint);
@@ -161,7 +162,8 @@ public class MetalPart extends Item {
 		private void confirm(Hero hero, Item target, ModType type, MetalPart part) {
 			String problem = ModState.installProblem(hero, target, type, part);
 			String text = type.desc() + "\n\n" + Messages.get(MetalPart.class, "build_cost",
-					type.parts, type.energy, ModState.lifespan(hero, type));
+					type.parts, type.energy, ModState.lifespan(hero, type))
+					+ EngineerEnergy.paymentHint(hero, type.energy);
 			int count = problem == null ? ModState.replacementCount(hero, target, type) : 0;
 			ArrayList<ModState.Entry[]> choices = new ArrayList<>();
 			ArrayList<String> labels = new ArrayList<>();

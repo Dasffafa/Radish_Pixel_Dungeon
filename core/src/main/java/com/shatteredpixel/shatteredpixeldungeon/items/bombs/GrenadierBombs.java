@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Haste;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.events.AttackHitEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
@@ -98,12 +99,12 @@ public class GrenadierBombs {
 	}
 
 	public static void offerCraft(Hero hero, MetalPart part) {
-		confirm(hero, Messages.get(GrenadierBombs.class, "craft"), () -> craftBomb(hero, part));
+		confirm(hero, Messages.get(GrenadierBombs.class, "craft") + EngineerEnergy.paymentHint(hero, 2),
+				() -> craftBomb(hero, part));
 	}
 
 	public static boolean craftBomb(Hero hero, MetalPart part) {
-		if (!owns(hero, part) || Dungeon.energy < 2 || !part.spendParts(hero, 3)) return false;
-		Dungeon.energy -= 2;
+		if (!owns(hero, part) || !EngineerEnergy.pay(hero, 2, part, 3)) return false;
 		Bomb bomb = new Bomb();
 		bomb.setStrength(startingLevel(hero));
 		give(hero, bomb);
@@ -152,7 +153,8 @@ public class GrenadierBombs {
 				Bomb.EnhanceBomb recipe = new Bomb.EnhanceBomb();
 				ArrayList<Item> inputs = inputs(bomb, item);
 				confirm(hero, Messages.get(GrenadierBombs.class, "enhance", item.name(),
-						recipe.cost(inputs), recipe.sampleOutput(inputs).name()), () -> enhance(hero, bomb, item));
+						recipe.cost(inputs), recipe.sampleOutput(inputs).name())
+						+ EngineerEnergy.paymentHint(hero, recipe.cost(inputs)), () -> enhance(hero, bomb, item));
 			}
 		});
 	}
@@ -168,11 +170,11 @@ public class GrenadierBombs {
 		if (!owns(hero, bomb) || !owns(hero, item) || !canEnhance(hero, bomb)) return false;
 		Bomb.EnhanceBomb recipe = new Bomb.EnhanceBomb();
 		ArrayList<Item> inputs = inputs(bomb, item);
-		if (!recipe.testIngredients(inputs) || Dungeon.energy < recipe.cost(inputs)) return false;
+		if (!recipe.testIngredients(inputs)) return false;
 		Bomb result = (Bomb) recipe.sampleOutput(inputs);
 		if (result == null) return false;
 		result.setStrength(Math.max(bomb.level(), startingLevel(hero)));
-		Dungeon.energy -= recipe.cost(inputs);
+		if (!EngineerEnergy.pay(hero, recipe.cost(inputs), null, 0)) return false;
 		bomb.detach(hero.belongings.backpack);
 		item.detach(hero.belongings.backpack);
 		give(hero, result);
