@@ -146,7 +146,7 @@ public abstract class Wand extends Item {
 	@Override
 	public ArrayList<String> actions( Hero hero ) {
 		ArrayList<String> actions = super.actions( hero );
-		if ((curCharges > 0 || !curChargeKnown) && !ModState.has(this, ModType.FUSION_CORE)) {
+		if ((curCharges > 0 || !curChargeKnown || canUsePartialCharge()) && !ModState.has(this, ModType.FUSION_CORE)) {
 			actions.add( AC_ZAP );
 		}
 
@@ -200,6 +200,30 @@ public abstract class Wand extends Item {
 		return 1f;
 	}
 
+	// 部分法杖对特定落点有单独的耗能和施法时间。其余释放仍按实际效果结算整点消耗。
+	protected static final float CHARGE_EPSILON = 0.000001f;
+
+	protected static final class ZapCost {
+		final float charge, time;
+
+		ZapCost(float charge, float time) {
+			this.charge = charge;
+			this.time = time;
+		}
+	}
+
+	protected int displayedTenths() {
+		return 0;
+	}
+
+	protected boolean canUsePartialCharge() {
+		return false;
+	}
+
+	protected ZapCost reducedZapCost(Hero owner, int cell) {
+		return null;
+	}
+
 	public boolean tryToZap( Hero owner, int target ){
 		if (ModState.has(this, ModType.FUSION_CORE)) return false;
 
@@ -208,7 +232,8 @@ public abstract class Wand extends Item {
 			return false;
 		}
 
-		if ( curCharges >= (cursed ? 1 : chargesPerCast())){
+		if (curCharges >= (cursed ? 1 : chargesPerCast())
+				|| (canUsePartialCharge() && reducedZapCost(owner, targetingPos(owner, target)) != null)) {
 			return true;
 		} else {
 			GLog.w(Messages.get(this, "fizzles"));
@@ -236,6 +261,7 @@ public abstract class Wand extends Item {
 	}
 
 	public void gainCharge( float amt, boolean overcharge ){
+		int oldTenths = displayedTenths();
 		partialCharge += amt;
 		while (partialCharge >= 1) {
 			if (overcharge) curCharges = Math.min(maxCharges+(int)amt, curCharges+1);
@@ -243,6 +269,7 @@ public abstract class Wand extends Item {
 			partialCharge--;
 			updateQuickslot();
 		}
+		if (displayedTenths() != oldTenths) updateQuickslot();
 	}
 
 	public void charge( Char owner ) {
@@ -550,6 +577,7 @@ public abstract class Wand extends Item {
 	}
 	private Char modTarget;
 	private boolean twinCast;
+	private ZapCost reducedCost;
 
 	protected boolean isTwinCast() {
 		return twinCast;
@@ -559,14 +587,24 @@ public abstract class Wand extends Item {
 		AshKing.SoulStreamForm form = hero.buff(AshKing.SoulStreamForm.class);
 		if (form != null && form.consumeFreeCast()) return;
 		int cost = ModEffects.zapCost(hero, this, cursed ? 1 : chargesPerCast());
-		curCharges -= cost;
-		if (cost > 0) Talent.onWandChargesSpent(hero, cost);
+		if (cost <= 0) return;
+		if (reducedCost == null) {
+			curCharges -= cost;
+			Talent.onWandChargesSpent(hero, cost);
+		} else {
+			float left = curCharges + partialCharge - reducedCost.charge;
+			curCharges = Math.max(0, (int) (left + CHARGE_EPSILON));
+			partialCharge = Math.max(0f, left - curCharges);
+			Talent.onWandChargesSpent(hero, reducedCost.charge);
+		}
 	}
 
 	private void resolveZap(Ballistica shot, int target) {
+		// 在效果改变敌人或陷阱之前确定费用。第二发沿用正常的连发规则。
+		reducedCost = twinCast ? null : reducedZapCost(curUser, shot.collisionPos);
 		onZap(shot);
 		// 连发沿用一次施法的耗时和收尾，第二发按第一发扣费后的实际蓄能重算轨迹和用量。
-		if (!twinCast && ModState.has(this, ModType.TWIN_FANG) && curUser.isAlive()
+		if (reducedCost == null && !twinCast && ModState.has(this, ModType.TWIN_FANG) && curUser.isAlive()
 				&& curCharges > chargesPerCast() && tryToZap(curUser, target)) {
 			Ballistica next = new Ballistica(curUser.pos, target, collisionProperties(target));
 			if (next.collisionPos != curUser.pos) {
@@ -721,7 +759,9 @@ public abstract class Wand extends Item {
 			}
 		}
 
-		float timeToZap = TIME_TO_ZAP * ModEffects.zapTimeMultiplier(this, modTarget, twinCast);
+		float timeToZap = (reducedCost == null ? TIME_TO_ZAP : reducedCost.time)
+				* ModEffects.zapTimeMultiplier(this, modTarget, twinCast);
+		reducedCost = null;
 		modTarget = null;
 		twinCast = false;
 
@@ -998,8 +1038,11 @@ public abstract class Wand extends Item {
 		@Override
 		public boolean act() {
 			if (embeddedInStaff) refreshChargeBonus();
-			if (curCharges < maxCharges)
+			if (curCharges < maxCharges) {
+				int oldTenths = displayedTenths();
 				recharge();
+				if (displayedTenths() != oldTenths) updateQuickslot();
+			}
 
 			while (partialCharge >= 1 && curCharges < maxCharges) {
 				partialCharge--;

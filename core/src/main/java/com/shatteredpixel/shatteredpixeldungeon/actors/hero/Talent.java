@@ -987,7 +987,7 @@ public class Talent {
 	// 月华 4-2 月之辉煌：累计用掉的法杖充能，每满一档给身上的法杖随机回充能
 	public static class MoonGloryCounter extends CounterBuff{{revivePersists = true;}};
 
-	public static void onWandChargesSpent(Hero hero, int spent){
+	public static void onWandChargesSpent(Hero hero, float spent){
 		int points = hero.pointsInTalent(MOON_GLORY);
 		if (points <= 0 || spent <= 0) return;
 		int threshold = points >= 4 ? 10 : points == 3 ? 11 : 12;

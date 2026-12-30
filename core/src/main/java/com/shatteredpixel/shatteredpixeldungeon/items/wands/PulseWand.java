@@ -66,6 +66,47 @@ public class PulseWand extends Wand {
 		bones = false;
 	}
 
+	private static final ZapCost HACK = new ZapCost(0.3f, 0.5f);
+
+	@Override
+	protected boolean canUsePartialCharge() {
+		return !cursed && partialCharge + CHARGE_EPSILON >= HACK.charge;
+	}
+
+	@Override
+	protected int displayedTenths() {
+		if (!curChargeKnown || curCharges >= maxCharges) return 0;
+		return Math.min(9, (int) ((partialCharge + CHARGE_EPSILON) * 10));
+	}
+
+	@Override
+	public String status() {
+		String normal = super.status();
+		int tenths = displayedTenths();
+		return normal != null && tenths > 0 ? curCharges + "." + tenths + "/" + maxCharges : normal;
+	}
+
+	private int[] pulseCells(Hero hero, int cell) {
+		return hero.hasSubClass(HeroSubClasses.HACKER)
+				? RangeMap.centeredRect(cell, 1, 1) : new int[]{cell};
+	}
+
+	@Override
+	protected ZapCost reducedZapCost(Hero owner, int cell) {
+		boolean hack = false;
+		for (int hit : pulseCells(owner, cell)) {
+			if (!Dungeon.level.insideMap(hit) || Dungeon.level.solid[hit]) continue;
+			Char target = Actor.findChar(hit);
+			if (target != null && target.alignment == Char.Alignment.ENEMY) return null;
+			Trap trap = Dungeon.level.traps.get(hit);
+			if (trap == null || trap instanceof Trap.Vent) continue;
+			if (!trap.active && owner.hasTalent(Talent.ELECTRONIC_REPAIR)) return null;
+			// 不足一发时不能靠试点空地探测隐藏的陷阱。
+			if (trap.active && !TrapHack.isHacked(trap) && (trap.visible || curCharges > 0)) hack = true;
+		}
+		return hack ? HACK : null;
+	}
+
 	@Override
 	public String statsDesc() {
 		boolean hacker = Dungeon.hero != null && Dungeon.hero.hasSubClass(HeroSubClasses.HACKER);
@@ -101,8 +142,7 @@ public class PulseWand extends Wand {
 		Hero hero = curUser;
 		int cell = attack.collisionPos;
 		boolean hacker = hero.hasSubClass(HeroSubClasses.HACKER);
-		int[] cells = hacker
-				? RangeMap.centeredRect(cell, 1, 1) : new int[]{cell};
+		int[] cells = pulseCells(hero, cell);
 		int field = hero.pointsInTalent(Talent.ELECTRIC_CHARGE);
 		Trap repair = null;
 		for (int hit : cells) {
