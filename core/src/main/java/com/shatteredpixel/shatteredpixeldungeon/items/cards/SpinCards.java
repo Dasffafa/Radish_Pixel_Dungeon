@@ -90,10 +90,12 @@ public final class SpinCards {
 	static void spin(Hero hero) {
 		CardDeck deck = hero.cardDeck;
 		int rank = hero.pointsInTalent(Talent.PREPARED);
-		ArrayList<Card> spun = deck.spin(amount(hero));
+		int spin = amount(hero);
+		ArrayList<Card> spun = deck.spin(spin);
 		GLog.i(Messages.get(CardEffects.class, "spin_done", spun.size()));
-		if (rank >= 1 && !spun.isEmpty()) {
-			Buff.affect(hero, Barrier.class).incShieldAndShow(5 * spun.size());
+		if (rank >= 1) {
+			// 空转数由天赋决定。牌堆不足时只影响实际弃牌，不降低补盾上限。
+			Buff.affect(hero, Barrier.class).setShieldAndShow(5 * spin);
 		}
 		if (rank >= 2 && deck.lastPlayedSpin) CardDrawer.reduceCooldown(hero, 5);
 

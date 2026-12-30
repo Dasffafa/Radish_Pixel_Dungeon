@@ -89,11 +89,11 @@ public class SpinChain implements Scenario {
 		h.input("空转奥秘三级", () -> CardEffects.play(Dungeon.hero, Dungeon.hero.cardDeck.held, null));
 		h.waitReady();
 		h.frames(6);
-		h.world("只按实际空转张数给盾", () -> {
+		h.world("短牌堆按空转数补盾，伤害按实际卡组", () -> {
 			Hero hero = Dungeon.hero;
 			h.check(Statistics.duration + Actor.now() == t && hero.cardDeck.spinCooldown()==100, "免费出牌不推进时间");
-			h.check(hero.buff(Barrier.class).shielding()==5 && rat.HT-rat.HP==2,
-					"一张牌五盾，四张牌组伤害减半，现为 " + hero.buff(Barrier.class).shielding() + "/" + (rat.HT-rat.HP));
+			h.check(hero.buff(Barrier.class).shielding()==25 && rat.HT-rat.HP==2,
+					"空转五补到二十五盾，四张牌组伤害减半，现为 " + hero.buff(Barrier.class).shielding() + "/" + (rat.HT-rat.HP));
 			h.check(hero.buff(CardDrawer.DrawCooldown.class).cooldown()==10, "第一张不减抽卡冷却");
 		});
 		h.saveAndReload();
@@ -105,6 +105,7 @@ public class SpinChain implements Scenario {
 		});
 		play(h,CardType.SPIN);
 		h.check(h.get(() -> Dungeon.hero.buff(CardDrawer.DrawCooldown.class).cooldown()==5), "连打减五回合");
+		h.check(h.get(() -> Dungeon.hero.buff(Barrier.class).shielding()==25), "读档连打不叠盾");
 		play(h,CardType.DEFENSE);
 		float left = h.get(() -> Dungeon.hero.buff(CardDrawer.DrawCooldown.class).cooldown());
 		play(h,CardType.SPIN);
@@ -157,5 +158,22 @@ public class SpinChain implements Scenario {
 			deck.putHeldBack(deck.held);
 			h.check(!deck.drawPile.get(0).fromStorage, "归底后不再带有存储标记");
 		});
+
+		h.world("空转二与其他来源的护盾", () -> {
+			Hero hero = Dungeon.hero;
+			hero.talents.get(2).put(Talent.SPIN_CARD, 0);
+			Buff.detach(hero, Barrier.class);
+			hero.cardDeck = new CardDeck();
+			hero.cardDeck.addToTop(CardFactory.rigid());
+			hero.cardDeck.addToTop(CardFactory.hormone());
+		});
+		play(h, CardType.SPIN);
+		h.check(h.get(() -> Dungeon.hero.buff(Barrier.class).shielding()==10), "空转二补到十盾");
+		h.world("护盾被消耗", () -> Dungeon.hero.buff(Barrier.class).absorbDamage(4));
+		play(h, CardType.SPIN);
+		h.check(h.get(() -> Dungeon.hero.buff(Barrier.class).shielding()==10), "空转只补足差额");
+		h.world("其他来源叠盾", () -> Dungeon.hero.buff(Barrier.class).incShield(20));
+		play(h, CardType.SPIN);
+		h.check(h.get(() -> Dungeon.hero.buff(Barrier.class).shielding()==30), "不扣除已有的更高护盾");
 	}
 }
