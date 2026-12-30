@@ -220,7 +220,11 @@ public class PulseWand extends Wand {
 	public static void onTalentUpgraded( Hero hero, Talent talent ) {
 		if (talent == Talent.WAND_ENGINEERING) {
 			PulseWand wand = hero.belongings.getItem( PulseWand.class );
-			if (wand != null) wand.updateCapacity(hero);
+			if (wand != null) {
+				int previous = wand.maxCharges;
+				wand.updateCapacity(hero);
+				if (previous != wand.maxCharges) updateQuickslot();
+			}
 		}
 	}
 

@@ -18,8 +18,11 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TrapHack;
+import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
+import com.watabou.noosa.BitmapText;
 import rpdtest.H;
+import rpdtest.Reflect;
 import rpdtest.Scenario;
 
 public class EngineerPulse implements Scenario {
@@ -30,6 +33,13 @@ public class EngineerPulse implements Scenario {
 
 	private static PulseWand kit() {
 		return Dungeon.hero.belongings.getItem(PulseWand.class);
+	}
+
+	private static String quickslotText() {
+		QuickSlotButton[] buttons = Reflect.getStatic(QuickSlotButton.class, "instance");
+		QuickSlotButton button = buttons[Dungeon.quickslot.getSlot(kit())];
+		BitmapText status = Reflect.get(Reflect.get(button, "slot"), "status");
+		return status.text();
 	}
 
 	@Override
@@ -46,11 +56,21 @@ public class EngineerPulse implements Scenario {
 			hero.talents.get(2).put(Talent.BACKFIRE, 3);
 			hero.talents.get(2).put(Talent.ELECTRONIC_REPAIR, 3);
 			hero.talents.get(2).put(Talent.COORDINATED_ACTION, 3);
-			for (int i = 0; i < 3; i++) hero.upgradeTalent(Talent.WAND_ENGINEERING);
-			kit().curCharges = kit().maxCharges;
+			for (int i = 0; i < 2; i++) hero.upgradeTalent(Talent.WAND_ENGINEERING);
+			if (Dungeon.quickslot.getSlot(kit()) < 0) Dungeon.quickslot.setSlot(1, kit());
+			kit().curCharges = 0;
+			kit().partialCharge = 0;
+			Wand.updateQuickslot();
 			Dungeon.energy = 6;
 		});
-		h.check(h.get(() -> kit().maxCharges == 2), "杖构工学 +3 提升上限");
+		h.frames(4);
+		h.require(h.get(() -> "0/1".equals(quickslotText())), "空杖在杖构工学 +2 时显示 0/1");
+		h.input("杖构工学升至 +3", () -> Dungeon.hero.upgradeTalent(Talent.WAND_ENGINEERING));
+		h.frames(4);
+		h.check(h.get(() -> kit().maxCharges == 2 && kit().curCharges == 0 && kit().partialCharge == 0),
+				"杖构工学 +3 提升上限但不补充能");
+		h.check(h.get(() -> "0/2".equals(quickslotText())), "不走回合，空杖快捷栏立即显示 0/2");
+		h.world("补满充能再存档", () -> kit().curCharges = kit().maxCharges);
 		h.saveAndReload();
 		h.note(h.get(() -> "恢复充能 " + kit().curCharges + "/" + kit().maxCharges));
 		h.check(h.get(() -> kit().curCharges == 2 && kit().maxCharges == 2), "读档保留容量与充能");
