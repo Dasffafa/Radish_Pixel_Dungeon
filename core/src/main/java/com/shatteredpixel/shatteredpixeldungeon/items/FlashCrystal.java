@@ -110,9 +110,7 @@ public class FlashCrystal extends Item {
 		} else {
 			item.degrade();
 			GLog.w(Messages.get(FlashCrystal.class, "down", item.name(), item.level()));
-			if (item instanceof Armor && ((Armor) item).crackFromCrystal()) {
-				GLog.w(Messages.get(Armor.class, "cracked"));
-			}
+			if (item instanceof Armor) ((Armor) item).crackFromCrystal();
 			if (stacked && !item.collect()) Dungeon.level.drop(item, curUser.pos).sprite.drop();
 		}
 		Item.updateQuickslot();

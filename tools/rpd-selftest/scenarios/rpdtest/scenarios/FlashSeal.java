@@ -44,6 +44,8 @@ public class FlashSeal implements Scenario {
 			lower(armor);
 			h.check(armor.trueLevel() == 0 && armor.heldBySeal() && armor.checkSeal().trueLevel() == 1,
 					"降到0级时纹章仍有一级，继续支撑护甲");
+			h.check(h.gameLogContains(Messages.get(FlashCrystal.class, "down", armor.name(), 0))
+					&& !h.gameLogContains(Messages.get(Armor.class, "cracked")), "日志仅报告降级，护甲保留开裂详情");
 		});
 		h.saveAndReload();
 		Hero hero = h.get(() -> Dungeon.hero);

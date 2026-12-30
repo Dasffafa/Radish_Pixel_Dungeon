@@ -2,6 +2,7 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
@@ -48,7 +49,7 @@ public class EngineerHackCost implements Scenario {
 	public void run(H h) {
 		h.newGameInArena(HeroClasses.ENGINEER, "RPDTEST");
 		int start = h.heroPos(), width = h.get(() -> Dungeon.level.width());
-		int a = start + 2, b = a + 1, c = b + 1;
+		int a = start + 2, b = a + 1, c = b + 1, far = c + 2;
 		h.world("布置连续的陷阱，暂停自然充能", () -> {
 			place(a);
 			place(b);
@@ -101,19 +102,43 @@ public class EngineerHackCost implements Scenario {
 			Hero hero = Dungeon.hero;
 			hero.subClass = HeroSubClasses.HACKER;
 			Talent.initSubclassTalents(hero);
+			hero.upgradeTalent(Talent.WAND_ENGINEERING);
+			place(a);
 			place(b + width);
+			place(far);
 			PulseWand w = wand();
 			w.partialCharge = 0.8f;
 			h.check(!w.tryToZap(hero, b) && !w.tryToZap(hero, b + width)
-					&& !w.tryToZap(hero, c), "敌人直击、溅射和沿途拦截均不能靠零头");
+					&& !w.tryToZap(hero, c), "落点九格内有敌人时不能靠零头释放");
+			int wall = start - width;
+			int terrain = Dungeon.level.map[wall];
+			Level.set(wall, Terrain.WALL);
+			h.check(w.targetingPos(hero, wall - width) == start, "脉冲不能越过实体墙");
+			Level.set(wall, terrain);
+			w.cursed = true;
+			h.check(w.targetingPos(hero, far) == b, "诅咒弹仍会被沿途敌人拦下");
+			w.cursed = false;
+		});
+		h.check(h.get(() -> wand().targetingPos(Dungeon.hero, far) == far), "骇客可穿过敌人瞄准后方的陷阱");
+		if (!h.get(() -> wand().tryToZap(Dungeon.hero, far))) {
+			h.check(false, "九格外的沿途敌人不影响纯骇入费用");
+			return;
+		}
+		fire(h, far, 0.3f, 0.5f, "隔怪骇入");
+		h.check(h.get(() -> rat.buff(Weakness.class) == null && TrapHack.isHacked(Dungeon.level.traps.get(far))
+				&& !TrapHack.isHacked(Dungeon.level.traps.get(a))
+				&& !TrapHack.isHacked(Dungeon.level.traps.get(b + width))), "仅骇入落点九格内的陷阱，沿途敌人不受影响");
+		h.world("在敌人身后紧邻处引爆", () -> {
+			PulseWand w = wand();
 			w.curCharges = 1;
 			w.partialCharge = 0;
 		});
 		fire(h, c, 1f, 1f, "命中敌人并骇入");
-		h.check(h.get(() -> TrapHack.isHacked(Dungeon.level.traps.get(b + width))), "按拦截位置骇入旁边陷阱");
+		h.check(h.get(() -> rat.buff(Weakness.class) != null && TrapHack.isHacked(Dungeon.level.traps.get(b + width))
+				&& !TrapHack.isHacked(Dungeon.level.traps.get(a))), "溅射以选中格为中心，不以沿途敌人为中心");
 		h.world("多个陷阱与双牙", () -> {
 			Hero hero = Dungeon.hero;
-			for (int k = 0; k < 3; k++) hero.upgradeTalent(Talent.WAND_ENGINEERING);
+			for (int k = 1; k < 3; k++) hero.upgradeTalent(Talent.WAND_ENGINEERING);
 			PulseWand w = wand();
 			w.curCharges = 2;
 			w.partialCharge = 0;

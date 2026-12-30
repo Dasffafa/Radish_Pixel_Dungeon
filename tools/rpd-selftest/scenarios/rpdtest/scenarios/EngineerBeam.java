@@ -23,7 +23,7 @@ public class EngineerBeam implements Scenario {
 
 	@Override
 	public String describe() {
-		return "脉冲法杖成长、充能、射线选格及骇客射弹拦截";
+		return "脉冲法杖成长、充能、越过沿途敌人选格及骇客落点范围";
 	}
 
 	@Override
@@ -59,13 +59,16 @@ public class EngineerBeam implements Scenario {
 		h.check(h.get(() -> TrapHack.isHacked(Dungeon.level.traps.get(aim))
 				&& !TrapHack.isHacked(Dungeon.level.traps.get(hit + 1))
 				&& blocker.buff(EngineerTalents.Coordinated.class) == null), "基础电弧只作用于指定落点");
+		Rat neighbor = h.spawn(new Rat(), aim + 1);
+		h.affect(neighbor, Paralysis.class, 15);
 		h.world("骇客改用射弹", () -> {
 			Dungeon.hero.subClass = HeroSubClasses.HACKER;
 			wand.curCharges = 1;
-			h.check(wand.targetingPos(Dungeon.hero, aim) == hit, "射弹预览停在沿途敌人处");
+			h.check(wand.targetingPos(Dungeon.hero, aim) == aim, "骇客预览落在选中的格子");
 		});
 		h.zap(wand, aim);
 		h.check(h.get(() -> TrapHack.isHacked(Dungeon.level.traps.get(hit + 1))
-				&& blocker.buff(EngineerTalents.Coordinated.class) != null), "射弹被截后以实际命中点为中心骇入九宫格");
+				&& blocker.buff(EngineerTalents.Coordinated.class) == null
+				&& neighbor.buff(EngineerTalents.Coordinated.class) != null), "仅影响落点九格的敌人和陷阱");
 	}
 }

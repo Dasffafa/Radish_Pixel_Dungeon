@@ -60,7 +60,7 @@ public class PulseWand extends Wand {
 
 	{
 		image = ItemSpriteSheet.PULSE;
-		collisionProperties = Ballistica.PROJECTILE;
+		collisionProperties = Ballistica.STOP_TARGET | Ballistica.STOP_SOLID;
 
 		unique = true;
 		bones = false;
@@ -112,14 +112,6 @@ public class PulseWand extends Wand {
 		boolean hacker = Dungeon.hero != null && Dungeon.hero.hasSubClass(HeroSubClasses.HACKER);
 		String duration = Messages.decimalFormat("#.##", EngineerRules.pulseDuration(Dungeon.hero, level()));
 		return Messages.get(this, hacker ? "bolt" : "arc") + "\n\n" + Messages.get(this, "stats_desc", duration);
-	}
-
-	@Override
-	public int collisionProperties(int target) {
-		if (cursed || Dungeon.hero == null || Dungeon.hero.hasSubClass(HeroSubClasses.HACKER)) {
-			return super.collisionProperties(target);
-		}
-		return Ballistica.STOP_TARGET | Ballistica.STOP_SOLID;
 	}
 
 	@Override
