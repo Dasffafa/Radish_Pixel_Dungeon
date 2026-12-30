@@ -39,8 +39,10 @@ public class EngineerMeals implements Scenario {
 		h.newGameInArena(HeroClasses.ENGINEER, "RPDTEST");
 		SmallRation ration = h.give(new SmallRation());
 		h.world("按计划进食", () -> {
-			Dungeon.hero.talents.get(0).put(Talent.RATION_PLANNING, 2);
-			Dungeon.hero.talents.get(1).put(Talent.TOILSOME_MEAL, 1);
+			h.require(Dungeon.hero.talents.get(0).containsKey(Talent.TOILSOME_MEAL)
+					&& Dungeon.hero.talents.get(1).containsKey(Talent.RATION_PLANNING), "劳碌一餐一阶，口粮统筹二阶");
+			Dungeon.hero.talents.get(1).put(Talent.RATION_PLANNING, 2);
+			Dungeon.hero.talents.get(0).put(Talent.TOILSOME_MEAL, 1);
 			Dungeon.hero.buff(Hunger.class).affectHunger(-400);
 		});
 		float time = h.now();
@@ -64,7 +66,7 @@ public class EngineerMeals implements Scenario {
 		start(h, h.give(new SmallRation()));
 		h.world("敌方攻击", () -> Dungeon.hero.damage(new DamageInfo(1, DamageType.MAGICAL, rat, null, new Object())));
 		h.check(h.get(() -> Dungeon.hero.buff(EngineerTalents.Meal.class) == null), "一级进食被受击打断");
-		h.world("升至二级", () -> Dungeon.hero.talents.get(1).put(Talent.TOILSOME_MEAL, 2));
+		h.world("升至二级", () -> Dungeon.hero.talents.get(0).put(Talent.TOILSOME_MEAL, 2));
 		start(h, h.give(new MeatPie()));
 		h.world("互相攻击", () -> {
 			Dungeon.hero.attack(rat);

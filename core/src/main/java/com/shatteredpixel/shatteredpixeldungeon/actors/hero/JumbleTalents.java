@@ -154,6 +154,7 @@ public final class JumbleTalents {
 		int budget = 1 - reservedMissing;
 		for (Talent talent : talents.keySet()) if (missingClassItem(hero, talent, null, null)) budget--;
 		pool.removeAll(talents.keySet());
+		if (tier < 2) pool.removeAll(hero.talents.get(1 - tier).keySet());
 		while (talents.size() < size && !pool.isEmpty()) {
 			Talent candidate = pool.remove(Random.Int(pool.size()));
 			boolean missing = missingClassItem(hero, candidate, null, null);
@@ -211,6 +212,8 @@ public final class JumbleTalents {
 			locked = lockedIndex < 0 ? null : previous.get(lockedIndex);
 			boolean hasSubclass = hero.jumbleFirst != HeroSubClasses.NONE && hero.jumbleSecond != HeroSubClasses.NONE;
 			common = commonPool(tier);
+			// 旧档可能锁定了调阶前的进食天赋，不能在另一阶再抽到同一个。
+			if (tier < 2) common.removeAll(hero.talents.get(1 - tier).keySet());
 			if (tier == 2 && hero.powerOfImp) common.removeAll(hero.talents.get(3).keySet());
 			special = tier >= 2 && hasSubclass ? specialPool(hero, tier) : new ArrayList<>();
 			if (tier == 3) {

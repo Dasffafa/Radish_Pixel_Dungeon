@@ -257,6 +257,8 @@ public class ScrollOfMetamorphosis extends ExoticScroll {
 						break;
 					} else {
 						if (curTalentsAtTier.contains(talent)
+								// 旧档的蜕变结果可能在调阶前的另一层。
+								|| tier <= 2 && Dungeon.hero.talents.get(2 - tier).containsKey(talent)
 								|| tier == 3 && Dungeon.hero.powerOfImp && Dungeon.hero.talents.get(3).containsKey(talent)){
 							clsTalentsAtTier.remove(talent);
 						}

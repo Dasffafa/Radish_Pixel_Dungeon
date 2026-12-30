@@ -2018,9 +2018,11 @@ public class Talent {
 	}
 
 	private static final String TALENT_TIER = "talents_tier_";
+	private static final String ENGINEER_MEAL_SWAP = "engineer_meal_swap";
 
 	public static void storeTalentsInBundle( Bundle bundle, Hero hero ){
 		if (hero.heroClass == HeroClasses.JUMBLE) JumbleTalents.store(bundle, hero);
+		if (hero.heroClass == HeroClasses.ENGINEER) bundle.put(ENGINEER_MEAL_SWAP, true);
 		for (int i = 0; i < MAX_TALENT_TIERS; i++){
 			LinkedHashMap<Talent, Integer> tier = hero.talents.get(i);
 			Bundle tierBundle = new Bundle();
@@ -2046,10 +2048,25 @@ public class Talent {
 	public static void restoreTalentsFromBundle( Bundle bundle, Hero hero ){
 		if (bundle.contains("replacements")){
 			Bundle replacements = bundle.getBundle("replacements");
+			// 进食天赋换阶后，原天赋的点数留在原阶供重选。蜕变过的槽位要保留所选天赋和点数。
+			boolean oldMeals = hero.heroClass == HeroClasses.ENGINEER && !bundle.getBoolean(ENGINEER_MEAL_SWAP);
 			for (String key : replacements.getKeys()){
-				String val = replacements.getString(key);
-				if (byName(key) != null && byName(val) != null){
-					hero.metamorphedTalents.put(byName(key), byName(val));
+				Talent original = byName(key);
+				Talent replacement = byName(replacements.getString(key));
+				if (original == null || replacement == null) continue;
+				if (oldMeals) {
+					if (original == RATION_PLANNING) original = TOILSOME_MEAL;
+					else if (original == TOILSOME_MEAL) original = RATION_PLANNING;
+				}
+				hero.metamorphedTalents.put(original, replacement);
+			}
+			if (oldMeals) {
+				// 若旧档在别的槽位又换回了原天赋，另一阶未蜕变的槽位应沿用旧天赋，避免重复。
+				LinkedHashMap<Talent, Talent> changes = hero.metamorphedTalents;
+				if (changes.containsValue(RATION_PLANNING) && !changes.containsKey(RATION_PLANNING)) {
+					changes.put(RATION_PLANNING, TOILSOME_MEAL);
+				} else if (changes.containsValue(TOILSOME_MEAL) && !changes.containsKey(TOILSOME_MEAL)) {
+					changes.put(TOILSOME_MEAL, RATION_PLANNING);
 				}
 			}
 		}

@@ -59,10 +59,10 @@ public class Engineer extends HeroDefinition {
 	public TalentSet talents() {
 		TalentSet set = new TalentSet();
 		set.setTier1(new Talent[]{
-				Talent.RATION_PLANNING, Talent.FINE_INTUITION,
+				Talent.TOILSOME_MEAL, Talent.FINE_INTUITION,
 				Talent.GENERAL_DISARM, Talent.PULSE_ENERGY });
 		set.setTier2(new Talent[]{
-				Talent.TOILSOME_MEAL, Talent.SCROLL_VIGILANCE, Talent.STRONG_PULSE,
+				Talent.RATION_PLANNING, Talent.SCROLL_VIGILANCE, Talent.STRONG_PULSE,
 				Talent.DISMANTLE_URGE, Talent.FAVORITE_WORK });
 		set.setTier3(new Talent[]{
 				Talent.COORDINATED_ACTION, Talent.ELECTRONIC_REPAIR });
