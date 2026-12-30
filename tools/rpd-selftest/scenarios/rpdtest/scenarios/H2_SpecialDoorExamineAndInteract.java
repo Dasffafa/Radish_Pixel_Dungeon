@@ -1,6 +1,7 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -24,6 +25,15 @@ public class H2_SpecialDoorExamineAndInteract implements Scenario {
 		return "特殊门检视显示状态与真实解锁条件，无法解锁时走到门前再提示";
 	}
 
+	// 点到人物、楼梯或物品会触发交互，走位只选普通地面。
+	private static boolean walkTarget( int cell ) {
+		int terrain = Dungeon.level.map[cell];
+		return (terrain == Terrain.EMPTY || terrain == Terrain.EMPTY_DECO || terrain == Terrain.GRASS
+				|| terrain == Terrain.WATER || terrain == Terrain.FURROWED_GRASS)
+				&& Actor.findChar( cell ) == null && Dungeon.level.heaps.get( cell ) == null
+				&& Dungeon.level.plants.get( cell ) == null;
+	}
+
 	@Override
 	public void run( H h ) {
 		h.newGame( HeroClasses.WARRIOR, "1" );
@@ -43,7 +53,7 @@ public class H2_SpecialDoorExamineAndInteract implements Scenario {
 				boolean reachable = false;
 				for (int n : com.watabou.utils.PathFinder.NEIGHBOURS8) {
 					int c = i + n;
-					if (c >= 0 && c < p.length && p[c]
+					if (c >= 0 && c < p.length && p[c] && walkTarget( c )
 							&& Dungeon.findPath( Dungeon.hero, c, p, Dungeon.level.heroFOV, true ) != null) {
 						reachable = true;
 						break;
@@ -75,7 +85,7 @@ public class H2_SpecialDoorExamineAndInteract implements Scenario {
 			int reach = -1;
 			for (int n : com.watabou.utils.PathFinder.NEIGHBOURS8) {
 				int c = doorCell[0] + n;
-				if (c >= 0 && c < p.length && p[c]
+				if (c >= 0 && c < p.length && p[c] && walkTarget( c )
 						&& Dungeon.findPath( Dungeon.hero, c, p, Dungeon.level.heroFOV, true ) != null) {
 					reach = c;
 					break;
@@ -152,7 +162,7 @@ public class H2_SpecialDoorExamineAndInteract implements Scenario {
 		int awayCell = h.get( () -> {
 			for (int i = 0; i < Dungeon.level.length(); i++) {
 				int dist = Dungeon.level.distance( Dungeon.hero.pos, i );
-				if (dist >= 4 && dist <= 10 && Dungeon.level.passable[i]
+				if (dist >= 4 && dist <= 10 && Dungeon.level.passable[i] && walkTarget( i )
 						&& (Dungeon.level.visited[i] || Dungeon.level.mapped[i])
 						&& Dungeon.findPath( Dungeon.hero, i,
 								Dungeon.level.passable, Dungeon.level.heroFOV, true ) != null) {
@@ -163,6 +173,7 @@ public class H2_SpecialDoorExamineAndInteract implements Scenario {
 		} );
 		h.require( awayCell != -1, "附近存在可以走开的格子" );
 		h.walkTo( awayCell );
+		h.require( h.heroPos() == awayCell, "从远处点门前，英雄已走到指定空格" );
 		h.note( "hero walked away to " + h.heroPos() );
 
 		h.note( "tryTap=" + h.tryTap( cell ) );
