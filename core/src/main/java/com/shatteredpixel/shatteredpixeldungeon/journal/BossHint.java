@@ -84,6 +84,13 @@ public final class BossHint extends Notes.Record {
 		return null;
 	}
 
+	// 传闻按目标层编号保存。封门时只清掉当前主线首领的那一条。
+	public static void onBattleStarted() {
+		if (!Branches.MAIN.equals(Dungeon.branchId) || !Dungeon.bossLevel()) return;
+		BossHint hint = known(Dungeon.depth);
+		if (hint != null) Notes.remove(hint);
+	}
+
 	private static BossHint learn(int boss) {
 		int floor = Dungeon.layout.at(boss);
 		if (!upcoming(floor)) return null;

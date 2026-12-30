@@ -113,5 +113,29 @@ public class BossHints implements Scenario {
 			String classic = BossHint.farewell("bye");
 			h.check(classic.contains("水底") && !classic.contains("毒牙"), "经典下水道尚未抽选，只给环境提示");
 		});
+		h.world("传闻只在对应的主线首领开战后消失", () -> {
+			int all = Notes.getRecords(BossHint.class).size();
+			Dungeon.depth = 5;
+			Dungeon.branchId = Branches.MOSS;
+			Dungeon.level.seal();
+			Dungeon.level.unseal();
+			h.check(Notes.getRecords(BossHint.class).size() == all, "同号支线封门保留传闻");
+			Dungeon.branchId = Branches.MAIN;
+			Dungeon.level.seal();
+			Dungeon.level.unseal();
+			h.check(Notes.getRecords(BossHint.class).size() == all - 1, "旧布局第五层只移除自身传闻");
+			Dungeon.layout = FloorLayout.EXPANDED;
+			Dungeon.depth = 6;
+			Dungeon.level.seal();
+			Dungeon.level.unseal();
+			Dungeon.level.seal();
+			Dungeon.level.unseal();
+			com.watabou.utils.Bundle state = new com.watabou.utils.Bundle();
+			Notes.storeInBundle(state);
+			Notes.restoreFromBundle(state);
+			h.check(Notes.getRecords(BossHint.class).size() == all - 2, "扩层第六层重复封门并读档后仍只移除一条");
+			h.check(Notes.getRecords(BossHint.class).stream().anyMatch(hint -> hint.desc().contains("巨龙")),
+					"保留尚未挑战的洞穴首领传闻");
+		});
 	}
 }

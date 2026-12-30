@@ -62,6 +62,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.MimicTooth;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Morello;
+import com.shatteredpixel.shatteredpixeldungeon.journal.BossHint;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.*;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.EnemyAttributeModifier;
@@ -668,6 +669,8 @@ public class Dungeon {
 		PathFinder.setMapSize(level.width(), level.height());
 		
 		Dungeon.level = level;
+		// 战斗中保存的旧档不会再次封门。
+		if (level.locked) BossHint.onBattleStarted();
 		// 旧档可能刚打完典狱长，控制器还在地上。
 		if (level instanceof WardenBossLevel && ((WardenBossLevel) level).bossDead()) {
 			Statistics.controllerReadyAt = Math.max(0, Statistics.controllerReadyAt);
