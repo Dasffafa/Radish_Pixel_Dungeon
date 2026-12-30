@@ -37,6 +37,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
+import com.watabou.utils.Reflection;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -463,8 +465,8 @@ public class WndBlacksmith extends Window {
 
 	public static class WndSmith extends Window {
 
-		private static final int WIDTH      = 120;
-		private static final int BTN_SIZE	= 32;
+		private static final int WIDTH      = 128;
+		private static final int BTN_SIZE	= 28;
 		private static final int BTN_GAP	= 5;
 		private static final int GAP		= 2;
 
@@ -488,17 +490,24 @@ public class WndBlacksmith extends Window {
 				Blacksmith.Quest.generateRewards(false);
 			}
 
+			// 旧档已生成的三件装备保持原样，不重抽第四件。
+			int slots = Blacksmith.Quest.smithRewards.size();
 			int count = 0;
 			for (Item i : Blacksmith.Quest.smithRewards){
-				count++;
 				ItemButton btnReward = new ItemButton(){
 					@Override
 					protected void onClick() {
-						GameScene.show(new RewardWindow(troll, hero, item()));
+						GameScene.show(new RewardWindow(troll, hero, item(), i));
 					}
 				};
-				btnReward.item( i );
-				btnReward.setRect( count*(WIDTH - BTN_GAP) / 3 - BTN_SIZE, message.top() + message.height() + BTN_GAP, BTN_SIZE, BTN_SIZE );
+				// 投武默认已鉴定，直接显示会泄露整批共用的强化等级。
+				Item preview = i;
+				if (i instanceof MissileWeapon) {
+					preview = Reflection.newInstance(i.getClass()).quantity(i.quantity());
+					preview.levelKnown = false;
+				}
+				btnReward.item(preview);
+				btnReward.setRect( (2 * count++ + 1) * WIDTH / (2 * slots) - BTN_SIZE/2, message.top() + message.height() + BTN_GAP, BTN_SIZE, BTN_SIZE );
 				add( btnReward );
 
 			}
@@ -514,8 +523,8 @@ public class WndBlacksmith extends Window {
 
 		private class RewardWindow extends WndInfoItem {
 
-			public RewardWindow( Blacksmith troll, Hero hero, Item item ) {
-				super(item);
+			public RewardWindow( Blacksmith troll, Hero hero, Item preview, Item item ) {
+				super(preview);
 
 				RedButton btnConfirm = new RedButton(Messages.get(WndSadGhost.class, "confirm")){
 					@Override
