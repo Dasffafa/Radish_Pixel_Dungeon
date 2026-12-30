@@ -67,7 +67,7 @@ public class WeaponMatchups implements Scenario {
 			checkCategory(h, Category.SCYTHE, Form.SLASH, new Scythe(), new Sickle(), new WarScythe(), new SilentPriceBlade());
 			checkCategory(h, Category.SCYTHE, Form.STRIKE, new LockChain());
 			checkCategory(h, Category.BLADE, Form.SLASH, new Glaive(), new KillBoatSword(), new CircleSword(), new HeadCleaver());
-			checkCategory(h, Category.BLADE, Form.STRIKE, new Taijutsu());
+			checkCategory(h, Category.BLADE, Form.SLASH, new Taijutsu());
 			checkCategory(h, Category.BLADE, Form.PIERCE, new PaperCutter(), new Dagger());
 			checkCategory(h, Category.SWORD, Form.PIERCE, new DualDuelDaggers());
 			checkCategory(h, Category.OTHER, Form.STRIKE, new Spanner(), new Waterwheel());

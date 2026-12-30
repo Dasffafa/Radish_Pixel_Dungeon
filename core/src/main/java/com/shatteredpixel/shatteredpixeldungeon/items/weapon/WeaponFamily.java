@@ -13,7 +13,7 @@ public enum WeaponFamily {
 	SWORD(Form.SLASH, Aberforth.class, Sword.class, Greatsword.class, Shortsword.class, Longsword.class, WornShortsword.class, Bloodblade.class, DarkShadowSword.class, Darksword.class, FogSword.class, GiantKiller.class, Glasssword.class, KnightGS.class, RunicBlade.class, WhiteKingGodSword.class, WingSword.class, NamelessSword.class),
 	BLADE(Form.SLASH, KillBoatSword.class, Glaive.class, AntiqueKatana.class, Masamune.class, Muramasa.class, Scimitar.class, Katana.class, Yamato.class, RuneSlade.class, MultiTool.class, SpaceFragment.class, Cutterhead.class, CircleSword.class, HeadCleaver.class),
 	AXE(Form.SLASH, Axe_D.class, BattleAxe.class, Greataxe.class, HandAxe.class, RavenousHydra.class, Tomahawk.class),
-	ODACHI(Form.STRIKE, Taijutsu.class),
+	ODACHI(Form.SLASH, Taijutsu.class),
 	CHAIN_SCYTHE(Form.STRIKE, LockChain.class),
 	SCYTHE(Form.SLASH, Scythe.class, Sickle.class, WarScythe.class, SilentPriceBlade.class),
 	CLAW(Form.SLASH, BoneClaw.class),
