@@ -141,7 +141,7 @@ public class WarpBeacon extends ArmorAbility {
 								}
 
 								if (existing.isAlive()){
-									Char toPush = Char.hasProp(existing, Char.Property.IMMOVABLE) ? hero : existing;
+									Char toPush = existing.rooted || Char.hasProp(existing, Char.Property.IMMOVABLE) ? hero : existing;
 
 									ArrayList<Integer> candidates = new ArrayList<>();
 									for (int n : PathFinder.NEIGHBOURS8) {

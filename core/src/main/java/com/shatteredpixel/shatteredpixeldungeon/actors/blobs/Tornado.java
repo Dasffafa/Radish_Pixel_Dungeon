@@ -61,7 +61,7 @@ public class Tornado extends Blob {
 
 		for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
 			if (mob.alignment != Char.Alignment.ENEMY
-					|| !mob.isAlive()
+					|| !mob.isAlive() || mob.rooted
 					|| Char.hasProp(mob, Char.Property.IMMOVABLE)) {
 				continue;
 			}

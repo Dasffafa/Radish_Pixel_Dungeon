@@ -89,8 +89,12 @@ public class Pushing extends Actor {
 
 		Level level = Dungeon.level;
 		for (int i = group.size() - 1; i >= 0; i--) {
-			CharSprite target = group.get(i).sprite;
-			if (target == null || target.parent == null) group.remove(i);
+			Pushing move = group.get(i);
+			CharSprite target = move.sprite;
+			// 即时位移可能在动画前已踩陷阱传走。回调式位移则要等动画结束才真正落地。
+			if (target == null || target.parent == null || (move.callback == null && move.ch.pos != move.to)) {
+				group.remove(i);
+			}
 		}
 		if (group.isEmpty()) return true;
 

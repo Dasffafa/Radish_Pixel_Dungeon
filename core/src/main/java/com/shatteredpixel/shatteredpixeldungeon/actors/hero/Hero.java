@@ -3930,7 +3930,7 @@ public class Hero extends Char {
 
 
 	private boolean chain(int target){
-		if (enemy.properties().contains(Property.IMMOVABLE))
+		if (enemy.rooted || enemy.properties().contains(Property.IMMOVABLE))
 			return false;
 
 		Ballistica chain = new Ballistica(pos, target, Ballistica.PROJECTILE);

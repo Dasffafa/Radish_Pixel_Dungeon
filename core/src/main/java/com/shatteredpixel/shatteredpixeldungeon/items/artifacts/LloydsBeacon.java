@@ -160,19 +160,32 @@ public class LloydsBeacon extends Artifact {
 		} else if (action == AC_RETURN) {
 			
 			if (returnDepth == Dungeon.depth) {
-				ScrollOfTeleportation.appear( hero, returnPos );
-				for(Mob m : Dungeon.level.mobs){
-					if (m.pos == hero.pos){
-						//displace mob
-						for(int i : PathFinder.NEIGHBOURS8){
-							if (Actor.findChar(m.pos+i) == null && Dungeon.level.passable[m.pos + i]){
-								m.pos += i;
-								m.sprite.point(m.sprite.worldToCamera(m.pos));
-								break;
-							}
+				int destination = returnPos;
+				Char occupant = Actor.findChar(returnPos);
+				if (occupant != null && occupant != hero) {
+					Char moved = occupant.rooted || Char.hasProp(occupant, Char.Property.IMMOVABLE) ? hero : occupant;
+					int next = -1;
+					for (int offset : PathFinder.NEIGHBOURS8) {
+						int cell = returnPos + offset;
+						if (Dungeon.level.insideMap(cell) && Dungeon.level.passable[cell]
+								&& Actor.findChar(cell) == null
+								&& (!Char.hasProp(moved, Char.Property.LARGE) || Dungeon.level.openSpace[cell])) {
+							next = cell;
+							break;
 						}
 					}
+					if (next == -1) {
+						GLog.w(Messages.get(ScrollOfTeleportation.class, "no_tele"));
+						return;
+					}
+					if (moved == hero) {
+						destination = next;
+					} else {
+						occupant.pos = next;
+						occupant.sprite.place(next);
+					}
 				}
+				ScrollOfTeleportation.appear(hero, destination);
 				Dungeon.level.occupyCell(hero );
 				Dungeon.observe();
 				GameScene.updateFog();

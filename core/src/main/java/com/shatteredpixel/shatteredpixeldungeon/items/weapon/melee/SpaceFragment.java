@@ -58,7 +58,7 @@ public class SpaceFragment extends MeleeWeapon {
 
     // 普通推拉同时检查空间碎片和岩髓，传送只检查空间碎片。
     public static boolean blocksPassiveDisplacement(Char ch) {
-        return isWorn(ch) || FirmFooting.braced(ch);
+        return (ch != null && ch.rooted) || isWorn(ch) || FirmFooting.braced(ch);
     }
 
     /**

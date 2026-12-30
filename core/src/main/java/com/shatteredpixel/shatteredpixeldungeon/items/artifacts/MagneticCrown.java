@@ -178,7 +178,7 @@ public class MagneticCrown extends Artifact {
         private ArrayList<Char> candidates() {
             ArrayList<Char> result = new ArrayList<>();
             for (Char ch : Actor.chars()) {
-                if (!Dungeon.hero.fieldOfView[ch.pos] || Char.hasProp(ch, Char.Property.IMMOVABLE)
+                if (ch.rooted || !Dungeon.hero.fieldOfView[ch.pos] || Char.hasProp(ch, Char.Property.IMMOVABLE)
                         || Char.hasProp(ch, Char.Property.NPC)) continue;
                 result.add(ch);
             }
