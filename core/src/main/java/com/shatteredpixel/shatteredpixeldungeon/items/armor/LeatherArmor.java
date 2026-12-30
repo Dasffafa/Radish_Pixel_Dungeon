@@ -41,10 +41,10 @@ public class LeatherArmor extends Armor {
 
 	/**
 	 * 皮甲特效：对 Property.GNOLL 类敌人的物品掉落率增加
-	 * @return 掉落率加成倍率 (25 + 15 * buffedlvl)%
+	 * @return 掉落率加成倍率 (25 + 5 * buffedlvl)%
 	 */
 	public float gnollLootBonus() {
-		if (Dungeon.hero != null && Dungeon.hero.belongings.armor() == this) {
+		if (Dungeon.hero != null && isEquipped(Dungeon.hero)) {
 			return 0.25f + 0.05f * buffedLvl();
 		} else {
 			return 0f;

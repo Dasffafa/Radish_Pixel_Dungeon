@@ -27,20 +27,8 @@ public class EnergyArmor extends Armor{
     }
 
     @Override
-    public void level( int value ){
-        int oldLvl = level();
-        super.level(value);
-        energyLeft += 200 *(level()-oldLvl);
-    }
-    @Override
-    public Item upgrade() {
-        energyLeft +=200;
-        return super.upgrade();
-    }
-    @Override
-    public Item degrade() {
-        energyLeft -=200;
-        return super.degrade();
+    protected void onLevelChanged(int delta) {
+        energyLeft += 200 * delta;
     }
     @Override
     protected ArmorBuff buff( ) {
@@ -74,16 +62,14 @@ public class EnergyArmor extends Armor{
     private static final String CHARGE_COUNT       = "charge_count";
 
     @Override
-    public void storeInBundle( Bundle bundle ) {
+    protected void storeEffect( Bundle bundle ) {
         bundle.put(ENERGY_LEFT,energyLeft);
         bundle.put(CHARGE_COUNT,chargeCount);
-        super.storeInBundle(bundle);
         image();
     }
 
     @Override
-    public void restoreFromBundle( Bundle bundle ) {
-        super.restoreFromBundle(bundle);
+    protected void restoreEffect( Bundle bundle ) {
         if (bundle.contains(ENERGY_LEFT))
             energyLeft = bundle.getInt(ENERGY_LEFT);
         else
@@ -113,7 +99,9 @@ public class EnergyArmor extends Armor{
         }
         @Override
         public void detach(){
-            Buff.detach(target, myShield.class);
+            if (!(target instanceof Hero) || !(Armor.baseOf(((Hero) target).belongings.armor) instanceof EnergyArmor)) {
+                Buff.detach(target, myShield.class);
+            }
             super.detach();
         }
 

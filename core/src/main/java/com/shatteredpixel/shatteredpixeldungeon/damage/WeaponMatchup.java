@@ -52,6 +52,7 @@ public enum WeaponMatchup {
 
 	// 职业护甲会保留原甲阶级，转职或重载不改变强弱关系。次要护甲不叠加。
 	public static WeaponMatchup armor(Armor armor) {
+		armor = Armor.baseOf(armor);
 		if (armor == null) return NEUTRAL;
 		switch (armor.tier) {
 			case 1: return armor instanceof ClothArmor || armor instanceof ClassArmor ? NEUTRAL : NIMBLE;

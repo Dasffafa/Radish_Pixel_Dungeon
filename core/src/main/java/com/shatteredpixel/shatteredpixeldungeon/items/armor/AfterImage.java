@@ -39,14 +39,12 @@ public class AfterImage extends Armor{
     private static final String DODGES       = "dodges";
 
     @Override
-    public void storeInBundle( Bundle bundle ) {
+    protected void storeEffect( Bundle bundle ) {
         bundle.put(DODGES,dodges);
-        super.storeInBundle(bundle);
     }
 
     @Override
-    public void restoreFromBundle( Bundle bundle ) {
-        super.restoreFromBundle(bundle);
+    protected void restoreEffect( Bundle bundle ) {
         if (bundle.contains(DODGES))
             dodges = bundle.getInt(DODGES);
         else

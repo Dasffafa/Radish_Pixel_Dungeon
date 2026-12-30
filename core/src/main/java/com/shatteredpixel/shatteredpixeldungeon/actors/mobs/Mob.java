@@ -1456,10 +1456,9 @@ public abstract class Mob extends Char {
 		dropBonus += ShardOfOblivion.lootChanceMultiplier()-1f;
 
 		// 皮甲特效：对豺狼类敌人增加掉落率
-		if (Dungeon.hero.belongings.armor() instanceof LeatherArmor) {
-			if (properties().contains(Char.Property.GNOLL)) {
-				dropBonus += ((LeatherArmor) Dungeon.hero.belongings.armor()).gnollLootBonus();
-			}
+		Armor armor = Armor.baseOf(Dungeon.hero.belongings.armor());
+		if (armor instanceof LeatherArmor && properties().contains(Char.Property.GNOLL)) {
+			dropBonus += ((LeatherArmor) armor).gnollLootBonus();
 		}
 
 		return lootChance * dropBonus;

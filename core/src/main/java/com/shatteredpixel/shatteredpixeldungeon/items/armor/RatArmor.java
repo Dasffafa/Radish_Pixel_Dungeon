@@ -35,14 +35,12 @@ public class RatArmor extends Armor{
     private static final String DEBUFF_COUNT       = "debuff_count";
 
     @Override
-    public void storeInBundle( Bundle bundle ) {
+    protected void storeEffect( Bundle bundle ) {
         bundle.put(DEBUFF_COUNT,debuffCount);
-        super.storeInBundle(bundle);
     }
 
     @Override
-    public void restoreFromBundle( Bundle bundle ) {
-        super.restoreFromBundle(bundle);
+    protected void restoreEffect( Bundle bundle ) {
         if (bundle.contains(DEBUFF_COUNT))
             debuffCount = bundle.getInt(DEBUFF_COUNT);
         else

@@ -45,11 +45,12 @@ public class Turtleir extends LegacyItemArmor {
 
     @Override
     public int proc(Char attacker, Char defender, int damage ) {
+        if (!(buff instanceof Mass_Energy)) return super.proc(attacker, defender, damage);
         int dmg = Math.max(0,damage-Dungeon.hero.drRoll());
         dmg = Math.max(0, (int) (dmg * ((Mass_Energy) buff).rawMultiply(dmg, null)));
-        if(dmg != 0 && buff instanceof Mass_Energy){
+        if (dmg != 0) {
             ((Mass_Energy) buff).add(Mass_Energy.DURATION);
-        }else if (dmg == 0 && ((Mass_Energy)buff).getLvl() != 0 && buff instanceof Mass_Energy){
+        } else if (((Mass_Energy)buff).getLvl() != 0) {
 
             int pos = Dungeon.hero.pos;
             WandOfBlastWave.BlastWave.blast(pos);
@@ -75,14 +76,24 @@ public class Turtleir extends LegacyItemArmor {
     }
 
 
+    private static final String ENERGY_LEVEL = "Energy_Lvl";
+    private int pressure;
+
+    @Override
+    protected void storeEffect(Bundle bundle) {
+        bundle.put(ENERGY_LEVEL, pressure);
+    }
+
+    @Override
+    protected void restoreEffect(Bundle bundle) {
+        pressure = bundle.getInt(ENERGY_LEVEL);
+    }
+
     public class Mass_Energy extends ArmorBuff implements IncomingDamageModifier {
         {
             type = buffType.POSITIVE;
             announced = true;
         }
-        private static final String ENERGY_LEVEL = "Energy_Lvl";
-
-        private int lvl = 0;
         public static final int DURATION = 1;
 
         @Override
@@ -93,55 +104,43 @@ public class Turtleir extends LegacyItemArmor {
 
         @Override
         public String desc() {
-            return Messages.get(this, "desc", this.lvl);
+            return Messages.get(this, "desc", pressure);
         }
 
         @Override
         public String iconTextDisplay() {
-            return lvl +"/8";
+            return pressure +"/8";
         }
 
         public float slowRate(){
-            return 1f - lvl * 0.1f;
+            return 1f - pressure * 0.1f;
         }
 
         public int getLvl(){
-            return lvl;
+            return pressure;
         }
 
         @Override
         public float rawMultiply(int dmg, DamageInfo info){
-            return 1f - lvl * 0.15f;
+            return 1f - pressure * 0.15f;
         }
 
         public void add(int Lv){
-            if(this.lvl > 0){
-                this.lvl += Lv;
-                this.lvl = Math.min(8,this.lvl);
-            }
-            else{
-                this.lvl = Lv;
-            }
+            pressure = Math.min(8, pressure + Lv);
         }
 
         public void clr(){
-            this.lvl = 0;
+            pressure = 0;
         }
 
         public int blastDamage(){
-            return (Dungeon.ruleDepth()/5 + 1) * lvl * 3;
+            return (Dungeon.ruleDepth()/5 + 1) * pressure * 3;
         }
 
         @Override
-        public void storeInBundle( Bundle bundle ) {
-            super.storeInBundle( bundle );
-            bundle.put( ENERGY_LEVEL, lvl );
-        }
-
-        @Override
-        public void restoreFromBundle( Bundle bundle ) {
-            super.restoreFromBundle(bundle);
-            lvl = bundle.getInt(ENERGY_LEVEL);
+        public void detach() {
+            clr();
+            super.detach();
         }
 
     }

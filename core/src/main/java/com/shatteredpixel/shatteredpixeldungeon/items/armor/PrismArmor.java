@@ -71,7 +71,7 @@ public class PrismArmor extends Armor {
 	private boolean isRangedSpell( Char wearer, DamageInfo info ) {
 		if (wearer == null || info == null || Dungeon.level == null) return false;
 		// 与 proc() 的生效条件保持一致：遗落行囊期间护甲不起作用
-		if (Char.defendingArmor( wearer ) != this) return false;
+		if (Char.defendingArmor(wearer) != equipment()) return false;
 
 		DamageType type = info.getType();
 		if (type == null || !type.isMagical() || type.isTrueDamage()) return false;

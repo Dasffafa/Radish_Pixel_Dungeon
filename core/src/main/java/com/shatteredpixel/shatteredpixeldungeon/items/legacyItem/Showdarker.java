@@ -37,8 +37,8 @@ public class Showdarker extends LegacyItemArmor {
     @Override
     public float speedFactor(Char owner, float speed ){
         for(Mob mob: Dungeon.level.mobs){
-            if(Dungeon.hero != null){
-                if(Dungeon.hero.belongings.weapon.canReach(owner,mob.pos)){
+            if (Dungeon.hero != null && Dungeon.hero.belongings.weapon != null) {
+                if (Dungeon.hero.belongings.weapon.canReach(owner, mob.pos)) {
                     return super.speedFactor(owner,speed) * (0.5f + buffedLvl() * 0.05f);
                 }
             }

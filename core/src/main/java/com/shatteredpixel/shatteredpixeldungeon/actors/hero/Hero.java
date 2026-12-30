@@ -1335,8 +1335,8 @@ public class Hero extends Char {
 
 		// DoggingDog on 20250520
 		// 用 armor() 而不是字段：丢失背包期间没被保留的护甲不生效
-		if(belongings.armor() instanceof Showdarker){
-			delay /= (2f + 0.25f * ((Showdarker) belongings.armor()).buffedLvl());
+		if (Armor.baseOf(belongings.armor()) instanceof Showdarker) {
+			delay /= (2f + 0.25f * belongings.armor().buffedLvl());
 		}
 
 		if ( buff(Adrenaline.class) != null) delay /= 1.5f;
@@ -2621,7 +2621,7 @@ public class Hero extends Char {
 		if (buff(TimekeepersHourglass.timeStasis.class) != null)
 			return;
 
-		if (belongings.armor() instanceof PrismArmor) {
+		if (Armor.baseOf(belongings.armor()) instanceof PrismArmor) {
 			PrismArmor.PrismBuff prism = buff(PrismArmor.PrismBuff.class);
 			if (prism != null && prism.tryReflect(info, dmg)) return;
 		}

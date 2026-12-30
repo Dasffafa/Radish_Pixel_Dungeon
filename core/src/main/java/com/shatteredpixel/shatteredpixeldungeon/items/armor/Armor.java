@@ -57,6 +57,22 @@ public class Armor extends EquipableItem {
 	public static final String AC_ATTACH = "ATTACH";
 	public static final String AC_TOY = "TOY";
 	protected Buff buff;
+
+	// 只有职业护甲的原甲效果对象持有该引用。等级、配件和刻印始终读穿戴的那一件。
+	ClassArmor wornAs;
+
+	public static Armor baseOf(Armor armor) {
+		return armor instanceof ClassArmor ? ((ClassArmor) armor).originalArmor() : armor;
+	}
+
+	protected final Armor equipment() {
+		return wornAs == null ? this : wornAs;
+	}
+
+	protected void storeEffect(Bundle bundle) {}
+	protected void restoreEffect(Bundle bundle) {}
+	protected void onLevelChanged(int delta) {}
+	protected int bonusLevel() { return 0; }
 	protected static final String AC_DETACH       = "DETACH";
 
 	// 玩具背包相关字段
@@ -159,6 +175,7 @@ public class Armor extends EquipableItem {
 		bundle.put(ATTACHED_TOYS, toyBundle);
 		if (heldBySeal()) bundle.put(CRACKED_BY_CRYSTAL, true);
 		if (mods != null) mods.storeInBundle( bundle );
+		storeEffect(bundle);
 	}
 
 	@Override
@@ -192,6 +209,7 @@ public class Armor extends EquipableItem {
 		}
 		crackedByCrystal = bundle.getBoolean(CRACKED_BY_CRYSTAL);
 		mods = ModState.restoreFromBundle( bundle );
+		restoreEffect(bundle);
 	}
 
 	@Override
@@ -316,19 +334,20 @@ public class Armor extends EquipableItem {
 	@Override
 	public void activate(Char ch) {
 		bindWearer(ch);
+		refreshArmorBuff(ch);
 		// BrokenSeal 的 WarriorShield 通过 applyEffect() 自动应用
-		if (buff != null){
-			buff.detach();
-			buff = null;
-		}
-		buff = buff();
-		if (buff!=null)
-			buff.attachTo( ch );
 		if (ch instanceof Hero) {
 			for (ItemArmorAttachable toy : attachedToys) {
 				toy.applyEffect((Hero)ch);
 			}
 		}
+	}
+
+	// 穿戴中的职业甲转移时只更换原甲被动，避免再次激活挂件和职业充能。
+	protected final void refreshArmorBuff(Char ch) {
+		if (buff != null) buff.detach();
+		buff = buff();
+		if (buff != null) buff.attachTo(ch);
 	}
 
 	/** 绑定持甲者：承伤枚举与装备激活时调用，供刻印读取上下文。 */
@@ -839,7 +858,7 @@ public class Armor extends EquipableItem {
 
 	@Override
 	public boolean isEquipped( Hero hero ) {
-		return hero.belongings.armor() == this;
+		return hero.belongings.armor() == equipment();
 	}
 
 	public final int DRMax(){
@@ -873,7 +892,7 @@ public class Armor extends EquipableItem {
 			min = lvl;
 		}
 
-		if (hero != null && hero.hasTalent(Talent.SWORD_SHIELD_KNIGHT) && hero.belongings.contains(this)) {
+		if (hero != null && hero.hasTalent(Talent.SWORD_SHIELD_KNIGHT) && hero.belongings.contains(equipment())) {
 			if (weapon == null && hero.belongings.equippedWeapon() instanceof MeleeWeapon) {
 				weapon = (MeleeWeapon) hero.belongings.equippedWeapon();
 				weaponLevel = weapon.buffedLvl();
@@ -888,6 +907,10 @@ public class Armor extends EquipableItem {
 	}
 
 	public float evasionFactor( Char owner, float evasion ){
+		return equipment().applyEvasion(owner, evasion);
+	}
+
+	private float applyEvasion(Char owner, float evasion) {
 
 		if (hasGlyph(Stone.class, owner) ){
 			//磐岩刻印把闪避清零，但它自己结算减伤时要读一次「本来的闪避」，那一刻不能清零。
@@ -919,6 +942,10 @@ public class Armor extends EquipableItem {
 	}
 
 	public float speedFactor( Char owner, float speed ){
+		return equipment().applySpeed(owner, speed);
+	}
+
+	private float applySpeed(Char owner, float speed) {
 
 		if (owner instanceof Hero) {
 			int aEnc = STRReq() - ((Hero) owner).STR();
@@ -968,6 +995,7 @@ public class Armor extends EquipableItem {
 
 	@Override
 	public int level() {
+		if (wornAs != null) return wornAs.level();
 		int level = super.level();
 		if (curseInfusionBonus) level += 1 + level/6;
 		return level;
@@ -976,6 +1004,11 @@ public class Armor extends EquipableItem {
 	//other things can equip these, for now we assume only the hero can be affected by levelling debuffs
 	@Override
 	protected int gearLevel(LevelUse use) {
+		if (wornAs != null) return wornAs.gearLevel(use);
+		return armorLevel(use) + baseOf(this).bonusLevel();
+	}
+
+	private int armorLevel(LevelUse use) {
 		if (hero != null && hero.belongings.armor == this) {
 			GoldRadish goldRadish = hero.belongings.getItem(GoldRadish.class);
 			if(goldRadish != null){
@@ -1013,7 +1046,21 @@ public class Armor extends EquipableItem {
 	}
 
 	@Override
+	public void level(int value) {
+		int oldLevel = level();
+		super.level(value);
+		baseOf(this).onLevelChanged(level() - oldLevel);
+	}
+
+	@Override
+	public Item degrade() {
+		baseOf(this).onLevelChanged(-1);
+		return super.degrade();
+	}
+
+	@Override
 	public Item upgrade() {
+		baseOf(this).onLevelChanged(1);
 		return upgrade( false );
 	}
 
@@ -1044,6 +1091,10 @@ public class Armor extends EquipableItem {
 	}
 
 	public int proc( Char attacker, Char defender, int damage ) {
+		return equipment().applyGlyphs(attacker, defender, damage);
+	}
+
+	private int applyGlyphs(Char attacker, Char defender, int damage) {
 
 		boolean magicImmune = defender.buff(MagicImmune.class) != null;
 
@@ -1211,6 +1262,7 @@ public class Armor extends EquipableItem {
 	}
 
 	public int STRReq(){
+		if (wornAs != null) return wornAs.STRReq();
 		int req2 = STRReq(gearLevel(LevelUse.STRENGTH));
 		int req = STRReq(level());
 		if(req2 != 0 ){

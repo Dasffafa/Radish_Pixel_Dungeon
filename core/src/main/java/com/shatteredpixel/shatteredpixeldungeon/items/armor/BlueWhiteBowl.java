@@ -45,14 +45,12 @@ public class BlueWhiteBowl extends Armor{
     private static final String CD_CHARM        = "cd_charm";
 
     @Override
-    public void storeInBundle( Bundle bundle ) {
+    protected void storeEffect( Bundle bundle ) {
         bundle.put(CD_CHARM,cd);
-        super.storeInBundle(bundle);
     }
 
     @Override
-    public void restoreFromBundle( Bundle bundle ) {
-        super.restoreFromBundle(bundle);
+    protected void restoreEffect( Bundle bundle ) {
         if (bundle.contains(CD_CHARM))
             cd = bundle.getInt(CD_CHARM);
         else

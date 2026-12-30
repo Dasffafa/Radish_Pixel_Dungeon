@@ -97,7 +97,8 @@ public class KingsCrown extends Item {
 		hero.spend(Actor.TICK);
 		hero.busy();
 
-		if (armor != null){
+		// 已有职业护甲时只重新选择技能，避免留下上一件甲的充能状态。
+		if (armor != null && !(armor instanceof ClassArmor)){
 
 			if (ability instanceof Ratmogrify){
 				GLog.p(Messages.get(this, "ratgraded"));

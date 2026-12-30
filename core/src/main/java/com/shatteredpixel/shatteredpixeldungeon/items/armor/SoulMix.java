@@ -49,8 +49,8 @@ public class SoulMix extends Armor {
 
 	/** 护甲自身的额外等级；武器侧在 Weapon.buffedLvl() 里加同一份。 */
 	@Override
-	protected int gearLevel(LevelUse use) {
-		return super.gearLevel(use) + stacks;
+	protected int bonusLevel() {
+		return stacks;
 	}
 
 	@Override protected ArmorBuff buff(){ return new SoulMixBuff(); }
@@ -70,7 +70,7 @@ public class SoulMix extends Armor {
 	/** 供 Weapon.buffedLvl() 调用：只对英雄当前装备的武器生效，层数取英雄穿着的那件混灵。 */
 	public static int bonusLevel( Hero hero, Weapon weapon ){
 		if (hero == null || weapon == null || !weapon.isEquipped( hero )) return 0;
-		Armor armor = hero.belongings.armor();
+		Armor armor = Armor.baseOf(hero.belongings.armor());
 		return armor instanceof SoulMix ? ((SoulMix) armor).stacks : 0;
 	}
 
@@ -95,15 +95,13 @@ public class SoulMix extends Armor {
 	}
 
 	@Override
-	public void storeInBundle( Bundle bundle ){
-		super.storeInBundle( bundle );
+	protected void storeEffect( Bundle bundle ){
 		bundle.put( STACKS, stacks );
 		bundle.put( TURNS, turnsLeft );
 	}
 
 	@Override
-	public void restoreFromBundle( Bundle bundle ){
-		super.restoreFromBundle( bundle );
+	protected void restoreEffect( Bundle bundle ){
 		// 改动前的存档里没有这两个键
 		turnsLeft = bundle.contains( TURNS ) ? bundle.getInt( TURNS ) : 0;
 		stacks = turnsLeft > 0 && bundle.contains( STACKS ) ? bundle.getInt( STACKS ) : 0;
@@ -136,7 +134,7 @@ public class SoulMix extends Armor {
 	public static void onKill( CharFinalDamageEvent event ){
 		Hero hero = Dungeon.hero;
 		if (hero == null) return;
-		Armor armor = hero.belongings.armor();
+		Armor armor = Armor.baseOf(hero.belongings.armor());
 		if (!(armor instanceof SoulMix)) return;
 
 		final Char victim = event.getTarget();

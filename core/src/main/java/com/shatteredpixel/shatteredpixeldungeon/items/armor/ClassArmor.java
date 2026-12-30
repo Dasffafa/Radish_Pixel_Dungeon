@@ -35,6 +35,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbili
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModState;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -46,6 +47,7 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndChooseAbility;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Reflection;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -63,6 +65,80 @@ abstract public class ClassArmor extends Armor {
 		bones = false;
 	}
 
+	// 只保存原甲种类和独有计数，不在存档里再放一套装备、刻印和挂件。
+	private static final String ORIGINAL = "original_armor";
+	private static final String EFFECT = "armor_effect";
+	private Armor original;
+
+	Armor originalArmor() {
+		return original == null ? this : original;
+	}
+
+	private void inherit(Armor item) {
+		Armor source = Armor.baseOf(item);
+		Bundle state = new Bundle();
+		source.storeEffect(state);
+		setOriginal(source.getClass(), state);
+	}
+
+	private void setOriginal(Class<?> type, Bundle state) {
+		original = null;
+		if (type == null || type == Armor.class || !Armor.class.isAssignableFrom(type)
+				|| ClassArmor.class.isAssignableFrom(type)) return;
+		original = Reflection.newInstance(type.asSubclass(Armor.class));
+		if (original != null) {
+			original.wornAs = this;
+			original.levelKnown = original.cursedKnown = true;
+			original.restoreEffect(state);
+		}
+	}
+
+	@Override
+	protected ArmorBuff buff() {
+		if (original == null) return super.buff();
+		ArmorBuff effect = original.buff();
+		original.buff = effect;
+		return effect;
+	}
+
+	@Override
+	public int DRMax(int lvl) {
+		if (original == null) return super.DRMax(lvl);
+		original.augment = augment;
+		return original.DRMax(lvl);
+	}
+
+	@Override
+	public int DRMin(int lvl, MeleeWeapon weapon, int weaponLevel) {
+		if (original == null) return super.DRMin(lvl, weapon, weaponLevel);
+		original.augment = augment;
+		return original.DRMin(lvl, weapon, weaponLevel);
+	}
+
+	@Override
+	public int proc(Char attacker, Char defender, int damage) {
+		return original == null ? super.proc(attacker, defender, damage)
+				: original.proc(attacker, defender, damage);
+	}
+
+	@Override
+	public float speedFactor(Char owner, float speed) {
+		return original == null ? super.speedFactor(owner, speed) : original.speedFactor(owner, speed);
+	}
+
+	@Override
+	public float evasionFactor(Char owner, float evasion) {
+		return original == null ? super.evasionFactor(owner, evasion) : original.evasionFactor(owner, evasion);
+	}
+
+	@Override
+	public String statsInfo() {
+		if (original == null) return super.statsInfo();
+		String effect = original.statsInfo();
+		if (effect.isEmpty()) return effect;
+		return Messages.get(ClassArmor.class, "retained", Messages.get(original, "name")) + "\n" + effect;
+	}
+
 	private Charger charger;
 	public float charge = 0;
 
@@ -73,6 +149,7 @@ abstract public class ClassArmor extends Armor {
 	@Override
 	public void activate(Char ch) {
 		super.activate(ch);
+		if (charger != null) charger.detach();
 		charger = new Charger();
 		charger.attachTo(ch);
 	}
@@ -80,6 +157,7 @@ abstract public class ClassArmor extends Armor {
 	@Override
 	public void removeFromWearer( Hero hero ) {
 		super.removeFromWearer( hero );
+		if (original != null) original.buff = null;
 		if (charger != null){
 			charger.detach();
 			charger = null;
@@ -123,6 +201,7 @@ abstract public class ClassArmor extends Armor {
 		classArmor.curseInfusionBonus = armor.curseInfusionBonus;
 		classArmor.masteryPotionBonus = armor.masteryPotionBonus;
 		ModState.copyTo( armor, classArmor );
+		classArmor.inherit(armor);
 		classArmor.identify();
 
 		classArmor.charge = 50;
@@ -138,13 +217,21 @@ abstract public class ClassArmor extends Armor {
 		super.storeInBundle( bundle );
 		bundle.put( ARMOR_TIER, tier );
 		bundle.put( CHARGE, charge );
+		if (original != null) {
+			bundle.put(ORIGINAL, original.getClass());
+			Bundle state = new Bundle();
+			original.storeEffect(state);
+			bundle.put(EFFECT, state);
+		}
 	}
 
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
+		original = null;
 		super.restoreFromBundle( bundle );
 		tier = bundle.getInt( ARMOR_TIER );
 		charge = bundle.getFloat(CHARGE);
+		if (bundle.contains(ORIGINAL)) setOriginal(bundle.getClass(ORIGINAL), bundle.getBundle(EFFECT));
 	}
 
 	@Override
@@ -220,13 +307,15 @@ abstract public class ClassArmor extends Armor {
 								if (item == null || item == ClassArmor.this) return;
 
 								Armor armor = (Armor)item;
+								original = null;
+								level(armor.trueLevel());
+								inherit(armor);
 								armor.detach(hero.belongings.backpack);
 								if (hero.belongings.armor == armor){
 									//穿在身上的护甲被直接消耗掉，没有经过「脱下」：
 									//它自带的状态、玩具效果和外观要在这里摘掉
 									armor.removeFromWearer(hero);
 								}
-								level(armor.trueLevel());
 								crackedByCrystal = armor.crackedByCrystal;
 								tier = armor.tier;
 								augment = armor.augment;
@@ -252,6 +341,10 @@ abstract public class ClassArmor extends Armor {
 									}
 								}
 
+								if (hero.belongings.armor == ClassArmor.this) {
+									bindWearer(hero);
+									refreshArmorBuff(hero);
+								}
 								identify();
 
 								GLog.p( Messages.get(ClassArmor.class, "transfer_complete") );

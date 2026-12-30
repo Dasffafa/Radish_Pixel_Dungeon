@@ -1217,6 +1217,7 @@ public abstract class Char extends Actor {
     }
 
     protected static void addDamageModifier(java.util.List<IncomingDamageModifier> out, Object candidate) {
+        if (candidate instanceof Armor) candidate = Armor.baseOf((Armor) candidate);
         if (candidate instanceof IncomingDamageModifier) out.add((IncomingDamageModifier) candidate);
     }
 

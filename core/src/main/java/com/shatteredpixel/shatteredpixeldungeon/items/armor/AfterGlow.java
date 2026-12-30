@@ -28,8 +28,24 @@ public class AfterGlow extends Armor{
     public int DRMin(int lvl, MeleeWeapon weapon, int weaponLevel){
         return 2 * lvl;
     }
+    private float storeHealth;
+
+    @Override
+    protected void storeEffect(Bundle bundle) {
+        bundle.put("store_health", storeHealth);
+    }
+
+    @Override
+    protected void restoreEffect(Bundle bundle) {
+        storeHealth = bundle.getFloat("store_health");
+    }
+
     public class Warmth extends ArmorBuff {
-        public float storeHealth=0f;
+        @Override
+        public void detach() {
+            storeHealth = 0;
+            super.detach();
+        }
         @Override
         public boolean act(){
             if (storeHealth >= 1 && !HealingBlocked.isBlocked(target)) {
@@ -53,22 +69,5 @@ public class AfterGlow extends Armor{
         public void getWarmth(){
             storeHealth+=2+0.2f*buffedLvl();
         }
-        private static final String STOREHEALTH       = "store_health";
-
-        @Override
-        public void storeInBundle( Bundle bundle ) {
-            bundle.put(STOREHEALTH,storeHealth);
-            super.storeInBundle(bundle);
-        }
-
-        @Override
-        public void restoreFromBundle( Bundle bundle ) {
-            super.restoreFromBundle(bundle);
-            if (bundle.contains(STOREHEALTH))
-                storeHealth = bundle.getFloat(STOREHEALTH);
-            else
-                storeHealth =0;
-        }
-
     }
 }
