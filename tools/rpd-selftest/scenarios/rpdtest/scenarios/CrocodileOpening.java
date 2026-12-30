@@ -106,9 +106,11 @@ public class CrocodileOpening implements Scenario {
 	public void run(H h) {
 		h.newGame(HeroClasses.WARRIOR, "SEWERROLL");
 		enterPool(h);
+		CrocodileDive.bubbles(h, false, "第一步静默，不提前露出气泡");
 		h.saveAndReload();
 		h.check(h.get(() -> hidden() && !floor().warningActive() && concealed() && !ambusher().sprite.visible), "开场水下读档");
 		advance(h, 1);
+		CrocodileDive.bubbles(h, true, "开场警示出现后才冒泡");
 		h.screenshot("eight");
 		h.require(h.get(() -> floor().warningActive() && occurrences("unseen") == 8), "第二步警示恰好八次");
 		h.saveAndReload();
@@ -133,6 +135,7 @@ public class CrocodileOpening implements Scenario {
 		h.check(h.get(() -> concealed() && occurrences("unseen") == 8 && occurrences("last_turn") == 1),
 				"出水前重新载入仍有警示和末回合提醒");
 		advance(h, 1);
+		CrocodileDive.bubbles(h, false, "第一次出水时停掉气泡");
 		h.screenshot("surface");
 		h.check(h.get(() -> !hidden() && revealed() && !floor().warningActive() && occurrences("unseen") == 1
 				&& occurrences("notice") == 1 && Dungeon.hero.rooted), "首次出水才有血条、战斗音乐、吼叫和缠绕");

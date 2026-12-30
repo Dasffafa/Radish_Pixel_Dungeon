@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SnDBGM;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.Bones;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -47,9 +48,11 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.sewerboss.SewerBoss
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.sewerboss.SewerBossExitRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StandardRoom;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.audio.Music;
+import com.watabou.noosa.particles.Emitter;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
 import com.watabou.utils.Point;
@@ -193,6 +196,48 @@ public class SewerBossLevel extends SewerLevel {
 		public Actor addRespawner() {
 			if (ambush != null) ambush.crocodile.resumeDive(ambush.isOpening());
 			return null;
+		}
+
+		@Override
+		public Group addVisuals() {
+			super.addVisuals();
+			visuals.add(new DiveBubbles());
+			return visuals;
+		}
+
+		// 只标出潜伏所在的水格。开场第一步仍然静默，出水落点由伏击结算决定。
+		private class DiveBubbles extends Group {
+			private final Speck[] bubbles = new Speck[3];
+			private float phase;
+
+			DiveBubbles() {
+				visible = false;
+				for (int i = 0; i < bubbles.length; i++) {
+					bubbles[i] = new Speck().image(Speck.BUBBLE);
+					add(bubbles[i]);
+				}
+			}
+
+			@Override
+			public void update() {
+				CrocodileAmbush dive = ambush;
+				int cell = dive == null ? -1 : dive.crocodile.pos;
+				visible = cell >= 0 && cell < length() && water[cell] && heroFOV[cell]
+						&& (!dive.isOpening() || dive.warningActive());
+				if (!visible) return;
+
+				if (!Emitter.freezeEmitters) phase = (phase + Game.elapsed) % 1f;
+				float x = (cell % width() + 0.5f) * DungeonTilemap.SIZE;
+				float y = (cell / width() + 0.5f) * DungeonTilemap.SIZE;
+				for (int i = 0; i < bubbles.length; i++) {
+					Speck bubble = bubbles[i];
+					float t = (phase + i / (float) bubbles.length) % 1f;
+					bubble.scale.set(0.55f + 0.4f * t);
+					bubble.x = x - bubble.origin.x + (i - 1) * 4;
+					bubble.y = y - bubble.origin.y + 5 - t * 10;
+					bubble.alpha(Math.min(1f, 6 * Math.min(t, 1 - t)));
+				}
+			}
 		}
 
 		@Override
