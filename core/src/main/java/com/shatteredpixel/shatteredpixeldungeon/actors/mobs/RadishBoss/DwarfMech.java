@@ -82,6 +82,7 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	private int gunTarget;
 	private HookLine hookLine;
 	private BombVolley volley;
+	private int volleysWithoutGreen;
 	// 按本场战斗保存炼金炸弹、普通炸弹、药剂、种子和零件的回收次数。
 	private final int[] salvaged = new int[5];
 	MechCannon cannon;
@@ -370,7 +371,7 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	}
 
 	private void shield() {
-		if (pending == Skill.GUN) interruptSkill();
+		if (pending == Skill.GUN || pending == Skill.HOOK) interruptSkill();
 		if (firing) bursts = 0;
 		recordSkill();
 		// 只推迟本体的下一次行动，检修、引信和护盾冷却仍按原刻度计时。
@@ -1032,12 +1033,29 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	private boolean placeBombs(int center) {
 		ArrayList<Integer> targets = bombTargets(center);
 		if (targets.isEmpty()) return false;
+		PrimedBomb.Payload[] payloads = new PrimedBomb.Payload[targets.size()];
+		for (int i = 0; i < payloads.length; i++) payloads[i] = PrimedBomb.rollPayload();
+		ensureRegrowth(payloads);
 		volley = new BombVolley();
-		for (int cell : targets) volley.airborne.add(new PrimedBomb(cell, PrimedBomb.rollPayload()));
+		for (int i = 0; i < payloads.length; i++) volley.airborne.add(new PrimedBomb(targets.get(i), payloads[i]));
 		Actor.add(volley);
 		Buff.prolong(this, BombCooldown.class, 20f);
 		Sample.INSTANCE.play(Assets.Sounds.TRAP);
 		return true;
+	}
+
+	// 按成功起投的批次计数。第五批仍未抽到绿弹时只换一枚，不改落点。
+	private void ensureRegrowth(PrimedBomb.Payload[] payloads) {
+		for (PrimedBomb.Payload payload : payloads) {
+			if (payload == PrimedBomb.Payload.REGROWTH) {
+				volleysWithoutGreen = 0;
+				return;
+			}
+		}
+		if (++volleysWithoutGreen >= 5) {
+			payloads[Random.Int(payloads.length)] = PrimedBomb.Payload.REGROWTH;
+			volleysWithoutGreen = 0;
+		}
 	}
 
 	private ArrayList<Integer> bombTargets(int target) {
@@ -1291,6 +1309,7 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		super.storeInBundle(bundle);
 		bundle.put("last_skill_time", lastSkillTime);
 		bundle.put("bursts", bursts);
+		bundle.put("volleys_without_green", volleysWithoutGreen);
 		bundle.put("bomb_salvaged", salvaged);
 		if (cannon != null) {
 			Bundle shell = new Bundle();
@@ -1310,6 +1329,7 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		super.restoreFromBundle(bundle);
 		if (bundle.contains("last_skill_time")) lastSkillTime = bundle.getFloat("last_skill_time");
 		bursts = bundle.getInt("bursts");
+		volleysWithoutGreen = bundle.getInt("volleys_without_green");
 		if (bundle.contains("bomb_salvaged")) {
 			int[] counts = bundle.getIntArray("bomb_salvaged");
 			System.arraycopy(counts, 0, salvaged, 0, Math.min(counts.length, salvaged.length));
