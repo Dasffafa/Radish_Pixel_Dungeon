@@ -1,0 +1,114 @@
+package rpdtest.scenarios;
+
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
+import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
+import com.shatteredpixel.shatteredpixeldungeon.journal.Journal;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
+import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RegionalLayoutRoom;
+import com.shatteredpixel.shatteredpixeldungeon.utils.DungeonSeed;
+import com.watabou.utils.Bundle;
+import com.watabou.utils.Point;
+import rpdtest.H;
+import rpdtest.Scenario;
+
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Set;
+
+public class RegionalLayouts implements Scenario {
+
+	public String describe() { return "五区固定地形、两套楼层、普通房配额与门内通路"; }
+
+	public void run(H h) {
+		h.get(() -> {
+			Badges.loadGlobal();
+			Journal.loadGlobal();
+			GamesInProgress.curSlot = 1;
+			GamesInProgress.selectedClass = HeroClasses.WARRIOR;
+			Dungeon.daily = Dungeon.dailyReplay = false;
+			SPDSettings.challenges(0);
+			for (FloorLayout layout : FloorLayout.values()) {
+				SPDSettings.customSeed(DungeonSeed.convertToCode(451763));
+				Dungeon.init();
+				Dungeon.layout = layout;
+				Set<Integer> seen = new HashSet<>();
+				for (int d = 1; d <= layout.last; d++) {
+					Dungeon.depth = d;
+					if (layout.boss(d) || d == layout.last) {
+						h.check(RegionalLayoutRoom.forFloor() == null, "首领层和终点不加地形 " + d);
+						continue;
+					}
+					RegularLevel level = (RegularLevel) Dungeon.newLevel();
+					int count = 0;
+					for (Room room : level.rooms()) {
+						if (!(room instanceof RegionalLayoutRoom)) continue;
+						count++;
+						Bundle saved = new Bundle();
+						room.storeInBundle(saved);
+						int plan = saved.getInt("plan");
+						h.check(plan / 2 == layout.region(d) && seen.add(plan), "区域匹配且没有重复 " + d);
+						RegionalLayoutRoom loaded = new RegionalLayoutRoom();
+						loaded.restoreFromBundle(saved);
+						h.check(loaded.sizeFactor() == 2 && loaded.width() == loaded.minWidth()
+								&& loaded.height() == loaded.minHeight(), "读档保留朝向和大型房间配额");
+						if (layout.region(d) == 2) {
+							int stones = 0;
+							for (int x : new int[]{room.left + 1, room.right - 1}) {
+								for (int y : new int[]{room.top + 1, room.bottom - 1}) {
+									int tile = level.map[x + y * level.width()];
+									if (tile == Terrain.STATUE) stones++;
+									h.check((Terrain.flags[tile] & Terrain.SOLID) == 0 || tile == Terrain.STATUE,
+											"洞穴装饰不改写固定地形的内角 " + d);
+								}
+							}
+							h.check(stones == (plan == 5 ? 2 : 0), "保留石笋泉眼的两根对角石笋");
+						}
+						h.check(connected(level, room, loaded), "所有入口与落脚点四向可达 " + layout + " " + d);
+					}
+					h.check(count <= 1, "每层最多一间 " + d);
+				}
+				h.check(seen.size() == 10, "每区两种地形均能生成 " + layout);
+				Dungeon.depth = 1;
+				Dungeon.branchId = Branches.VAULT;
+				h.check(RegionalLayoutRoom.forFloor() == null, "不进入支线");
+				Dungeon.branchId = Branches.MAIN;
+			}
+			return null;
+		});
+	}
+
+	private boolean connected(Level level, Room room, RegionalLayoutRoom loaded) {
+		if (room.connected.isEmpty()) return false;
+		Set<Integer> floor = new HashSet<>();
+		for (int x = room.left + 1; x < room.right; x++) {
+			for (int y = room.top + 1; y < room.bottom; y++) {
+				int p = x + y * level.width();
+				if ((Terrain.flags[level.map[p]] & Terrain.PASSABLE) != 0) floor.add(p);
+			}
+		}
+		ArrayDeque<Integer> queue = new ArrayDeque<>();
+		for (Room.Door door : room.connected.values()) {
+			if (!loaded.canConnect(door)) return false;
+			Point inside = room.pointInside(door, 1);
+			int entry = level.pointToCell(inside);
+			if (!floor.contains(entry)) return false;
+			if (queue.isEmpty()) queue.add(entry);
+		}
+		int[] offsets = {1, -1, level.width(), -level.width()};
+		while (!queue.isEmpty()) {
+			int here = queue.remove();
+			if (floor.remove(here)) {
+				for (int offset : offsets) if (floor.contains(here + offset)) queue.add(here + offset);
+			}
+		}
+		return floor.isEmpty();
+	}
+}

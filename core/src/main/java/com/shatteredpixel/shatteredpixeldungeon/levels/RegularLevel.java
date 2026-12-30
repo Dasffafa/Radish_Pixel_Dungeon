@@ -75,6 +75,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ShopRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SpecialRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.EntranceRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.ExitRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RegionalLayoutRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StandardRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.entrance.CavesFissureEntranceRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.exit.CavesFissureExitRoom;
@@ -168,6 +169,14 @@ public abstract class RegularLevel extends Level {
 
 		if (feeling == Feeling.LARGE) {
 			standards = (int) Math.ceil(standards * 1.5f);
+		}
+
+		if (standards >= 2) {
+			RegionalLayoutRoom regional = RegionalLayoutRoom.forFloor();
+			if (regional != null) {
+				initRooms.add(regional);
+				standards -= regional.sizeFactor();
+			}
 		}
 
 		for (int i = 0; i < standards; i++) {
