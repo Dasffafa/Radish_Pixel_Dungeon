@@ -63,7 +63,7 @@ public class WineFire implements Scenario {
 			new DaughterWine().shatter(tile);
 			h.check(center.hits == 0 && edge.hits == 0, "无火不爆炸");
 			new Bomb().explode(tile);
-			h.check(center.damage == high && edge.damage == Math.round(high * 0.67f), "普通炸弹 " + center.damage + "/" + edge.damage);
+			h.check(center.damage == high && edge.damage == high, "普通炸弹 " + center.damage + "/" + edge.damage);
 			new PotionOfDragonsBreath().shatter(tile);
 			h.check(center.damage == base && edge.damage == Math.round(base * 0.67f), "爆破合剂 " + center.damage + "/" + edge.damage);
 			Dungeon.level.blobs.get(Fire.class).fullyClear();

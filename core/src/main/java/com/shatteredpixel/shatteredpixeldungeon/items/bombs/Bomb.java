@@ -193,15 +193,7 @@ public class Bomb extends Item {
 		if (!Dungeon.level.pit[ cell ] && lit) {
 			Actor.addDelayed(fuse = createFuse().ignite(this), 2);
 		}
-		if (Actor.findChar( cell ) != null && !(Actor.findChar( cell ) instanceof Hero) ){
-			ArrayList<Integer> candidates = new ArrayList<>();
-			for (int i : PathFinder.NEIGHBOURS8)
-				if (Dungeon.level.passable[cell + i])
-					candidates.add(cell + i);
-			int newCell = candidates.isEmpty() ? cell : Random.element(candidates);
-			Dungeon.level.drop( this, newCell ).sprite.drop( cell );
-		} else
-			super.onThrow( cell );
+		super.onThrow( cell );
 	}
 
 	@Override
@@ -284,7 +276,7 @@ public class Bomb extends Item {
 					//destroys items / triggers bombs caught in the blast.
 					Heap heap = Dungeon.level.heaps.get(c);
 					if (!protect && heap != null)
-						heap.explode(fromPrimedBomb);
+						heap.explode();
 					
 					Char ch = Actor.findChar(c);
 					if (ch != null) {
@@ -301,7 +293,9 @@ public class Bomb extends Item {
 				}
 
 				int min = minRoll();
-				int dmg = blastDamage(Char.combatRoll(min, 2 * min), ch.pos == cell);
+				int dmg = blastDamage(Char.combatRoll(min, 2 * min));
+				// 机甲的预热炸弹保留原来的外围伤害。
+				if (fromPrimedBomb && ch.pos != cell) dmg = Math.round(dmg * 0.67f);
 
 				hit(ch, dmg, DamageType.PHYSICAL_NO_ARMOR, this, true);
 
@@ -414,9 +408,8 @@ public class Bomb extends Item {
 		return 5 + Dungeon.scalingDepth();
 	}
 
-	private static int blastDamage(int roll, boolean center) {
-		int damage = (int) (roll * 1.5f);
-		return center ? damage : Math.round(damage * 0.67f);
+	private static int blastDamage(int roll) {
+		return (int) (roll * 1.5f);
 	}
 
 	// 震爆符石没有炸弹的强化等级，也不享受爆破手的投弹加成。
@@ -428,12 +421,11 @@ public class Bomb extends Item {
 		if (Dungeon.level == null) return "";
 		int min = minRoll();
 		return "\n\n" + Messages.get(Bomb.class, "damage",
-				preview(min, true, level, thrown), preview(2 * min, true, level, thrown),
-				preview(min, false, level, thrown), preview(2 * min, false, level, thrown));
+				preview(min, level, thrown), preview(2 * min, level, thrown));
 	}
 
-	private static int preview(int roll, boolean center, int level, boolean thrown) {
-		return GrenadierBombs.explosionDamage(Dungeon.hero, null, blastDamage(roll, center), thrown, thrown, level);
+	private static int preview(int roll, int level, boolean thrown) {
+		return GrenadierBombs.explosionDamage(Dungeon.hero, null, blastDamage(roll), thrown, thrown, level);
 	}
 
 	@Override

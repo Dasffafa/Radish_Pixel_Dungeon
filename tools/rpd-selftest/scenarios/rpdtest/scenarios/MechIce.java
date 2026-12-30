@@ -60,7 +60,7 @@ public class MechIce implements Scenario {
 		h.zap(h.give(new WandOfFrost()), cell);
 		h.check(h.get(() -> Dungeon.hero.HP == old && Dungeon.level.mobs.stream().noneMatch(PrimedBomb.class::isInstance)),
 				"真正冰杖施法击杀，身旁没有爆炸");
-		h.world("投武只免疫预热炸弹的爆炸", () -> {
+		h.world("普通炸弹与预热炸弹都保护地面投武", () -> {
 			int floor = Dungeon.hero.pos - 1;
 			ThrowingKnife knife = new ThrowingKnife();
 			Dungeon.level.drop(knife, floor);
@@ -68,8 +68,8 @@ public class MechIce implements Scenario {
 			h.check(Dungeon.level.heaps.get(floor) != null && Dungeon.level.heaps.get(floor).items.contains(knife),
 					"地面投武未被炸毁");
 			new Bomb().explode(floor);
-			h.check(Dungeon.level.heaps.get(floor) == null || !Dungeon.level.heaps.get(floor).items.contains(knife),
-					"普通炸弹规则保持");
+			h.check(Dungeon.level.heaps.get(floor) != null && Dungeon.level.heaps.get(floor).items.contains(knife),
+					"普通炸弹也不炸毁投武");
 			int before = Dungeon.hero.HP;
 			PrimedBomb other = spawn(floor, PrimedBomb.Payload.FLASH);
 			other.damage(DamageInfo.of(100, DamageType.FROST, Dungeon.hero, new Bomb()));
