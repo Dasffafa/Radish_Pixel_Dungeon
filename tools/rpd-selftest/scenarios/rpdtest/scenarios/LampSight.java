@@ -48,9 +48,14 @@ public class LampSight implements Scenario {
 		Hero hero = Dungeon.hero;
 		Dagger lamp = h.give(new Dagger());
 		int base = h.get(() -> Dungeon.level.viewDistance);
+		// 视距从 3 格起，每满 3 级再多 1 格。单独核对两处升级门槛。
+		int bonus = 5;
 		h.world("给匕首附上明灯", () -> {
-			lamp.level(6);
 			lamp.enchant(new Lamp());
+			for (int level : new int[]{0, 2, 3, 5, 6}) {
+				lamp.level(level);
+				h.check(Lamp.viewBonus(lamp, hero) == 3 + level / 3, "明灯视距加成 +" + level);
+			}
 			lamp.identify();
 			Dungeon.observe();
 		});
@@ -58,7 +63,7 @@ public class LampSight implements Scenario {
 		h.use(lamp, Weapon.AC_EQUIP);
 		h.waitReady();
 		h.frames(10);
-		h.check(h.get(() -> hero.belongings.equippedWeapon() == lamp && hero.viewDistance == base + 9), "明灯增加原有 3+等级 的视距");
+		h.check(h.get(() -> hero.belongings.equippedWeapon() == lamp && hero.viewDistance == base + bonus), "+6 明灯增加 5 格视距");
 		checkWall(h, "完整墙");
 		h.screenshot("wall");
 		for (int terrain : new int[]{Terrain.DOOR, Terrain.SECRET_DOOR, Terrain.LOCKED_DOOR, Terrain.WALL_DECO}) {
@@ -78,13 +83,17 @@ public class LampSight implements Scenario {
 		h.fillTerrain(8, 10, 8, 10, Terrain.OPEN_DOOR);
 		h.world("推开门", Dungeon::observe);
 		h.frames(10);
-		int far = Arena.c(17, 10);
+		// 英雄在 (4, 10)，灯光加明灯恰好照到 11 格外，古神压到 1 格时能照到 6 格外。
+		int farX = 4 + Light.DISTANCE + bonus;
+		int far = Arena.c(farX, 10);
+		h.check(h.get(() -> Dungeon.level.heroFOV[Arena.c(4 + base + bonus, 10)]
+				&& !Dungeon.level.heroFOV[Arena.c(5 + base + bonus, 10)]), "普通楼层的明灯视距边界");
 		h.check(h.get(() -> Dungeon.level.heroFOV[far]), "开门能照到原范围外的地面");
 		h.screenshot("open");
 		Arena.dummy(h, far);
 		h.rest(1);
 		h.require(h.get(() -> hero.visibleEnemies() == 2), "近处和加成范围内各有一个敌人");
-		int lit = h.get(() -> fogAt(17,10));
+		int lit = h.get(() -> fogAt(farX, 10));
 		h.world("失明", () -> Buff.affect(hero, Blindness.class, 10f));
 		h.rest(1);
 		h.check(h.get(() -> !Dungeon.level.heroFOV[Arena.c(7, 10)] && !Dungeon.level.heroFOV[far]), "失明时无明灯视野");
@@ -97,7 +106,7 @@ public class LampSight implements Scenario {
 		h.world("魔法免疫", () -> Buff.affect(hero, MagicImmune.class, 10f));
 		h.rest(1);
 		h.frames(5);
-		h.check(h.get(() -> fogAt(17,10) != lit), "魔法免疫时明灯照亮的远处变暗");
+		h.check(h.get(() -> fogAt(farX, 10) != lit), "魔法免疫时明灯照亮的远处变暗");
 		h.check(h.get(() -> hero.buff(MagicImmune.class) != null && hero.viewDistance == base && !Dungeon.level.heroFOV[far]),
 				"魔法免疫期间禁用明灯");
 		h.world("结束免疫", () -> Buff.detach(hero, MagicImmune.class));
@@ -108,10 +117,10 @@ public class LampSight implements Scenario {
 		h.frames(14);
 		h.check(h.get(() -> hero.viewDistance == base && !Dungeon.level.heroFOV[far] && Dungeon.level.visited[far]), "卸下只保留已探索状态");
 		h.check(h.get(() -> hero.visibleEnemies() == 1 && hero.visibleEnemy(0) == rat), "卸下时敌人列表同步收缩");
-		int after = h.get(() -> fogAt(17,10));
+		int after = h.get(() -> fogAt(farX, 10));
 		h.world("强制重绘作对照", GameScene::updateFog);
 		h.frames(12);
-		int expected = h.get(() -> fogAt(17,10));
+		int expected = h.get(() -> fogAt(farX, 10));
 		h.check(after == expected && lit != expected, "卸下后原先的远处地面也及时变暗 " + lit + "/" + after + "/" + expected);
 		h.use(lamp, Weapon.AC_EQUIP);
 		h.waitReady();
@@ -119,36 +128,39 @@ public class LampSight implements Scenario {
 		h.world("模拟黑暗楼层与灯光", () -> {
 			Dungeon.level.viewDistance = 2;
 			Buff.affect(hero, Light.class, 18f);
-			h.check(hero.viewDistance == Light.DISTANCE + 9 && Dungeon.level.heroFOV[far], "点灯的首次观察就计入明灯");
+			h.check(hero.viewDistance == Light.DISTANCE + bonus && Dungeon.level.heroFOV[far]
+					&& !Dungeon.level.heroFOV[far+1], "点灯的首次观察就计入明灯");
 			YogDzewa yog = new YogDzewa();
 			Reflect.set(yog, "phase", 3);
 			yog.updateVisibility(Dungeon.level);
-			h.check(hero.viewDistance == Light.DISTANCE + 9 && Dungeon.level.heroFOV[far], "有灯光时召唤拳头不丢失明灯");
+			h.check(hero.viewDistance == Light.DISTANCE + bonus && Dungeon.level.heroFOV[far], "有灯光时召唤拳头不丢失明灯");
 		});
 		h.rest(1);
-		h.check(h.get(() -> hero.viewDistance == Light.DISTANCE + 9 && Dungeon.level.heroFOV[far]), "灯光与明灯按原规则叠加");
-		int middle = Arena.c(14, 10);
-		int steady = h.get(() -> fogAt(14, 10));
+		h.check(h.get(() -> hero.viewDistance == Light.DISTANCE + bonus && Dungeon.level.heroFOV[far]), "灯光与明灯按原规则叠加");
+		int middleX = 4 + 1 + bonus;
+		int middle = Arena.c(middleX, 10);
+		int steady = h.get(() -> fogAt(middleX, 10));
 		h.world("熄灭灯光", () -> {
 			Buff.detach(hero, Light.class);
-			h.check(hero.viewDistance == 11 && Dungeon.level.heroFOV[middle] && !Dungeon.level.heroFOV[far],
+			h.check(hero.viewDistance == 2 + bonus && Dungeon.level.heroFOV[middle] && Dungeon.level.heroFOV[middle+1]
+					&& !Dungeon.level.heroFOV[middle+2] && !Dungeon.level.heroFOV[far],
 					"熄灯的首次观察只去掉灯光加成");
 		});
 		h.frames(5);
-		h.check(h.get(() -> fogAt(14, 10) == steady), "下一回合前，仍在明灯范围内的地面没有闪黑");
+		h.check(h.get(() -> fogAt(middleX, 10) == steady), "下一回合前，仍在明灯范围内的地面没有闪黑");
 		h.rest(1);
 		h.frames(5);
-		h.check(h.get(() -> fogAt(17,10) == expected), "灯光消退后重新遮住明灯照不到的地面");
-		h.check(h.get(() -> hero.viewDistance == 11 && !Dungeon.level.heroFOV[far]), "灯光消退后只保留明灯");
+		h.check(h.get(() -> fogAt(farX, 10) == expected), "灯光消退后重新遮住明灯照不到的地面");
+		h.check(h.get(() -> hero.viewDistance == 2 + bonus && !Dungeon.level.heroFOV[far]), "灯光消退后只保留明灯");
 		h.world("只持有明灯时古神召唤拳头", () -> {
 			YogDzewa yog = new YogDzewa();
 			Reflect.set(yog, "phase", 4);
 			yog.updateVisibility(Dungeon.level);
-			h.check(hero.viewDistance == 10 && Dungeon.level.heroFOV[middle] && !Dungeon.level.heroFOV[middle+1],
+			h.check(hero.viewDistance == 1 + bonus && Dungeon.level.heroFOV[middle] && !Dungeon.level.heroFOV[middle+1],
 					"基础视距降至一格，明灯加成始终保留");
 		});
 		h.saveAndReload();
-		h.check(h.get(() -> Dungeon.hero.viewDistance == Dungeon.level.viewDistance + 9
+		h.check(h.get(() -> Dungeon.hero.viewDistance == Dungeon.level.viewDistance + bonus
 				&& Dungeon.level.heroFOV[middle]), "读档时仍按主手明灯计算视野");
 	}
 }
