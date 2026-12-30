@@ -22,6 +22,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.tiles;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
+import com.watabou.noosa.TextureFilm;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.watabou.noosa.Image;
@@ -30,9 +32,15 @@ import com.watabou.utils.PathFinder;
 public class DungeonTerrainTilemap extends DungeonTilemap {
 
 	static DungeonTerrainTilemap instance;
+	private boolean joinWater;
 
 	public DungeonTerrainTilemap(){
 		super(Dungeon.level.tilesTex());
+		if (Dungeon.level instanceof SewerBossLevel.Crocodile && texture.width == 256 && texture.height == 256) {
+			texture = WaterCorners.sheet(Dungeon.level.tilesTex(), texture);
+			tileset = new TextureFilm(texture, SIZE, SIZE);
+			joinWater = true;
+		}
 
 		map( Dungeon.level.map, Dungeon.level.width() );
 
@@ -45,12 +53,13 @@ public class DungeonTerrainTilemap extends DungeonTilemap {
 		if (visual != -1) return DungeonTileSheet.getVisualWithAlts(visual, pos);
 
 		if (tile == Terrain.WATER) {
-			return DungeonTileSheet.stitchWaterTile(
+			int shore = DungeonTileSheet.stitchWaterTile(
 					map[pos + PathFinder.CIRCLE4[0]],
 					map[pos + PathFinder.CIRCLE4[1]],
 					map[pos + PathFinder.CIRCLE4[2]],
 					map[pos + PathFinder.CIRCLE4[3]]
 			);
+			return joinWater && !flat ? WaterCorners.connect(shore, pos, map, mapWidth) : shore;
 
 		} else if (tile == Terrain.CHASM) {
 			return DungeonTileSheet.stitchChasmTile( pos > mapWidth ? map[pos - mapWidth] : -1);
