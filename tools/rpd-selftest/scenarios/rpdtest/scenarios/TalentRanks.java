@@ -56,22 +56,19 @@ public class TalentRanks implements Scenario {
 
 	private static boolean valid(Talent talent, String text) {
 		if (text == null || text.contains(Messages.NO_TEXT_FOUND)) return false;
-		Pattern header = Messages.lang() == Languages.CHINESE ? ZH_RANK : EN_RANK;
+		boolean chinese = Messages.lang() == Languages.CHINESE;
+		// 只有月华新王的三个形态在首级前介绍形态本身。
+		boolean form = talent == Talent.HOLY_LANCE || talent == Talent.SOUL_STREAM || talent == Talent.FATAL_BLADE;
+		if (!form && !text.startsWith(chinese ? "_+1：_" : "_+1:_ ")) return false;
+		Pattern header = chinese ? ZH_RANK : EN_RANK;
 		int rank = 0;
-		boolean baseShown = false;
 		for (String paragraph : text.split("\n\n")) {
 			if (paragraph.contains("__") || paragraph.chars().filter(c -> c == '_').count() % 2 != 0) return false;
 			if (!paragraph.startsWith("_+")) continue;
 			Matcher m = header.matcher(paragraph);
 			if (!m.matches() || !EMPHASIS.matcher(m.group(2)).find()) return false;
-			// 玩具背包等天赋还会列出未加点时的基础效果。
-			int current = Integer.parseInt(m.group(1));
-			if (current == 0 && rank == 0 && !baseShown) {
-				baseShown = true;
-				continue;
-			}
-			if (current != rank + 1) return false;
-			rank = current;
+			if (Integer.parseInt(m.group(1)) != rank + 1) return false;
+			rank++;
 		}
 		return rank == talent.maxPoints();
 	}
