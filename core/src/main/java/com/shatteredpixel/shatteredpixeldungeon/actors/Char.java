@@ -1566,6 +1566,11 @@ public abstract class Char extends Actor {
         if (travelling && Dungeon.level.adjacent(step, pos) && buff(Vertigo.class) != null) {
             sprite.interruptMotion();
             int newPos = pos + PathFinder.NEIGHBOURS8[Random.Int(8)];
+            // 走偏或撞墙仍消耗这一步，下一步交还玩家决定。
+            if (this == hero && newPos != step) {
+                path = null;
+                hero.interrupt();
+            }
             if (!(Dungeon.level.passable[newPos] || Dungeon.level.avoid[newPos])
                     || (properties().contains(Property.LARGE) && !Dungeon.level.openSpace[newPos])
                     || Actor.findChar(newPos) != null)
