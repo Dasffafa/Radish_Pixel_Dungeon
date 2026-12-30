@@ -48,6 +48,7 @@ import com.watabou.utils.Callback;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
+import java.util.Collections;
 
 /**
  * 骨矛 (Bone Spear)
@@ -66,6 +67,7 @@ public class BoneSpear extends MeleeWeapon {
 		hitSoundPitch = 0.9f;
 
 		tier = 4;
+		defaultAction = AC_SPEAR;
 	}
 
 	@Override
@@ -73,6 +75,11 @@ public class BoneSpear extends MeleeWeapon {
 		ArrayList<String> actions = super.actions(hero);
 		actions.add(AC_SPEAR);
 		return actions;
+	}
+
+	@Override
+	public Iterable<String> quickslotActions(Hero hero) {
+		return Collections.singletonList(AC_SPEAR);
 	}
 
 	@Override
@@ -87,25 +94,27 @@ public class BoneSpear extends MeleeWeapon {
 
 	@Override
 	public void execute(Hero hero, String action) {
-		super.execute(hero, action);
-
-		if (action.equals(AC_SPEAR)) {
-			curUser = hero;
-			curItem = this;
-
-			// 充能只在装备着的时候显示和计算上限，技能同样要求装备着
-			if (!isEquipped(hero)) {
-				GLog.w(Messages.get(this, "not_equipped"));
-				return;
-			}
-
-			Charger charger = hero.buff(Charger.class);
-			if (charger == null || charger.charges < 1) {
-				GLog.w(Messages.get(this, "no_charge"));
-				return;
-			}
-			GameScene.selectCell(attacker);
+		if (!AC_SPEAR.equals(action)) {
+			super.execute(hero, action);
+			return;
 		}
+		usesTargeting = false;
+		if (readyCharger(hero) == null || !executeItemAction(hero, action)) return;
+		usesTargeting = true;
+		GameScene.selectCell(attacker);
+	}
+
+	private Charger readyCharger(Hero hero) {
+		if (!isEquipped(hero)) {
+			GLog.w(Messages.get(this, "not_equipped"));
+			return null;
+		}
+		Charger charger = hero.buff(Charger.class);
+		if (charger == null || charger.charges < 1) {
+			GLog.w(Messages.get(this, "no_charge"));
+			return null;
+		}
+		return charger;
 	}
 
 	@Override
@@ -120,23 +129,21 @@ public class BoneSpear extends MeleeWeapon {
 	private final CellSelector.Listener attacker = new CellSelector.Listener() {
 		@Override
 		public void onSelect(Integer cell) {
-			if (cell == null || curUser == null || curItem == null) return;
-
-			Charger charger = curUser.buff(Charger.class);
-			if (charger == null || charger.charges < 1) {
-				GLog.w(Messages.get(BoneSpear.class, "no_charge"));
-				return;
-			}
+			usesTargeting = false;
+			if (cell == null || curUser == null || curItem != BoneSpear.this) return;
+			Hero hero = curUser;
+			Charger charger = readyCharger(hero);
+			if (charger == null) return;
 			charger.charges--;
 			Item.updateQuickslot();
 
 			// 与法杖同样的顺序：先占住英雄，等骨矛飞到、伤害结算完再花回合。
 			// 以前是先花回合再放动画，怪物已经开始行动，伤害却在之后某一帧才从渲染线程里结算
-			curUser.busy();
-			curUser.sprite.zap(cell, new Callback() {
+			hero.busy();
+			hero.sprite.zap(cell, new Callback() {
 				@Override
 				public void call() {
-					shootSpear(cell);
+					shootSpear(hero, cell);
 				}
 			});
 		}
@@ -147,29 +154,29 @@ public class BoneSpear extends MeleeWeapon {
 		}
 	};
 
-	private void shootSpear(int cell) {
+	private void shootSpear(Hero hero, int cell) {
 		// 虚拟骨矛：沿直线穿透除了墙壁之外的一切
 		com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica attack =
-				new com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica(curUser.pos, cell,
+				new com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica(hero.pos, cell,
 						com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica.STOP_TARGET
 								| com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica.STOP_SOLID);
 
-		MagicMissile.boltFromChar(curUser.sprite.parent,
-				MagicMissile.SHADOW, curUser.sprite, attack.collisionPos,
+		MagicMissile.boltFromChar(hero.sprite.parent,
+				MagicMissile.SHADOW, hero.sprite, attack.collisionPos,
 				new Callback() {
 					@Override
 					public void call() {
 						// 伤害：100% + 武器等级*10%
-						int dmg = (int) Math.round(damageRoll(curUser) * (1f + 0.1f * buffedLvl()));
+						int dmg = (int) Math.round(damageRoll(hero) * (1f + 0.1f * buffedLvl()));
 
 						// 穿透路径上除了墙壁之外的一切事物
 						boolean hitAny = false;
 						ArrayList<Char> hit = new ArrayList<>();
 						for (int p : attack.path) {
 							Char ch = Actor.findChar(p);
-							if (ch != null && ch != curUser && !hit.contains(ch)) {
+							if (ch != null && ch != hero && !hit.contains(ch)) {
 								hit.add(ch);
-								ch.damage(DamageInfo.magical(dmg, curItem));
+								ch.damage(DamageInfo.magical(dmg, BoneSpear.this));
 								if (ch.sprite != null) {
 									ch.sprite.centerEmitter().burst(BloodParticle.BURST, 3);
 								}
@@ -185,7 +192,7 @@ public class BoneSpear extends MeleeWeapon {
 							GLog.i(Messages.get(BoneSpear.class, "no_target"));
 						}
 
-						curUser.spendAndNext(1f);
+						hero.spendAndNext(1f);
 					}
 				});
 	}

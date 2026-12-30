@@ -284,7 +284,7 @@ public class QuickSlotButton extends Button {
 
 	public static void set(int slotNum, Item item){
 		java.util.ArrayList<String> usableActions = new java.util.ArrayList<>();
-		for (String act : item.actions(Dungeon.hero)) {
+		for (String act : item.quickslotActions(Dungeon.hero)) {
 			if (!Item.AC_DROP.equals(act) && !Item.AC_THROW.equals(act)
 					&& !EquipableItem.AC_UNEQUIP.equals(act) && !ClassArmor.AC_TRANSFER.equals(act)
 					&& !usableActions.contains(act)) {

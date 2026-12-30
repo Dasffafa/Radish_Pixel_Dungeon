@@ -65,12 +65,12 @@ public class Skeleton extends Mob {
 	
 	@Override
 	public void die( Object cause ) {
-		
+		// 执行模式的连锁闪电可能在死亡结算中击杀召唤者，提前确认这只骷髅的来源。
+		float chance = bonePileChance();
 		super.die( cause );
-		
+
 		if (cause == Chasm.class) return;
 
-		float chance = bonePileChance();
 		if (Dungeon.hero != null && chance > 0 && Random.Float() < chance) {
 			Dungeon.level.drop(new BonePile(), pos).sprite.drop();
 		}

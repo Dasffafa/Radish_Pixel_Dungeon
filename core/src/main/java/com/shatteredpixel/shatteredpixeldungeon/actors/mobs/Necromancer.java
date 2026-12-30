@@ -414,6 +414,12 @@ public class Necromancer extends Mob {
 		}
 
 		// 聚合骷髅散架后也会留下这种骷髅。读档后的首次行动前，召唤者只持有编号。
+		@Override
+		protected float bonePileChance() {
+			// 聚合骷髅分裂出的无主骷髅也使用这个类，仍可掉落残骨堆。
+			return hasSummoner() ? 0 : super.bonePileChance();
+		}
+
 		private boolean hasSummoner() {
 			if (Dungeon.level == null) return false;
 			for (Mob mob : Dungeon.level.mobs) {

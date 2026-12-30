@@ -283,6 +283,11 @@ public class Item implements Bundlable {
 		return true;
 	}
 
+	// 快捷栏可只提供部分动作，背包菜单仍由 actions 决定。
+	public Iterable<String> quickslotActions(Hero hero) {
+		return actions(hero);
+	}
+
 	//can be overridden if default action is variable
 	public String defaultAction(){
 		return defaultAction;

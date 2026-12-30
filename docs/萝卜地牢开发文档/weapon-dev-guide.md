@@ -414,6 +414,8 @@ public static class ActBless extends FlavourBuff {
 
 ### 6.1 武器信息展示与 `info()` 覆写
 
+给武器设置快捷栏动作时，背包菜单仍由 actions 提供。骨矛用 quickslotActions 单独限制为发射，未装备或没有充能时只提示，选定目标后也要复查。参见 BoneSpearShortcut。
+
 `MeleeWeapon.info()` 的完整拼接顺序如下：
 
 ```text
