@@ -24,11 +24,10 @@ package com.shatteredpixel.shatteredpixeldungeon.items.bombs;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Freezing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.BArray;
 import com.watabou.utils.PathFinder;
@@ -47,10 +46,14 @@ public class FrostBomb extends Bomb {
 		int[] distance = PathFinder.distance.clone();
 		for (int i = 0; i < distance.length; i++) {
 			if (distance[i] < Integer.MAX_VALUE) {
-				GameScene.add(Blob.seed(i, 10, Freezing.class));
+				Freezing ice = seedEffect(i, 10, Freezing.class);
 				Char ch = Actor.findChar(i);
 				if (ch != null){
 					Buff.affect(ch, Frost.class, 2f);
+				}
+				if (fromPrimedBomb && ice.cooldown() > 0) {
+					if (Fire.extinguish(i)) ice.clear(i);
+					else Freezing.freeze(i);
 				}
 			}
 		}

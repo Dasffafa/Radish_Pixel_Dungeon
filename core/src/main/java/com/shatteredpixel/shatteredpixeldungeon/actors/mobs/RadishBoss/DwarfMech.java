@@ -370,6 +370,8 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	}
 
 	private void shield() {
+		if (pending == Skill.GUN) interruptSkill();
+		if (firing) bursts = 0;
 		recordSkill();
 		// 只推迟本体的下一次行动，检修、引信和护盾冷却仍按原刻度计时。
 		spendConstant(TICK);
@@ -678,6 +680,16 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	protected boolean act() {
 		if (actPriority == MechCannon.MECH_ACTION) actPriority = MOB_PRIO;
 		if (actPriority != BASIC_PRIORITY) {
+			// 等同刻绿弹长草再选新目标或追射。已锁定的勾爪和炮弹仍按原顺序结算。
+			if (pending == null || pending == Skill.GUN) {
+				for (Mob mob : Dungeon.level.mobs) {
+					if (mob instanceof PrimedBomb && ((PrimedBomb) mob).payload() == PrimedBomb.Payload.REGROWTH
+							&& ((PrimedBomb) mob).dueAt(time)) {
+						afterFuses();
+						return true;
+					}
+				}
+			}
 			if (pending == Skill.SHELL && cannon != null && cannon.cooldown() > 0) {
 				postpone(cannon.cooldown());
 				return true;
@@ -1237,6 +1249,7 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		// 已瞄准的一轮照常发射。追射只跟踪原目标，隐身、离开视野或被地形隔断都会停火。
 		Actor original = gunTarget == 0 ? enemy : Actor.findById(gunTarget);
 		Char target = original instanceof Char ? (Char) original : null;
+		if (isActive() && bursts > 1) Dungeon.level.updateFieldOfView(this, fieldOfView);
 		if (isActive() && phase == stage && state == HUNTING && --bursts > 0 && target != null
 				&& target.isActive() && canSeeEnemy(target) && clearShot(target.pos)) {
 			aimGun(target.pos);

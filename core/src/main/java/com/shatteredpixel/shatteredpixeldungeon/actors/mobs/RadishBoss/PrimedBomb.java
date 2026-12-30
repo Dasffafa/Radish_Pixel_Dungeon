@@ -27,6 +27,7 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class PrimedBomb extends Mob implements IncomingDamageModifier {
@@ -145,6 +146,15 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 		if (HP == 0 && deathMarked) timer.timeToNow();
 	}
 
+	private boolean frozen() {
+		return buff(Frost.class) != null || buff(Chill.class) != null;
+	}
+
+	boolean dueAt(float tick) {
+		Fuse timer = buff(Fuse.class);
+		return fuse == 1 && timer != null && timer.time == tick && isActive() && !frozen();
+	}
+
 	public static class Fuse extends Buff {
 		static final int PRIORITY = MOB_PRIO - 1;
 
@@ -163,12 +173,28 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 			if (bomb.HP == 0 && bomb.deathMarked) {
 				detach();
 				bomb.die(this);
-			} else if (bomb.isActive() && (bomb.buff(Frost.class) != null || bomb.buff(Chill.class) != null)) {
+			} else if (bomb.isActive() && bomb.frozen()) {
 				spend(TICK);
-			} else if (!bomb.isActive() || --bomb.fuse <= 0) {
+			} else if (!bomb.isActive()) {
 				detach();
-				bomb.detonate();
+			} else if (bomb.fuse <= 1) {
+				// 同刻到期的引信先一起离场，避免先炸的冰弹重置其余引信。
+				List<PrimedBomb> due = new ArrayList<>();
+				due.add(bomb);
+				for (Mob mob : Dungeon.level.mobs) {
+					if (mob != bomb && mob instanceof PrimedBomb && ((PrimedBomb) mob).dueAt(time)) {
+						due.add((PrimedBomb) mob);
+					}
+				}
+				if (due.size() == 1) {
+					bomb.fuse = 0;
+					bomb.detonate();
+				} else {
+					for (PrimedBomb other : due) other.leave();
+					for (PrimedBomb other : due) other.explode();
+				}
 			} else {
+				bomb.fuse--;
 				if (bomb.sprite != null) bomb.sprite.idle();
 				spend(TICK);
 			}
@@ -178,10 +204,14 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 
 	public void detonate() {
 		if (!isActive() || !Dungeon.level.mobs.contains(this)) return;
+		leave();
+		explode();
+	}
+
+	private void leave() {
 		fuse = 0;
 		// 先离场再爆炸，否则连锁引爆会让同一枚炸弹再次吃到自己的伤害。
 		banish();
-		explode();
 	}
 
 	@Override

@@ -83,6 +83,18 @@ public class Fire extends Blob {
 		area.setEmpty();
 	}
 
+	public void igniteBlast(int cell, boolean wasBurning) {
+		if (isEvolving()) {
+			// 连锁爆炸时 seed 也在排队，先等旧火场完成扩散。
+			deferUntilEvolved(() -> igniteBlast(cell, wasBurning));
+		} else if (Blob.volumeAt(cell, Freezing.class) > 0) {
+			Dungeon.level.blobs.get(Freezing.class).clearAfterEvolve(cell);
+			clear(cell);
+		} else if (cur[cell] > 0) {
+			igniteNow(cell, wasBurning);
+		}
+	}
+
 	public int igniteNow(int cell, boolean wasBurning) {
 		if (ignitions == null) ignitions = new int[cur.length];
 		if (ignitions[cell] == 0) {

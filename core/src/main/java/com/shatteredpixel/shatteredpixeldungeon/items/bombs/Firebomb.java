@@ -27,7 +27,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.BArray;
 import com.watabou.noosa.audio.Sample;
@@ -44,12 +43,12 @@ public class Firebomb extends Bomb {
 		super.explode(cell);
 		
 		PathFinder.buildDistanceMap( cell, BArray.not( Dungeon.level.solid, null ), 2 + level() );
-		for (int i = 0; i < PathFinder.distance.length; i++) {
-			if (PathFinder.distance[i] < Integer.MAX_VALUE) {
-				if (Dungeon.level.pit[i])
-					GameScene.add(Blob.seed(i, 2, Fire.class));
-				else
-					GameScene.add(Blob.seed(i, 10, Fire.class));
+		int[] distance = fromPrimedBomb ? PathFinder.distance.clone() : PathFinder.distance;
+		for (int i = 0; i < distance.length; i++) {
+			if (distance[i] < Integer.MAX_VALUE) {
+				boolean burning = fromPrimedBomb && Blob.volumeAt(i, Fire.class) > 0;
+				Fire fire = seedEffect(i, Dungeon.level.pit[i] ? 2 : 10, Fire.class);
+				if (fromPrimedBomb && fire.cooldown() > 0) fire.igniteBlast(i, burning);
 				CellEmitter.get(i).burst(FlameParticle.FACTORY, 5);
 			}
 		}

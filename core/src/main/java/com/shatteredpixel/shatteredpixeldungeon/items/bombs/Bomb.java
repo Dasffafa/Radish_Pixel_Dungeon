@@ -34,6 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
@@ -92,6 +93,16 @@ public class Bomb extends Item {
 	public boolean fromJokerCard;
 	// 预热炸弹仅在原地爆炸时创建载荷，不与堆里的普通炸弹共享保护。
 	public boolean fromPrimedBomb;
+
+	// 新环境随预热弹一起行动；已有环境保留原刻度，调用方只补结算这次的爆区。
+	protected <T extends Blob> T seedEffect(int cell, int amount, Class<T> type) {
+		Blob existing = Dungeon.level.blobs.get(type);
+		boolean empty = existing == null || (existing.volume == 0 && !existing.isEvolving());
+		T gas = Blob.seed(cell, amount, type);
+		GameScene.add(gas);
+		if (fromPrimedBomb && empty) gas.timeToNow();
+		return gas;
+	}
 	private boolean ownBlast;
 	private boolean thrownBlast;
 	private float expiresAt;

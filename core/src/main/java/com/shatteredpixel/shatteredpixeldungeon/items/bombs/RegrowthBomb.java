@@ -25,6 +25,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Regrowth;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DwarfMech;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
@@ -32,9 +34,13 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Fadeleaf;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Icecap;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Rotberry;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Starflower;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.BArray;
 import com.watabou.utils.PathFinder;
@@ -88,16 +94,28 @@ public class RegrowthBomb extends Bomb {
 						&& Dungeon.level.plants.get(i) == null){
 					plantCandidates.add(i);
 				}
-				GameScene.add( Blob.seed( i, 10, Regrowth.class ) );
+				Regrowth grass = Blob.seed(i, 10, Regrowth.class);
+				GameScene.add(grass);
+				// 机枪本身也能打爆绿弹，必须在同一次攻击决定是否追射前遮挡视线。
+				if (fromPrimedBomb) grass.grow(i, grass.cur[i]);
 			}
 		}
 
+		DwarfMech mech = null;
+		if (!regular) {
+			for (Mob mob : Dungeon.level.mobs) {
+				if (mob instanceof DwarfMech && mob.isActive()) {
+					mech = (DwarfMech) mob;
+					break;
+				}
+			}
+		}
 		int plants = Random.chances(new float[]{0, 6, 3, 1});
 
 		for (int i = 0; i < plants; i++) {
 			Integer plantPos = Random.element(plantCandidates);
 			if (plantPos != null) {
-				Dungeon.level.plant((Plant.Seed) Generator.randomUsingDefaults(Generator.Category.SEED), plantPos);
+				Dungeon.level.plant(seed(mech, plantPos), plantPos);
 				plantCandidates.remove(plantPos);
 			}
 		}
@@ -118,10 +136,22 @@ public class RegrowthBomb extends Bomb {
 			}
 			// 机甲的炸弹只生成普通植物和星陨花，玩家的再生炸弹保留原配比。
 				if (!regular && !(plant instanceof Starflower.Seed)) {
-				plant = (Plant.Seed) Generator.randomUsingDefaults(Generator.Category.SEED);
+				plant = seed(mech, plantPos);
 			}
 			Dungeon.level.plant(plant, plantPos);
 		}
+		if (fromPrimedBomb) Dungeon.observe();
+	}
+
+	private Plant.Seed seed(DwarfMech mech, int cell) {
+		Plant.Seed plant = (Plant.Seed) Generator.randomUsingDefaults(Generator.Category.SEED);
+		if (mech != null && Dungeon.level.distance(mech.pos, cell) <= 2) {
+			while (plant instanceof Swiftthistle.Seed || plant instanceof Fadeleaf.Seed
+					|| plant instanceof Icecap.Seed || plant instanceof Firebloom.Seed || plant instanceof Rotberry.Seed) {
+				plant = (Plant.Seed) Generator.randomUsingDefaults(Generator.Category.SEED);
+			}
+		}
+		return plant;
 	}
 	
 	@Override

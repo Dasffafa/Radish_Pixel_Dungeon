@@ -19,6 +19,8 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.RegrowthBomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfHoneyedHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.HealingDart;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import rpdtest.H;
 import rpdtest.Reflect;
@@ -49,6 +51,9 @@ public class MechHealing implements Scenario {
 	private void rain(H h, DwarfMech boss, boolean open) {
 		Rat rat = Arena.dummy(h, Arena.c(11, 9));
 		h.world("恩惠之雨", () -> {
+			// 绿弹立即长草，单独清出恩惠之雨所需的视线。
+			Level.set(Arena.c(11, 10), Terrain.GRASS);
+			Dungeon.observe();
 			int hp = boss.HP;
 			Hero hero = Dungeon.hero;
 			hero.talents.get(0).put(Talent.RAIN_GRACE, 2);
