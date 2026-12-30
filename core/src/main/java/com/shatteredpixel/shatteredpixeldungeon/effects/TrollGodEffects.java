@@ -26,6 +26,45 @@ public final class TrollGodEffects {
 	private static final TextureFilm bursts = new TextureFilm(Assets.Effects.TROLL_CAST, 32, 32);
 	private static final TextureFilm hands = new TextureFilm(Assets.Sprites.TROLL_HAND, 48, 80);
 
+	// 残骸只读关卡已有的击破记录，不创建生物，不参与寻路和瞄准。
+	public static void addRemains(TrollGodLevel arena, Group layer) {
+		for (int slot = 0; slot < 3; slot++) layer.add(new Remains(arena, slot));
+	}
+
+	private static final class Remains extends Image {
+		private final TrollGodLevel arena;
+		private final int slot;
+		private final TextureFilm sheet;
+		private float elapsed;
+
+		Remains(TrollGodLevel arena, int slot) {
+			super(slot == TrollGodLevel.BODY ? Assets.Sprites.TROLL_GOD : Assets.Sprites.TROLL_HAND);
+			this.arena = arena;
+			this.slot = slot;
+			sheet = slot == TrollGodLevel.BODY ? new TextureFilm(texture, 48, 80) : hands;
+			// 已经击破的部件从存档恢复时，直接显示冷却后的残骸。
+			elapsed = arena.intact(slot) ? 0 : -1;
+			frame(sheet.get(TrollGodSprite.REMAINS_FRAME));
+			flipHorizontal = slot == TrollGodLevel.RIGHT;
+			scale.set(arena.suspended() ? 2f : 1f);
+			PointF center = DungeonTilemap.tileCenterToWorld(arena.anchor(slot));
+			float halfTile = DungeonTilemap.SIZE / 2f;
+			x = center.x - width()/2f - (arena.suspended() ? halfTile : 0);
+			y = center.y + halfTile - height();
+			visible = false;
+		}
+
+		@Override
+		public void update() {
+			visible = arena.locked && !arena.intact(slot);
+			if (visible && elapsed >= 0) {
+				int next = Math.min(3, (int)(elapsed * 9));
+				frame(sheet.get(TrollGodSprite.REMAINS_FRAME - 3 + next));
+				elapsed = next == 3 ? -1 : elapsed + Game.elapsed;
+			}
+		}
+	}
+
 	private static float direction(Cast cast) {
 		return cast.step == 1 ? -90 : cast.step == -1 ? 90 : 0;
 	}
@@ -105,7 +144,7 @@ public final class TrollGodEffects {
 			int source = arena.anchor(cast.slot);
 			switch (cast.skill) {
 				case SLAM:
-					GameScene.effect(new Hand(cast, cast.center, cast.center));
+					GameScene.effect(new Hand(part, cast, cast.center, cast.center));
 					GameScene.effect(new Flash(Skill.SLAM, cast.center, cast.center, 0.14f, 0.3f, 2.5f));
 					Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.85f, 0.67f);
 					break;
@@ -113,7 +152,7 @@ public final class TrollGodEffects {
 					for (int i = 0; i < ends.length; i++) {
 						GameScene.effect(new Flash(Skill.PUNCH, cast.targets[i], ends[i], 0, 0.31f, 0.7f));
 					}
-					GameScene.effect(new Hand(cast, cast.targets[2], ends[2]));
+					GameScene.effect(new Hand(part, cast, cast.targets[2], ends[2]));
 					Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG, 0.8f, 0.75f);
 					break;
 				case BEAM:
@@ -152,11 +191,12 @@ public final class TrollGodEffects {
 	private static final class Hand extends Image {
 		private final PointF start, end;
 		private final boolean slam;
+		private final int startFrame;
 		private float time;
 
-		Hand(Cast cast, int from, int to) {
+		Hand(TrollGod part, Cast cast, int from, int to) {
 			super(Assets.Sprites.TROLL_HAND);
-			frame(hands.get(4));
+			startFrame = TrollGodSprite.firstFrame(part) + 4;
 			origin.set(24, 40);
 			angle = direction(cast);
 			flipHorizontal = cast.slot == TrollGodLevel.RIGHT;
@@ -171,7 +211,7 @@ public final class TrollGodEffects {
 			float drop = slam ? Math.max(0, 1 - p*2.5f) : 0;
 			float size = slam ? 1.05f + drop*0.46f : 1.2f;
 			scale.set(size);
-			frame(hands.get(4 + (int)(p*4)));
+			frame(hands.get(startFrame + (int)(p*4)));
 			PointF here = PointF.inter(start, end, t);
 			x = here.x - 24;
 			y = here.y - 40 - drop*76;

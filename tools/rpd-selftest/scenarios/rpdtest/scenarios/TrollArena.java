@@ -110,8 +110,8 @@ public class TrollArena implements Scenario {
 			h.check(a.entrance() == c(10,15) && a.exit() == c(10,1) && a.map[a.exit()] != Terrain.EXIT,
 					"进出口分列两端");
 			Heap heap = a.heaps.get(a.entrance()-1);
-			h.require(heap != null && heap.peek() instanceof BookshelfBlock && heap.peek().quantity() == 32,
-					"入口边有 32 个书架");
+			h.require(heap != null && heap.peek() instanceof BookshelfBlock && heap.peek().quantity() == 48,
+					"入口边有 48 个书架");
 			h.check(!a.activateTransition(Dungeon.hero, a.getTransition(a.exit())), "开战前不能借出口跳关");
 			h.check(clock() == null && !BossHealthBar.isAssigned(), "战前没有技能时钟或血条");
 		});

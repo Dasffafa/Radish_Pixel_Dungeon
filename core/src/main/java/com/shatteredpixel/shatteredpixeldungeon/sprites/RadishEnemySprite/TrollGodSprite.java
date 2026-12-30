@@ -15,7 +15,11 @@ import com.watabou.noosa.TextureFilm;
 /** 三个部件朝向战场，底边对齐各自占据的最后一排地格。 */
 public class TrollGodSprite extends MobSprite {
 
+	public static final int REMAINS_FRAME = 35;
+
 	private final Animation invoke;
+	private final TextureFilm film;
+	private int currentBase;
 	private float flight;
 
 	public TrollGodSprite() {
@@ -24,7 +28,7 @@ public class TrollGodSprite extends MobSprite {
 
 	private TrollGodSprite(String sheet, boolean part) {
 		texture(sheet);
-		TextureFilm film = new TextureFilm(texture, part ? 48 : 16, part ? 80 : 16);
+		film = new TextureFilm(texture, part ? 48 : 16, part ? 80 : 16);
 		if (part) perspectiveRaise = 0;
 		idle = new Animation(part ? 5 : 9, true).frames(film, 0, 1, 2, 3);
 		run = idle.clone();
@@ -32,7 +36,7 @@ public class TrollGodSprite extends MobSprite {
 				: new Animation(11, false).frames(film, 0, 1, 2, 3);
 		attack = invoke.clone();
 		zap = invoke.clone();
-		int end = part ? 8 : 4;
+		int end = part ? REMAINS_FRAME - 3 : 4;
 		die = new Animation(9, false).frames(film, end, end+1, end+2, end+3);
 		play(idle);
 	}
@@ -64,7 +68,32 @@ public class TrollGodSprite extends MobSprite {
 			origin.set(0);
 		}
 		super.link(ch);
-		if (ch instanceof TrollGod) renderShadow = false;
+		if (ch instanceof TrollGod) {
+			renderShadow = false;
+			updateDamage();
+		}
+	}
+
+	// 每档四帧待机和四帧施法。回复生命后外观也要回到对应档位。
+	public static int firstFrame(TrollGod part) {
+		if (part == null) return 0;
+		if (part.HP * 4 <= part.HT) return 24;
+		if (part.HP * 2 <= part.HT) return 16;
+		if (part.HP * 4 <= part.HT * 3) return 8;
+		return 0;
+	}
+
+	private void updateDamage() {
+		if (!(ch instanceof TrollGod) || !ch.isAlive() || curAnim == die) return;
+		int start = firstFrame((TrollGod)ch);
+		if (currentBase == start) return;
+		currentBase = start;
+		// 换帧不重启动画，飞拳和施法的回调仍走原来的时钟。
+		for (int i = 0; i < 4; i++) {
+			idle.frames[i] = run.frames[i] = film.get(start+i);
+			invoke.frames[i] = attack.frames[i] = zap.frames[i] = film.get(start+4+i);
+		}
+		if (curAnim != null) frame(curAnim.frames[curFrame]);
 	}
 
 	@Override
@@ -95,6 +124,12 @@ public class TrollGodSprite extends MobSprite {
 	@Override
 	public void update() {
 		super.update();
+		// 场内由关卡统一绘制破碎动画，避免普通怪物的死亡淡出在胜利后残留。
+		if (ch instanceof TrollGod && !ch.isAlive() && Dungeon.level instanceof TrollGodLevel) {
+			visible = false;
+			return;
+		}
+		updateDamage();
 		if (flight > 0 && (flight -= Game.elapsed) <= 0 && ch != null && ch.isAlive()) play(invoke);
 	}
 

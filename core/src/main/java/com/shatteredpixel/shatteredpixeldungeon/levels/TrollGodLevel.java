@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.effects.TrollGodEffects;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -73,7 +74,7 @@ public class TrollGodLevel extends HallsBossLevel {
 		if (InterlevelScene.mode != InterlevelScene.Mode.RESURRECT) {
 			// 古神场地的遗骸也可能生成在入口左侧。补给始终单独放在地上。
 			int supply = heaps.get(entrance()-1) == null ? entrance()-1 : entrance()+1;
-			drop(new BookshelfBlock().quantity(32), supply);
+			drop(new BookshelfBlock().quantity(48), supply);
 		}
 	}
 
@@ -259,6 +260,7 @@ public class TrollGodLevel extends HallsBossLevel {
 	@Override
 	public Group addVisuals() {
 		Group layer = super.addVisuals();
+		if (broken != 7) TrollGodEffects.addRemains(this, layer);
 		if (locked && ritual != null) ritual.restoreWarnings(this);
 		return layer;
 	}
