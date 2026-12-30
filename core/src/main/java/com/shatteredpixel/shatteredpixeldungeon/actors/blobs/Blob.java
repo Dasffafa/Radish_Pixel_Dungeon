@@ -29,6 +29,8 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.Rect;
 import com.watabou.utils.Reflection;
 
+import java.util.ArrayList;
+
 public class Blob extends Actor {
 
 	{
@@ -39,6 +41,8 @@ public class Blob extends Actor {
 	
 	public int[] cur;
 	protected int[] off;
+	private boolean evolving;
+	private ArrayList<Runnable> afterEvolve;
 	
 	public BlobEmitter emitter;
 
@@ -115,10 +119,20 @@ public class Blob extends Actor {
 
 			volume = 0;
 
-			evolve();
+			evolving = true;
+			try {
+				evolve();
+			} finally {
+				evolving = false;
+			}
 			int[] tmp = off;
 			off = cur;
 			cur = tmp;
+			if (afterEvolve != null) {
+				ArrayList<Runnable> pending = afterEvolve;
+				afterEvolve = null;
+				for (Runnable action : pending) action.run();
+			}
 			
 		} else {
 			if (!area.isEmpty()) {
@@ -206,6 +220,22 @@ public class Blob extends Actor {
 		area.union(cell%level.width(), cell/level.width());
 	}
 	
+	public boolean isEvolving() {
+		return evolving;
+	}
+
+	// 扩散时 volume 正在累计下一帧。酒坛起火、店主警告和药剂碎裂等连锁反应
+	// 必须在换帧后按触发顺序写入，不能从下一帧的总量中扣除旧格子的值。
+	protected void deferUntilEvolved(Runnable action) {
+		if (afterEvolve == null) afterEvolve = new ArrayList<>();
+		afterEvolve.add(action);
+	}
+
+	public void clearAfterEvolve(int cell) {
+		if (evolving) deferUntilEvolved(() -> clear(cell));
+		else clear(cell);
+	}
+
 	public void clear( int cell ) {
 		if (volume == 0) return;
 		volume -= cur[cell];

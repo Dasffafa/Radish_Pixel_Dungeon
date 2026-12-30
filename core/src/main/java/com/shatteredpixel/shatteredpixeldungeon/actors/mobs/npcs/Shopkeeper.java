@@ -118,14 +118,7 @@ public class Shopkeeper extends NPC {
 			turnsSinceHarmed = 0;
 			yell(Messages.get(this, "warn"));
 
-			//cleanses all harmful blobs in the shop
-			ArrayList<Blob> blobs = new ArrayList<>();
-			for (Class c : new BlobImmunity().immunities()){
-				Blob b = Dungeon.level.blobs.get(c);
-				if (b != null && b.volume > 0){
-					blobs.add(b);
-				}
-			}
+			ArrayList<Blob> blobs = BlobImmunity.purifiableBlobs(Dungeon.level);
 
 			PathFinder.buildDistanceMap( pos, BArray.not( Dungeon.level.solid, null ), 4 );
 
@@ -134,9 +127,9 @@ public class Shopkeeper extends NPC {
 
 					boolean affected = false;
 					for (Blob blob : blobs) {
-						if (blob.cur[i] > 0) {
-							blob.clear(i);
-							affected = true;
+						if (blob.cur[i] > 0 || blob.isEvolving()) {
+							affected |= blob.cur[i] > 0;
+							blob.clearAfterEvolve(i);
 						}
 					}
 

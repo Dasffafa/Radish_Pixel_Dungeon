@@ -43,12 +43,8 @@ public class PotionOfPurity extends Potion {
 	
 	private static final int DISTANCE	= 3;
 	
-	private static ArrayList<Class> affectedBlobs;
-
 	{
 		icon = ItemSpriteSheet.Icons.POTION_PURITY;
-		
-		affectedBlobs = new ArrayList<>(new BlobImmunity().immunities());
 	}
 
 	@Override
@@ -56,19 +52,13 @@ public class PotionOfPurity extends Potion {
 		
 		PathFinder.buildDistanceMap( cell, BArray.not( Dungeon.level.solid, null ), DISTANCE );
 		
-		ArrayList<Blob> blobs = new ArrayList<>();
-		for (Class c : affectedBlobs){
-			Blob b = Dungeon.level.blobs.get(c);
-			if (b != null && b.volume > 0){
-				blobs.add(b);
-			}
-		}
-		
+		ArrayList<Blob> blobs = BlobImmunity.purifiableBlobs(Dungeon.level);
+
 		for (int i=0; i < Dungeon.level.length(); i++) {
 			if (PathFinder.distance[i] < Integer.MAX_VALUE) {
 				
 				for (Blob blob : blobs) {
-					blob.clear(i);
+					blob.clearAfterEvolve(i);
 				}
 				
 				if (Dungeon.level.heroFOV[i]) {

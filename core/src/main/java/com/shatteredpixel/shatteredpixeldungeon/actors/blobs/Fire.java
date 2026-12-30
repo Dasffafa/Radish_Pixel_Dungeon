@@ -37,18 +37,15 @@ import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.watabou.utils.Bundle;
 
-import java.util.ArrayList;
 import java.util.BitSet;
 
 public class Fire extends Blob {
-
-	private boolean spreading;
-	private ArrayList<Runnable> pendingSeeds;
 
 	// 只有需要在下一回合追踪同一处火源的攻击才分配编号。灭火后同格的新火另计。
 	private int lastIgnition;
 	private int[] ignitions;
 	private BitSet fresh;
+	private BitSet doused;
 	private BitSet pendingFireballs;
 	private boolean restoreFireballs;
 
@@ -152,9 +149,8 @@ public class Fire extends Blob {
 	@Override
 	public void seed(Level level, int cell, int amount) {
 		// 地火烧到酒坛时仍在遍历旧火场。此时写入 cur 会漏掉扫过的格子，还会把火量算两次。
-		if (spreading) {
-			if (pendingSeeds == null) pendingSeeds = new ArrayList<>();
-			pendingSeeds.add(() -> super.seed(level, cell, amount));
+		if (isEvolving()) {
+			deferUntilEvolved(() -> super.seed(level, cell, amount));
 		} else {
 			super.seed(level, cell, amount);
 		}
@@ -162,24 +158,24 @@ public class Fire extends Blob {
 
 	@Override
 	public boolean act() {
-		spreading = true;
 		try {
 			return super.act();
 		} finally {
-			spreading = false;
 			if (fresh != null) fresh.clear();
-			if (pendingSeeds != null) {
-				for (Runnable seed : pendingSeeds) seed.run();
-				pendingSeeds = null;
-			}
 		}
 	}
 
 	public static boolean extinguish( int cell ) {
 		boolean extinguished = false;
 		for (Blob blob : Dungeon.level.blobs.values()) {
-			if (blob instanceof Fire && blob.volume > 0 && blob.cur[cell] > 0) {
-				blob.clear( cell );
+			if (blob instanceof Fire && (blob.volume > 0 || blob.isEvolving()) && blob.cur[cell] > 0) {
+				Fire fire = (Fire) blob;
+				if (fire.isEvolving()) {
+					if (fire.doused == null) fire.doused = new BitSet();
+					fire.doused.set(cell);
+				} else {
+					fire.clear(cell);
+				}
 				extinguished = true;
 			}
 		}
@@ -249,6 +245,15 @@ public class Fire extends Blob {
 			}
 		}
 
+		// 普通药水溅落只浇灭已有火焰。尚未铺开的酒火之后才加入，仍可被范围净化清除。
+		if (doused != null) {
+			for (int pos = doused.nextSetBit(0); pos >= 0; pos = doused.nextSetBit(pos + 1)) {
+				volume -= off[pos];
+				off[pos] = 0;
+				forget(pos);
+			}
+			doused = null;
+		}
 		if (observe) {
 			Dungeon.observe();
 		}
