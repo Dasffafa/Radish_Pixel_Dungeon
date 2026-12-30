@@ -38,6 +38,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.EbonyMimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GoldenMimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Jailer;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Ghost;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
@@ -423,7 +424,9 @@ public abstract class RegularLevel extends Level {
 			}
 			
 			Room room = Random.element( rooms );
-			if (room == null) {
+			// 只避开游荡目标，不拦路过、追击和传送。高速巡警也不专程跑到商店门口。
+			if (room == null || (ch instanceof Mob && room instanceof ShopRoom)
+					|| (ch instanceof Jailer && room == roomEntrance && Dungeon.shopOnLevel())) {
 				continue;
 			}
 
