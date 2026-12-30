@@ -56,6 +56,7 @@ public class MultiTool extends MeleeWeapon {
 
 	{
 		image = ItemSpriteSheet.MULTITOOL;
+		defaultAction = AC_DISARM;
 		hitSound = Assets.Sounds.HIT_STAB;
 		hitSoundPitch = 1.1f;
 		tier = 1;

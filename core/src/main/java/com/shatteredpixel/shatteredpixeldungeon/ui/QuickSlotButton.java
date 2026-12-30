@@ -106,6 +106,8 @@ public class QuickSlotButton extends Button {
 					if (Dungeon.hero.belongings.contains(item) && !GameScene.cancel()) {
 						GameScene.centerNextWndOnInvPane();
 						String action = Dungeon.quickslot.getAction(slotNum);
+						// 快捷格会记住背包中的“装备”动作。重复装备同一件物品会将它同时放回背包。
+						if (EquipableItem.AC_EQUIP.equals(action) && item.isEquipped(Dungeon.hero)) return;
 						if (item.executeFromUI(Dungeon.hero, action) && item.usesTargeting) {
 							useTargeting();
 						}
