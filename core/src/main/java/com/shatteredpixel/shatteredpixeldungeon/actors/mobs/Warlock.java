@@ -117,7 +117,8 @@ public class Warlock extends Mob implements Callback {
 				Sample.INSTANCE.play( Assets.Sounds.DEBUFF );
 			}
 			
-			int dmg = Char.combatRoll( 12, 18 );
+			int dmg = hasProp(this, Property.BOSS_MINION)
+					? Char.combatRoll( 12, 18 ) : Char.combatRoll( 10, 16 );
 			dmg = Math.round(dmg * spawnPower() * AscensionChallenge.statModifier(this));
 			enemy.damage( DamageInfo.of(dmg, DamageType.MAGICAL, this, new DarkBolt()) );
 			

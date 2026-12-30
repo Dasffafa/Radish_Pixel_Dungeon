@@ -131,7 +131,7 @@ public abstract class Shaman extends Mob {
 				if (enemy == Dungeon.hero) Sample.INSTANCE.play( Assets.Sounds.DEBUFF );
 			}
 			
-			int dmg = Char.combatRoll( 6, 15 );
+			int dmg = boltDamageRoll();
 			dmg = Math.round(dmg * spawnPower() * AscensionChallenge.statModifier(this));
 			enemy.damage( DamageInfo.of(dmg, DamageType.MAGICAL, this, new EarthenBolt()) );
 			
@@ -145,6 +145,10 @@ public abstract class Shaman extends Mob {
 		}
 	}
 	
+	protected int boltDamageRoll() {
+		return Char.combatRoll( 5, 13 );
+	}
+
 	protected abstract void debuff( Char enemy );
 	
 	public void onZapComplete() {

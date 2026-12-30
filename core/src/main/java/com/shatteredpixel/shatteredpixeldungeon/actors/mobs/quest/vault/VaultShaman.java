@@ -80,6 +80,11 @@ public class VaultShaman extends Shaman {
 	}
 
 	@Override
+	protected int boltDamageRoll() {
+		return Char.combatRoll( 6, 15 );
+	}
+
+	@Override
 	public int damageRoll() {
 
 		return Random.NormalIntRange( 5, 25 );

@@ -161,7 +161,7 @@ public class GnollZealot extends Mob {
         Invisibility.dispel(this);
         if (hit( this, enemy, true )) {
 
-            int dmg = Random.NormalIntRange( 6, 15 );
+            int dmg = Random.NormalIntRange( 5, 13 );
             dmg = Math.round(dmg * spawnPower() * AscensionChallenge.statModifier(this));
             enemy.damage(DamageInfo.of(dmg, DamageType.MAGICAL, this, new Shaman.EarthenBolt()));
 
