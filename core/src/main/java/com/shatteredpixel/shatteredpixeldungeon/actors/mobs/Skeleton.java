@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
@@ -78,12 +79,7 @@ public class Skeleton extends Mob {
 		for (int i = 0; i < PathFinder.NEIGHBOURS8.length; i++) {
 			Char ch = findChar( pos + PathFinder.NEIGHBOURS8[i] );
 			if (ch != null && ch.isAlive()) {
-				int damage = Math.round(Char.combatRoll(6, 12));
-				if (ch.buff(PrisonArmor.myMask.class)!=null) damage=0;
-				damage = Math.round( damage * spawnPower() * AscensionChallenge.statModifier(this));
-				// 骨爆的护甲生效两次，物理伤害流程还会扣一次。
-				damage = Math.max(0, damage - ch.drRoll());
-				ch.damage( DamageInfo.of(damage, DamageType.PHYSICAL, this, this) );
+				damageFromBones(this, ch, Char.combatRoll(6, 12));
 				if (ch == Dungeon.hero && !ch.isAlive()) {
 					heroKilled = true;
 				}
@@ -98,6 +94,15 @@ public class Skeleton extends Mob {
 			Dungeon.fail( this );
 			GLog.n( Messages.get(this, "explo_kill") );
 		}
+	}
+
+	public static void damageFromBones(Mob source, Char target, int roll) {
+		int damage = target.buff(PrisonArmor.myMask.class) == null
+				? Math.round(roll * source.spawnPower() * AscensionChallenge.statModifier(source)) : 0;
+		// 骨片先掷一次防御，伤害管线再掷一次。挑战下保留非零命中，区域下限由英雄在抗性后结算。
+		int min = damage > 0 && target == Dungeon.hero && Dungeon.isChallenged(Challenges.BAD_POINT) ? 1 : 0;
+		damage = Math.max(min, damage - target.drRoll());
+		target.damage(DamageInfo.of(damage, DamageType.PHYSICAL, source, source));
 	}
 
 	protected float bonePileChance() {

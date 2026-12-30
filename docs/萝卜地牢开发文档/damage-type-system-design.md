@@ -143,6 +143,8 @@ setCritical(boolean) / setCritical(boolean, float mult)  // 暴击
 
 怪物对英雄发起的普通物理攻击（`DamageType.PHYSICAL`）在弱点洞悉下先计算护甲和抗性，再由 `Hero.badPointFloor` 应用各区下限，最后仍能被黏稠、力场或护盾分摊吸收。纯洁者、护胫甲和一级钢铁之胃在进入管线前减伤，原本为正的伤害至少保留一点交给后续计算。原始零伤、二级钢铁之胃和完全免疫均不触发保底。见 `Feedback_Determination`。
 
+普通、召唤、宝库和聚合骷髅的骨片爆炸会掷两次防御。若第一轮已挡完，开启弱点洞悉时仍将对英雄的正伤害保留为 1 进入物理伤害管线，第二轮防御和抗性结算后再应用区域下限。制式警服原本就免疫骨片，坠入深渊不引爆。见 `WeakPointBones`。
+
 测试模式的属性调节器只作用于非首领层的生物。攻击和防御在 `AttackBundle` 的基础伤害及防御掷值阶段应用，命中和闪避通过 `HitCheckEvent` 调整。`AttributeModifier` 通过 `IncomingDamageModifier.onAllCalculationFinished` 调整护盾吸收前的正伤害，跳过完全格挡、免疫及忽略伤害限制的结算。各项先乘后加。重新设置或撤销时，生命按原始上限和当前比例换算。切层后按当前设置同步新旧楼层上的生物。还原会清除设置并关闭效果，锁定则把参数保存在英雄身上，快捷栏和宝库工具也受该锁定约束。定向场景为 `TestAttributeAdjuster`。
 
 ### 3.5 DamageResult
