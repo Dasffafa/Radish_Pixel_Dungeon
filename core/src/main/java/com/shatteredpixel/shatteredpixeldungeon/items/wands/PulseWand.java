@@ -30,6 +30,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Web;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -86,6 +88,14 @@ public class PulseWand extends Wand {
 		return normal != null && tenths > 0 ? curCharges + "." + tenths + "/" + maxCharges : normal;
 	}
 
+	// 蛛网阻挡弹道，但不保护落点上的敌人。墙和关门等真正的实体地形仍然阻挡脉冲。
+	private Char pulseEnemy(int cell) {
+		if (Dungeon.level.solid[cell] && (Blob.volumeAt(cell, Web.class) == 0
+				|| (Terrain.flags[Dungeon.level.map[cell]] & Terrain.SOLID) != 0)) return null;
+		Char target = Actor.findChar(cell);
+		return target != null && target.alignment == Char.Alignment.ENEMY ? target : null;
+	}
+
 	private int[] pulseCells(Hero hero, int cell) {
 		return hero.hasSubClass(HeroSubClasses.HACKER)
 				? RangeMap.centeredRect(cell, 1, 1) : new int[]{cell};
@@ -95,9 +105,9 @@ public class PulseWand extends Wand {
 	protected ZapCost reducedZapCost(Hero owner, int cell) {
 		boolean hack = false;
 		for (int hit : pulseCells(owner, cell)) {
-			if (!Dungeon.level.insideMap(hit) || Dungeon.level.solid[hit]) continue;
-			Char target = Actor.findChar(hit);
-			if (target != null && target.alignment == Char.Alignment.ENEMY) return null;
+			if (!Dungeon.level.insideMap(hit)) continue;
+			if (pulseEnemy(hit) != null) return null;
+			if (Dungeon.level.solid[hit]) continue;
 			Trap trap = Dungeon.level.traps.get(hit);
 			if (trap == null || trap instanceof Trap.Vent) continue;
 			if (!trap.active && owner.hasTalent(Talent.ELECTRONIC_REPAIR)) return null;
@@ -139,15 +149,17 @@ public class PulseWand extends Wand {
 		int field = hero.pointsInTalent(Talent.ELECTRIC_CHARGE);
 		Trap repair = null;
 		for (int hit : cells) {
-			if (!Dungeon.level.insideMap(hit) || Dungeon.level.solid[hit]) continue;
+			if (!Dungeon.level.insideMap(hit)) continue;
+			Char enemy = pulseEnemy(hit);
+			if (Dungeon.level.solid[hit] && enemy == null) continue;
 			if (hacker && Dungeon.level.heroFOV[hit]) {
 				CellEmitter.center(hit).burst(SparkParticle.FACTORY, 3);
 			}
-			Char enemy = Actor.findChar(hit);
-			if (enemy != null && enemy.alignment == Char.Alignment.ENEMY) {
+			if (enemy != null) {
 				EngineerRules.applyPulse(hero, enemy, level());
 				partialCharge += 0.05f * hero.pointsInTalent(Talent.BACKFIRE);
 			}
+			if (Dungeon.level.solid[hit]) continue;
 			if (field >= 2 || (field == 1 && hit == cell)) {
 				GameScene.add(Blob.seed(hit, field, Electricity.class));
 			}
