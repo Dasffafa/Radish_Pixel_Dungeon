@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_60_Changes(changeInfos);
         add_v09_59_Changes(changeInfos);
         add_v09_58_Changes(changeInfos);
         add_v09_57_Changes(changeInfos);
@@ -80,6 +81,29 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_60_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.60", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        changes = group(changeInfos, "rpd0960_idol");
+        entry(changes, new ItemSprite(ItemSpriteSheet.MECHANICAL_FRAGMENT), "rpd0960_mask", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.BOOKSHELF_BLOCK), "rpd0960_beam", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.POTION_TURQUOISE), "rpd0960_feast", 1);
+
+        changes = group(changeInfos, "rpd0960_path");
+        entry(changes, new ItemSprite(ItemSpriteSheet.SCROLL_ISAZ), "rpd0960_rooms", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.MOSSY_CLUMP), "rpd0960_water", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.WAND_MAGIC_MISSILE), "rpd0960_magic", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_STORMVINE), "rpd0960_stumble", 1);
+
+        changes = group(changeInfos, "rpd0960_gear");
+        entry(changes, new ItemSprite(ItemSpriteSheet.PULSE), "rpd0960_pulse", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.BONE_SPEAR), "rpd0960_req", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.FLASH_CRYSTAL), "rpd0960_crystal", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SCROLL_RAIDO), "rpd0960_image", 1);
     }
 
     public static void add_v09_59_Changes(ArrayList<ChangeInfo> changeInfos) {
