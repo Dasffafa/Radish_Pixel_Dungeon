@@ -81,6 +81,7 @@ public class StatusPane extends Component {
 	private BitmapText level;
 
 	private BuffIndicator buffs;
+	private final float buffLimit;
 	private Compass compass;
 
 	private BusyIndicator busy;
@@ -109,8 +110,13 @@ public class StatusPane extends Component {
 		}
 	}
 
-	public StatusPane( boolean large ){
+	public StatusPane( boolean large ) {
+		this(large, null);
+	}
+
+	public StatusPane( boolean large, MenuPane menu ) {
 		super();
+		buffLimit = menu == null ? 89 : menu.statusLimit();
 
 		this.large = large;
 
@@ -294,7 +300,9 @@ public class StatusPane extends Component {
 
 			heroInfoOnBar.setRect(heroInfo.right(), y, 50, 9);
 
-			buffs.setRect( x + 31, y + 14, 50, 8 );
+			// 最后一个图标从状态栏右端开始绘制，给菜单和不同长度的版本号留白。
+			float span = GameMath.gate(0f, buffLimit - (x + 31) - BuffIndicator.SIZE_SMALL - 1, 104f);
+			buffs.setRect(x + 31, y + 14, span, 8);
 
 			busy.x = x + 1;
 			busy.y = y + 33;

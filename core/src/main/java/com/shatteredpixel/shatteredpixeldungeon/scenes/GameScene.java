@@ -435,14 +435,15 @@ public class GameScene extends PixelScene {
 		menu.setPos( uiCamera.width-MenuPane.WIDTH, uiSize > 0 ? 0 : 1);
 		add(menu);
 
-		status = new StatusPane( SPDSettings.interfaceSize() > 0 );
+		status = new StatusPane(uiSize > 0, menu);
 		status.camera = uiCamera;
 		status.setRect(0, uiSize > 0 ? uiCamera.height - StatusPane.LARGE_HEIGHT : 0, uiCamera.width, 0 );
 		add(status);
 
 		boss = new BossHealthBar();
 		boss.camera = uiCamera;
-		boss.setPos( 6 + (uiCamera.width - boss.width())/2, 20);
+		// 移动端顶部状态行从 y=14 开始，给图标下方的剩余回合数留出空间。
+		boss.setPos( 6 + (uiCamera.width - boss.width())/2, uiSize == 0 ? 28 : 20);
 		add(boss);
 
 		resume = new ResumeIndicator();

@@ -216,7 +216,10 @@ public class BossHealthBar extends Component {
 
 			// Buff指示器位置
 			if (buffs[i] != null) {
-				buffs[i].setRect(hps[i].x, hps[i].y + 5, 47 * scale, 8);
+				// 巨魔神分栏不能越界。其他首领可利用生命条右侧的空位。
+				float span = boss instanceof TrollGod ? 47 * scale
+						: Math.min(104, PixelScene.uiCamera.width - hps[i].x - BuffIndicator.SIZE_SMALL - 2);
+				buffs[i].setRect(hps[i].x, hps[i].y + 5, span, 8);
 				// 新增：确保BuffIndicator可见并刷新
 				buffs[i].visible = true;
 				buffs[i].needsRefresh = true;

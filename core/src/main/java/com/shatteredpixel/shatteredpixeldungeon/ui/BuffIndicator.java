@@ -324,6 +324,22 @@ public class BuffIndicator extends Component {
 				icon.givePointerPriority();
 				cumulativeAdjust -= leftAdjust;
 			}
+
+			// 图案仍可重叠，数字和点击区域以相邻图标的中点为界。
+			BuffButton previous = null;
+			float edge = 0;
+			for (BuffButton icon : buffButtons.values()) {
+				if (!icon.visible) break;
+				if (previous == null) {
+					edge = icon.left();
+				} else {
+					float mid = PixelScene.align((previous.centerX() + icon.centerX()) / 2f);
+					previous.fitCounter(edge, mid);
+					edge = mid;
+				}
+				previous = icon;
+			}
+			if (previous != null) previous.fitCounter(edge, previous.right());
 		}
 	}
 
@@ -369,8 +385,8 @@ public class BuffIndicator extends Component {
 
 		private boolean large;
 
-		public Image grey; //only for small
-		public BitmapText text; //only for large
+		public Image grey;
+		public BitmapText text;
 
 		public BuffButton( Buff buff, boolean large ){
 			super( new BuffIcon(buff, large));
@@ -394,14 +410,14 @@ public class BuffIndicator extends Component {
 		public void updateIcon(){
 			((BuffIcon)icon).refresh(buff);
 			//如果有文字显示（如剩余次数），则显示文字而非灰色进度条
-			if (!buff.iconTextDisplay().isEmpty()) {
+			String label = buff.iconTextDisplay();
+			if (!label.isEmpty()) {
 				text.visible = true;
 				grey.visible = false;
 				if (buff.type == Buff.buffType.POSITIVE)        text.hardlight(CharSprite.POSITIVE);
 				else if (buff.type == Buff.buffType.NEGATIVE)   text.hardlight(CharSprite.NEGATIVE);
-				text.alpha(0.7f);
 
-				text.text(buff.iconTextDisplay());
+				text.text(label);
 				text.measure();
 			} else {
 				//round up to the nearest pixel if <50% faded, otherwise round down
@@ -420,19 +436,28 @@ public class BuffIndicator extends Component {
 		@Override
 		protected void layout() {
 			super.layout();
-			grey.x = icon.x = this.x + (large ? 0 : 1);
-			grey.y = icon.y = this.y + (large ? 0 : 2);
+			grey.x = icon.x = PixelScene.align(x + (width() - icon.width()) / 2f);
+			grey.y = icon.y = y + (large ? 0 : 1);
 
-			//小型图标使用更小的字体
-			if (!large) {
-				text.scale.set(PixelScene.align(0.5f));
-			} else if (text.width > width()){
-				text.scale.set(PixelScene.align(0.5f));
-			} else {
-				text.scale.set(1f);
+			fitCounter(left(), right());
+		}
+
+		private void fitCounter(float start, float end) {
+			hotArea.x = start;
+			hotArea.width = end - start;
+			if (!text.visible) return;
+
+			// 保留数字描边的整倍像素缩放，长数字和百分比不能伸到相邻按钮。
+			float zoom = Math.max(1, PixelScene.defaultZoom);
+			float available = 2 * Math.min(centerX() - start, end - centerX());
+			float scale = large ? 1f : PixelScene.align(.5f);
+			if (text.width * scale > available) {
+				float fit = available * zoom / text.width;
+				scale = (fit >= 1 ? (int)fit : fit) / zoom;
 			}
-			text.x = this.x + width() - text.width() - 1;
-			text.y = this.y + width() - text.baseLine() - 2;
+			text.scale.set(scale, Math.max(1f / zoom, scale));
+			text.x = PixelScene.align(centerX() - text.width()/2);
+			text.y = PixelScene.align(bottom() - text.height() - (large ? 0 : 1));
 		}
 
 		@Override

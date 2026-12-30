@@ -154,7 +154,14 @@ public class MenuPane extends Component {
 		btnMenu = new MenuButton();
 		add( btnMenu );
 
-		version = new BitmapText( "v" + Game.version, PixelScene.pixelFont);
+		// 完整构建时间留在标题页，窄屏战斗界面给状态图标留出位置。
+		String label = Game.version;
+		int build = label.indexOf(" Build ");
+		if (build > 0) {
+			int base = label.indexOf("-base");
+			label = label.substring(0, base > 0 && base < build ? base : build) + " Beta";
+		}
+		version = new BitmapText( "v" + label, PixelScene.pixelFont);
 		version.alpha( 0.5f );
 		add(version);
 
@@ -190,6 +197,10 @@ public class MenuPane extends Component {
 		PixelScene.align(version);
 
 		danger.setPos( x + WIDTH - danger.width(), y + bg.height + 3 );
+	}
+
+	float statusLimit() {
+		return Math.min(left(), version.x);
 	}
 
 	private float layoutCounter(Image icon, BitmapText text, Button button, float right, float top, float labelY) {
