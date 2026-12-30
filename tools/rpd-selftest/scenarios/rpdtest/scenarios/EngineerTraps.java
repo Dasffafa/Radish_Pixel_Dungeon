@@ -23,7 +23,7 @@ import rpdtest.Scenario;
 public class EngineerTraps implements Scenario {
 	@Override
 	public String describe() {
-		return "骇客近距陷阱索敌、警觉的视野和一次性保护、特殊门不能拆解";
+		return "骇客近距陷阱索敌、新天赋无读卷加成、旧警觉与特殊门";
 	}
 
 	@Override
@@ -47,14 +47,21 @@ public class EngineerTraps implements Scenario {
 		h.check(h.get(() -> rat.HP < 100 && Dungeon.hero.HP == hp && !Dungeon.level.traps.get(cell).active
 				&& rat.buff(EngineerTalents.Coordinated.class) != null), "敌人靠近触发飞镖，同距离英雄不被误伤");
 		ScrollOfRecharging scroll = h.give(new ScrollOfRecharging());
-		h.world("设置警觉与视野内隐藏陷阱", () -> {
-			Dungeon.hero.talents.get(1).put(Talent.SCROLL_VIGILANCE, 2);
+		h.world("设置高效破拆与视野内隐藏陷阱", () -> {
+			Dungeon.hero.talents.get(1).put(Talent.EFFICIENT_DISMANTLING, 2);
 			Level.set(cell, Terrain.SECRET_TRAP);
 			Dungeon.level.setTrap(new AlarmTrap(), cell);
 		});
 		h.read(scroll);
+		h.check(h.get(() -> !Dungeon.level.traps.get(cell).visible
+				&& Dungeon.hero.buff(EngineerTalents.Vigilance.class) == null), "高效破拆不会因读卷揭示陷阱或给予保护");
+		h.world("模拟其他职业的旧蜕变天赋", () -> {
+			Dungeon.hero.talents.get(1).remove(Talent.EFFICIENT_DISMANTLING);
+			Dungeon.hero.talents.get(1).put(Talent.SCROLL_VIGILANCE, 2);
+		});
+		h.read(h.give(new ScrollOfRecharging()));
 		h.check(h.get(() -> Dungeon.level.traps.get(cell).visible
-				&& Dungeon.hero.buff(EngineerTalents.Vigilance.class) != null), "阅读卷轴揭示陷阱并获得警觉");
+				&& Dungeon.hero.buff(EngineerTalents.Vigilance.class) != null), "旧卷藏警觉仍能读卷触发");
 		h.world("遭遇另一处隐藏陷阱", () -> {
 			Level.set(pos, Terrain.SECRET_TRAP);
 			Dungeon.level.setTrap(new AlarmTrap(), pos);

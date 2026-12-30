@@ -27,6 +27,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerRules;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MultiTool;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Transmuting;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.InventoryScroll;
@@ -257,6 +258,7 @@ public class ScrollOfMetamorphosis extends ExoticScroll {
 						break;
 					} else {
 						if (curTalentsAtTier.contains(talent)
+								|| talent == Talent.EFFICIENT_DISMANTLING && Dungeon.hero.belongings.getItem(MultiTool.class) == null
 								// 旧档的蜕变结果可能在调阶前的另一层。
 								|| tier <= 2 && Dungeon.hero.talents.get(2 - tier).containsKey(talent)
 								|| tier == 3 && Dungeon.hero.powerOfImp && Dungeon.hero.talents.get(3).containsKey(talent)){

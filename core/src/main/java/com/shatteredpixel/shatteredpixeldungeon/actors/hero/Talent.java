@@ -182,6 +182,8 @@ public class Talent {
 	public static final Talent PORTABLE_DETONATOR = new Talent("PORTABLE_DETONATOR");
 	//工程师按设计文档新增的天赋：一二阶 2 点，三阶 3 点，四阶 4 点
 	public static final Talent RATION_PLANNING = new Talent("RATION_PLANNING");
+	public static final Talent EFFICIENT_DISMANTLING = new Talent("EFFICIENT_DISMANTLING");
+	// 旧档中其他职业通过蜕变或杂散获得的卷藏警觉保留原效果。
 	public static final Talent SCROLL_VIGILANCE = new Talent("SCROLL_VIGILANCE");
 	public static final Talent DISMANTLE_URGE = new Talent("DISMANTLE_URGE");
 	public static final Talent COORDINATED_ACTION = new Talent("COORDINATED_ACTION", 3);
@@ -1277,6 +1279,9 @@ public class Talent {
 		if (metamorphed && Messages.isAvailable(Talent.class, name() + ".meta_desc")) {
 			return Messages.get(Talent.class, name() + ".meta_desc");
 		}
+		if (this == DISMANTLE_URGE && Dungeon.hero != null && Dungeon.hero.hasTalent(EFFICIENT_DISMANTLING)) {
+			return Messages.get(this, name() + ".fast_desc");
+		}
 		if (this == EXP_IMPOTION && Dungeon.hero != null && Dungeon.level != null) {
 			return Messages.get(this, name() + ".desc") + "\n\n"
 					+ Messages.get(this, name() + ".limit", Dungeon.floorScalingDepth());
@@ -2054,6 +2059,9 @@ public class Talent {
 				Talent original = byName(key);
 				Talent replacement = byName(replacements.getString(key));
 				if (original == null || replacement == null) continue;
+				if (hero.heroClass == HeroClasses.ENGINEER && original == SCROLL_VIGILANCE) {
+					original = EFFICIENT_DISMANTLING;
+				}
 				if (oldMeals) {
 					if (original == RATION_PLANNING) original = TOILSOME_MEAL;
 					else if (original == TOILSOME_MEAL) original = RATION_PLANNING;
@@ -2093,8 +2101,13 @@ public class Talent {
 					}
 				}
 				for (Talent talent : tier.keySet()){
-					if (tierBundle.contains(talent.name())){
-						tier.put(talent, Math.min(tierBundle.getInt(talent.name()), talent.maxPoints()));
+					String key = talent.name();
+					if (talent == EFFICIENT_DISMANTLING && hero.heroClass == HeroClasses.ENGINEER
+							&& !tierBundle.contains(key) && !tier.containsKey(SCROLL_VIGILANCE)) {
+						key = SCROLL_VIGILANCE.name();
+					}
+					if (tierBundle.contains(key)){
+						tier.put(talent, Math.min(tierBundle.getInt(key), talent.maxPoints()));
 					}
 				}
 			}

@@ -19,6 +19,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RiftWindow;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.WeaponDamageTypes;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
@@ -85,7 +86,7 @@ public class DimensionalRipper extends Scimitar {
 		// 落点、贴图可见性、英雄视野刷新都由 teleportChar 负责，这里不再另行修正贴图
 		if (!ScrollOfTeleportation.teleportChar( ch )) return false;
 		teleportFx( oldPos, ch.pos );
-		if (ch instanceof Mob){
+		if (ch instanceof Mob && !(ch instanceof Tengu)){
 			Mob mob = (Mob) ch;
 			if (mob.state == mob.HUNTING) mob.state = mob.WANDERING;
 		}

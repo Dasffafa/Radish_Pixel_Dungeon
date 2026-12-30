@@ -12,6 +12,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.ItemArmorAttachable;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows;
 import com.shatteredpixel.shatteredpixeldungeon.items.ClassSpecificItems;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MultiTool;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
@@ -168,6 +169,7 @@ public final class JumbleTalents {
 	private static Class<? extends Item> classItem(Talent talent) {
 		if (talent == Talent.IRON_WILL || talent == Talent.RUNIC_TRANSFERENCE) return BrokenSeal.class;
 		if (talent == Talent.LIGHT_CLOAK) return CloakOfShadows.class;
+		if (talent == Talent.EFFICIENT_DISMANTLING) return MultiTool.class;
 		Class<? extends com.watabou.utils.Bundlable> requirement = talent.requirement();
 		if (requirement == null || !Item.class.isAssignableFrom(requirement)) return null;
 		Class<? extends Item> type = requirement.asSubclass(Item.class);

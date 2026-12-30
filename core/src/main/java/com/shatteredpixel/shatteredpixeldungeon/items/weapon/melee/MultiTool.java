@@ -80,7 +80,8 @@ public class MultiTool extends MeleeWeapon {
 	public String statsInfo() {
 		int bleed = (levelKnown ? min() : min(0)) + 1;
 		return Messages.get(this, levelKnown ? "stats_desc" : "typical_stats_desc", bleed, Math.round(bleed * 1.5f))
-				+ "\n\n" + Messages.get(this, "dismantle_desc");
+				+ "\n\n" + Messages.get(this, dismantleTime(Dungeon.hero, Source.DISMANTLE_HACKED_TRAP) == 0
+						? "dismantle_free" : "dismantle_desc", dismantleTime(Dungeon.hero, Source.DISMANTLE_TRAP));
 	}
 
 	@Override
@@ -107,6 +108,13 @@ public class MultiTool extends MeleeWeapon {
 				if (!dismantle(hero, cell)) GLog.w(Messages.get(MultiTool.class, "no_trap"));
 			}
 		});
+	}
+
+	private static int dismantleTime(Hero hero, Source source) {
+		int rank = hero == null ? 0 : hero.pointsInTalent(Talent.EFFICIENT_DISMANTLING);
+		if (rank >= 2 && source == Source.DISMANTLE_HACKED_TRAP) return 0;
+		int base = source == Source.DISMANTLE_MECH ? 2 : 3;
+		return rank > 0 ? base - 1 : base;
 	}
 
 	private boolean dismantle(Hero hero, int cell) {
@@ -144,7 +152,7 @@ public class MultiTool extends MeleeWeapon {
 		}
 		EngineerLoot.give(hero, EngineerLoot.parts(hero, source), EngineerLoot.energy(hero, source), cell);
 		hero.busy();
-		hero.spend(source == Source.DISMANTLE_MECH ? 2f : 3f);
+		hero.spend(dismantleTime(hero, source));
 		hero.sprite.operate(cell);
 		Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
 		return true;

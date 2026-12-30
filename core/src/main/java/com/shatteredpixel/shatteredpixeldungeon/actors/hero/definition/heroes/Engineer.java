@@ -62,7 +62,7 @@ public class Engineer extends HeroDefinition {
 				Talent.TOILSOME_MEAL, Talent.FINE_INTUITION,
 				Talent.GENERAL_DISARM, Talent.PULSE_ENERGY });
 		set.setTier2(new Talent[]{
-				Talent.RATION_PLANNING, Talent.SCROLL_VIGILANCE, Talent.STRONG_PULSE,
+				Talent.RATION_PLANNING, Talent.EFFICIENT_DISMANTLING, Talent.STRONG_PULSE,
 				Talent.DISMANTLE_URGE, Talent.FAVORITE_WORK });
 		set.setTier3(new Talent[]{
 				Talent.COORDINATED_ACTION, Talent.ELECTRONIC_REPAIR });

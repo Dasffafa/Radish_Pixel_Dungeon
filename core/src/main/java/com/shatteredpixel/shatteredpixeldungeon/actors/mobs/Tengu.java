@@ -368,6 +368,8 @@ public class Tengu extends Mob {
 		loading = true;
 		super.restoreFromBundle(bundle);
 		loading = false;
+		// 旧档里被次元撕裂者传送过的天狗可能保留普通怪物的游荡状态。
+		if (state == WANDERING && alignment == Alignment.ENEMY) state = HUNTING;
 		lastAbility = bundle.getInt( LAST_ABILITY );
 		abilitiesUsed = bundle.getInt( ABILITIES_USED );
 		arenaJumps = bundle.getInt( ARENA_JUMPS );
