@@ -73,6 +73,7 @@ public final class AttackBundle {
 	private MeleeWeapon launcher;
 	private float launcherPower;
 	private boolean launcherSpent;
+	private boolean usedLongHandle;
 	private long incoming;
 	private int fullDamage;
 	private int ceiling;
@@ -156,6 +157,10 @@ public final class AttackBundle {
 		if (hit.defender == target) hit.hpLost += lost;
 	}
 
+	public void recordLongHandle() {
+		usedLongHandle = true;
+	}
+
 	private void finishHit() {
 		if (goldPerHP > 0f) {
 			// 国王、天狗等会在扣血后锁回阶段血线，金币不能超过这一击最终扣掉的生命。
@@ -169,6 +174,11 @@ public final class AttackBundle {
 			launcherPower = ModEffects.weaponPower(attacker, launcher, false);
 			launcherSpent = true;
 			ModEffects.finishLauncherHit(launcher, defender);
+		}
+		// 连击附魔可能在主伤前击杀目标，跳过后续的命中事件。
+		if (usedLongHandle) {
+			usedLongHandle = false;
+			ModEffects.finishLongHandleHit(attackerWeapon, defender);
 		}
 	}
 

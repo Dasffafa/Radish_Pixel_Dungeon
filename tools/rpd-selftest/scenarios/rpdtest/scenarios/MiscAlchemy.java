@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.SpawnM
 import com.shatteredpixel.shatteredpixeldungeon.items.AlchemyMaterial;
 import com.shatteredpixel.shatteredpixeldungeon.items.FlashCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.MetalPart;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.DaughterWine;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.AquaBrew;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.UnstableBrew;
@@ -96,12 +97,13 @@ public class MiscAlchemy implements Scenario {
 		for (int tab : new int[]{13, 12, 13}) {
 			tap(h, tabs.get(tab));
 			List<IconButton> list = buttons(win);
-			h.require(list.size() == (tab == 13 ? 14 : 19), "切换后仅保留当页按钮 " + list.size());
+			h.require(list.size() == (tab == 13 ? 14 : 20), "切换后仅保留当页按钮 " + list.size());
 			if (tab == 12) {
 				tap(h, list.get(17));
 				h.check(selected(tool) == Pickaxe.class, "镐子");
 				tap(h, list.get(18));
 				h.check(selected(tool) == DarkGold.class, "暗金矿");
+				take(h, tool, win, 19, MetalPart.class);
 				h.screenshot("misc");
 			}
 		}

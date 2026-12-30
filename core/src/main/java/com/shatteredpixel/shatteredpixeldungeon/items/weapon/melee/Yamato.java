@@ -138,7 +138,7 @@ public class Yamato extends MeleeWeapon {
 			public void call() {
 				usingAbility = true;
 				hero.belongings.abilityWeapon = Yamato.this;
-				boolean hit = hero.attack(target, 1.33f, 0, Char.INFINITE_ACCURACY);
+				boolean hit = hero.attack(target, 1.33f, 0, Char.INFINITE_ACCURACY, Char.AttackRange.FIXED);
 				hero.belongings.abilityWeapon = null;
 				usingAbility = false;
 				if (hit && !target.isAlive()) onAbilityKill(hero, target);
@@ -213,8 +213,8 @@ public class Yamato extends MeleeWeapon {
 	}
 
 	private void attackTwice(Hero hero, Char target) {
-		boolean hit = hero.attack(target, 0.5f, 0, Char.INFINITE_ACCURACY);
-		if (target.isAlive()) hit |= hero.attack(target, 1.2f, 0, Char.INFINITE_ACCURACY);
+		boolean hit = hero.attack(target, 0.5f, 0, Char.INFINITE_ACCURACY, Char.AttackRange.FIXED);
+		if (target.isAlive()) hit |= hero.attack(target, 1.2f, 0, Char.INFINITE_ACCURACY, Char.AttackRange.FIXED);
 		if (hit && !target.isAlive()) onAbilityKill(hero, target);
 	}
 

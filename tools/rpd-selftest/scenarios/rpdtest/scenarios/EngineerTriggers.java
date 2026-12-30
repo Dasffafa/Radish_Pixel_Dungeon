@@ -135,6 +135,8 @@ public class EngineerTriggers implements Scenario {
 			Target target = (Target) Dungeon.level.findMob(pos + 1);
 			hero.talents.get(2).put(Talent.ATTACHED_PULSE, 0);
 			hero.talents.get(3).put(Talent.KINETIC_FRAGMENT, 4);
+			target.pos = pos + 2;
+			target.sprite.place(target.pos);
 			boolean valid = true;
 			int max = 0;
 			Random.pushGenerator(259);

@@ -115,7 +115,7 @@ public class SpectralBlades extends ArmorAbility {
 					if (hero.hasTalent(Talent.SPIRIT_BLADES)){
 						Buff.affect(hero, Talent.SpiritBladesTracker.class, 0f);
 					}
-					hero.attack( ch, dmgMulti, 0, accmulti );
+					hero.attack( ch, dmgMulti, 0, accmulti, Char.AttackRange.FIXED);
 					callbacks.remove( this );
 					if (callbacks.isEmpty()) {
 						Invisibility.dispel();

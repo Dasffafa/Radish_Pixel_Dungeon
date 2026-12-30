@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import java.util.List;
 import java.util.Arrays;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
+import com.shatteredpixel.shatteredpixeldungeon.items.MetalPart;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold;
 import com.shatteredpixel.shatteredpixeldungeon.items.AlchemyMaterial;
@@ -181,6 +182,7 @@ public class SpawnMisc extends TestItem {
         miscList.removeAll(alchemyList);
         miscList.add(Pickaxe.class);
         miscList.add(DarkGold.class);
+        miscList.add(MetalPart.class);
     }
 
     public SpawnMisc(){

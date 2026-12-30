@@ -132,7 +132,7 @@ public final class SpinCards {
 		for (Char ch : targets) {
 			if (!hero.isAlive()) break;
 			if (!enemy(ch)) continue;
-			hero.attack(ch);
+			hero.attack(ch, 1f, 0f, 1f, Char.AttackRange.FIXED);
 			attacked = true;
 			if (hero.pointsInTalent(Talent.GRAND_FINALE) >= 2 && enemy(ch)) {
 				Buff.prolong(ch, Blindness.class, 2f);

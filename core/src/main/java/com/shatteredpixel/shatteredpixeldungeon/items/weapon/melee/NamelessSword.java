@@ -62,9 +62,9 @@ public class NamelessSword extends MeleeWeapon {
 	}
 
 	@Override
-	public boolean canReach(Char owner, int target) {
+	public boolean canReach(Char owner, int target, int reachAdjustment) {
 		return firstStrike(owner, Actor.findChar(target)) && trace(owner.pos, target).collisionPos == target
-				|| super.canReach(owner, target);
+				|| super.canReach(owner, target, reachAdjustment);
 	}
 
 	// 在反弹等取消判定之后、击退或致死位移之前记录命中路线。

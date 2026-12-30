@@ -1253,6 +1253,16 @@ public class Hero extends Char {
 	}
 
 	public boolean canAttack(Char enemy){
+		return canAttack(enemy, 0);
+	}
+
+	public boolean needsLongHandle(Char enemy, Item weapon) {
+		int bonus = ModEffects.reachBonus(weapon);
+		return bonus > 0 && !Dungeon.level.adjacent(pos, enemy.pos)
+				&& !canAttack(enemy, -bonus) && canAttack(enemy);
+	}
+
+	private boolean canAttack(Char enemy, int reachAdjustment){
 		if (enemy == null || pos == enemy.pos || !Actor.chars().contains(enemy)) {
 			return false;
 		}
@@ -1278,7 +1288,7 @@ public class Hero extends Char {
 		}
 
 		KindOfWeapon wep = belongings.attackingWeapon();
-		return wep != null && (Seeking.canPursue(this, enemy) || wep.canReach(this, enemy.pos));
+		return wep != null && (Seeking.canPursue(this, enemy) || wep.canReach(this, enemy.pos, reachAdjustment));
 	}
 
 	private float strongmanDelayBonus(KindOfWeapon weapon, boolean preview) {

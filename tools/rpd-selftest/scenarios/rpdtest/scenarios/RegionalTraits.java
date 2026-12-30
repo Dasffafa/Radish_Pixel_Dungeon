@@ -85,6 +85,11 @@ public class RegionalTraits implements Scenario {
 			Level.set(Arena.c(11, 10), Terrain.WALL);
 			h.check(!canReach(crab), "巨钳不能穿墙");
 			Level.set(Arena.c(11, 10), Terrain.EMPTY);
+			int oldPos = far.pos;
+			far.pos = Arena.c(11, 10);
+			h.check(!canReach(crab), "巨钳不能穿过其他生物");
+			far.pos = oldPos;
+			h.check(canReach(crab), "挡路的生物离开后能再次够到");
 			spirit.HP = 80;
 			trample(Arena.c(5, 5), Terrain.HIGH_GRASS);
 			h.check(spirit.HP == 90 && spirit.baseStats()[0].equals("5-13"), "木灵看到踩草，回复并成长");

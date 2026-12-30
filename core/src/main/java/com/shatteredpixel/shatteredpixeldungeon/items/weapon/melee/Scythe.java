@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.items.engineer.mods.ModEffects;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Freezing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -46,9 +47,13 @@ public class Scythe extends MeleeWeapon{
         return actions;
     }
     private void doReap(Hero hero){
-        PathFinder.buildDistanceMap(hero.pos,Dungeon.level.discoverable,reachFactor(hero));
-        for (int i = 0; i < PathFinder.distance.length; i++) {
-            if (PathFinder.distance[i] < Integer.MAX_VALUE) {
+        int reach = reachFactor(hero);
+        int baseReach = reach - ModEffects.reachBonus(this);
+        PathFinder.buildDistanceMap(hero.pos, Dungeon.level.discoverable, reach);
+        // 命中效果可能再次寻路，整次收割沿用出手时的范围。
+        int[] distance = PathFinder.distance.clone();
+        for (int i = 0; i < distance.length; i++) {
+            if (distance[i] <= reach) {
                 if (Dungeon.level.map[i] == Terrain.FURROWED_GRASS || Dungeon.level.map[i] == Terrain.HIGH_GRASS){
                         Level.set(i, Terrain.GRASS);
                     Plant plant = Dungeon.level.plants.get( i );
@@ -61,7 +66,8 @@ public class Scythe extends MeleeWeapon{
                 }
                 Char ch = Actor.findChar(i);
                 if (ch != null && ch !=hero){
-                    hero.attack(ch, 0.75f, 0, 1f);
+                    hero.attack(ch, 0.75f, 0, 1f, distance[i] > baseReach
+                            ? Char.AttackRange.LONG_HANDLE : Char.AttackRange.FIXED);
                 }
             }
         }

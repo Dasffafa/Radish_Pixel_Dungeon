@@ -327,7 +327,7 @@ public class JutteChampionWeapon extends MeleeWeapon {
                 || (enemy instanceof Mimic && enemy.alignment == Char.Alignment.NEUTRAL);
 
         hero.belongings.thrownWeapon = this;
-        boolean hit = hero.attack(enemy);
+        boolean hit = hero.attack(enemy, 1f, 0f, 1f, Char.AttackRange.FIXED);
         Invisibility.dispel();
         hero.belongings.thrownWeapon = null;
 

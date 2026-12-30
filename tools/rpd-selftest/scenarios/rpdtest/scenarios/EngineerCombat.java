@@ -84,9 +84,9 @@ public class EngineerCombat implements Scenario {
 		int energy = h.get(() -> Dungeon.energy);
 		h.world("用尽导能", () -> hero.attack(rat, 0f, 1f, Float.POSITIVE_INFINITY));
 		h.check(h.get(() -> !ModState.has(sword, ModType.WEAPON_CONDUIT)
-				&& ModState.find(sword, ModType.LONG_HANDLE).left == 14
+				&& ModState.find(sword, ModType.LONG_HANDLE).left == 15
 				&& Dungeon.energy == energy + 1 && hero.belongings.getItem(MetalPart.class).quantity() == 2),
-				"损毁单一部件并回收两零件和一点能量");
+				"贴身命中不损耗长柄，耗尽导能回收两零件和一点能量");
 		h.world("触发锐化刀片", () -> {
 			ModState.Entry blade = add(sword, ModType.SHARP_BLADE);
 			Random.pushGenerator(37);

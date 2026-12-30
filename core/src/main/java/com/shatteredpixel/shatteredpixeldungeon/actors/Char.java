@@ -402,6 +402,9 @@ public abstract class Char extends Actor {
 		return Messages.capitalize(Messages.get(Char.class, "kill", name()));
 	}
 
+    // 普攻按武器射程判断。独立范围的招式不借长柄，收割则按施放时的外圈逐个结算。
+    public enum AttackRange { WEAPON, FIXED, LONG_HANDLE }
+
     /**
      * 一次近战攻击的完整结算流程：
      * 1. PreAttackEvent：可替换/取消攻击，dmgMulti/dmgBonus/accMulti 写回；
@@ -417,6 +420,10 @@ public abstract class Char extends Actor {
      * 返回 true 表示行动已消耗（命中或被取消），false 表示未命中或未发生。
      */
     public boolean attack(Char enemy, float dmgMulti, float dmgBonus, float accMulti) {
+        return attack(enemy, dmgMulti, dmgBonus, accMulti, AttackRange.WEAPON);
+    }
+
+    public final boolean attack(Char enemy, float dmgMulti, float dmgBonus, float accMulti, AttackRange range) {
 
         if (enemy == null || enemy.banished || banished) return false;
 
@@ -468,6 +475,9 @@ public abstract class Char extends Actor {
 			Item atkWep = attackingWeapon();
 			Item defWep = defendingWeapon(enemy);
 			Item defArm = defendingArmor(enemy);
+			// 无名首击、击退和传送都可能在命中事件前改变可达范围。按出手时的状态判断。
+			boolean usedLongHandle = range == AttackRange.LONG_HANDLE
+					|| (range == AttackRange.WEAPON && this instanceof Hero && ((Hero) this).needsLongHandle(enemy, atkWep));
 			AttackEvent attackEvent = new AttackEvent(
 					this, enemy, attackDamage.getDamage(), atkWep, defWep, defArm);
 			EventManager.emit(attackEvent);
@@ -481,6 +491,7 @@ public abstract class Char extends Actor {
 			com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle bundle =
 					new com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle(
 							this, enemy, attackDamage, atkWep, defWep, defArm, prep);
+			if (usedLongHandle) bundle.recordLongHandle();
 			com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle previousBundle =
 					com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle.begin(bundle);
 			try {

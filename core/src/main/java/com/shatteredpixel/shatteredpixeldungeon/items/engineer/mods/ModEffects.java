@@ -224,6 +224,10 @@ public class ModEffects {
 		return true;
 	}
 
+	public static void finishLongHandleHit(Item weapon, Char target) {
+		wear(weapon, ModType.LONG_HANDLE, target);
+	}
+
 	public static void finishLauncherHit(MeleeWeapon launcher, Char target) {
 		wear(launcher, ModType.WEAPON_CONDUIT, target);
 	}
@@ -238,7 +242,6 @@ public class ModEffects {
 				Buff.affect(target, Bleeding.class).set(event.getEffectiveDamage() * 0.25f);
 				wear(weapon, ModType.SHARP_BLADE, target);
 			}
-			wear(weapon, ModType.LONG_HANDLE, target);
 			wear(weapon, ModType.WEAPON_CONDUIT, target);
 			wear(weapon, ModType.SPELL_MODULE, target);
 			wear(weapon, ModType.PNEUMATIC_MODULE, target);
@@ -266,9 +269,6 @@ public class ModEffects {
 
 	@SubscribeEvent(event = AttackMissEvent.class)
 	public static void onAttackMiss(AttackMissEvent event) {
-		if (event.getAttacker() instanceof Hero) {
-			wear(event.getAttackerWeapon(), ModType.LONG_HANDLE, event.getDefender());
-		}
 		if (event.getDefender() instanceof Hero) {
 			wear(event.getDefenderArmor(), ModType.DEFLECTOR, event.getAttacker());
 		}
