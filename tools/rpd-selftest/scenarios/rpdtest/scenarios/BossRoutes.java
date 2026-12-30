@@ -180,15 +180,15 @@ public class BossRoutes implements Scenario {
 		h.check(h.get(() -> Dungeon.level.getClass() == HallsBossLevel.class), "原古神路线");
 		seed(h,30,0);
 		h.gotoLevel(30,null);
-		h.check(h.get(() -> Dungeon.level instanceof TrollGodLevel && items(BookshelfBlock.class) == 32),
+		h.check(h.get(() -> Dungeon.level instanceof TrollGodLevel && items(BookshelfBlock.class) == TrollArena.STARTING_SHELVES),
 				"巨魔神路线与入口书架");
 		h.saveAndReload();
-		h.check(h.get(() -> Dungeon.level instanceof TrollGodLevel && items(BookshelfBlock.class) == 32),
+		h.check(h.get(() -> Dungeon.level instanceof TrollGodLevel && items(BookshelfBlock.class) == TrollArena.STARTING_SHELVES),
 				"读档不重抽或重复发放");
 		seed(h,30,1);
 		h.world("模拟测试模式指定巨魔神", () -> Dungeon.level.seal());
 		revive(h);
-		h.check(h.get(() -> Dungeon.level instanceof TrollGodLevel && items(BookshelfBlock.class) == 32),
+		h.check(h.get(() -> Dungeon.level instanceof TrollGodLevel && items(BookshelfBlock.class) == TrollArena.STARTING_SHELVES),
 				"古神种子复活仍在巨魔神房间，地上没有重复的书架");
 		seed(h,30,0);
 		h.gotoLevel(30,HallsBossLevel.class);

@@ -25,6 +25,8 @@ import java.util.ArrayList;
 
 /** 用真实入口和封门验证三处多格目标。其余场景也从同一张地图开始。 */
 public class TrollArena implements Scenario {
+	static final int STARTING_SHELVES = 48;
+
 	public String describe() { return "巨魔神的部件、寻路、弹道、预警与读档"; }
 
 	static int c(int x, int y) { return x + (y + TrollGodLevel.PART_HEIGHT)*TrollGodLevel.WIDTH; }
@@ -121,8 +123,8 @@ public class TrollArena implements Scenario {
 			h.check(a.entrance() == c(10,15) && a.exit() == c(10,1) && a.map[a.exit()] != Terrain.EXIT,
 					"进出口分列两端");
 			Heap heap = a.heaps.get(a.entrance()-1);
-			h.require(heap != null && heap.peek() instanceof BookshelfBlock && heap.peek().quantity() == 48,
-					"入口边有 48 个书架");
+			h.require(heap != null && heap.peek() instanceof BookshelfBlock && heap.peek().quantity() == STARTING_SHELVES,
+					"入口边有 " + STARTING_SHELVES + " 个书架");
 			h.check(!a.activateTransition(Dungeon.hero, a.getTransition(a.exit())), "开战前不能借出口跳关");
 			h.check(clock() == null && !BossHealthBar.isAssigned(), "战前没有技能时钟或血条");
 		});
