@@ -25,13 +25,18 @@ public class TrollFinish implements Scenario {
 
 	private void recovery(H h) {
 		Rat meal = Arena.dummy(h, TrollArena.c(7,9));
+		Rat falling = Arena.dummy(h, TrollArena.c(7,13));
 		h.world("飞拳击杀一只残血小鼠", () -> {
 			TrollGod body = TrollArena.arena().part(0);
 			body.HP -= 90;
 			meal.HT = 73;
 			meal.HP = 1;
 			TrollArena.release(TrollSkills.lane(Skill.PUNCH, TrollArena.c(1,7), 1, 5));
-			h.check(!meal.isAlive() && body.HP == body.HT - 17, "击杀按生命上限回复给受伤部件");
+			h.check(!meal.isAlive() && body.HP == body.HT - 53, "击杀按生命上限的一半回复，73 点回 37 点");
+			falling.HT = 80;
+			falling.HP = 1;
+			TrollRitual.fall(falling, body);
+			h.check(!falling.isAlive() && body.HP == body.HT - 13, "坠落击杀 80 点只回复一次 40 点");
 			h.check(TrollArena.arena().part(1).HP == 600 && TrollArena.arena().part(2).HP == 600, "不溢出到其他部件");
 		});
 		h.frames(6);

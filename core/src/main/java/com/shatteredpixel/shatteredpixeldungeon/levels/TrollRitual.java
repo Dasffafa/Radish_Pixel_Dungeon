@@ -468,7 +468,7 @@ public class TrollRitual extends Actor {
 		}
 		if (!hurt.isEmpty()) {
 			TrollGod part = Random.element(hurt);
-			int gain = Math.min(part.HT-part.HP, victim.HT);
+			int gain = Math.min(part.HT-part.HP, Math.round(victim.HT * 0.5f));
 			part.HP += gain;
 			if (part.sprite != null) part.sprite.showStatus(CharSprite.POSITIVE, "+" + gain);
 			BossHealthBar.bleed(part, part.HP*2 <= part.HT);
