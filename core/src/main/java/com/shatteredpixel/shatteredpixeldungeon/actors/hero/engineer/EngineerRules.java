@@ -109,21 +109,25 @@ public class EngineerRules {
 	}
 
 	public static boolean canEnthrall( Hero hero, Char target ) {
-		if (!(target instanceof Mob) || target.alignment != Char.Alignment.ENEMY) return false;
-		if (target.isImmune(enthrallEffect(target))) return false;
+		return enthrallChance(hero, target) > 0;
+	}
 
-		if (isMechanical( target )) return true;
-		//召唤守卫是活化石像的子类，一并算；装甲石像除外
-		if (target instanceof Statue && !(target instanceof ArmoredStatue)) return true;
-		if (target instanceof Elemental) return true;
-		if (target instanceof CrystalWisp || target instanceof CrystalGuardian) return true;
-		if (target instanceof Slime && !(target instanceof CausticSlime)) return true;
+	private static float enthrallChance(Hero hero, Char target) {
+		if (hero == null || !hero.hasSubClass(HeroSubClasses.HACKER)
+				|| !(target instanceof Mob) || target.alignment != Char.Alignment.ENEMY
+				|| target.isImmune(enthrallEffect(target))) return 0f;
 
-		if (hero != null && hero.pointsInTalent( Talent.DARK_MAGIC ) >= 2) {
-			return target.properties().contains( Char.Property.UNDEAD )
-					|| target.properties().contains( Char.Property.DEMONIC );
-		}
-		return false;
+		// 召唤守卫也是未着甲的活化石像。原本就能沉沦的目标不降低概率。
+		boolean standard = isMechanical(target)
+				|| (target instanceof Statue && !(target instanceof ArmoredStatue))
+				|| target instanceof Elemental || target instanceof CrystalWisp || target instanceof CrystalGuardian
+				|| (target instanceof Slime && !(target instanceof CausticSlime));
+		if (!standard && !Char.hasProp(target, Char.Property.UNDEAD)
+				&& !Char.hasProp(target, Char.Property.DEMONIC)) return 0f;
+
+		int dark = hero.pointsInTalent(Talent.DARK_MAGIC);
+		if (dark >= 3) return 0.25f;
+		return standard || dark >= 2 ? 0.10f : 0.05f;
 	}
 
 	/** 职业被动：工程师对机械敌人的闪避 ×1.25。 */
@@ -183,13 +187,10 @@ public class EngineerRules {
 	public static void applyPulse( Hero src, Char target, int wandLevel ) {
 		if (!target.isAlive() || target.alignment != Char.Alignment.ENEMY) return;
 		EngineerTalents.markCoordinated(target);
-		int dark = src.pointsInTalent(Talent.DARK_MAGIC);
-		if (src.hasSubClass(HeroSubClasses.HACKER) && canEnthrall(src, target)
-				&& Random.Float() < (dark >= 3 ? 0.25f : 0.10f)) {
-			if (enthrall(src, (Mob) target)) return;
-		}
+		float chance = enthrallChance(src, target);
+		if (chance > 0 && Random.Float() < chance && enthrall(src, (Mob) target)) return;
 		float duration = pulseDuration(src, wandLevel);
-		if (dark >= 1) Buff.prolong(target, Hex.class, duration);
+		if (src.hasTalent(Talent.DARK_MAGIC)) Buff.prolong(target, Hex.class, duration);
 		if (isMechanical( target )) {
 			Buff.prolong( target, Amok.class, duration );
 		} else if (target.properties().contains( Char.Property.INORGANIC )) {
