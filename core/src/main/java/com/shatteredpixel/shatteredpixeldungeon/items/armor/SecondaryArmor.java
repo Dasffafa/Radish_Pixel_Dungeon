@@ -105,8 +105,16 @@ public abstract class SecondaryArmor extends EquipableItem {
 	}
 
 	public int STRReq() {
+		return STRReq(gearLevel(LevelUse.STRENGTH)) + itemStrengthModifier();
+	}
+
+	public int STRReq(int lvl) {
+		return strengthForLevel(strReq, lvl);
+	}
+
+	public int itemStrengthModifier() {
 		Hero hero = Dungeon.hero;
-		return strReq + (hero != null && isEquipped(hero) ? RingOfKing.strengthModifier(hero) : 0);
+		return hero != null && isEquipped(hero) ? RingOfKing.strengthModifier(hero) : 0;
 	}
 
 	@Override
@@ -203,12 +211,12 @@ public abstract class SecondaryArmor extends EquipableItem {
 		// 未鉴定时按同种原品描述格挡和特效，实际结算仍使用穿戴中的护甲。
 		SecondaryArmor shown = levelKnown ? this : Reflection.newInstance(getClass());
 		sb.append(Messages.get(this, levelKnown ? "base_desc" : "typical_desc",
-				tier, shown.DRMin(), shown.DRMax(), STRReq()));
+				tier, shown.DRMin(), shown.DRMax(), shown.STRReq()));
 		String growth = tier < 4 ? "growth_max" : tier == 4 ? "growth_both" : "growth_split";
 		sb.append(" ").append(Messages.get(this, growth));
 		// 力量不足那段只在真的不满足力量需求时显示
-		if (Dungeon.hero != null && Dungeon.hero.STR() < STRReq()) {
-			sb.append("\n\n").append(Messages.get(this, "strength_penalty"));
+		if (Dungeon.hero != null && Dungeon.hero.STR() < shown.STRReq()) {
+			sb.append("\n\n").append(Messages.get(this, levelKnown ? "strength_penalty" : "strength_unknown"));
 		}
 		sb.append("\n\n");
 		sb.append(Messages.get(this, "flavor"));

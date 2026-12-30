@@ -166,7 +166,7 @@ Hero.attackDelay()
 - **攻速倍率加成**：覆写 `protected float speedMultiplier(Char owner)`，先 `float multi = super.speedMultiplier(owner);`（保留狂怒之戒、剑舞等加成）再叠加。
 - **属性页命中与闪避**　`Hero.currentAccuracy()` 取主手无特定目标时的近战命中，先按实战顺序取整，再由 `Char.modifiedAccuracy()` 计入祝福、幻惑和恍惚。`accuracyFactor(owner, null)` 不能掷骰、触发武技、消耗精准打击或改写下次攻击的距离与增伤。次要护甲每缺一点力量减两点闪避，最低为零。特殊能力失效，格挡保留。参见 `HeroAccuracy`、`HeroEvasion`、`SecondaryArmorEffects`。
 - **次甲保底**　扩层主线前两区检查可领取的次甲。英雄已有次甲，或普通物品堆出过次甲，就不再额外生成。商店、隐藏物品和水晶宝箱不计。缺少时在第二区最后一层普通楼另放一件，不挤占原掉落。参见 `SecondaryGuarantee`。
-- **护甲成长与换装**　次要护甲每升一级，一至三阶只增 1 点格挡上限，四阶上下限各增 1 点，五阶下限增 1 点、上限增 2 点。装备说明和升级预览都按实际生效等级计算格挡。主、次护甲穿脱各 1 回合，换装合计 2 回合，不乘移速。参见 `SecondaryArmorKing`、`ArmorTiming`。
+- **护甲成长与换装**　次要护甲每升一级，一至三阶只增 1 点格挡上限，四阶上下限各增 1 点，五阶下限增 1 点、上限增 2 点。装备说明和升级预览都按实际生效等级计算格挡。次甲的基础力量需求由各件装备单独指定，和主甲、武器一样在 +1、+3、+6、+10 等级减重。国王之戒增加的临时等级提高格挡，力量负担单独叠加，不抵作永久强化。未鉴定时只展示基础值。主、次护甲穿脱各 1 回合，换装合计 2 回合，不乘移速。参见 `SecondaryArmorKing`、`ArmorTiming`。
 - **动态攻击间隔**　近战武器覆写 `delayFactor(Char owner, boolean preview)`，调用同参数的父类实现。单参数入口仍用于实战，传入 `false`。属性页查询传入 `true`，按常态耗时计算排山倒海，不能预先掷时速。
   - **参考：`DarkShadowSword`**（视野内每有一个敌人缩短 20%+5%/级 攻击间隔，下限 0.25 倍）：
     ```java

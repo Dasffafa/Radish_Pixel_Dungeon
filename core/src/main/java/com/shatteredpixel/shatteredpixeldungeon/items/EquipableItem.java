@@ -45,6 +45,11 @@ import java.util.ArrayList;
 public abstract class EquipableItem extends Item {
 
 	// 以升级前的等级计算，升级预览与实际掷骰共用。硬化先于附魔或刻印损耗。
+	// 每到 +1、+3、+6、+10……，力量需求再降低一点。负等级不额外加重。
+	protected static int strengthForLevel(int base, int level) {
+		return base - (int) ((Math.sqrt(8d * Math.max(0, level) + 1) - 1) / 2);
+	}
+
 	public static int upgradeLossChance(int level, boolean hardened) {
 		int start = hardened ? 6 : 4;
 		if (level < start) return 0;

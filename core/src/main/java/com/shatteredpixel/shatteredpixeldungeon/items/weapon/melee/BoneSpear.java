@@ -52,7 +52,7 @@ import java.util.Collections;
 
 /**
  * 骨矛 (Bone Spear)
- * 四阶，力量需求16，初始4~20，成长1~5。
+ * 四阶，初始力量需求17，初始4~20，成长1~5。
  * 消耗充能释放虚拟骨矛，穿透路径上除了墙壁之外的一切事物，造成(100%+武器等级*10%)法术伤害。
  * 初始充能2，每提升3级增加1。充能需要50回合，也享受等同于法杖的其他充能效果。
  * 只能从残骨堆随机刷新出来或嬗变获得。
@@ -199,7 +199,7 @@ public class BoneSpear extends MeleeWeapon {
 
 	@Override
 	public int STRReq(int lvl) {
-		return 9 + tier * 2; // 4阶=16
+		return super.STRReq(lvl) + 1;
 	}
 
 	@Override

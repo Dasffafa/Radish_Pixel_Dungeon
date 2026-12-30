@@ -274,7 +274,7 @@ public class ItemSlot extends Button {
 					extra.resetColor();
 				}
 			} else {
-				int str = item instanceof Weapon ? ((Weapon)item).STRReq(0) : (item instanceof Armor ? ((Armor)item).STRReq(0) : ((SecondaryArmor)item).STRReq());
+				int str = item instanceof Weapon ? ((Weapon)item).STRReq(0) : (item instanceof Armor ? ((Armor)item).STRReq(0) : ((SecondaryArmor)item).STRReq(0));
 				extra.text( Messages.format( TXT_TYPICAL_STR, str ) );
 				extra.hardlight( WARNING );
 			}

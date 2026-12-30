@@ -104,7 +104,7 @@ public class WndUpgrade extends Window {
                 tempCurse = tempLevel != 0 || item.curseStrReqMod() != 0;
             }
         }
-        boolean gear = toUpgrade instanceof Weapon || toUpgrade instanceof Armor;
+        boolean gear = toUpgrade instanceof Weapon || toUpgrade instanceof Armor || toUpgrade instanceof SecondaryArmor;
         String mainText = Messages.get(this, tempCurse ? "curse_stats" : gear ? "gear_stats" : "desc");
         if (quantity > 1){
             mainText += "\n" + Messages.get(this, "remaining", quantity);
@@ -119,7 +119,10 @@ public class WndUpgrade extends Window {
 
         boolean knownLevel = toUpgrade.isIdentified();
         int levelFrom = knownLevel ? toUpgrade.level() : 0;
-        if (knownLevel && toUpgrade instanceof SecondaryArmor) tempLevel = toUpgrade.buffedLvl() - levelFrom;
+        if (knownLevel && toUpgrade instanceof SecondaryArmor) {
+            tempLevel = toUpgrade.buffedLvl() - levelFrom;
+            strengthModifier = ((SecondaryArmor) toUpgrade).itemStrengthModifier();
+        }
         int levelTo = levelFrom + 1;
 
         if (toUpgrade instanceof Wand && ((Wand) toUpgrade).resinBonus > 0){
@@ -267,6 +270,12 @@ public class WndUpgrade extends Window {
             bottom = fillFields(Messages.get(this, "weight"),
                     Integer.toString(((Armor) toUpgrade).STRReq(gearFrom) + strengthModifier),
                     Integer.toString(((Armor) toUpgrade).STRReq(gearTo) + strengthModifier),
+                    bottom);
+        } else if (toUpgrade instanceof SecondaryArmor) {
+            SecondaryArmor armor = (SecondaryArmor) toUpgrade;
+            bottom = fillFields(Messages.get(this, "weight"),
+                    Integer.toString(armor.STRReq(levelFrom) + strengthModifier),
+                    Integer.toString(armor.STRReq(levelTo) + strengthModifier),
                     bottom);
         }
 

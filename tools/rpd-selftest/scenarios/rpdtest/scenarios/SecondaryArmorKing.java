@@ -55,12 +55,12 @@ public class SecondaryArmorKing implements Scenario {
 			belt.level(2);
 			hero.belongings.ring = new RingOfKing();
 			hero.belongings.ring.activate(hero);
-			h.check(belt.buffedLvl() == 2 && belt.STRReq() == 10, "背包中的黑带不受影响");
+			h.check(belt.buffedLvl() == 2 && belt.STRReq() == 9, "背包中黑带 +2 只受永久强化影响");
 		});
 		h.useAndWait(belt, EquipableItem.AC_EQUIP);
 		h.world("检查黑带", () -> {
 			h.check(Catalog.isSeen(BlackBelt.class) && Catalog.SECONDARY_ARMOR.totalSeen() == 2, "装备后点亮黑带");
-			h.check(belt.STRReq() == 11 && belt.DRMin() == 0 && belt.DRMax() == 4, "额外一级提高力量要求与格挡上限");
+			h.check(belt.STRReq() == 10 && belt.DRMin() == 0 && belt.DRMax() == 4, "额外一级加重并提高格挡，但不跨过永久 +3 的减重门槛");
 			h.check(belt.buffedVisiblyUpgraded() == 3 && belt.effectArgs()[0].equals(5), "显示与效果均按三级计算");
 		});
 		h.saveAndReload();
@@ -68,8 +68,9 @@ public class SecondaryArmorKing implements Scenario {
 			Hero hero = Dungeon.hero;
 			SecondaryArmor loaded = hero.belongings.secondaryArmor();
 			h.check(loaded.level() == 2 && loaded.buffedLvl() == 3, "读档不固化或叠加临时等级");
+			h.check(loaded.STRReq() == 10, "读档仍保留国王之戒的额外负担");
 			loaded.doUnequip(hero, true, false);
-			h.check(loaded.buffedLvl() == 2 && loaded.DRMin() == 0 && loaded.DRMax() == 3 && loaded.STRReq() == 10,
+			h.check(loaded.buffedLvl() == 2 && loaded.DRMin() == 0 && loaded.DRMax() == 3 && loaded.STRReq() == 9,
 					"卸下恢复原数值");
 		});
 	}

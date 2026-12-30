@@ -43,7 +43,18 @@ public class SecondaryArmorEffects implements Scenario {
 			Reflect.set(hero, "defenseSkill", 17);
 			int evasion = hero.defenseSkill(rat);
 			int base = hero.drRoll();
+			InfusedArmband hidden = new InfusedArmband();
+			hero.STR = 10;
+			String unknown = hidden.desc();
+			hidden.upgrade();
+			h.check(hidden.STRReq() == 10 && unknown.equals(hidden.desc())
+					&& unknown.contains(Messages.get(hidden, "strength_unknown"))
+					&& !unknown.contains(Messages.get(hidden, "strength_penalty")), "未鉴定时提示可能过重，不透露达标与否");
+			hidden.identify(false);
+			h.check(!hidden.desc().contains(Messages.get(hidden, "strength_unknown"))
+					&& !hidden.desc().contains(Messages.get(hidden, "strength_penalty")), "鉴定后达标不再提示");
 			hero.belongings.secondaryArmor = new BlackBelt();
+			hero.belongings.secondaryArmor.identify(false);
 			hero.belongings.secondaryArmor.blockMin = hero.belongings.secondaryArmor.blockMax = 3;
 			String penalty = Messages.get(hero.belongings.secondaryArmor, "strength_penalty");
 			h.check(!penalty.contains("80%"), "不再宣称按比例降低闪避");
@@ -60,6 +71,12 @@ public class SecondaryArmorEffects implements Scenario {
 			h.check(hero.defenseSkill(rat) == 3 * evasion - 4, "次甲的固定扣减不随防御姿态倍增");
 			Buff.detach(hero, Quarterstaff.DefensiveStance.class);
 			h.check(hero.attackProc(rat, 80) == 80 && rat.buff(Cripple.class) == null, "未达标时不触发黑带");
+			hero.belongings.secondaryArmor.level(2);
+			h.check(hero.defenseSkill(rat) == evasion - 2 && hero.attackProc(rat, 80) == 80, "次甲 +2 仍缺一点力量");
+			hero.belongings.secondaryArmor.upgrade();
+			h.check(hero.defenseSkill(rat) == evasion && hero.attackProc(rat, 80) > 80, "次甲 +3 正好达标，闪避与增伤恢复");
+			Buff.detach(rat, Cripple.class);
+			hero.belongings.secondaryArmor.level(0);
 			hero.STR = 30;
 			h.check(hero.defenseSkill(rat) == evasion, "力量恢复时闪避立即恢复");
 			h.check(hero.attackProc(rat, 80) == 82 && rat.buff(Cripple.class) != null, "黑带空手加伤并残废");

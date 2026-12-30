@@ -54,11 +54,6 @@ public class Yamato extends MeleeWeapon {
 	}
 
 	@Override
-	public int STRReq(int lvl) {
-		return 18;
-	}
-
-	@Override
 	public int proc(Char attacker, Char defender, int damage) {
 		if (!usingAbility && attacker instanceof Hero && isEquipped((Hero) attacker)) {
 			comboHits = Math.min(REQUIRED_HITS, comboHits + 1);

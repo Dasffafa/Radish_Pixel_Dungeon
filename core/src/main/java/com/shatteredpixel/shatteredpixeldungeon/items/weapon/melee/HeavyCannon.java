@@ -45,7 +45,7 @@ import java.util.ArrayList;
 
 /**
  * 手持重炮 (Heavy Cannon)
- * 四阶，力量需求16，初始4~20，成长1~5。
+ * 四阶，初始力量需求17，初始4~20，成长1~5。
  * 可以选择用此武器发射各种炸弹，造成1.5+武器等级*0.2倍伤害的同时会使炸弹立刻爆炸。
  * 矮人炮手的武器。杀死矮人炮手有10%概率掉落。只有掉落或嬗变而来2种获取条件。
  */
@@ -164,7 +164,7 @@ public class HeavyCannon extends MeleeWeapon {
 
 	@Override
 	public int STRReq(int lvl) {
-		return 9 + tier * 2; // 4阶=16
+		return super.STRReq(lvl) + 1;
 	}
 
 	@Override
