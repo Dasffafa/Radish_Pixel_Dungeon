@@ -825,16 +825,20 @@ public abstract class Level implements Bundlable {
 		}
 	}
 
+	protected static void preserveMobItems(Mob mob, Collection<Item> items) {
+		preserveBreakBall(mob, items);
+		for (PinCushion pins : mob.buffs(PinCushion.class)) {
+			items.addAll(pins.getStuckItems());
+		}
+	}
+
 	public ArrayList<Item> getItemsToPreserveFromSealedResurrect(){
 		ArrayList<Item> items = new ArrayList<>();
 		for (Heap h : heaps.valueList()){
 			if (h.type == Heap.Type.HEAP) items.addAll(h.items);
 		}
 		for (Mob m : mobs){
-			preserveBreakBall(m, items);
-			for (PinCushion b : m.buffs(PinCushion.class)){
-				items.addAll(b.getStuckItems());
-			}
+			preserveMobItems(m, items);
 		}
 		for (HeavyBoomerang.CircleBack b : Dungeon.hero.buffs(HeavyBoomerang.CircleBack.class)){
 			if (b.activeDepth() == depth) items.add(b.cancel());

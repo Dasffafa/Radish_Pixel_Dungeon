@@ -119,6 +119,12 @@ public class SewerCrocodile extends RegionBoss {
 		return !submerged && super.isActive();
 	}
 
+	// 远程命中结算中，伤害会先于投掷物的附着触发下潜。
+	public boolean canKeepSubmergedMissile() {
+		return submerged && super.isActive() && Dungeon.level instanceof SewerBossLevel.Crocodile
+				&& ((SewerBossLevel.Crocodile) Dungeon.level).hasBoss(this);
+	}
+
 	@Override
 	public boolean occupiesCell() {
 		return !submerged && super.occupiesCell();

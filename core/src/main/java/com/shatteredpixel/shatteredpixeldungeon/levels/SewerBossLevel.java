@@ -148,6 +148,15 @@ public class SewerBossLevel extends SewerLevel {
 			return mobs.contains(boss) || ambush != null && ambush.crocodile == boss;
 		}
 
+		@Override
+		public synchronized ArrayList<Item> getItemsToPreserveFromSealedResurrect() {
+			ArrayList<Item> items = super.getItemsToPreserveFromSealedResurrect();
+			if (ambush != null && !mobs.contains(ambush.crocodile)) {
+				preserveMobItems(ambush.crocodile, items);
+			}
+			return items;
+		}
+
 		public synchronized boolean beginDive(SewerCrocodile boss, Char prey, boolean reactive) {
 			if (ambush != null || !mobs.contains(boss)) return false;
 			ambush = CrocodileAmbush.begin(this, boss, prey, reactive);

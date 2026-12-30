@@ -42,6 +42,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.TacticalThrowTalen4B
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.moonlight.AshKing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DruidOakSage.OakAura;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
@@ -527,7 +528,9 @@ abstract public class MissileWeapon extends Weapon {
 			// 击杀弹无法附着，按中矢相同的概率回收。
 			if (sticky && enemy != null && !enemy.isAlive() && enemy.alignment != Char.Alignment.ALLY
 					&& PinCushion.tryRecover(this, cell)) return;
-			if (sticky && enemy != null && enemy.isActive() && enemy.alignment != Char.Alignment.ALLY){
+			if (sticky && enemy != null && enemy.alignment != Char.Alignment.ALLY
+					&& (enemy.isActive() || enemy instanceof SewerCrocodile
+					&& ((SewerCrocodile) enemy).canKeepSubmergedMissile())){
 				PinCushion p = Buff.affect(enemy, PinCushion.class);
 				if (p.target == enemy){
 					p.stick(this);
