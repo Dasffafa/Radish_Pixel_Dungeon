@@ -90,6 +90,8 @@ public class Bomb extends Item {
 	private boolean lightingFuse;
 	// 仅标记爆炸陷阱卡当场引爆的这颗炸弹，殉爆和普通陷阱不继承。
 	public boolean fromJokerCard;
+	// 预热炸弹仅在原地爆炸时创建载荷，不与堆里的普通炸弹共享保护。
+	public boolean fromPrimedBomb;
 	private boolean ownBlast;
 	private boolean thrownBlast;
 	private float expiresAt;
@@ -282,7 +284,7 @@ public class Bomb extends Item {
 					//destroys items / triggers bombs caught in the blast.
 					Heap heap = Dungeon.level.heaps.get(c);
 					if (!protect && heap != null)
-						heap.explode();
+						heap.explode(fromPrimedBomb);
 					
 					Char ch = Actor.findChar(c);
 					if (ch != null) {

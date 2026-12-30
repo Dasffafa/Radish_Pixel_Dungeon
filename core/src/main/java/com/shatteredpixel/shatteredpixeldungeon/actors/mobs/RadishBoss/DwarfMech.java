@@ -21,6 +21,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Sleep;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.TimeStasis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.Challenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.Feint;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.engineer.EngineerRules;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
@@ -35,9 +36,11 @@ import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown;
+import com.shatteredpixel.shatteredpixeldungeon.items.MetalPart;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Noisemaker;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCleansing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SpaceFragment;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
@@ -62,6 +65,7 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
+import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -78,6 +82,8 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	private int gunTarget;
 	private HookLine hookLine;
 	private BombVolley volley;
+	// 按本场战斗保存炼金炸弹、普通炸弹、药剂、种子和零件的回收次数。
+	private final int[] salvaged = new int[5];
 	MechCannon cannon;
 	private boolean firing;
 	private boolean hooking;
@@ -216,9 +222,10 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	private void registerHit(Char victim) {
 		if (victim.isActive() && !(victim instanceof PrimedBomb)) {
 			Buff.affect(victim, Shredded.class).loss += 1 + rank();
-			// 每发命中各自计时，只保留一个可见的校准图标。
-			Buff.append(this, Calibration.class, 3f);
-			Buff.prolong(this, LockOn.class, 3f);
+			// 保留每次命中的独立层数，所有层和唯一可见的校准图标一起刷新。
+			Buff.append(this, Calibration.class);
+			for (Calibration layer : buffs(Calibration.class)) layer.refresh();
+			Buff.prolong(this, LockOn.class, Calibration.DURATION);
 		}
 	}
 
@@ -506,7 +513,13 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		}
 	}
 
-	public static class Calibration extends Timer {}
+	public static class Calibration extends Timer {
+		private static final float DURATION = 3f;
+
+		private void refresh() {
+			postpone(DURATION);
+		}
+	}
 
 	public static class LockOn extends Timer {
 		@Override
@@ -519,6 +532,11 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		@Override
 		public String icon() {
 			return BuffIndicator.UPGRADE;
+		}
+
+		@Override
+		public String iconTextDisplay() {
+			return Integer.toString((int)Math.ceil(Math.max(0, cooldown())));
 		}
 	}
 
@@ -979,6 +997,26 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		}));
 	}
 
+	void salvage(PrimedBomb bomb) {
+		Item item = salvage(bomb.payload(), EngineerRules.isEngineer(Dungeon.hero), Random.Int(10));
+		if (item != null) Dungeon.level.drop(item, bomb.pos).sprite.drop();
+	}
+
+	// 一枚炸弹只抽一次。某类满额后本次空手，不把概率转给其他物品。
+	private Item salvage(PrimedBomb.Payload type, boolean engineer, int roll) {
+		if (roll >= (engineer ? 9 : 4)) return null;
+		int kind = Math.min(roll, 4);
+		if (salvaged[kind] >= (kind == 4 ? 5 : 3)) return null;
+		salvaged[kind]++;
+		switch (kind) {
+			case 0: return Reflection.newInstance(type.bomb);
+			case 1: return new Bomb();
+			case 2: return Reflection.newInstance(Potion.SeedToPotion.types.get(type.seed));
+			case 3: return Reflection.newInstance(type.seed);
+			default: return new MetalPart();
+		}
+	}
+
 	private boolean placeBombs(int center) {
 		ArrayList<Integer> targets = bombTargets(center);
 		if (targets.isEmpty()) return false;
@@ -990,9 +1028,10 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		return true;
 	}
 
-	private ArrayList<Integer> bombTargets(int center) {
+	private ArrayList<Integer> bombTargets(int target) {
+		int center = rank() == 0 ? Dungeon.hero.pos : target;
 		ArrayList<Integer> targets = new ArrayList<>();
-		ArrayList<Integer> places = square(center, 3);
+		ArrayList<Integer> places = square(center, rank() == 0 ? 2 : 3);
 		places.removeIf(c -> !inArena(c)
 				|| !Dungeon.level.passable[c] || Dungeon.level.pit[c] || Actor.findChar(c) != null
 				|| Dungeon.level.getTransition(c) != null);
@@ -1229,6 +1268,9 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) if (m instanceof PrimedBomb) m.banish();
 		int cell = Dungeon.level.solid[pos] ? pos + Dungeon.level.width() : pos;
 		Dungeon.level.drop(new KingsCrown(), cell).sprite.drop(pos);
+		if (EngineerRules.isEngineer(Dungeon.hero)) {
+			Dungeon.level.drop(new MetalPart().quantity(5), cell).sprite.drop(pos);
+		}
 	}
 
 	@Override
@@ -1236,6 +1278,7 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		super.storeInBundle(bundle);
 		bundle.put("last_skill_time", lastSkillTime);
 		bundle.put("bursts", bursts);
+		bundle.put("bomb_salvaged", salvaged);
 		if (cannon != null) {
 			Bundle shell = new Bundle();
 			cannon.storeInBundle(shell);
@@ -1254,6 +1297,10 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		super.restoreFromBundle(bundle);
 		if (bundle.contains("last_skill_time")) lastSkillTime = bundle.getFloat("last_skill_time");
 		bursts = bundle.getInt("bursts");
+		if (bundle.contains("bomb_salvaged")) {
+			int[] counts = bundle.getIntArray("bomb_salvaged");
+			System.arraycopy(counts, 0, salvaged, 0, Math.min(counts.length, salvaged.length));
+		}
 		if (bundle.contains("mech_shell")) {
 			cannon = new MechCannon(this);
 			cannon.restoreFromBundle(bundle.getBundle("mech_shell"));

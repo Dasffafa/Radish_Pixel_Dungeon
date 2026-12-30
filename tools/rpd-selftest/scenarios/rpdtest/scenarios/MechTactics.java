@@ -21,16 +21,22 @@ public class MechTactics implements Scenario {
 	public void run(H h) {
 		MechBattle.enter(h);
 		int center = h.heroPos();
-		h.world("投向入口门内和出口门内", () -> {
-			CityBossLevel.Mech level = (CityBossLevel.Mech) Dungeon.level;
-			DwarfMech mech = find(DwarfMech.class);
-			for (int edge : new int[]{-5, 5}) {
-				int cell = CityBossLevel.throne + edge * level.width();
+		for (int edge : new int[]{-5, 5}) {
+			move(h, h.get(() -> CityBossLevel.throne + edge * Dungeon.level.width()));
+			h.world("投向入口门内和出口门内", () -> {
+				CityBossLevel.Mech level = (CityBossLevel.Mech) Dungeon.level;
+				DwarfMech mech = find(DwarfMech.class);
+				int cell = Dungeon.hero.pos;
 				for (int i=0; i<12; i++) {
 					List<Integer> targets = Reflect.call(mech, "bombTargets", new Class[]{int.class}, cell);
-					h.check(targets.size() == 1 && level.insideArena(targets.get(0)), "投弹限制在门内 " + targets);
+					h.check(targets.size() == 1 && level.insideArena(targets.get(0))
+							&& level.distance(cell, targets.get(0)) <= 2, "投弹限制在门内 " + targets);
 				}
-			}
+			});
+		}
+		move(h, center);
+		h.world("启用机枪", () -> {
+			DwarfMech mech = find(DwarfMech.class);
 			Buff.prolong(mech, DwarfMech.BombCooldown.class, 20);
 			Buff.detach(mech, DwarfMech.GunCooldown.class);
 		});
@@ -49,10 +55,11 @@ public class MechTactics implements Scenario {
 			h.check(bomb.HP < bomb.HT, "扫射可以误伤炸弹");
 			WandOfBlastWave.throwChar(bomb, new Ballistica(bomb.pos, center+3, Ballistica.PROJECTILE), 1, false, false, Dungeon.hero);
 		});
-		advance(h, 1);
+		// 在第二轮扫射能击毁炸弹之前，先核对冲击波的落点。
+		advance(h, 0.5f);
 		h.check(h.get(() -> find(PrimedBomb.class).pos == center+2), "预热中也能被推开");
 		h.world("移除炸弹", () -> find(PrimedBomb.class).banish());
-		advance(h, 1);
+		advance(h, 1.5f);
 		h.world("提前转好炮弹", () -> Buff.detach(find(DwarfMech.class), DwarfMech.ShellCooldown.class));
 		advance(h, 1);
 		h.require(h.get(() -> pending(find(DwarfMech.class)).equals("SHELL")), "预警击退弹");

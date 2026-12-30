@@ -2,6 +2,8 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
@@ -11,21 +13,42 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Firebomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Flashbang;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.FrostBomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.RegrowthBomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFrost;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Icecap;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.BossSprite;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
+import com.watabou.utils.Reflection;
 
 import java.util.List;
 
 public class PrimedBomb extends Mob implements IncomingDamageModifier {
-	public enum Payload { FIRE, FROST, FLASH, REGROWTH }
+	public enum Payload {
+		FIRE(Firebomb.class, Firebloom.Seed.class),
+		FROST(FrostBomb.class, Icecap.Seed.class),
+		FLASH(Flashbang.class, Blindweed.Seed.class),
+		REGROWTH(RegrowthBomb.class, Sungrass.Seed.class);
+
+		final Class<? extends Bomb> bomb;
+		final Class<? extends Plant.Seed> seed;
+
+		Payload(Class<? extends Bomb> bomb, Class<? extends Plant.Seed> seed) {
+			this.bomb = bomb;
+			this.seed = seed;
+		}
+	}
 
 	private static final int HEALTH = 35;
+	private static final int FULL_FUSE = 4;
 	private Payload payload;
-	private int fuse = 4;
+	private int fuse = FULL_FUSE;
 
 	public PrimedBomb() {}
 
@@ -50,6 +73,26 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 		state = PASSIVE;
 		properties.add(Property.INORGANIC);
 		properties.add(Property.STATIC);
+	}
+
+	@Override
+	public boolean isImmune(Class effect) {
+		// 只豁免静止属性自带的两项抗性。冻结中的目标依然不能再被冻伤。
+		if (effect == Chill.class || effect == Frost.class) {
+			for (Buff buff : buffs()) if (buff.immunities().contains(effect)) return true;
+			return false;
+		}
+		return super.isImmune(effect);
+	}
+
+	@Override
+	public boolean add(Buff effect) {
+		if (!super.add(effect)) return false;
+		if (effect instanceof Frost && fuse > 0) {
+			fuse = FULL_FUSE;
+			if (sprite != null) sprite.idle();
+		}
+		return true;
 	}
 
 	@Override
@@ -120,6 +163,8 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 			if (bomb.HP == 0 && bomb.deathMarked) {
 				detach();
 				bomb.die(this);
+			} else if (bomb.isActive() && (bomb.buff(Frost.class) != null || bomb.buff(Chill.class) != null)) {
+				spend(TICK);
 			} else if (!bomb.isActive() || --bomb.fuse <= 0) {
 				detach();
 				bomb.detonate();
@@ -144,19 +189,24 @@ public class PrimedBomb extends Mob implements IncomingDamageModifier {
 		if (banished || fuse <= 0) return;
 		fuse = 0;
 		super.die(cause);
-		// 清场走 banish，跌入深渊也不会在这一层爆炸。
-		if (cause != Chasm.class) explode();
+		// 只有冰杖直接施法击破才拆除。冰冻、冰霜爆炸与法杖近战不算。
+		if (cause instanceof WandOfFrost && lastDamageType == DamageType.FROST) {
+			for (Mob mob : Dungeon.level.mobs) {
+				if (mob instanceof DwarfMech && mob.isActive()) {
+					((DwarfMech)mob).salvage(this);
+					break;
+				}
+			}
+		} else if (cause != Chasm.class) {
+			explode();
+		}
 	}
 
 	private void explode() {
-		Bomb bomb;
-		switch (payload) {
-			case FIRE: bomb = new Firebomb(); break;
-			case FROST: bomb = new FrostBomb(); break;
-			case FLASH: bomb = new Flashbang(); break;
-			default: new RegrowthBomb().explode(pos, false); return;
-		}
-		bomb.explode(pos);
+		Bomb bomb = Reflection.newInstance(payload.bomb);
+		bomb.fromPrimedBomb = true;
+		if (bomb instanceof RegrowthBomb) ((RegrowthBomb)bomb).explode(pos, false);
+		else bomb.explode(pos);
 	}
 
 	@Override

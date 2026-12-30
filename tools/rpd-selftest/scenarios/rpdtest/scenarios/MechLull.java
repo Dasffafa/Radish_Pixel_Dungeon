@@ -45,6 +45,8 @@ public class MechLull implements Scenario {
 		h.check(h.get(() -> !armed() && mech().buff(DwarfMech.BombCooldown.class).cooldown() == 14), "附着的鞭炮不算空场");
 
 		MechBattle.reenter(h);
+		// 连续站桩会把校准维持在上限，留够生命测完所有空场冷却。
+		h.setHeroHP(6000, 6000);
 		checkTimers(h);
 	}
 
