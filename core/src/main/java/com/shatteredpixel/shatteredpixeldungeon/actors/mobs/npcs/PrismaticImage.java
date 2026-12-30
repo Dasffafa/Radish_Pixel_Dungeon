@@ -73,7 +73,6 @@ public class PrismaticImage extends NPC {
 	
 	private Hero hero;
 	private int heroID;
-	public int armTier;
 	
 	private int deathTimer = -1;
 	
@@ -109,11 +108,7 @@ public class PrismaticImage extends NPC {
 			}
 		}
 		
-		if (hero.tier() != armTier){
-			armTier = hero.tier();
-			((PrismaticSprite)sprite).updateArmor( armTier );
-		}
-		
+		((PrismaticSprite)sprite).updateArmor();
 		return super.act();
 	}
 	
@@ -250,10 +245,7 @@ public class PrismaticImage extends NPC {
 		CharSprite s = super.sprite();
 		
 		hero = (Hero)Actor.findById(heroID);
-		if (hero != null) {
-			armTier = hero.tier();
-		}
-		((PrismaticSprite)s).updateArmor( armTier );
+		((PrismaticSprite)s).updateArmor();
 		return s;
 	}
 	

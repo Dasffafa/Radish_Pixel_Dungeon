@@ -66,7 +66,6 @@ public class MirrorImage extends NPC {
 	
 	private Hero hero;
 	private int heroID;
-	public int armTier;
 	
 	@Override
 	protected boolean act() {
@@ -80,11 +79,7 @@ public class MirrorImage extends NPC {
 			}
 		}
 		
-		if (hero.tier() != armTier){
-			armTier = hero.tier();
-			((MirrorSprite)sprite).updateArmor( armTier );
-		}
-		
+		((MirrorSprite)sprite).updateArmor();
 		return super.act();
 	}
 	
@@ -204,10 +199,7 @@ public class MirrorImage extends NPC {
 		CharSprite s = super.sprite();
 		
 		hero = (Hero)Actor.findById(heroID);
-		if (hero != null) {
-			armTier = hero.tier();
-		}
-		((MirrorSprite)s).updateArmor( armTier );
+		((MirrorSprite)s).updateArmor();
 		return s;
 	}
 	

@@ -23,9 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.sprites;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage;
 import com.watabou.noosa.TextureFilm;
 import com.watabou.utils.PointF;
 
@@ -52,10 +50,36 @@ public class MirrorSprite extends MobSprite {
 		//do nothing
 	}
 
-	public void updateArmor(){
-		updateArmor( ((MirrorImage)ch).armTier );
+	// 只在绑定或轮到镜像行动时同步。与 attack、onComplete 互斥，不打断已开始的动作。
+	public synchronized void updateArmor() {
+		if ((curAnim != idle && curAnim != run) || isMoving || animCallback != null) return;
+		CharSprite source = Dungeon.hero == null ? null : Dungeon.hero.sprite;
+		if (source == null || source.texture == null) return;
+		Animation standing = source.idle, moving = source.run, striking = source.attack;
+		if (standing == null || moving == null || striking == null) return;
+		if (texture == source.texture && idle.frames == standing.frames
+				&& run.frames == moving.frames && attack.frames == striking.frames) return;
+
+		// 本体切换形态时可能还在填写新动作的帧表，等下次行动再试。
+		if (!ready(standing) || !ready(moving) || !ready(striking)) return;
+		// 复制本体实际使用的图集和动作。镜像仍以单帧消散，透明度和染色由自身控制。
+		texture(source.texture);
+		idle = standing.clone();
+		run = moving.clone();
+		attack = striking.clone();
+		die = new Animation(20, false).frames(idle.frames[0]);
+		idle();
+		if (ch != null) place(ch.pos);
 	}
 	
+	private static boolean ready(Animation anim) {
+		if (anim.frames == null || anim.frames.length == 0) return false;
+		for (int i = 0; i < anim.frames.length; i++) {
+			if (anim.frames[i] == null) return false;
+		}
+		return true;
+	}
+
 	public void updateArmor( int tier ) {
 		String asset = Dungeon.hero != null ? Dungeon.hero.heroClass.spritesheet() : HeroClasses.WARRIOR.spritesheet();
 		TextureFilm film = new TextureFilm( HeroSprite.tiers(asset), tier, FRAME_WIDTH, FRAME_HEIGHT );
