@@ -48,13 +48,24 @@ public class CrocodileAmbush implements Bundlable {
 	static CrocodileAmbush begin(SewerBossLevel.Crocodile level, SewerCrocodile boss, Char prey, boolean reactive) {
 		CrocodileAmbush next = new CrocodileAmbush();
 		next.crocodile = boss;
-		next.waitForPrey = !inside(next.pool(level), prey);
+		boolean[] water = next.pool(level);
+		if (reactive && !canApproach(level, water, boss.pos, prey.pos)) return null;
+		next.waitForPrey = !inside(water, prey);
 		if (!reactive && next.waitForPrey) return null;
 		next.unseen = !level.heroFOV[boss.pos];
 		return next;
 	}
 
 	// 水面会被冰冻或抽干，每次按下潜点重算。局部广搜不覆盖当前寻路缓存。
+	// 只看这片水域能否缩短八向步数，入水条件不受水中角色占格影响。
+	private static boolean canApproach(Level level, boolean[] water, int start, int target) {
+		int distance = level.distance(start, target);
+		for (int cell = 0; cell < water.length; cell++) {
+			if (water[cell] && level.distance(cell, target) < distance) return true;
+		}
+		return false;
+	}
+
 	private boolean[] pool(Level level) {
 		boolean[] water = new boolean[level.length()];
 		int origin = crocodile.pos;
@@ -111,15 +122,20 @@ public class CrocodileAmbush implements Bundlable {
 		int hole = !force && !bite && prey != null ? bank(level, water, target) : -1;
 		int spot = -1;
 		if (hole != -1) {
-			// 坑是攻击目标。先沿锁链弹道退一步，落脚点仍须在原水域内。
-			Ballistica chain = new Ballistica(hole, crocodile.pos, Ballistica.STOP_TARGET);
+			// 正反弹道在斜线取整时不等价。先确定原水域仍有出水处。
+			Ballistica chain = new Ballistica(crocodile.pos, hole, Ballistica.STOP_TARGET);
 			if (chain.dist > 0) {
-				int step = chain.path.get(1);
+				int step = chain.path.get(chain.dist - 1);
 				if (water[step] && vacant(level, step)) spot = step;
 			}
-			if (spot == -1) spot = landing(level, water, target, true);
-			// 整片水域被占满时放弃掘坑，按被迫出水处理，不能把空地当水域。
-			if (spot == -1) hole = -1;
+			if (spot == -1) spot = landing(level, water, hole, true);
+			if (spot != -1 && vacant(level, hole)) {
+				if (flood(level, hole, false)) spot = hole;
+				hole = -1;
+			} else if (spot == -1 || !level.adjacent(spot, hole)) {
+				// 坑里有角色时只能在相邻水格挥击，不能隔空挖坑。
+				spot = hole = -1;
+			}
 		}
 		// 被迫出水或原水域干涸时，只在下潜点附近找空位，不能借目标穿墙。
 		if (spot == -1 && !bite && hole == -1 && vacant(level, crocodile.pos)) spot = crocodile.pos;

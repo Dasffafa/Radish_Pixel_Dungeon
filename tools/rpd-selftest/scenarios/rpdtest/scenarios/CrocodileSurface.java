@@ -18,7 +18,7 @@ import static rpdtest.scenarios.RegionBossSupport.*;
 
 public class CrocodileSurface implements Scenario {
 
-	public String describe() { return "下潜水线、出水后挥击、掘坑时序与视野外警示"; }
+	public String describe() { return "下潜水线、空坑上浮时序与视野外警示"; }
 
 	private boolean halfway(SewerCrocodile boss) {
 		int rows = Reflect.get(boss.sprite, "coveredRows");
@@ -53,17 +53,13 @@ public class CrocodileSurface implements Scenario {
 				"远攻后英雄再次可以操作时，鳄鱼尚未掘坑");
 		h.input("在陆地多等一回合", () -> Dungeon.hero.spendAndNext(1));
 		h.require(h.waitUntil(() -> !hidden() && halfway(boss), 300), "从另一格逐行出水");
-		h.check(h.get(() -> boss.pos == door - step && boss.inWater() && !boss.sprite.isMoving && Dungeon.level.map[door] == Terrain.OPEN_DOOR),
-				"坑位空着时也从水里出现，动画中未挖坑");
+		h.check(h.get(() -> boss.pos == door && boss.inWater() && !boss.sprite.isMoving
+				&& Actor.findChar(door) == boss), "坑位空着，出水时门已变成脚下的水坑");
 		h.screenshot("rise");
-		h.require(h.waitUntil(() -> Reflect.get(boss.sprite, "curAnim") == Reflect.get(boss.sprite, "attack"), 240),
-				"出水之后才开始攻击动画");
-		h.check(h.get(() -> Dungeon.level.map[door] == Terrain.OPEN_DOOR
-				&& Reflect.<Integer>get(boss.sprite, "coveredRows") == 0), "攻击中普通门仍在，水线已完全展开");
-		h.screenshot("swing");
 		h.waitReady();
-		h.check(h.get(() -> Dungeon.level.water[door] && Actor.findChar(door - step) == boss && Dungeon.hero.HP == 1000),
-				"攻击结束才变水，未额外咬人");
+		h.check(h.get(() -> Dungeon.level.water[door] && Actor.findChar(door) == boss
+				&& Dungeon.hero.HP == 1000 && !Dungeon.hero.rooted
+				&& Reflect.<Integer>get(boss.sprite, "coveredRows") == 0), "出水完成后未额外咬人");
 		h.screenshot("hole");
 		h.timeScale(4f);
 		h.world("移除旧战斗", () -> hit(boss, 500));

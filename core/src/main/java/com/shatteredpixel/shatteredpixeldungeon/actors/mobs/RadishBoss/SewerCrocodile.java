@@ -20,7 +20,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfAggression;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CrocodileAmbush;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GeyserTrap;
-import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.BossSprite;
@@ -138,10 +137,7 @@ public class SewerCrocodile extends RegionBoss {
 	private boolean tryDive(Char prey, boolean reactive) {
 		if (!isActive() || !inWater() || !valid(prey) || isCharmedBy(prey) || paralysed > 0
 				|| crying || tears || frightened() || !(Dungeon.level instanceof SewerBossLevel.Crocodile)) return false;
-		if (reactive) {
-			Ballistica line = new Ballistica(pos, prey.pos, Ballistica.STOP_TARGET);
-			if (line.dist < 1 || !Dungeon.level.water[line.path.get(1)]) return false;
-		} else if (diveCooldown > 0 || stayedInWater && Dungeon.level.adjacent(pos, prey.pos)) {
+		if (!reactive && (diveCooldown > 0 || stayedInWater && Dungeon.level.adjacent(pos, prey.pos))) {
 			return false;
 		}
 		if (!((SewerBossLevel.Crocodile) Dungeon.level).beginDive(this, prey, reactive)) return false;

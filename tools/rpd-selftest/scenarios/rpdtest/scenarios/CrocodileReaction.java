@@ -25,7 +25,7 @@ import static rpdtest.scenarios.RegionBossSupport.*;
 
 public class CrocodileReaction implements Scenario {
 
-	public String describe() { return "反远程看首格水，不同步英雄；伏击以真正追击的角色为目标"; }
+	public String describe() { return "反远程看相连水域，不同步英雄；伏击以真正追击的角色为目标"; }
 
 	public void run(H h) {
 		int step = pool(h);
@@ -39,7 +39,7 @@ public class CrocodileReaction implements Scenario {
 			Level.set(door, Terrain.DOOR);
 			Level.set(Dungeon.hero.pos, Terrain.EMPTY);
 			hit(boss, 1);
-			h.check(!hidden(), "弹道第一格不是水");
+			h.check(!hidden(), "隔开的水域不计入距离");
 			Level.set(origin + step, Terrain.WATER);
 			boss.damage(DamageInfo.of(1, DamageType.POISON, Dungeon.hero, new Poison()));
 			h.check(!hidden(), "来自英雄的毒不触发");
@@ -53,7 +53,7 @@ public class CrocodileReaction implements Scenario {
 		h.world("远程命中带有小数行动时间的鳄鱼", () -> {
 			boss.time = Actor.now() + .625f;
 			hit(boss, 2);
-			h.require(hidden(), "第一格为水，立即被动下潜");
+			h.require(hidden(), "有更近的相连水格，立即被动下潜");
 			h.check(boss.cooldown() == .625f && BossHealthBar.isAssigned(boss), "保持原来的行动时间和血条");
 		});
 		advance(h, .5f);
@@ -65,7 +65,7 @@ public class CrocodileReaction implements Scenario {
 		advance(h, 1);
 		h.world("第二次轮到鳄鱼", () -> {
 			SewerCrocodile resumed = find(SewerCrocodile.class);
-			h.check(!hidden() && resumed.pos == door - step && resumed.inWater() && Dungeon.level.water[door], "最近的外围普通门变成水坑");
+			h.check(!hidden() && resumed.pos == door && resumed.inWater() && Dungeon.level.water[door], "掘开普通门后从新水坑里现身");
 			h.check(!Dungeon.level.water[Dungeon.hero.pos] && Dungeon.hero.HP == 1000 && resumed.cooldown() == .875f,
 					"本轮只扩展一格且耗时一回合");
 			Level.set(door-w, Terrain.LOCKED_DOOR);

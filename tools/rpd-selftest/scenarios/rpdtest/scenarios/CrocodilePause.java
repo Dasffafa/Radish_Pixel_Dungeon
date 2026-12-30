@@ -34,6 +34,11 @@ public class CrocodilePause implements Scenario {
 				? Reflect.get(boss.sprite, "curAnim") == Reflect.get(boss.sprite, "attack")
 				: Reflect.<Integer>get(boss.sprite, "coveredRows") > 0), 400), "暂停在" + (swing ? "挥击" : "浮出水面"));
 		h.frames(2);
+		if (swing && h.get(() -> Reflect.<Integer>get(boss, "hole") >= 0)) {
+			h.check(h.get(() -> Dungeon.level.map[Dungeon.hero.pos] == Terrain.OPEN_DOOR
+					&& Reflect.<Integer>get(boss.sprite, "coveredRows") == 0), "有人站在门上，出水后挥击结束才造水");
+			h.screenshot("swing");
+		}
 		h.get(() -> {
 			if (opening) {
 				h.require(Reflect.<Boolean>get(boss, "greeting"), "出水动画尚未结束");
@@ -66,10 +71,11 @@ public class CrocodilePause implements Scenario {
 			hit(boss, 1);
 		});
 		h.frames(30);
+		if (swing) move(h, door);
 		advance(h, 1);
 		h.require(h.get(CrocodileDive::hidden), "受远程攻击后有一个潜伏行动");
 		pause(h, boss, swing);
-		h.check(h.get(() -> Dungeon.level.water[door] && Actor.findChar(door - step) == find(SewerCrocodile.class)
+		h.check(h.get(() -> Dungeon.level.water[door] && Actor.findChar(swing ? door - step : door) == find(SewerCrocodile.class)
 				&& Dungeon.hero.HP == 1000 && !Dungeon.hero.rooted), "继续后只完成挖坑 " + (swing ? "挥击" : "上浮"));
 		h.world("结束本次战斗", () -> hit(find(SewerCrocodile.class), 500));
 	}
