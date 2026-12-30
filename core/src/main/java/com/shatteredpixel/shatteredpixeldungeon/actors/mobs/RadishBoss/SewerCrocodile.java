@@ -160,8 +160,7 @@ public class SewerCrocodile extends RegionBoss {
 			if (sprite instanceof BossSprite.Crocodile && sprite.parent != null && !sprite.isMoving) {
 				((BossSprite.Crocodile) sprite).dive(pos);
 			} else {
-				GameScene.ripple(pos);
-				ImpactBurst.water(pos, true);
+				BossSprite.Crocodile.diveSplash(pos);
 			}
 		}
 		return true;

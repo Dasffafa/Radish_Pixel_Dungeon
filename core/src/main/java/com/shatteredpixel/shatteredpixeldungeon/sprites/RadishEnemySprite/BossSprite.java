@@ -80,6 +80,12 @@ public abstract class BossSprite extends MobSprite {
 			updateVertices();
 		}
 
+		public static void diveSplash(int cell) {
+			if (GameScene.ripple(cell) == null) return;
+			ImpactBurst.water(cell, true);
+			CellEmitter.get(cell).start(Speck.factory(Speck.BUBBLE), 0.08f, 3);
+		}
+
 		public void dive(int cell) {
 			visible = true;
 			play(afloat);
@@ -88,8 +94,7 @@ public abstract class BossSprite extends MobSprite {
 				visible = false;
 				cover(0);
 				if (ch != null && ch.isAlive() && Dungeon.level.heroFOV[cell]) {
-					GameScene.ripple(cell);
-					ImpactBurst.water(cell, true);
+					diveSplash(cell);
 				}
 				// 反远程潜水时可能立即轮到本体，等水花出现后才能从别处现身。
 				synchronized (this) {
