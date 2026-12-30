@@ -110,7 +110,8 @@ public class PulseWand extends Wand {
 	@Override
 	public String statsDesc() {
 		boolean hacker = Dungeon.hero != null && Dungeon.hero.hasSubClass(HeroSubClasses.HACKER);
-		return Messages.get(this, hacker ? "bolt" : "arc") + "\n\n" + super.statsDesc();
+		String duration = Messages.decimalFormat("#.##", EngineerRules.pulseDuration(Dungeon.hero, level()));
+		return Messages.get(this, hacker ? "bolt" : "arc") + "\n\n" + Messages.get(this, "stats_desc", duration);
 	}
 
 	@Override

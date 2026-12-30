@@ -176,6 +176,10 @@ public class EngineerRules {
 		if (!enthrall(hero, victim)) victim.HP = previousHP;
 	}
 
+	public static float pulseDuration(Hero src, int wandLevel) {
+		return 2f + 1.5f * wandLevel + (src != null && src.hasTalent(Talent.STRONG_PULSE) ? 2f : 0f);
+	}
+
 	public static void applyPulse( Hero src, Char target, int wandLevel ) {
 		if (!target.isAlive() || target.alignment != Char.Alignment.ENEMY) return;
 		EngineerTalents.markCoordinated(target);
@@ -184,7 +188,7 @@ public class EngineerRules {
 				&& Random.Float() < (dark >= 3 ? 0.25f : 0.10f)) {
 			if (enthrall(src, (Mob) target)) return;
 		}
-		float duration = 2f + 1.5f * wandLevel + (src.hasTalent(Talent.STRONG_PULSE) ? 2f : 0f);
+		float duration = pulseDuration(src, wandLevel);
 		if (dark >= 1) Buff.prolong(target, Hex.class, duration);
 		if (isMechanical( target )) {
 			Buff.prolong( target, Amok.class, duration );
