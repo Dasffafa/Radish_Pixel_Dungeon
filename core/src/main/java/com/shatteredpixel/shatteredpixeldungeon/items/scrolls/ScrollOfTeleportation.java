@@ -158,14 +158,15 @@ public class ScrollOfTeleportation extends Scroll {
 			return teleportWithinReach( ch, false );
 		}
 
-		int count = 20;
-		int pos;
-		do {
-			pos = Dungeon.level.randomRespawnCell( ch );
-			if (count-- <= 0) {
+		int pos = -1;
+		// 首次尝试和后续 20 次重试都必须排除隐藏格。
+		for (int attempt = 0; attempt <= 20; attempt++) {
+			int candidate = Dungeon.level.randomRespawnCell( ch );
+			if (candidate != -1 && !Dungeon.level.secret[candidate]) {
+				pos = candidate;
 				break;
 			}
-		} while (pos == -1 || Dungeon.level.secret[pos]);
+		}
 
 		if (pos == -1) {
 

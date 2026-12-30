@@ -164,7 +164,7 @@ public class RiftWindow extends Buff implements ActionIndicator.Action {
 		hero.checkVisibleMobs();
 		AttackIndicator.target( victim );
 
-		// appear 会触发落点的地块效果：踩中暗藏陷阱时英雄可能被再次挪走，甚至倒下。
+		// appear 仍会触发落点的地块效果，英雄或目标的位置可能已经改变。
 		// 和原版突进类技能一样，出手前复核一次还够不够得着，够不着就只结算这次行动，
 		// 否则会隔着半张地图打出一记必中的近战。
 		if (hero.isAlive() && victim.isAlive() && hero.canAttack( victim )){
@@ -189,7 +189,7 @@ public class RiftWindow extends Buff implements ActionIndicator.Action {
 		for (int d : dirs){
 			int c = pos + d;
 			if (c >= 0 && c < Dungeon.level.passable.length
-					&& Dungeon.level.passable[c] && Actor.findChar(c) == null){
+					&& Dungeon.level.passable[c] && !Dungeon.level.secret[c] && Actor.findChar(c) == null){
 				return c;
 			}
 		}
