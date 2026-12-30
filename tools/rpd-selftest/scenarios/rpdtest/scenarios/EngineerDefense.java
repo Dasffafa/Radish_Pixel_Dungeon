@@ -12,10 +12,12 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Shortsword;
 
 import rpdtest.H;
+import rpdtest.Reflect;
 import rpdtest.Scenario;
 
 public class EngineerDefense implements Scenario {
@@ -65,7 +67,10 @@ public class EngineerDefense implements Scenario {
 		ClassArmor armor = h.get(() -> (ClassArmor) hero.belongings.armor);
 		float base = h.get(() -> field.chargeUse(hero));
 		h.world("满级力场", () -> {
-			armor.tier = 0;
+			// 加冕后减伤来自原甲。排除布甲的随机减伤，才能按实际掉血量验证力场。
+			Armor original = Reflect.call(armor, "originalArmor", new Class<?>[0]);
+			original.tier = armor.tier = 0;
+			h.require(armor.DRMax() == 0 && armor.DRMin() == 0, "排除护甲减伤");
 			hero.belongings.weapon = new FixedSword();
 			armor.charge = 100;
 			hero.HP = hero.HT = 500;

@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Identification;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -50,6 +51,12 @@ public class ScrollOfDivination extends ExoticScroll {
 
 	{
 		icon = ItemSpriteSheet.Icons.SCROLL_DIVINATE;
+	}
+
+	@Override
+	public String desc() {
+		return Dungeon.hero != null && Dungeon.hero.pointsInTalent(Talent.FINE_INTUITION) >= 2
+				? Messages.get(this, "desc_fine") : super.desc();
 	}
 
 	@Override

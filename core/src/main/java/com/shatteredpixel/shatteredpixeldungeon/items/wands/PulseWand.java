@@ -45,6 +45,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TrapHack;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.noosa.audio.Sample;
@@ -63,6 +64,12 @@ public class PulseWand extends Wand {
 
 		unique = true;
 		bones = false;
+	}
+
+	@Override
+	public String statsDesc() {
+		boolean hacker = Dungeon.hero != null && Dungeon.hero.hasSubClass(HeroSubClasses.HACKER);
+		return Messages.get(this, hacker ? "bolt" : "arc") + "\n\n" + super.statsDesc();
 	}
 
 	@Override

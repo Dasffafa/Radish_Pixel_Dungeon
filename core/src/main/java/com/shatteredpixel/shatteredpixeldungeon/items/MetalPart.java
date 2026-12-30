@@ -87,6 +87,13 @@ public class MetalPart extends Item {
 	}
 
 	@Override
+	public String desc() {
+		String text = super.desc();
+		if (GrenadierBombs.active(Dungeon.hero)) text += "\n\n" + Messages.get(this, "modify_bomb");
+		return text;
+	}
+
+	@Override
 	public int value() {
 		return 10 * quantity;
 	}
@@ -103,7 +110,7 @@ public class MetalPart extends Item {
 
 		@Override
 		public String textPrompt() {
-			return Messages.get(MetalPart.class, GrenadierBombs.active(Dungeon.hero) ? "modify_bomb" : "modify");
+			return Messages.get(MetalPart.class, "modify");
 		}
 
 		@Override

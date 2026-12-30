@@ -8,8 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.TormentedSpirit;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.MagicPaper;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTransmutation;
@@ -22,6 +21,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndUpgrade;
+import com.watabou.utils.Reflection;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -44,7 +44,8 @@ public class PainterRetained implements Scenario {
 		select(h, selector, target);
 	}
 
-	private void guess(H h, Item stone, Item target) {
+	private void guess(H h, Item stone) {
+		Potion target = h.get(() -> Reflection.newInstance(Potion.getUnknown().iterator().next()));
 		h.world("拾取未鉴定药剂", () -> h.require(target.collect() && !target.isIdentified(), "未鉴定药剂"));
 		pick(h, stone, InventoryStone.AC_USE, target);
 		StoneOfIntuition.WndGuess wnd = h.findWindow(StoneOfIntuition.WndGuess.class);
@@ -112,7 +113,7 @@ public class PainterRetained implements Scenario {
 		StoneOfIntuition intuition = h.give(new StoneOfIntuition());
 		draw(h, supply, intuition);
 		Item stone = h.get(PainterDrawing::painting);
-		guess(h, stone, new PotionOfFrost());
+		guess(h, stone);
 		h.check(h.get(() -> painting() == stone && !stone.actions(Dungeon.hero).contains(MagicPaper.AC_ERASE)
 				&& observer.buff(Blindness.class) == null), "首次猜对保留符石，不返纸，不泼墨");
 		h.saveAndReload();
@@ -125,7 +126,7 @@ public class PainterRetained implements Scenario {
 			h.check(painting() == saved && Dungeon.hero.belongings.getItem(MagicPaper.class).quantity() == count,
 					"用过的画作不会因重复回调被洗去");
 		});
-		guess(h, saved, new PotionOfInvisibility());
+		guess(h, saved);
 		h.check(h.get(() -> painting() == null && restored.buff(Blindness.class) != null
 				&& Dungeon.hero.belongings.getItem(StoneOfIntuition.class) != null), "第二次消耗画作才触发泼墨");
 	}

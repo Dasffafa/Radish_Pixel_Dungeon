@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.stones;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Identification;
@@ -51,6 +52,20 @@ public class StoneOfIntuition extends InventoryStone {
 	
 	{
 		image = ItemSpriteSheet.STONE_INTUITION;
+	}
+
+	private static final int FINE_GUESSES = 3;
+
+	private static int remainingGuesses() {
+		if (Dungeon.hero == null || !Dungeon.hero.hasTalent(Talent.FINE_INTUITION)) return 0;
+		IntuitionUseTracker tracker = Dungeon.hero.buff(IntuitionUseTracker.class);
+		return tracker == null ? FINE_GUESSES : tracker.usesLeft;
+	}
+
+	@Override
+	public String desc() {
+		int left = remainingGuesses();
+		return left > 0 ? Messages.get(this, "desc_fine", left) : super.desc();
 	}
 
 	@Override
@@ -115,7 +130,7 @@ public class StoneOfIntuition extends InventoryStone {
 		IntuitionUseTracker tracker = curUser.buff(IntuitionUseTracker.class);
 		if (curUser.hasTalent(Talent.FINE_INTUITION)) {
 			if (tracker == null) {
-				Buff.affect(curUser, IntuitionUseTracker.class).usesLeft = 2;
+				Buff.affect(curUser, IntuitionUseTracker.class).usesLeft = FINE_GUESSES - 1;
 				GLog.h(Messages.get(WndGuess.class, "preserved"));
 			} else if (tracker.usesLeft > 1) {
 				tracker.usesLeft--;
@@ -154,7 +169,8 @@ public class StoneOfIntuition extends InventoryStone {
 			add( titlebar );
 			
 			RenderedTextBlock text = PixelScene.renderTextBlock(6);
-			text.text( Messages.get(this, "text") );
+			int guesses = remainingGuesses();
+			text.text(guesses > 0 ? Messages.get(this, "text_fine", guesses) : Messages.get(this, "text"));
 			text.setPos(0, titlebar.bottom());
 			text.maxWidth( WIDTH );
 			add(text);
