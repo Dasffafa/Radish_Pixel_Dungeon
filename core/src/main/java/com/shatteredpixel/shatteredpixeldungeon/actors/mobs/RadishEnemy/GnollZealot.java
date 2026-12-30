@@ -64,14 +64,14 @@ public class GnollZealot extends Mob {
     }
 
     @Override
-    protected boolean act() {
-        if (state != SLEEPING && Dungeon.hero != null && fieldOfView != null) {
-            if(!isFirstSeen && fieldOfView[Dungeon.hero.pos]){
-                isFirstSeen = true;
-                GLog.n('\n'+ Messages.get(GnollZealot.class, "rage",GnollZealot.this.name()));
-            }
+    protected boolean actAfterTerrain() {
+        boolean done = super.actAfterTerrain();
+        if (!isFirstSeen && state == HUNTING && enemy == Dungeon.hero && enemySeen
+                && canSeeEnemy(enemy) && !isCharmedBy(enemy)) {
+            isFirstSeen = true;
+            GLog.n('\n' + Messages.get(GnollZealot.class, "rage_" + Random.IntRange(1, 5)));
         }
-        return super.act();
+        return done;
     }
 
     /**
