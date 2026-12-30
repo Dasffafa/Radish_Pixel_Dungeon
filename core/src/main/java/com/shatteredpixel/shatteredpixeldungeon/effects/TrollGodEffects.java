@@ -2,12 +2,14 @@ package com.shatteredpixel.shatteredpixeldungeon.effects;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.TrollGod;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrollRitual;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrollRitual.Cast;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrollRitual.Skill;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.TrollGodSprite;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.noosa.Game;
@@ -69,14 +71,32 @@ public final class TrollGodEffects {
 		return cast.step == 1 ? -90 : cast.step == -1 ? 90 : 0;
 	}
 
-	public static void warn(TrollGodLevel arena, Cast cast) {
+	public static void warn(TrollGodLevel arena, Cast cast, boolean restoring) {
 		Group layer = arena.warningLayer();
 		if (layer == null) return;
 		Game.runOnRenderThread(() -> {
 			if (Dungeon.level == arena && cast.active && arena.locked && layer == arena.warningLayer()) {
 				layer.add(new Warning(arena, cast));
+				if (!restoring) chargeSound(cast.skill);
 			}
 		});
+	}
+
+	private static void chargeSound(Skill skill) {
+		switch (skill) {
+			case PUNCH: Sample.INSTANCE.play(Assets.Sounds.CHAINS, 0.5f, 0.86f); break;
+			case SLAM: Sample.INSTANCE.play(Assets.Sounds.ROCKS, 0.55f, 0.7f); break;
+			case BEAM: Sample.INSTANCE.play(Assets.Sounds.CHARGEUP, 0.74f, 0.83f); break;
+			case EGGS: Sample.INSTANCE.play(Assets.Sounds.MELD, 0.5f, 0.8f); break;
+			case SEWAGE: Sample.INSTANCE.play(Assets.Sounds.WATER, 0.6f, 0.66f); break;
+			case WIND: Sample.INSTANCE.play(Assets.Sounds.FALLING, 0.45f, 1.15f); break;
+		}
+	}
+
+	// 只在命中英雄时调用。坠落本身有更强的震屏，不在落地后再叠一次。
+	public static void hit(Skill skill) {
+		if (skill != Skill.WIND) PixelScene.shake(skill == Skill.BEAM ? 1f : 2f, 0.22f);
+		if (SPDSettings.vibration()) Game.vibrate(skill == Skill.BEAM ? 65 : 90);
 	}
 
 	private static final class Warning extends Group {
@@ -144,16 +164,17 @@ public final class TrollGodEffects {
 			int source = arena.anchor(cast.slot);
 			switch (cast.skill) {
 				case SLAM:
-					GameScene.effect(new Hand(part, cast, cast.center, cast.center));
+					GameScene.effect(new Hand(arena, part, cast, cast.center, cast.center));
 					GameScene.effect(new Flash(Skill.SLAM, cast.center, cast.center, 0.14f, 0.3f, 2.5f));
-					Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.85f, 0.67f);
+					Sample.INSTANCE.playDelayed(Assets.Sounds.HIT_CRUSH, 0.14f, 0.85f, 0.67f);
 					break;
 				case PUNCH:
 					for (int i = 0; i < ends.length; i++) {
 						GameScene.effect(new Flash(Skill.PUNCH, cast.targets[i], ends[i], 0, 0.31f, 0.7f));
 					}
-					GameScene.effect(new Hand(part, cast, cast.targets[2], ends[2]));
-					Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG, 0.8f, 0.75f);
+					GameScene.effect(new Hand(arena, part, cast, cast.targets[2], ends[2]));
+					Sample.INSTANCE.play(Assets.Sounds.MISS, 0.66f, 0.8f);
+					Sample.INSTANCE.playDelayed(Assets.Sounds.HIT_STRONG, 0.1f, 0.8f, 0.75f);
 					break;
 				case BEAM:
 					for (int i = 0; i < ends.length; i++) {
@@ -196,10 +217,11 @@ public final class TrollGodEffects {
 		private final int startFrame;
 		private float time;
 
-		Hand(TrollGod part, Cast cast, int from, int to) {
+		Hand(TrollGodLevel arena, TrollGod part, Cast cast, int from, int to) {
 			super(Assets.Sprites.TROLL_HAND);
 			startFrame = TrollGodSprite.firstFrame(part) + 4;
 			origin.set(24, 40);
+			scale.set(arena.suspended() ? 2f : 1f);
 			angle = direction(cast);
 			flipHorizontal = cast.slot == TrollGodLevel.RIGHT;
 			slam = cast.skill == Skill.SLAM;
@@ -211,8 +233,6 @@ public final class TrollGodEffects {
 		private void place(float p) {
 			float t = Math.min(1, p * 1.3f);
 			float drop = slam ? Math.max(0, 1 - p*2.5f) : 0;
-			float size = slam ? 1.05f + drop*0.46f : 1.2f;
-			scale.set(size);
 			frame(hands.get(startFrame + (int)(p*4)));
 			PointF here = PointF.inter(start, end, t);
 			x = here.x - 24;

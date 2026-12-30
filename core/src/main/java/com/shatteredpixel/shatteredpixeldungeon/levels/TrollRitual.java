@@ -90,7 +90,7 @@ public class TrollRitual extends Actor {
 	}
 
 	void restoreWarnings(TrollGodLevel arena) {
-		for (Cast cast : pending) TrollGodEffects.warn(arena, cast);
+		for (Cast cast : pending) TrollGodEffects.warn(arena, cast, true);
 	}
 
 	void onLoss(TrollGodLevel arena, int slot) {
@@ -255,7 +255,7 @@ public class TrollRitual extends Actor {
 		}
 		GLog.w(Messages.get(TrollGodLevel.class, key, cast.targets.length));
 		Dungeon.hero.interrupt();
-		TrollGodEffects.warn(arena, cast);
+		TrollGodEffects.warn(arena, cast, false);
 	}
 
 	private void enqueue(Cast cast) {
@@ -385,6 +385,7 @@ public class TrollRitual extends Actor {
 
 	private void strike(TrollGodLevel arena, Cast cast, TrollGod source, Char target) {
 		boolean beam = cast.skill == Skill.BEAM;
+		if (target == Dungeon.hero) TrollGodEffects.hit(cast.skill);
 		int damage = Random.NormalIntRange(25, beam ? 40 : 35);
 		target.damage(new DamageInfo(damage, beam ? DamageType.MAGICAL : DamageType.PHYSICAL,
 				source, null, source == null ? this : source));
@@ -441,6 +442,7 @@ public class TrollRitual extends Actor {
 
 	public static void fall(Char target, Char source) {
 		if (target.isAlive() && !target.properties().contains(Char.Property.NPC)) {
+			if (target == Dungeon.hero && !target.flying) TrollGodEffects.hit(Skill.WIND);
 			impact(target, source, target.pos, target.pos);
 		}
 	}
