@@ -442,6 +442,7 @@ public abstract class Char extends Actor {
         boolean visibleFight = Dungeon.level.heroFOV[pos] || Dungeon.level.heroFOV[enemy.pos];
 
         if (enemy.isInvulnerable(getClass())) {
+            if (enemy == Dungeon.hero && this != enemy) Dungeon.hero.interruptPickup();
             EventManager.emit(new AttackBlockedEvent(this, enemy, attackingWeapon()));
             if (visibleFight) {
                 enemy.sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
@@ -590,6 +591,8 @@ public abstract class Char extends Actor {
 		Item attackWeapon = attacker.attackingWeapon();
 		Item defendWeapon = defendingWeapon(defender);
 
+        // 远程法术也会直接判定命中，闪避和格挡同样要中断拾取。
+        if (defender == Dungeon.hero && attacker != defender) Dungeon.hero.interruptPickup();
         if (defender instanceof Hero && ((Hero) defender).damageInterrupt) {
             ((Hero) defender).interrupt();
         }

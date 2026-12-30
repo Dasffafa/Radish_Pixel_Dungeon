@@ -1631,21 +1631,18 @@ public class Hero extends Char {
 		AttackIndicator.updateState();
 
 		Muramasa.refresh(this);
-		//多物品堆连续拾取：刚通过选择窗口拾取且堆中仍有物品时，英雄就绪后重新打开选择窗口
+		// 列表等待本回合结束，期间遇袭或发现新敌人就取消。
 		if (pickupWindowCell >= 0) {
 			int cell = pickupWindowCell;
 			pickupWindowCell = -1;
-			if (Dungeon.level != null) {
-				Heap heap = Dungeon.level.heaps.get( cell );
-				if (heap != null && !heap.isEmpty() && heap.type == Heap.Type.HEAP) {
-					//窗口会测量文字并加载物品贴图，必须在渲染线程创建
-					Game.runOnRenderThread(new Callback() {
-						@Override
-						public void call() {
-							GameScene.show( new WndHeapSelect( heap, cell ) );
-						}
-					});
-				}
+			Heap heap = Dungeon.level == null ? null : Dungeon.level.heaps.get(cell);
+			if (heap != null && !heap.isEmpty() && heap.type == Heap.Type.HEAP) {
+				int revision = pickupRevision;
+				Game.runOnRenderThread(() -> {
+					if (canSelectPickup(heap, cell, revision)) {
+						GameScene.show(new WndHeapSelect(Hero.this, heap, cell, revision));
+					}
+				});
 			}
 		}
 
@@ -1785,8 +1782,20 @@ public class Hero extends Char {
 	//多物品堆拾取：弹出选择窗口后记录玩家选中的物品，抵达后拾取该物品
 	public Item pendingPickupItem = null;
 
-	//多物品堆连续拾取：本次选择窗口拾取后，若堆中仍有物品，记录格子以便下回合重新打开选择窗口（-1 表示无需重新打开）
-	public int pickupWindowCell = -1;
+	private int pickupWindowCell = -1;
+	private volatile int pickupRevision;
+
+	// 同时取消等待中的下一次选择、已排队的渲染回调和已打开的列表。
+	public void interruptPickup() {
+		pickupWindowCell = -1;
+		pickupRevision++;
+	}
+
+	public boolean canSelectPickup(Heap heap, int cell, int revision) {
+		return pickupRevision == revision && this == Dungeon.hero && pos == cell && isAlive()
+				&& Dungeon.level != null && Dungeon.level.heaps.get(cell) == heap
+				&& heap.type == Heap.Type.HEAP && !heap.isEmpty() && SPDSettings.pickupPrompt();
+	}
 
 	private boolean actPickUp( HeroAction.PickUp action ) {
 		int dst = action.dst;
@@ -1810,26 +1819,19 @@ public class Hero extends Char {
 					//多物品堆自动拾取：弹出选择窗口，选择要自动拾取哪个物品
 					//商品堆不弹窗：窗口会把商品也列出来，改为从上往下一件件捡
 					if (heap.size() > 1 && forSale == null && SPDSettings.pickupPrompt()) {
-						pendingPickupItem = null;
-						pickupWindowCell = -1;
-						final Heap fHeap = heap;
-						Game.runOnRenderThread(new Callback() {
-							@Override
-							public void call() {
-								GameScene.show(new WndHeapSelect(fHeap, pos));
-							}
-						});
+						pickupWindowCell = pos;
 						ready();
 						return false;
 					}
 					item = heap.peek();
 				}
+				int revision = pickupRevision;
 				if (heap.isEmpty() || item == forSale) {
 					ready();
 				} else if (item.doPickUp(this, dst)) {
 					heap.pickUp(item);
 
-					if (windowPick && !heap.isEmpty() && SPDSettings.pickupPrompt()) {
+					if (windowPick && revision == pickupRevision && !heap.isEmpty() && SPDSettings.pickupPrompt()) {
 						pickupWindowCell = pos;
 					} else {
 						pickupWindowCell = -1;
@@ -2621,6 +2623,11 @@ public class Hero extends Char {
 		if (buff(TimekeepersHourglass.timeStasis.class) != null)
 			return;
 
+		// 远程法术等可以绕过 Char.attack 直接结算。
+		if ((info.getAttacker() != null && info.getAttacker() != this) || src instanceof Mob) {
+			interruptPickup();
+		}
+
 		if (Armor.baseOf(belongings.armor()) instanceof PrismArmor) {
 			PrismArmor.PrismBuff prism = buff(PrismArmor.PrismBuff.class);
 			if (prism != null && prism.tryReflect(info, dmg)) return;
@@ -2783,6 +2790,7 @@ public class Hero extends Char {
 		}
 
 		if (newMob) {
+			interruptPickup();
 			if (resting){
 				Dungeon.observe();
 			}

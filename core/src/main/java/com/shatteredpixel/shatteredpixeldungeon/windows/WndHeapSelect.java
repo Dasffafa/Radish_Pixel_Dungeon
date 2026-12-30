@@ -1,6 +1,5 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroAction;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
@@ -19,8 +18,16 @@ public class WndHeapSelect extends Window {
 	private static final int WIDTH = 130;
 	private static final int MARGIN = 2;
 
-	public WndHeapSelect(final Heap heap, final int cell) {
-		super();
+	private final Hero hero;
+	private final Heap heap;
+	private final int cell;
+	private final int revision;
+
+	public WndHeapSelect(Hero hero, Heap heap, int cell, int revision) {
+		this.hero = hero;
+		this.heap = heap;
+		this.cell = cell;
+		this.revision = revision;
 
 		int w = Math.min(WIDTH, PixelScene.uiCamera.width - chrome.marginHor());
 
@@ -35,9 +42,8 @@ public class WndHeapSelect extends Window {
 			RowList.Row btn = new RowList.Row(item.title(), 9) {
 				@Override
 				protected void onClick() {
-					Hero hero = Dungeon.hero;
-					if (hero == null) return;
 					hide();
+					if (!hero.canSelectPickup(heap, cell, revision) || !heap.items.contains(item)) return;
 					hero.pendingPickupItem = item;
 					hero.curAction = new HeroAction.PickUp(cell);
 					hero.next();
@@ -51,5 +57,14 @@ public class WndHeapSelect extends Window {
 		//标题固定在上面，物品多到一屏放不下时下面的列表可以滚动
 		int h = RowList.place(this, null, rows, title.bottom() + MARGIN, w, RowList.maxContentHeight(chrome));
 		resize(w, h);
+	}
+
+	@Override
+	public void update() {
+		if (!hero.canSelectPickup(heap, cell, revision)) {
+			hide();
+			return;
+		}
+		super.update();
 	}
 }

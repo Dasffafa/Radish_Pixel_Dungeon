@@ -65,8 +65,6 @@ public class ScrollOfDivination extends ExoticScroll {
 		detach(curUser.belongings.backpack);
 		curUser.sprite.parent.add( new Identification( curUser.sprite.center().offset( 0, -16 ) ) );
 
-		Sample.INSTANCE.play( Assets.Sounds.READ );
-
 		identify();
 		readAnimation(true);
 
@@ -79,6 +77,7 @@ public class ScrollOfDivination extends ExoticScroll {
 				Messages.get(this, "ring") ) {
 			@Override
 			protected void onSelect( int index ) {
+				Sample.INSTANCE.play( Assets.Sounds.READ );
 
 				ArrayList<Item> ided;
 				switch (index) {
