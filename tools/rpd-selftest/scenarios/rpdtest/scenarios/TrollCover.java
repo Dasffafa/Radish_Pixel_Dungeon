@@ -34,7 +34,7 @@ public class TrollCover implements Scenario {
 			TrollArena.prepare(0, Skill.BEAM);
 			Cast fist = TrollArena.prepare(1, Skill.PUNCH);
 			fist.step = TrollGodLevel.WIDTH;
-			fist.targets = new int[]{28,29,30,31,32};
+			for (int i = 0; i < 5; i++) fist.targets[i] = TrollArena.c(8+i,1);
 			for (int y = 7; y <= 9; y++) h.require(TrollArena.arena().placeShelf(TrollArena.c(10,y)), "放置书架 " + y);
 			verify(h);
 		});
@@ -43,6 +43,8 @@ public class TrollCover implements Scenario {
 		h.frames(5);
 		h.screenshot("combined");
 		h.world("复原掩体与顺序", () -> verify(h));
+		h.rest(1);
+		h.world("最后一回合预警", () -> verify(h));
 		h.rest(1);
 		h.check(h.get(() -> Dungeon.hero.pos == TrollArena.c(10,15) && Dungeon.hero.buff(Degrade.class) == null
 				&& Dungeon.hero.HP < Dungeon.hero.HT && TrollArena.arena().map[TrollArena.c(10,8)] == Terrain.EMPTY),

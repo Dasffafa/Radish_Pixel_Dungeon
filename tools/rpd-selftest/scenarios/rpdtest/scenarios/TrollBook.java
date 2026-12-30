@@ -35,7 +35,7 @@ public class TrollBook implements Scenario {
 		float t = h.get(Actor::now);
 		h.use(first, "PLACE");
 		cell(h, in);
-		cell(h, TrollArena.c(4,1));
+		cell(h, TrollArena.arena().anchor(1));
 		h.check(h.get(() -> stack().quantity() == 32 && !GameScene.defaultCellSelection()),
 				"入口与部件不可放置，数量不变，可继续摆放");
 		int middle = TrollArena.c(10,9);

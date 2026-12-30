@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPassage;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -118,6 +119,10 @@ public class BeaconOfReturning extends Spell {
 		
 		if (returnDepth == Dungeon.depth && returnBranchId.equals(Dungeon.branchId)) {
 
+			if (TrollGodLevel.outsideField(Dungeon.level, returnPos)) {
+				GLog.w(Messages.get(ScrollOfTeleportation.class, "no_tele"));
+				return;
+			}
 			int destination = returnPos;
 			Char existing = Actor.findChar(returnPos);
 			if (existing != null && existing != hero){
@@ -126,6 +131,7 @@ public class BeaconOfReturning extends Spell {
 				ArrayList<Integer> candidates = new ArrayList<>();
 				for (int n : PathFinder.NEIGHBOURS8) {
 					int cell = returnPos + n;
+					if (TrollGodLevel.outsideField(Dungeon.level, cell)) continue;
 					if (toPush == hero && !hero.flying && Dungeon.level.pit[cell]) continue;
 					if (!Dungeon.level.solid[cell] && Actor.findChar( cell ) == null
 							&& (!Char.hasProp(toPush, Char.Property.LARGE) || Dungeon.level.openSpace[cell])) {

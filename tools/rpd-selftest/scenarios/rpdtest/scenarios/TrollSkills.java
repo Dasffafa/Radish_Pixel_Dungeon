@@ -2,13 +2,17 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hex;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vulnerable;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorruption;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
@@ -16,10 +20,8 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.TrollRitual;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrollRitual.Cast;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrollRitual.Skill;
 import rpdtest.H;
-import rpdtest.Reflect;
 import rpdtest.Scenario;
 import java.util.ArrayList;
-import java.util.Map;
 
 /** 查掩体方向、扫射边界、实际伤害与同一路线上多目标的结算顺序。 */
 public class TrollSkills implements Scenario {
@@ -76,7 +78,9 @@ public class TrollSkills implements Scenario {
 					"先推靠近边缘的目标，不重叠");
 			for (Rat hit : new Rat[]{first, second}) {
 				h.check(hit.HP >= 465 && hit.HP <= 475 && hit.buff(Paralysis.class) != null
-						&& hit.buff(Paralysis.class).cooldown() == 3, "物理命中一次，麻痹三回合 " + hit.HP);
+						&& hit.buff(Paralysis.class).cooldown() == 1
+						&& hit.buff(Weakness.class).cooldown() == 15 && hit.buff(Vulnerable.class).cooldown() == 15,
+						"物理命中一次，麻痹一回合，虚弱、易伤十五回合 " + hit.HP);
 			}
 			h.check(safe.HP == 500 && safe.buff(Paralysis.class) == null && safe.pos == TrollArena.c(10,10),
 					"挡下飞拳的那一行不再命中后排");
@@ -89,27 +93,18 @@ public class TrollSkills implements Scenario {
 		beam(h);
 	}
 
-	private static int debuffs() {
-		int count = 0;
-		for (String field : new String[]{"MINOR_DEBUFFS", "MAJOR_DEBUFFS"}) {
-			Map<Class<? extends Buff>, Float> weights = Reflect.getStatic(WandOfCorruption.class, field);
-			for (Class<? extends Buff> type : weights.keySet()) {
-				if (weights.get(type) > 0 && Dungeon.hero.buff(type) != null) count++;
-			}
-		}
-		return count;
-	}
-
 	private void beam(H h) {
 		Rat top = Arena.dummy(h, TrollArena.c(7,1));
+		Rat left = Arena.dummy(h, TrollArena.c(1,1));
+		Rat right = Arena.dummy(h, TrollArena.c(18,8));
 		Rat bottom = Arena.dummy(h, TrollArena.c(8,15));
 		Rat exposed = Arena.dummy(h, TrollArena.c(7,2));
 		h.placeHero(TrollArena.c(12,13));
 		h.world("测试光束范围", () -> {
 			TrollGodLevel a = TrollArena.arena();
 			Cast cast = TrollArena.prepare(0, Skill.BEAM);
-			h.check(cast.turns == 1 && TrollRitual.area(a, cast).size() == 18*13,
-					"预警一回合，上下边缘外全场覆盖");
+			h.check(cast.turns == 2 && TrollRitual.area(a, cast).size() == 16*14,
+					"预警两回合，左右两列和底行外全场覆盖");
 			for (int i = 0; i < 3; i++) h.require(a.placeShelf(TrollArena.c(12,7+i)), "激光掩体 " + i);
 			h.check(!TrollRitual.area(a, cast).contains(Dungeon.hero.pos), "预警开始后仍可改变掩体");
 		});
@@ -117,24 +112,30 @@ public class TrollSkills implements Scenario {
 		h.screenshot("beam-cover");
 		int full = h.get(() -> Dungeon.hero.HP);
 		h.rest(1);
+		h.check(h.get(() -> top.HP == 500 && exposed.HP == 500 && TrollArena.pending().get(0).turns == 1),
+				"第一回合仍在预警");
+		h.rest(1);
 		h.check(h.get(() -> Dungeon.hero.HP == full && Dungeon.hero.buff(Degrade.class) == null
-				&& debuffs() == 0 && top.HP == 500 && bottom.HP == 500 && exposed.HP >= 460 && exposed.HP <= 475),
-				"首尾两行与躲在三层书架后的英雄安全，次行正常命中");
+				&& left.HP == 500 && right.HP == 500 && bottom.HP == 500 && exposed.HP >= 460 && exposed.HP <= 475
+				&& top.HP >= 460 && top.HP <= 475 && top.buff(Hex.class) != null && exposed.buff(Vertigo.class) != null),
+				"两侧、底行与三层书架后的英雄安全，首行和次行正常命中");
 		h.world("激光命中英雄", () -> {
 			TrollGodLevel a = TrollArena.arena();
 			h.check(a.map[TrollArena.c(12,8)] == Terrain.EMPTY, "光束清除掩体");
 			Cast beam = lane(Skill.BEAM, TrollArena.c(12,2), 20, 1);
 			Buff.affect(Dungeon.hero, MagicImmune.class, 5);
 			TrollArena.release(beam);
-			h.check(Dungeon.hero.buff(Degrade.class) == null && debuffs() == 0, "魔免不附加降级与腐化");
+			h.check(Dungeon.hero.buff(Degrade.class) == null && Dungeon.hero.buff(Blindness.class) == null
+					&& Dungeon.hero.buff(Hex.class) == null && Dungeon.hero.buff(Vertigo.class) == null, "魔免阻挡四种异常");
 			Buff.detach(Dungeon.hero, MagicImmune.class);
 			int before = Dungeon.hero.HP;
 			TrollArena.release(beam);
 			int damage = before-Dungeon.hero.HP;
 			h.check(damage >= 25 && damage <= 40, "激光法术伤害 " + damage);
-			h.check(Dungeon.hero.buff(Degrade.class) != null && Dungeon.hero.buff(Degrade.class).cooldown() == 30,
-					"30 回合降级");
-			h.check(debuffs() == 5, "五种不同腐化效果 " + debuffs());
+			for (Class<? extends Buff> type : java.util.Arrays.asList(Degrade.class, Blindness.class, Hex.class, Vertigo.class)) {
+				h.check(Dungeon.hero.buff(type) != null && Dungeon.hero.buff(type).cooldown() == 15,
+						"持续十五回合 " + type.getSimpleName());
+			}
 			h.check(Actor.findChar(Dungeon.hero.pos) == Dungeon.hero, "未腐化为友方单位");
 		});
 	}

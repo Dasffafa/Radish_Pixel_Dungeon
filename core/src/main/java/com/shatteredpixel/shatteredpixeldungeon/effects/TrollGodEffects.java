@@ -102,7 +102,7 @@ public final class TrollGodEffects {
 			if (part != null && part.sprite instanceof TrollGodSprite) {
 				((TrollGodSprite)part.sprite).invoke();
 			}
-			int source = TrollGodLevel.anchor(cast.slot);
+			int source = arena.anchor(cast.slot);
 			switch (cast.skill) {
 				case SLAM:
 					GameScene.effect(new Hand(cast, cast.center, cast.center));

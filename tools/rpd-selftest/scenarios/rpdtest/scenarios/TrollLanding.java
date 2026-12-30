@@ -22,8 +22,8 @@ public class TrollLanding implements Scenario {
 	public void run(H h) {
 		TrollArena.start(h);
 		h.world("暂停常规施法", TrollArena::hold);
-		h.examine(TrollArena.c(3,1));
-		h.check(h.findWindow(WndInfoMob.class) != null, "放大镜点部件左上角仍能查看左手");
+		h.examine(TrollArena.arena().anchor(1)-3);
+		h.check(h.findWindow(WndInfoMob.class) != null, "放大镜点部件左下角仍能查看左手");
 		h.closeWindows();
 		jump(h, new HeroicLeap());
 		jump(h, new LastPrayer());
@@ -58,8 +58,8 @@ public class TrollLanding implements Scenario {
 			Dungeon.hero.talents.get(3).put(Talent.BODY_SLAM, 4);
 		});
 		h.input("使用 " + ability.name(), () -> ability.use(armor, Dungeon.hero));
-		h.selectCell(TrollGodLevel.anchor(0));
-		h.check(h.heroPos() == TrollArena.c(8,5) && h.get(() -> Dungeon.level.passable[Dungeon.hero.pos]),
+		h.selectCell(TrollArena.arena().anchor(0));
+		h.check(h.heroPos() == TrollArena.c(9,1) && h.get(() -> Dungeon.level.passable[Dungeon.hero.pos]),
 				ability.name() + " 回退到部件外最近的空地 " + h.heroPos());
 	}
 }

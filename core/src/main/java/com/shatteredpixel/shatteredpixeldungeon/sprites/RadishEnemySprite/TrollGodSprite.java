@@ -1,6 +1,11 @@
 package com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.watabou.utils.PointF;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.TrollGod;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MobSprite;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TrollGodEffects;
@@ -49,6 +54,25 @@ public class TrollGodSprite extends MobSprite {
 
 	public static class Wind extends TrollGodSprite {
 		public Wind() { super(Assets.Sprites.DEMON_WIND, false); }
+	}
+
+	@Override
+	public void link(Char ch) {
+		if (ch instanceof TrollGod && Dungeon.level instanceof TrollGodLevel
+				&& ((TrollGodLevel)Dungeon.level).suspended()) {
+			scale.set(2f);
+			origin.set(0);
+		}
+		super.link(ch);
+		if (ch instanceof TrollGod) renderShadow = false;
+	}
+
+	@Override
+	public PointF worldToCamera(int cell) {
+		PointF p = super.worldToCamera(cell);
+		// 六格宽的部件中心在两个地格之间，锚点取右侧一格。
+		if (ch instanceof TrollGod && scale.x == 2f) p.x -= DungeonTilemap.SIZE/2f;
+		return p;
 	}
 
 	@Override

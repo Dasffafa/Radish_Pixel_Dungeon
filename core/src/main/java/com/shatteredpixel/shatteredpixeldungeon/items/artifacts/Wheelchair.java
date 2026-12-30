@@ -6,7 +6,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
@@ -311,14 +310,7 @@ public class Wheelchair extends Artifact {
 
                 // 使用 Ballistica 计算路径，防止穿墙跳跃
                 Ballistica route = new Ballistica(curUser.pos, target, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID);
-                int cell = route.collisionPos;
-
-                // 如果目标位置有角色，回退一格
-                int backTrace = route.dist - 1;
-                while (Actor.findChar(cell) != null && cell != curUser.pos && backTrace >= 0) {
-                    cell = route.path.get(backTrace);
-                    backTrace--;
-                }
+                int cell = route.landingCell();
 
                 // 如果最终位置就是当前位置，说明无法跳跃
                 if (cell == curUser.pos) {

@@ -41,42 +41,50 @@ public class TrollBrood implements Scenario {
 	@Override
 	public void run(H h) {
 		TrollArena.start(h);
-		h.world("每损失四百生命额外施放一次", () -> {
+		h.world("首次跌破每条血线立即产卵", () -> {
 			TrollArena.hold();
 			TrollArena.clock().time = Actor.now();
 			TrollGod body = TrollArena.arena().part(0);
 			int[] timers = Reflect.get(TrollArena.clock(), "cooldown");
 			Buff.affect(body, Barrier.class).setShield(50);
 			// 真实伤害会穿盾，此处用可被护盾吸收的魔法伤害。
-			body.damage(DamageInfo.of(449, DamageType.MAGICAL, Dungeon.hero, Dungeon.hero));
-			h.check(body.HP == 801 && TrollArena.pending().isEmpty(), "护盾吸收不计作损血");
-			hit(body, 401);
-			h.require(TrollArena.pending().size() == 2, "一击跨过两条产卵线");
+			body.damage(DamageInfo.of(349, DamageType.MAGICAL, Dungeon.hero, Dungeon.hero));
+			h.check(body.HP == 901 && count(true) == 0, "护盾吸收不计作损血");
+			hit(body, 301);
+			h.require(TrollArena.arena().broodStage() == 2 && count(true) == 10
+					&& TrollArena.pending().isEmpty(), "一击跨过两条产卵线，立即产卵两次");
 			Set<Integer> unique = new HashSet<>();
-			for (Cast cast : TrollArena.pending()) {
-				h.check(cast.skill == Skill.EGGS && cast.targets.length == 5, "初始每组五枚");
-				for (int cell : cast.targets) h.check(unique.add(cell) && Actor.findChar(cell) == null
-						&& Dungeon.level.passable[cell], "卵位空闲且不重复 " + cell);
+			for (Mob egg : Dungeon.level.mobs) if (egg instanceof DemonEgg) {
+				h.check(unique.add(egg.pos) && Actor.findChar(egg.pos) == egg && Dungeon.level.passable[egg.pos],
+						"卵位空闲且不重复 " + egg.pos);
 			}
+			body.HP = 1200;
+			hit(body, 600);
+			h.check(count(true) == 10, "回复生命后不重复触发已过的两条血线");
 			h.check(timers[0] == 1000, "额外产卵不占常规冷却");
 		});
-		h.frames(6);
-		h.screenshot("eggs-warn");
+		// 上面直接结算了伤害，在这里补上英雄发动攻击所用的一回合。
 		h.rest(1);
-		h.require(h.get(() -> count(true) == 10 && count(false) == 0), "十枚卵落地");
+		h.require(h.get(() -> count(true) == 10 && count(false) == 0), "攻击结束时十枚卵都在");
 		h.frames(8);
 		h.screenshot("eggs");
 		h.world("打破其中一枚", () -> {
 			for (Mob egg : Dungeon.level.mobs) if (egg instanceof DemonEgg) {
-				h.check(egg.HT == 35 && egg.defenseSkill == 0 && Char.hasProp(egg, Char.Property.DEMONIC),
-						"卵为恶魔，35 生命、零闪避");
+				h.check(egg.HT == 25 && egg.defenseSkill == 0 && Char.hasProp(egg, Char.Property.DEMONIC),
+						"卵为恶魔，25 生命、零闪避");
 				egg.die(Dungeon.hero);
 				break;
 			}
 		});
 		h.rest(1);
 		h.check(h.get(() -> count(true) == 9 && count(false) == 0), "第一回合尚未孵化");
+		h.world("已解锁阶段不降级", () -> TrollArena.arena().part(0).HP = 1200);
 		h.saveAndReload();
+		h.world("读档后仍记得血线", () -> {
+			h.check(TrollArena.arena().broodStage() == 2, "保存已到达的最深阶段");
+			hit(TrollArena.arena().part(0), 600);
+			h.check(count(true) == 9, "读档后不补发恶魔之卵");
+		});
 		h.rest(1);
 		h.world("破壳时机", () -> {
 			h.check(count(true) == 0 && count(false) == 9, "第二回合孵化，已打破的卵不再孵化");
@@ -88,7 +96,10 @@ public class TrollBrood implements Scenario {
 		});
 		h.frames(8);
 		h.screenshot("hatch");
-		h.world("清空孵化物", () -> {
+		h.world("第三次产卵与清理", () -> {
+			hit(TrollArena.arena().part(0), 300);
+			h.check(TrollArena.arena().broodStage() == 3 && count(true) == 5, "恰好四分之一生命时再触发一次");
+			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) if (m instanceof DemonEgg) m.banish();
 			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) if (DemonEgg.hatchling(m)) m.banish();
 		});
 		sewage(h);
@@ -112,6 +123,7 @@ public class TrollBrood implements Scenario {
 			Reflect.call(sewage, "act", new Class<?>[0]);
 			h.check(body.HP == old + 3 && body.buff(Ooze.class) == null, "恶魔每回合只回复三点");
 			h.check(rat.buff(Ooze.class) != null, "普通单位沾上淤泥");
+			h.check(a.map[rat.pos] == Terrain.WATER && a.canBuildAt(TrollArena.c(16,10)), "污水淹没地面，仍可搭建书架");
 			h.check(sewage.cur[shield] == 0 && sewage.cur[rat.pos+20] > 0, "书架阻气，空地扩散");
 			sewage.fullyClear();
 			hit(a.part(1), 600);

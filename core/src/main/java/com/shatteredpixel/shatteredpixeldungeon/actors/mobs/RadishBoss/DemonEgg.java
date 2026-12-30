@@ -15,11 +15,16 @@ import com.watabou.utils.Random;
 /** 恶魔卵只占一格。孵化属于替换单位，不发经验或击杀奖励。 */
 public class DemonEgg extends Mob {
 
+	// 古神幼虫、恶魔撕裂者、魅魔、蝎子、邪恶之眼。每行是一个血量阶段的相对权重。
+	private static final float[][] HATCH_WEIGHTS = {
+			{5, 1, 0, 0, 0}, {4, 1, 1, 0, 0}, {2, 1, 1, 0, 0}, {1, 1, 1, 1, 1}
+	};
+
 	private int turns = 2;
 
 	{
 		spriteClass = TrollGodSprite.Egg.class;
-		HP = HT = 35;
+		HP = HT = 25;
 		defenseSkill = EXP = 0;
 		maxLvl = -2;
 		state = PASSIVE;
@@ -39,11 +44,13 @@ public class DemonEgg extends Mob {
 		}
 
 		Mob demon;
-		switch (Random.Int(4)) {
-			case 0: demon = new YogDzewa.YogRipper(); break;
-			case 1: demon = new YogDzewa.YogEye(); break;
+		int stage = ((TrollGodLevel)Dungeon.level).broodStage();
+		switch (Random.chances(HATCH_WEIGHTS[stage])) {
+			case 0: demon = new YogDzewa.Larva(); break;
+			case 1: demon = new YogDzewa.YogRipper(); break;
 			case 2: demon = new Seductress(); break;
-			default: demon = new YogDzewa.YogScorpio(); break;
+			case 3: demon = new YogDzewa.YogScorpio(); break;
+			default: demon = new YogDzewa.YogEye(); break;
 		}
 		int cell = pos;
 		banish();
@@ -64,7 +71,7 @@ public class DemonEgg extends Mob {
 	}
 
 	public static boolean hatchling(Mob m) {
-		return m instanceof YogDzewa.YogRipper || m instanceof YogDzewa.YogEye
+		return m instanceof YogDzewa.Larva || m instanceof YogDzewa.YogRipper || m instanceof YogDzewa.YogEye
 				|| m instanceof Seductress || m instanceof YogDzewa.YogScorpio;
 	}
 
@@ -77,6 +84,10 @@ public class DemonEgg extends Mob {
 	@Override
 	public void restoreFromBundle(Bundle b) {
 		super.restoreFromBundle(b);
+		if (HT == 35) {
+			HT = 25;
+			HP = Math.min(HP, HT);
+		}
 		if (b.contains("hatch_in")) turns = b.getInt("hatch_in");
 	}
 }

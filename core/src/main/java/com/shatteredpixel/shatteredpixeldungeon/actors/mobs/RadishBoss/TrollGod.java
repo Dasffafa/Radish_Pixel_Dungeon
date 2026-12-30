@@ -28,6 +28,7 @@ public class TrollGod extends Mob {
 		properties.add(Property.BOSS);
 		properties.add(Property.STATIC);
 		properties.add(Property.IMMOVABLE);
+		flying = true;
 		properties.add(Property.DEMONIC);
 	}
 
@@ -92,7 +93,7 @@ public class TrollGod extends Mob {
 		if (hit.hpDamage > 0 && Dungeon.level instanceof TrollGodLevel) {
 			LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
 			if (lock != null) lock.addTime(hit.hpDamage * (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 0.5f : 1f));
-			if (slot() == TrollGodLevel.BODY) ((TrollGodLevel) Dungeon.level).wounded(hit.hpDamage);
+			if (slot() == TrollGodLevel.BODY) ((TrollGodLevel) Dungeon.level).wounded(this);
 			if (isAlive() && HP*2 <= HT) BossHealthBar.bleed(this, true);
 		}
 		return hit;

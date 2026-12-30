@@ -148,7 +148,9 @@ public class CellSelector extends ScrollArea {
 	private float zoom( float value ) {
 
 		value = GameMath.gate( PixelScene.minZoom, value, PixelScene.maxZoom );
-		boolean localZoom = GameScene.trollZoom() > 0;
+		float overview = GameScene.trollZoom();
+		boolean localZoom = overview > 0;
+		if (localZoom && value == PixelScene.minZoom) value = Math.min(value, overview);
 		if (!localZoom) SPDSettings.zoom((int) (value - PixelScene.defaultZoom));
 		camera.zoom( value );
 		if (localZoom) GameScene.updateCameraFollow();

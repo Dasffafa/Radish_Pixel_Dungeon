@@ -59,7 +59,7 @@ public class TrollFinish implements Scenario {
 					TrollGod part = a.part(slot);
 					TrollBrood.hit(part, 2000);
 					h.check(!part.isAlive() && a.part(slot) == null && a.partAnchor(part.pos) == -1
-							&& a.passable[part.pos-1-4*a.width()], "仅解放已毁部件的十五格");
+							&& !a.passable[part.pos-1-4*a.width()] && !a.avoid[part.pos], "已毁部件不再被选中，场外仍不可通行");
 					h.check(a.locked && a.map[a.exit()] != Terrain.EXIT && Statistics.bossScores[4] == before,
 							"余下部件存活时不能通关或提前计分");
 					h.check(BossHealthBar.getBossCount() == 3-lost, "剩余血条 " + (3-lost));

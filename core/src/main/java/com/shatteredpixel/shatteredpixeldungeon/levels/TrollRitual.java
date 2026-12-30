@@ -6,10 +6,15 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Sewage;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hex;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vulnerable;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DemonEgg;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DemonWind;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.TrollGod;
@@ -17,7 +22,6 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TrollGodEffects;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorruption;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -68,7 +72,7 @@ public class TrollRitual extends Actor {
 	private final ArrayList<Cast> pending = new ArrayList<>();
 	private int[] cooldown = {2, 1, 4};
 	private int[] last = {-1, -1, -1};
-	private int injury;
+	private int broodStage;
 	private volatile int awayMask;
 
 	{
@@ -94,12 +98,35 @@ public class TrollRitual extends Actor {
 		}
 	}
 
-	void wounded(TrollGodLevel arena, int lost) {
-		injury += lost;
-		while (injury >= 400) {
-			injury -= 400;
-			prepare(arena, TrollGodLevel.BODY, Skill.EGGS);
+	// 按身躯损失的整段生命计数。治疗不回退，卵在孵化时读取已解锁的最高阶段。
+	int broodStage() {
+		return broodStage;
+	}
+
+	private int stageFor(TrollGod body) {
+		if (body == null || body.HP <= 0) return 3;
+		return (int)Math.max(0, (body.HT - body.HP) * 4L / body.HT);
+	}
+
+	void resume(TrollGodLevel arena) {
+		// 老存档只记录距下次触发的伤害量。按当前生命接续，不在读档时补放。
+		if (broodStage < 0) broodStage = stageFor(arena.part(TrollGodLevel.BODY));
+	}
+
+	void wounded(TrollGodLevel arena, TrollGod body) {
+		int stage = stageFor(body);
+		while (broodStage < stage) {
+			broodStage++;
+			Cast extra = new Cast();
+			extra.slot = TrollGodLevel.BODY;
+			extra.skill = Skill.EGGS;
+			extra.targets = eggCells(arena);
+			release(arena, extra);
 		}
+	}
+
+	private int[] eggCells(TrollGodLevel arena) {
+		return randomTargets(arena, 5*(phase(arena)+1));
 	}
 
 	private int phase(TrollGodLevel arena) {
@@ -169,35 +196,35 @@ public class TrollRitual extends Actor {
 		cast.skill = skill;
 		cast.slot = slot;
 		cast.center = Dungeon.hero.pos;
-		cast.turns = skill == Skill.SLAM ? 3 : 1;
-		int w = arena.width(), h = arena.height();
+		cast.turns = skill == Skill.SLAM ? 3 : (skill == Skill.PUNCH || skill == Skill.BEAM) ? 2 : 1;
+		int w = arena.width(), h = arena.height(), top = arena.fieldTop();
 		switch (skill) {
 			case SLAM:
 				cast.targets = new int[]{cast.center};
 				break;
 			case PUNCH:
 				cast.step = Random.Int(2) == 0 ? w : slot == TrollGodLevel.LEFT ? 1 : -1;
-				cast.targets = lanes(cast.center, cast.step, w, h);
+				cast.targets = lanes(cast.center, cast.step, w, h, top);
 				break;
 			case BEAM:
 				cast.step = w;
-				cast.targets = new int[w-2];
-				for (int x = 1; x < w-1; x++) cast.targets[x-1] = 2*w + x;
+				cast.targets = new int[w-4];
+				for (int x = 2; x < w-2; x++) cast.targets[x-2] = top*w + x;
 				break;
 			case WIND:
 				cast.step = Random.Int(2) == 0 ? w : 1;
 				ArrayList<Integer> starts = new ArrayList<>();
 				if (cast.step == w) {
-					for (int x = 1; x < w-1; x++) starts.add(w+x);
+					for (int x = 1; x < w-1; x++) starts.add(top*w+x);
 				} else {
-					for (int y = 1; y < h-1; y++) starts.add(y*w+1);
+					for (int y = top; y < h-1; y++) starts.add(y*w+1);
 				}
 				Random.shuffle(starts);
 				cast.targets = new int[6];
 				for (int i = 0; i < 6; i++) cast.targets[i] = starts.get(i);
 				break;
 			case EGGS:
-				cast.targets = randomTargets(arena, 5*(phase(arena)+1));
+				cast.targets = eggCells(arena);
 				break;
 			case SEWAGE:
 				cast.targets = randomTargets(arena, 3);
@@ -205,6 +232,12 @@ public class TrollRitual extends Actor {
 		}
 		if (cast.targets.length == 0) return;
 		enqueue(cast);
+		// 多个部件同时蓄力时只延长易伤，不叠加倍率，也不缩短玩家施加的易伤。
+		for (int k = 0; k < 3; k++) {
+			if (k == slot) continue;
+			TrollGod part = arena.part(k);
+			if (part != null) Buff.prolong(part, Vulnerable.class, cast.turns);
+		}
 		String key = skill.name().toLowerCase(Locale.ROOT);
 		if (skill == Skill.PUNCH || skill == Skill.WIND) {
 			key += cast.step == w ? "_down" : cast.step == 1 ? "_right" : "_left";
@@ -225,13 +258,13 @@ public class TrollRitual extends Actor {
 		if (cast.slot != TrollGodLevel.BODY) awayMask |= 1 << cast.slot;
 	}
 
-	private static int[] lanes(int center, int step, int w, int h) {
+	private static int[] lanes(int center, int step, int w, int h, int top) {
 		int axis = step == w ? center%w : center/w;
 		int limit = step == w ? w-2 : h-2;
-		int first = Math.max(1, Math.min(limit-4, axis-2));
+		int first = Math.max(step == w ? 1 : top, Math.min(limit-4, axis-2));
 		int[] starts = new int[5];
 		for (int i = 0; i < 5; i++) {
-			starts[i] = step == w ? w+first+i : (first+i)*w + (step == 1 ? 1 : w-2);
+			starts[i] = step == w ? top*w+first+i : (first+i)*w + (step == 1 ? 1 : w-2);
 		}
 		return starts;
 	}
@@ -278,7 +311,7 @@ public class TrollRitual extends Actor {
 			case SLAM:
 				int x = cast.center%level.width(), y = cast.center/level.width();
 				for (int i = Math.max(1, x-2); i <= Math.min(level.width()-2, x+2); i++) {
-					for (int j = Math.max(1, y-2); j <= Math.min(level.height()-2, y+2); j++) {
+					for (int j = Math.max(level.fieldTop(), y-2); j <= Math.min(level.height()-2, y+2); j++) {
 						result.add(j*level.width()+i);
 					}
 				}
@@ -347,9 +380,11 @@ public class TrollRitual extends Actor {
 			return;
 		}
 		if (beam) {
-			if (target == Dungeon.hero && target.buff(MagicImmune.class) == null) {
-				Buff.prolong(target, Degrade.class, 30);
-				for (int i = 0; i < 5; i++) WandOfCorruption.debuffHero(Dungeon.hero, 3);
+			if (target.buff(MagicImmune.class) == null) {
+				Buff.prolong(target, Degrade.class, 15);
+				Buff.prolong(target, Blindness.class, 15);
+				Buff.prolong(target, Hex.class, 15);
+				Buff.prolong(target, Vertigo.class, 15);
 			}
 			return;
 		}
@@ -358,7 +393,11 @@ public class TrollRitual extends Actor {
 		if (cast.skill == Skill.PUNCH) {
 			int to = push(arena, target, cast.step, arena.width());
 			if (to != from) Actor.add(new Pushing(target, from, to));
-			if (target.isAlive()) Buff.prolong(target, Paralysis.class, 3);
+			if (target.isAlive()) {
+				Buff.prolong(target, Paralysis.class, 1);
+				Buff.prolong(target, Weakness.class, 15);
+				Buff.prolong(target, Vulnerable.class, 15);
+			}
 		} else {
 			int w = arena.width();
 			int dx = Integer.compare(from%w, cast.center%w);
@@ -441,7 +480,7 @@ public class TrollRitual extends Actor {
 		super.storeInBundle(b);
 		b.put("cooldown", cooldown);
 		b.put("last", last);
-		b.put("injury", injury);
+		b.put("brood_stage", broodStage);
 		b.put("pending", pending);
 	}
 
@@ -450,7 +489,7 @@ public class TrollRitual extends Actor {
 		super.restoreFromBundle(b);
 		if (b.contains("cooldown")) cooldown = b.getIntArray("cooldown");
 		if (b.contains("last")) last = b.getIntArray("last");
-		injury = b.getInt("injury");
+		broodStage = b.contains("brood_stage") ? b.getInt("brood_stage") : -1;
 		pending.clear();
 		awayMask = 0;
 		for (Bundlable item : b.getCollection("pending")) {

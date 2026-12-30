@@ -1032,9 +1032,13 @@ public class GameScene extends PixelScene {
 	static float trollZoom() {
 		if (!(Dungeon.level instanceof TrollGodLevel) || Game.width >= Game.height) return 0;
 		int tile = DungeonTilemap.SIZE;
-		int fit = Math.min(Game.width / ((TrollGodLevel.WIDTH-2)*tile),
-				(int)((Game.height-96*uiCamera.zoom) / ((TrollGodLevel.HEIGHT-2)*tile)));
-		return Math.max(minZoom, fit);
+		TrollGodLevel arena = (TrollGodLevel) Dungeon.level;
+		int margin = arena.suspended() ? 112 : 96;
+		int pixels = Math.min(Game.width/(arena.width()-2),
+				(int)((Game.height-margin*uiCamera.zoom)/(arena.height()-2)));
+		// 新场地较高。小屏连一倍都放不下时仍按整数像素对齐每格，防止主角落到工具栏下。
+		if (arena.suspended() && pixels < tile) return Math.max(9, pixels)/(float)tile;
+		return Math.max(minZoom, pixels / tile);
 	}
 
 	static void updateCameraFollow() {

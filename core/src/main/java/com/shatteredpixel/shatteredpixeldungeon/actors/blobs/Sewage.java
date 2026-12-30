@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.blobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -16,6 +17,15 @@ public class Sewage extends Blob {
 	@Override
 	protected void evolve() {
 		super.evolve();
+		for (int x = area.left; x < area.right; x++) {
+			for (int y = area.top; y < area.bottom; y++) {
+				int cell = x + y*Dungeon.level.width();
+				if (cur[cell] > 0) {
+					Dungeon.level.setCellToWater(true, cell);
+					Fire.extinguish(cell);
+				}
+			}
+		}
 		for (Char target : Actor.chars()) {
 			if (!target.isAlive() || target.pos < 0 || target.pos >= cur.length || cur[target.pos] == 0) continue;
 			if (target instanceof DemonWind) continue;

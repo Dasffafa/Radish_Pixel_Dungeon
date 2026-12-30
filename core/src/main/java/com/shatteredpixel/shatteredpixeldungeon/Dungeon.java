@@ -1224,6 +1224,9 @@ public class Dungeon {
 		
 		level.updateFieldOfView(hero, level.heroFOV);
 
+		// 悬在场外的巨魔神比正常视野高，靠近、离开和遮挡时需同时刷新整个部件。
+		if (level instanceof TrollGodLevel && ((TrollGodLevel) level).suspended()) dist = level.height();
+
 		int x = hero.pos % level.width();
 		int y = hero.pos / level.width();
 	

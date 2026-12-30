@@ -37,6 +37,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -98,6 +99,11 @@ public class WarpBeacon extends ArmorAbility {
 					if (index == 0){
 
 						boolean sameFloor = tracker.onCurrentFloor();
+						// 旧巨魔神战场复活后会重新生成，原信标坐标可能已移至场外。
+						if (sameFloor && TrollGodLevel.outsideField(Dungeon.level, tracker.pos)) {
+							GLog.w(Messages.get(WarpBeacon.class, "invalid_beacon"));
+							return;
+						}
 						if (!sameFloor && !hero.hasTalent(Talent.LONGRANGE_WARP)){
 							GLog.w( Messages.get(WarpBeacon.class, "depths") );
 							return;
@@ -146,6 +152,7 @@ public class WarpBeacon extends ArmorAbility {
 									ArrayList<Integer> candidates = new ArrayList<>();
 									for (int n : PathFinder.NEIGHBOURS8) {
 										int cell = tracker.pos + n;
+										if (TrollGodLevel.outsideField(Dungeon.level, cell)) continue;
 										if (toPush == hero && !hero.flying && Dungeon.level.pit[cell]) continue;
 										if (!Dungeon.level.solid[cell] && Actor.findChar( cell ) == null
 												&& (!Char.hasProp(toPush, Char.Property.LARGE) || Dungeon.level.openSpace[cell])) {

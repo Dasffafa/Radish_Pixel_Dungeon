@@ -69,7 +69,8 @@ public class DemonWind extends Mob {
 			if (!entering) banish();
 			return;
 		}
-		int length = Math.abs(step) == 1 ? Dungeon.level.width()-2 : Dungeon.level.height()-2;
+		int length = Math.abs(step) == 1 ? Dungeon.level.width()-2
+				: Dungeon.level.height()-1-((TrollGodLevel)Dungeon.level).fieldTop();
 		int last = 2*(length-1);
 		if (++index > last) {
 			if (!entering) banish();
