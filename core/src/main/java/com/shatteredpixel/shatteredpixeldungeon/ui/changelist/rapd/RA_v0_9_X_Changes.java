@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_59_Changes(changeInfos);
         add_v09_58_Changes(changeInfos);
         add_v09_57_Changes(changeInfos);
         add_v09_56_Changes(changeInfos);
@@ -79,6 +80,48 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_59_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.59", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        changes = group(changeInfos, "rpd0959_work");
+        entry(changes, new ItemSprite(ItemSpriteSheet.MULTITOOL), "rpd0959_knife", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.PULSE), "rpd0959_pulse", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.METAL_PART), "rpd0959_parts", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.RATION), "rpd0959_meal", 2);
+
+        changes = group(changeInfos, "rpd0959_heroes");
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_SUNGRASS), "rpd0959_plant", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_EARTHROOT), "rpd0959_oak", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SPIRIT_ARROW), "rpd0959_spirits", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CARD_SPIN), "rpd0959_spin", 1);
+
+        changes = group(changeInfos, "rpd0959_battle");
+        entry(changes, new ItemSprite(ItemSpriteSheet.MECHANICAL_FRAGMENT), "rpd0959_titan", 3);
+        entry(changes, new ItemSprite(ItemSpriteSheet.WAND_FROST), "rpd0959_ice", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.BREW_AQUA), "rpd0959_marsh", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ROUND_SHIELD), "rpd0959_recovery", 2);
+
+        changes = group(changeInfos, "rpd0959_gear");
+        entry(changes, new ItemSprite(ItemSpriteSheet.FLASH_CRYSTAL), "rpd0959_crack", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARMOR_PLATE), "rpd0959_crown", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.BONE_SPEAR), "rpd0959_spear", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.BOMB), "rpd0959_blast", 2);
+
+        changes = group(changeInfos, "rpd0959_field");
+        entry(changes, new ItemSprite(ItemSpriteSheet.SPACE_FRAGMENT), "rpd0959_rift", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_STORMVINE), "rpd0959_roots", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.AMULET), "rpd0959_ascent", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.POTION_TURQUOISE), "rpd0959_clean", 1);
+
+        changes = group(changeInfos, "rpd0959_reading");
+        entry(changes, new ItemSprite(ItemSpriteSheet.MOSSY_CLUMP), "rpd0959_floor", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.TRAP_MECHANISM), "rpd0959_pickup", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CROSSBOW), "rpd0959_readout", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.GUIDE_PAGE), "rpd0959_credit", 1);
     }
 
     public static void add_v09_58_Changes(ArrayList<ChangeInfo> changeInfos) {
