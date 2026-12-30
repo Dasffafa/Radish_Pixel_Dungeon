@@ -56,7 +56,7 @@ public class CrocodileWarning extends Gizmo {
 		boolean active = level.warningActive();
 		if (active != showing) {
 			showing = active;
-			if (active) log.holdWarning(Messages.get(SewerCrocodile.class, "unseen"), 8);
+			if (active) log.holdWarning(Messages.get(SewerCrocodile.class, "unseen"));
 			else log.releaseWarning();
 		}
 		if (remind) {

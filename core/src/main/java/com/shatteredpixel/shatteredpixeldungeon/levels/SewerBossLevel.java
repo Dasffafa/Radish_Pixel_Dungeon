@@ -103,6 +103,8 @@ public class SewerBossLevel extends SewerLevel {
 		@Override
 		public void occupyCell(Char ch) {
 			super.occupyCell(ch);
+			CrocodileAmbush dive = ambush;
+			if (dive != null && this == Dungeon.level) dive.observeStep(this, ch);
 			if (lair == null || this != Dungeon.level || ch != Dungeon.hero || ch.flying || !ch.isAlive()) return;
 			boolean onNest = false;
 			boolean dry = true;

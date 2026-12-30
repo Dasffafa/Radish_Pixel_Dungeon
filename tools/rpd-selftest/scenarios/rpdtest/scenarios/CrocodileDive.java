@@ -106,7 +106,12 @@ public class CrocodileDive implements Scenario {
 			h.check(Dungeon.hero.HP < 1000 && Dungeon.hero.rooted, "无视普通高闪避并缠绕");
 			Roots roots = Dungeon.hero.buff(Roots.class);
 			h.check(roots != null && roots.cooldown() == 1, "缠绕两回合");
-			h.check(boss.attackSkill(Dungeon.hero) == 14, "下一击恢复正常命中");
+			h.check(boss.attackSkill(Dungeon.hero) == 15, "下一击恢复正常命中");
+			h.check(boss.baseStats()[0].equals("3-9"), "缠绕目标只增加一点水中伤害");
+			for (int i = 0; i < 30; i++) {
+				int rolled = boss.damageRoll();
+				h.require(rolled >= 3 && rolled <= 9, "缠绕后攻击伤害范围");
+			}
 		});
 		h.screenshot("bite");
 		advance(h, 1);

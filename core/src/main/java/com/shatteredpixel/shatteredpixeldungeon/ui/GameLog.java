@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.RenderedText;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.Signal;
 
@@ -40,6 +41,9 @@ public class GameLog extends Component implements Signal.Listener<String> {
 	private RenderedTextBlock lastEntry;
 	private int lastColor;
 	private RenderedTextBlock warning;
+	private static final int[] ALERT_COLORS = {
+			0xFF5656, 0xFFD45A, 0xFF5656, 0x60E6FF, 0xFF5656, 0x85FF85, 0xFF5656, 0xD1A0FF
+	};
 
 	private static ArrayList<Entry> entries = new ArrayList<>();
 
@@ -146,7 +150,7 @@ public class GameLog extends Component implements Signal.Listener<String> {
 	}
 
 	// 日志只存一条原文，展开状态由当前场景控制，不把重复文本带进其他楼层。
-	synchronized void holdWarning(String text, int count) {
+	synchronized void holdWarning(String text) {
 		if (warning != null) return;
 		for (int i = entries.size() - 1; i >= 0; i--) {
 			if (entries.get(i).warning) {
@@ -163,7 +167,7 @@ public class GameLog extends Component implements Signal.Listener<String> {
 		}
 		lastEntry = null;
 		StringBuilder full = new StringBuilder(text);
-		for (int i = 1; i < count; i++) full.append(' ').append(text);
+		for (int i = 1; i < ALERT_COLORS.length; i++) full.append(' ').append(text);
 		warning.text(full.toString());
 		layout();
 	}
@@ -175,6 +179,7 @@ public class GameLog extends Component implements Signal.Listener<String> {
 			Entry entry = entries.get(index);
 			entry.warning = false;
 			warning.text(entry.text);
+			warning = null;
 			layout();
 		}
 		warning = null;
@@ -196,6 +201,14 @@ public class GameLog extends Component implements Signal.Listener<String> {
 		for (int i=length-1; i >= 0; i--) {
 			RenderedTextBlock entry = (RenderedTextBlock)members.get( i );
 			entry.maxWidth((int)width);
+			// 改变宽度会重建文字，按每组实际绘制的字词着色，忽略空格和换行。
+			if (entry == warning) {
+				int perLine = entry.length / ALERT_COLORS.length;
+				int wordIndex = 0;
+				if (perLine > 0) for (RenderedText word : entry.words) {
+					if (word.parent == entry) word.hardlight(ALERT_COLORS[Math.min(wordIndex++ / perLine, ALERT_COLORS.length-1)]);
+				}
+			}
 			entry.setPos(x, pos-entry.height());
 			pos -= entry.height()+2;
 		}

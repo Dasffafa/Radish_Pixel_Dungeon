@@ -99,12 +99,12 @@ public class CrocodilePause implements Scenario {
 		int near = resetPool(h);
 		SewerCrocodile melee = h.get(() -> find(SewerCrocodile.class));
 		move(h, melee.pos + near);
-		h.world("近战行动前受到重击", () -> {
+		h.world("近战行动前受到轻伤", () -> {
 			melee.time = Actor.now();
-			melee.damage(DamageInfo.trueDamage(18));
+			melee.damage(DamageInfo.trueDamage(1));
 		});
 		pause(h, melee, true);
-		h.check(h.get(() -> find(SewerCrocodile.class).buff(Terror.class) != null), "普通挥击暂停后按原计划结算恐惧");
+		h.check(h.get(() -> find(SewerCrocodile.class).buff(Terror.class) == null), "普通挥击暂停后不凭空产生恐惧");
 		h.world("结束近战", () -> hit(find(SewerCrocodile.class), 500));
 
 		h.world("指定鳄鱼曲目", () -> DungeonMusic.Theme.CROCODILE.choose(DungeonMusic.SECOND));

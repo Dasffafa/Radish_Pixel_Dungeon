@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
@@ -69,6 +70,9 @@ public class Terror extends FlavourBuff {
 
 	@Override
 	public String desc() {
+		if (target instanceof SewerCrocodile && ((SewerCrocodile) target).brief(this)) {
+			return Messages.get(target, "brief_fear");
+		}
 		return target instanceof Hero ? Messages.get(this, "desc_hero", dispTurns()) : super.desc();
 	}
 

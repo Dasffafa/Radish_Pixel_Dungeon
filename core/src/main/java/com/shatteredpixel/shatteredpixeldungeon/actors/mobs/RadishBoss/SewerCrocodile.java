@@ -12,6 +12,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Ooze;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RangedReaction;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.effects.ImpactBurst;
@@ -41,12 +42,17 @@ public class SewerCrocodile extends RegionBoss {
 
 	private boolean submerged;
 	private boolean ambushing;
+	private Char striking;
 	private boolean greeting;
 	private boolean surfacing;
 	private boolean stayedInWater;
 	private int diveCooldown;
-	private int pendingFear;
-	private int fearAfterAction;
+	private int legacyFear;
+	private boolean warned;
+	private int briefFear;
+	private boolean fled;
+
+	public static class FearCooldown extends FlavourBuff {}
 	// 每次获得恐惧时蓄好一次水爆。恐惧结束不消耗，读档也不能重新蓄好。
 	private boolean canWeep;
 	private boolean tears;
@@ -59,22 +65,40 @@ public class SewerCrocodile extends RegionBoss {
 
 	@Override
 	public String[] baseStats() {
-		return inWater() ? new String[]{"3-10", "2-6", "14"} : new String[]{"2-8", "1-4", "12"};
+		return inWater() ? new String[]{rootedPrey() ? "3-9" : "4-11", "3-7", "15"} : new String[]{"2-8", "1-4", "12"};
 	}
 
 	@Override
 	public int attackSkill(Char target) {
-		return ambushing && target == enemy ? INFINITE_ACCURACY : inWater() ? 14 : 12;
+		return ambushing && target == enemy ? INFINITE_ACCURACY : inWater() ? 15 : 12;
+	}
+
+	@Override
+	public int baseEvasion() {
+		return super.baseEvasion() + (inWater() ? 2 : 0);
+	}
+
+	@Override
+	public int defenseSkill(Char attacker) {
+		int defense = super.defenseSkill(attacker);
+		return defense > 0 && inWater() ? defense + 2 : defense;
+	}
+
+	private boolean rootedPrey() {
+		Char victim = striking == null ? enemy : striking;
+		return !ambushing && victim != null && victim.rooted;
 	}
 
 	@Override
 	public int damageRoll() {
-		return inWater() ? combatRoll(ambushing ? 5 : 3, 10) : combatRoll(ambushing ? 4 : 2, 8);
+		if (!inWater()) return combatRoll(ambushing ? 3 : 2, 8);
+		if (rootedPrey()) return combatRoll(3, 9);
+		return combatRoll(ambushing ? 5 : 4, 11);
 	}
 
 	@Override
 	public int drRoll() {
-		return super.drRoll() + (inWater() ? combatRoll(2, 6) : combatRoll(1, 4));
+		return super.drRoll() + (inWater() ? combatRoll(3, 7) : combatRoll(1, 4));
 	}
 
 	private boolean valid(Char prey) {
@@ -238,10 +262,16 @@ public class SewerCrocodile extends RegionBoss {
 
 	@Override
 	protected boolean actAfterTerrain() {
-		// 普通近战动画中暂停时，本次攻击结束后要结算的恐惧已经从队列取出。
-		if (fearAfterAction == 0) {
-			fearAfterAction = pendingFear;
-			pendingFear = 0;
+		// 旧档在受击到挥击回调之间可能仍有一次未结算的恐惧。
+		if (legacyFear != 0) {
+			startle(legacyFear);
+			legacyFear = 0;
+		}
+		// 英雄先行动，仍能查看刚才的恐惧；轮到鳄鱼时不能再逃第二步。
+		Terror terror = buff(Terror.class);
+		if (terror != null && brief(terror) && paralysed == 0) {
+			if (fled) terror.detach();
+			else fled = true;
 		}
 		if (paralysed > 0) return super.actAfterTerrain();
 
@@ -361,7 +391,7 @@ public class SewerCrocodile extends RegionBoss {
 			}
 			if (before - HP >= 18 || before >= 90 && HP < 90 || before >= 60 && HP < 60 || before >= 30 && HP < 30) {
 				Char source = info.getAttacker();
-				pendingFear = source != null ? source.id() : valid(enemy) ? enemy.id() : Dungeon.hero.id();
+				startle(source != null ? source.id() : valid(enemy) ? enemy.id() : Dungeon.hero.id());
 			}
 		}
 		if (evade) tryDive(valid(enemy) ? enemy : attacker, true);
@@ -376,31 +406,38 @@ public class SewerCrocodile extends RegionBoss {
 			canWeep = true;
 			if (sprite != null && isAlive()) {
 				Dungeon.hero.interrupt();
-				GLog.w(Messages.get(this, "afraid"));
+				GLog.w(Messages.get(this, warned ? "afraid" : "first_fear"));
+				warned = true;
 			}
 		}
 		return true;
 	}
 
-	@Override
-	protected void spend(float time) {
-		super.spend(time);
-		// 动画攻击在回调时才花费回合。仅结算本行动开始前已达到的阈值。
-		if (fearAfterAction != 0 && isCurrentActor()) {
-			int source = fearAfterAction;
-			fearAfterAction = 0;
-			if (!frightened() && isAlive()) {
-				Buff.affect(this, Terror.class, TICK).object = source;
-				if (frightened()) Sample.INSTANCE.play(Assets.Sounds.READ);
-			}
-		}
+	private void startle(int source) {
+		if (tears || crying || frightened() || buff(FearCooldown.class) != null) return;
+		Terror fear = Buff.affect(this, Terror.class, TICK);
+		if (buff(Terror.class) != fear) return;
+		fear.object = source;
+		briefFear = fear.id();
+		fled = false;
+		Buff.affect(this, FearCooldown.class, 4f);
+		Sample.INSTANCE.play(Assets.Sounds.READ);
+	}
+
+	public boolean brief(Terror fear) {
+		FearCooldown delay = buff(FearCooldown.class);
+		// 外部追加的恐惧保留原有时长和描述。
+		return fear.id() == briefFear && delay != null && fear.cooldown() <= delay.cooldown() - 3f + 0.001f;
 	}
 
 	@Override
 	public boolean attack(Char victim, float dmgMulti, float dmgBonus, float accMulti) {
+		Char previous = striking;
+		striking = victim;
 		try {
 			return super.attack(victim, dmgMulti, dmgBonus, accMulti);
 		} finally {
+			striking = previous;
 			ambushing = false;
 		}
 	}
@@ -436,8 +473,12 @@ public class SewerCrocodile extends RegionBoss {
 		if (diveCooldown > 0) bundle.put("dive_delay", diveCooldown);
 		bundle.put("can_weep", canWeep);
 		if (tears) bundle.put("tears", true);
-		if (pendingFear != 0) bundle.put("fear", pendingFear);
-		if (fearAfterAction != 0) bundle.put("fear_after", fearAfterAction);
+		if (legacyFear != 0) bundle.put("fear", legacyFear);
+		if (warned) bundle.put("warned_fear", true);
+		if (briefFear != 0 && buff(Terror.class) != null) {
+			bundle.put("brief_fear", briefFear);
+			bundle.put("fled", fled);
+		}
 		if (surfacing) bundle.put("surfacing", true);
 		if (greeting) bundle.put("greeting", true);
 		if (hole >= 0) bundle.put("hole", hole);
@@ -452,8 +493,11 @@ public class SewerCrocodile extends RegionBoss {
 		stayedInWater = bundle.getBoolean("stayed");
 		diveCooldown = bundle.getInt("dive_delay");
 		tears = bundle.getBoolean("tears");
-		pendingFear = bundle.getInt("fear");
-		fearAfterAction = bundle.getInt("fear_after");
+		legacyFear = bundle.getInt("fear_after");
+		if (legacyFear == 0) legacyFear = bundle.getInt("fear");
+		briefFear = bundle.getInt("brief_fear");
+		fled = bundle.getBoolean("fled");
+		warned = bundle.getBoolean("warned_fear") || frightened() || tears || bundle.getBoolean("can_weep");
 		surfacing = bundle.getBoolean("surfacing");
 		greeting = bundle.getBoolean("greeting");
 		hole = bundle.contains("hole") ? bundle.getInt("hole") : -1;

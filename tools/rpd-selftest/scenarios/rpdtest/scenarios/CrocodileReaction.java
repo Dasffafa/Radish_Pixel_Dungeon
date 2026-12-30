@@ -74,6 +74,29 @@ public class CrocodileReaction implements Scenario {
 			hit(resumed, 500);
 		});
 
+		int toward = resetPool(h);
+		SewerCrocodile tracking = h.get(() -> find(SewerCrocodile.class));
+		int remembered = tracking.pos + toward - w;
+		h.world("远程诱潜", () -> {
+			Level.set(tracking.pos, Terrain.WATER);
+			Level.set(tracking.pos + 3*toward, Terrain.EMPTY);
+			Level.set(tracking.pos + 4*toward, Terrain.EMPTY);
+			hit(tracking, 1);
+			h.require(hidden(), "岸上的目标触发潜水");
+		});
+		advance(h, 1);
+		move(h, remembered);
+		h.world("轮到鳄鱼前短暂停在岸边", () -> Dungeon.level.occupyCell(Dungeon.hero));
+		move(h, tracking.pos + 5*toward);
+		h.saveAndReload();
+		advance(h, 1);
+		h.world("远离水面后掘坑", () -> {
+			SewerCrocodile surfaced = find(SewerCrocodile.class);
+			h.check(surfaced.pos == remembered && Dungeon.level.water[remembered],
+					"挖开读档前最后看到目标的岸边，不追踪远处的目标");
+			hit(surfaced, 500);
+		});
+
 		int dir = resetPool(h);
 		SewerCrocodile second = h.get(() -> find(SewerCrocodile.class));
 		int bank = second.pos + 4*dir;

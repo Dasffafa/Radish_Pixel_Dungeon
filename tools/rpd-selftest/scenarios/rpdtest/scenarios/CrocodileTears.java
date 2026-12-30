@@ -41,12 +41,11 @@ public class CrocodileTears implements Scenario {
 		h.check(h.get(() -> initial.HP == 90 && !afraid(initial)), "恰好九十点与分次受伤不触发");
 		h.world("越过九十血线", () -> {
 			injure(initial, 1);
-			h.check(!afraid(initial), "受伤时不会立刻恐惧");
+			h.check(afraid(initial) && initial.brief(initial.buff(Terror.class)), "受击立即短暂恐惧");
 		});
 		h.saveAndReload();
 		SewerCrocodile boss = h.get(() -> find(SewerCrocodile.class));
-		advance(h, 1);
-		h.require(h.get(() -> afraid(boss)), "读档后行动结束时获得恐惧");
+		h.require(h.get(() -> afraid(boss) && boss.brief(boss.buff(Terror.class))), "读档保留主动恐惧及禁用期");
 		h.screenshot("afraid");
 		int door = start + w;
 		h.world("恐惧时再受伤", () -> {
@@ -71,7 +70,7 @@ public class CrocodileTears implements Scenario {
 		});
 		h.screenshot("tears");
 		advance(h, 1);
-		h.check(h.get(() -> afraid(boss) && boss.HP == 70), "未跨血线，恰好十八点也会恐惧");
+		h.check(h.get(() -> !afraid(boss) && boss.HP == 70), "禁用期内恰好十八点不再恐惧");
 		h.world("外来恐惧", () -> {
 			Buff.detach(boss, Terror.class);
 			Buff.affect(boss, Terror.class, 20).object = Dungeon.hero.id();
@@ -91,17 +90,29 @@ public class CrocodileTears implements Scenario {
 			current.state = current.PASSIVE;
 			injure(current, 9);
 		});
+		h.check(h.get(() -> current.HP == 59 && !afraid(current)), "禁用期内跨过六十血也不触发");
 		advance(h, 1);
-		h.check(h.get(() -> current.HP == 59 && afraid(current)), "低于六十血");
-		h.world("跨过三十并受重击", () -> {
-			Buff.detach(current, Terror.class);
-			current.state = current.PASSIVE;
-			injure(current, 30);
+		h.world("第四回合", () -> {
+			injure(current, 18);
+			h.check(!afraid(current), "第四回合仍处于禁用期");
 		});
 		advance(h, 1);
-		h.check(h.get(() -> current.HP == 29 && current.buffs(Terror.class).size() == 1), "重击与血线同时满足只有一次恐惧");
+		h.world("第五回合跨过三十并受重击", () -> {
+			for (int i = -1; i <= 1; i++) Level.set(start - step + i*w, Terrain.EMPTY);
+			current.aggro(Dungeon.hero);
+			injure(current, 18);
+			h.check(current.HP == 23 && current.buffs(Terror.class).size() == 1, "重击与血线同时满足只有一次恐惧");
+		});
 		advance(h, 1);
-		h.check(h.get(() -> !afraid(current) && !Reflect.<Boolean>get(current, "tears")), "无人追击时恐惧只持续一回合");
+		h.check(h.get(() -> afraid(current) && current.brief(current.buff(Terror.class))), "英雄下次行动仍能看到短暂恐惧");
+		int fled = current.pos;
+		h.check(h.get(() -> Dungeon.level.adjacent(start, fled)
+				&& Dungeon.level.distance(fled, Dungeon.hero.pos) > Dungeon.level.distance(start, Dungeon.hero.pos)),
+				"主动恐惧确实后退一格");
+		advance(h, 1);
+		h.check(h.get(() -> !afraid(current) && !Reflect.<Boolean>get(current, "tears")
+				&& Dungeon.level.distance(current.pos, Dungeon.hero.pos) < Dungeon.level.distance(fled, Dungeon.hero.pos)),
+				"恐惧只逃一步，随后不再远离英雄");
 		h.world("保持原位等三回合", () -> current.state = current.PASSIVE);
 		advance(h, 3);
 		h.saveAndReload();
