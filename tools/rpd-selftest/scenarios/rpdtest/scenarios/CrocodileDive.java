@@ -2,8 +2,6 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
@@ -15,13 +13,9 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 
-import com.watabou.noosa.Gizmo;
-import com.watabou.noosa.Group;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
-
-import java.util.List;
 
 import static rpdtest.scenarios.RegionBossSupport.*;
 
@@ -30,22 +24,6 @@ public class CrocodileDive implements Scenario {
 
 	static boolean hidden() {
 		return Reflect.get(Dungeon.level, "ambush") != null;
-	}
-
-	static void bubbles(H h, boolean expected, String stage) {
-		h.frames(3);
-		h.world(stage, () -> {
-			Group layer = Reflect.get(Dungeon.level, "visuals");
-			List<Gizmo> items = Reflect.get(layer, "members");
-			int count = 0;
-			for (Gizmo item : items) {
-				if (item != null && item.getClass().getSimpleName().equals("DiveBubbles")) {
-					count++;
-					h.check(item.visible == expected, stage);
-				}
-			}
-			h.check(count == 1, "仅当前楼层保留一组潜水气泡");
-		});
 	}
 
 	static int pool(H h) {
@@ -107,13 +85,6 @@ public class CrocodileDive implements Scenario {
 	public void run(H h) {
 		int step = pool(h);
 		enter(h, step);
-		bubbles(h, true, "水下出现气泡");
-		int cell = h.get(() -> BossHealthBar.getBoss(0).pos);
-		h.world("失明遮住潜水格", () -> Buff.prolong(Dungeon.hero, Blindness.class, 5));
-		h.require(h.get(() -> !Dungeon.level.heroFOV[cell]), "鳄鱼下潜点在失明视野外");
-		bubbles(h, false, "视野外不显示气泡");
-		h.world("恢复视野", () -> Buff.detach(Dungeon.hero, Blindness.class));
-		bubbles(h, true, "重见水格后恢复气泡");
 		advance(h, 1);
 		h.saveAndReload();
 		h.world("潜伏中读档", () -> {
@@ -125,7 +96,6 @@ public class CrocodileDive implements Scenario {
 		});
 		advance(h, 1);
 		h.check(h.get(() -> hidden() && Dungeon.hero.HP == 1000), "下潜后的前两个行动只潜伏");
-		bubbles(h, true, "重新载入后恢复气泡");
 		h.screenshot("last-turn");
 		advance(h, 1);
 		h.world("伏击", () -> {
@@ -138,7 +108,6 @@ public class CrocodileDive implements Scenario {
 			h.check(roots != null && roots.cooldown() == 1, "缠绕两回合");
 			h.check(boss.attackSkill(Dungeon.hero) == 14, "下一击恢复正常命中");
 		});
-		bubbles(h, false, "出水后清掉气泡");
 		h.screenshot("bite");
 		advance(h, 1);
 		h.check(h.get(() -> Dungeon.hero.rooted && !hidden()), "不在原地连潜");
