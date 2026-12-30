@@ -17,6 +17,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.watabou.utils.Random;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -55,6 +56,16 @@ public class TrollArena implements Scenario {
 		Reflect.call(clock(), "prepare", new Class<?>[]{TrollGodLevel.class, int.class, TrollRitual.Skill.class},
 				arena(), slot, skill);
 		return pending().get(pending().size()-1);
+	}
+
+	// 只固定本次蓄力的随机输入，走实际选向、预警和入队逻辑。
+	static TrollRitual.Cast beam(int step) {
+		Random.pushGenerator(step == 1 ? 2L : step == -1 ? 5L : 0L);
+		try {
+			return prepare(TrollGodLevel.BODY, TrollRitual.Skill.BEAM);
+		} finally {
+			Random.popGenerator();
+		}
 	}
 
 	static void release(TrollRitual.Cast cast) {

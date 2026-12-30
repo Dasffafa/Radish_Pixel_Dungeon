@@ -74,6 +74,12 @@ public class TrollRitual extends Actor {
 	private int[] last = {-1, -1, -1};
 	private int broodStage;
 	private volatile int awayMask;
+	private volatile Cast chargingBeam;
+
+	boolean beamCharging() {
+		Cast cast = chargingBeam;
+		return cast != null && cast.active;
+	}
 
 	{
 		actPriority = MOB_PRIO;
@@ -207,9 +213,14 @@ public class TrollRitual extends Actor {
 				cast.targets = lanes(cast.center, cast.step, w, h, top);
 				break;
 			case BEAM:
-				cast.step = w;
-				cast.targets = new int[w-4];
-				for (int x = 2; x < w-2; x++) cast.targets[x-2] = top*w + x;
+				int direction = Random.Int(3);
+				cast.step = direction == 0 ? w : direction == 1 ? 1 : -1;
+				// 来向只改变扫过的顺序和掩体朝向。左右各一列与最下行始终安全。
+				cast.targets = new int[cast.step == w ? w-4 : h-2-top];
+				for (int i = 0; i < cast.targets.length; i++) {
+					cast.targets[i] = cast.step == w ? top*w + 2+i
+							: (top+i)*w + (cast.step == 1 ? 2 : w-3);
+				}
 				break;
 			case WIND:
 				cast.step = Random.Int(2) == 0 ? w : 1;
@@ -239,7 +250,7 @@ public class TrollRitual extends Actor {
 			if (part != null) Buff.prolong(part, Vulnerable.class, cast.turns);
 		}
 		String key = skill.name().toLowerCase(Locale.ROOT);
-		if (skill == Skill.PUNCH || skill == Skill.WIND) {
+		if (skill == Skill.PUNCH || skill == Skill.WIND || skill == Skill.BEAM) {
 			key += cast.step == w ? "_down" : cast.step == 1 ? "_right" : "_left";
 		}
 		GLog.w(Messages.get(TrollGodLevel.class, key, cast.targets.length));
@@ -255,6 +266,7 @@ public class TrollRitual extends Actor {
 			}
 		}
 		pending.add(cast);
+		if (cast.skill == Skill.BEAM) chargingBeam = cast;
 		if (cast.slot != TrollGodLevel.BODY) awayMask |= 1 << cast.slot;
 	}
 
@@ -279,7 +291,8 @@ public class TrollRitual extends Actor {
 		if (cast.step == 0) return cells;
 		int thickness = 0;
 		for (int c = first; level.insideMap(c); c += cast.step) {
-			if (cast.skill == Skill.BEAM && c/level.width() >= level.height()-2) break;
+			if (cast.skill == Skill.BEAM && (c/level.width() >= level.height()-2
+					|| c%level.width() < 2 || c%level.width() >= level.width()-2)) break;
 			cells.add(c);
 			if (cast.skill == Skill.WIND) continue;
 			if (terrain[c] == Terrain.BOOKSHELF) {
@@ -491,6 +504,7 @@ public class TrollRitual extends Actor {
 		if (b.contains("last")) last = b.getIntArray("last");
 		broodStage = b.contains("brood_stage") ? b.getInt("brood_stage") : -1;
 		pending.clear();
+		chargingBeam = null;
 		awayMask = 0;
 		for (Bundlable item : b.getCollection("pending")) {
 			if (!(item instanceof Cast)) continue;

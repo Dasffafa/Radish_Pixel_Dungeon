@@ -85,12 +85,19 @@ public class TrollGodSprite extends MobSprite {
 
 	private void updateDamage() {
 		if (!(ch instanceof TrollGod) || !ch.isAlive() || curAnim == die) return;
-		int start = firstFrame((TrollGod)ch);
-		if (currentBase == start) return;
-		currentBase = start;
+		TrollGod part = (TrollGod) ch;
+		int start = firstFrame(part);
+		int stance = start;
+		if (part.slot() == TrollGodLevel.BODY && Dungeon.level instanceof TrollGodLevel
+				&& ((TrollGodLevel) Dungeon.level).beamCharging()) {
+			// 残骸之后，每档破损有四帧蓄力待机，不替换释放动作和死亡帧。
+			stance = REMAINS_FRAME + 1 + (start / 8) * 4;
+		}
+		if (currentBase == stance) return;
+		currentBase = stance;
 		// 换帧不重启动画，飞拳和施法的回调仍走原来的时钟。
 		for (int i = 0; i < 4; i++) {
-			idle.frames[i] = run.frames[i] = film.get(start+i);
+			idle.frames[i] = run.frames[i] = film.get(stance+i);
 			invoke.frames[i] = attack.frames[i] = zap.frames[i] = film.get(start+4+i);
 		}
 		if (curAnim != null) frame(curAnim.frames[curFrame]);

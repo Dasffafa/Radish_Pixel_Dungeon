@@ -269,6 +269,10 @@ public class TrollGodLevel extends HallsBossLevel {
 		return visuals;
 	}
 
+	public boolean beamCharging() {
+		return locked && ritual != null && ritual.beamCharging();
+	}
+
 	public boolean away(int slot) {
 		return ritual != null && ritual.away(slot);
 	}

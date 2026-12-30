@@ -31,7 +31,7 @@ public class TrollCover implements Scenario {
 		h.world("同时朝下预警", () -> {
 			TrollArena.hold();
 			TrollArena.clock().time = Actor.now();
-			TrollArena.prepare(0, Skill.BEAM);
+			TrollArena.beam(TrollGodLevel.WIDTH);
 			Cast fist = TrollArena.prepare(1, Skill.PUNCH);
 			fist.step = TrollGodLevel.WIDTH;
 			for (int i = 0; i < 5; i++) fist.targets[i] = TrollArena.c(8+i,1);

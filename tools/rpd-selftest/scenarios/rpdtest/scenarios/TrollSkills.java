@@ -102,7 +102,7 @@ public class TrollSkills implements Scenario {
 		h.placeHero(TrollArena.c(12,13));
 		h.world("测试光束范围", () -> {
 			TrollGodLevel a = TrollArena.arena();
-			Cast cast = TrollArena.prepare(0, Skill.BEAM);
+			Cast cast = TrollArena.beam(TrollGodLevel.WIDTH);
 			h.check(cast.turns == 2 && TrollRitual.area(a, cast).size() == 16*14,
 					"预警两回合，左右两列和底行外全场覆盖");
 			for (int i = 0; i < 3; i++) h.require(a.placeShelf(TrollArena.c(12,7+i)), "激光掩体 " + i);

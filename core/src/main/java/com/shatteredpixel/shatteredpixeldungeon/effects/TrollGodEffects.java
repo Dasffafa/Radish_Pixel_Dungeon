@@ -157,8 +157,10 @@ public final class TrollGodEffects {
 					break;
 				case BEAM:
 					for (int i = 0; i < ends.length; i++) {
-						float time = (1 + (ends[i]-cast.targets[i])/arena.width()) * 0.031f;
-						GameScene.effect(new Flash(Skill.BEAM, cast.targets[i], ends[i], 0, time, 0.5f));
+						int distance = cast.step == 0 ? 0 : (ends[i]-cast.targets[i])/cast.step;
+						Flash beam = new Flash(Skill.BEAM, cast.targets[i], ends[i], 0, (1+distance)*0.031f, 0.5f);
+						beam.angle = direction(cast);
+						GameScene.effect(beam);
 					}
 					Sample.INSTANCE.play(Assets.Sounds.RAY, 0.78f, 0.78f);
 					break;

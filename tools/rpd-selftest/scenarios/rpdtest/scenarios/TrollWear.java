@@ -18,7 +18,7 @@ public class TrollWear implements Scenario {
 
 	public String describe() { return "巨魔神三个部件各自破损，读档恢复残骸，清场时一起消失"; }
 
-	private static void checkFrames(H h, int... bases) {
+	static void checkFrames(H h, int... bases) {
 		h.frames(3);
 		h.world("核对正在显示的帧", () -> {
 			for (int slot = 0; slot < bases.length; slot++) {
