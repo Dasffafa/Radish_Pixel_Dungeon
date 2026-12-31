@@ -51,6 +51,11 @@ public class PulseSpread implements Scenario {
 		Dungeon.level.occupyCell(mob);
 	}
 
+	private static boolean sameHeat(Char a, Char b) {
+		return (a.buff(Chill.class) != null) == (b.buff(Chill.class) != null)
+				&& (a.buff(Burning.class) != null) == (b.buff(Burning.class) != null);
+	}
+
 	private static boolean marked(Char ch) {
 		return ch.buff(PulseInfection.class) != null;
 	}
@@ -101,11 +106,11 @@ public class PulseSpread implements Scenario {
 			h.check(right.buff(Doom.class) == null && right.buff(Overwrite.OverwriteMark.class) == null,
 					"定命和覆写不传播");
 			h.check(center.buff(Poison.class) == null && center.buff(Paralysis.class) == null
-					&& center.buff(Burning.class) != null && center.buff(Frost.class) == null, "免疫挡下中毒和冰冻且不熄火");
-			h.check(left.buff(Frost.class) != null && left.buff(Burning.class) == null && right.buff(Burning.class) == null,
-					"同时收到冰火时顺序固定，已有冰冻保留");
-			h.check(chilled.buff(Chill.class) != null && chilled.buff(Frost.class) == null
-					&& chilled.buff(Burning.class) == null, "已有冻伤不会被互传的冰火顶掉");
+					&& center.buff(Frost.class) == null && center.buff(Chill.class) != null
+					&& center.buff(Burning.class) == null, "免疫挡下中毒、麻痹和冰冻，传入的冻伤照常灭火");
+			h.check(left.buff(Frost.class) != null && right.buff(Frost.class) != null
+					&& chilled.buff(Frost.class) != null && chilled.buff(Chill.class) == null,
+					"已有冻伤不妨碍后续正常施加冰冻");
 			h.check(left.buff(Poison.class) != right.buff(Poison.class)
 					&& "9".equals(right.buff(Poison.class).iconTextDisplay())
 					&& right.buff(Poison.class).getCauseChain().contains(Dungeon.hero)
@@ -242,6 +247,21 @@ public class PulseSpread implements Scenario {
 			h.check(first != last, "两格内仅传给一名敌人");
 			h.check(other.buff(Vulnerable.class) == null && Dungeon.level.findMob(far).buff(Vulnerable.class) == null
 					&& Dungeon.level.findMob(c+2*Arena.W).buff(Vulnerable.class) == null, "排除带标记者、范围外敌人和友军");
+		});
+		int pair = Arena.c(11, 8);
+		Rat hot = Arena.dummy(h, pair);
+		Rat cold = Arena.dummy(h, pair+1);
+		Rat hotRef = Arena.dummy(h, pair+3);
+		Rat coldRef = Arena.dummy(h, pair+4);
+		h.world("与正常贴状态比较", () -> {
+			Buff.affect(hot, Burning.class).reignite(hot, 6);
+			Buff.affect(hotRef, Burning.class).reignite(hotRef, 6);
+			Buff.prolong(cold, Chill.class, 5);
+			Buff.prolong(coldRef, Chill.class, 5);
+			Buff.prolong(hotRef, Chill.class, 5);
+			Buff.affect(coldRef, Burning.class).reignite(coldRef, 6);
+			zap(pair, 1);
+			h.check(sameHeat(hot, hotRef) && sameHeat(cold, coldRef), "冰火互传与正常附加相同，两边独立抵消");
 		});
 		Languages original = Messages.lang();
 		tip(h, Languages.CHINESE);

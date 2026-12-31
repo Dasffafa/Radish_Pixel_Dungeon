@@ -138,12 +138,8 @@ final class ContagiousEffects {
 	}
 
 	void apply(Char ch) {
-		// 不用传来的异常洗掉目标已有的冰火；空白目标同时收到互斥状态时按固定顺序处理。
-		for (Class<? extends FlavourBuff> type : TIMED) {
-			if (type == Frost.class && (burning(ch) || ch.buff(Chill.class) != null)) continue;
-			if (type == Chill.class && (burning(ch) || ch.buff(Frost.class) != null)) continue;
-			give(ch, type);
-		}
+		// 冰火之间的抵消和免疫沿用各自正常附加时的处理。
+		for (Class<? extends FlavourBuff> type : TIMED) give(ch, type);
 		give(ch, Dread.class);
 		give(ch, Terror.class);
 		give(ch, Charm.class);
@@ -153,16 +149,9 @@ final class ContagiousEffects {
 		give(ch, Ooze.class);
 		give(ch, SpellVulnerable.class);
 		give(ch, Crystal.Crystallized.class);
-		if (ch.buff(Frost.class) == null && ch.buff(Chill.class) == null) {
-			give(ch, Burning.class);
-			give(ch, HolyLowBurinng.class);
-			give(ch, HalomethaneBurning.class);
-		}
-	}
-
-	private static boolean burning(Char ch) {
-		return ch.buff(Burning.class) != null || ch.buff(HolyLowBurinng.class) != null
-				|| ch.buff(HalomethaneBurning.class) != null;
+		give(ch, Burning.class);
+		give(ch, HolyLowBurinng.class);
+		give(ch, HalomethaneBurning.class);
 	}
 
 	private void give(Char ch, Class<? extends Buff> type) {
