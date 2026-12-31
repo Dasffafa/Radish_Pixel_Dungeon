@@ -21,7 +21,11 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 
 public class Vertigo extends FlavourBuff {
 
@@ -30,6 +34,16 @@ public class Vertigo extends FlavourBuff {
 	{
 		type = buffType.NEGATIVE;
 		announced = true;
+	}
+
+	@Override
+	public boolean attachTo(Char target) {
+		if (!super.attachTo(target)) return false;
+		// 仅在抵抗和取消判定结束后提示。重复吸入气体只延长时间，不会重新挂载。
+		if (!isRestoring() && target == Dungeon.hero && target.buff(Vertigo.class) == this) {
+			GLog.w(Messages.get(this, "start"));
+		}
+		return true;
 	}
 
 	@Override

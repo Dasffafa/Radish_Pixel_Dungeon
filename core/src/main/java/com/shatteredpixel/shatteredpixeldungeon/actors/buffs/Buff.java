@@ -44,6 +44,7 @@ public class Buff extends Actor {
 	private static int restoreDepth;
 
 	public static void beginRestore() { restoreDepth++; }
+	protected static boolean isRestoring() { return restoreDepth > 0; }
 	public static void endRestore() { restoreDepth = Math.max(0, restoreDepth - 1); }
 	
 	public Char target;
