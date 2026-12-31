@@ -168,7 +168,7 @@ public final class TrollGodEffects {
 			for (int i = 0; i < marks.length; i++) {
 				if (marks[i] == null) continue;
 				marks[i].visible = hit[i] && arena.heroFOV[i];
-				if (frame != last) marks[i].frame(signs.get(frame));
+				if (frame != last) marks[i].frame(signs.get(cast.poolAt(i) ? Skill.SEWAGE.ordinal()*8 + frame%8 : frame));
 			}
 			last = frame;
 		}
@@ -224,6 +224,9 @@ public final class TrollGodEffects {
 					for (int cell : ends) {
 						GameScene.effect(new Flash(cast.skill, source, cell, 0, 0.33f, 0.56f));
 						GameScene.effect(new Flash(cast.skill, cell, cell, 0.29f, 0.28f, 1.15f));
+					}
+					for (int cell : cast.pools) {
+						if (!arena.solid[cell] && !arena.pit[cell]) GameScene.effect(new Flash(Skill.SEWAGE, cell, cell, 0.29f, 0.28f, 1.15f));
 					}
 					Sample.INSTANCE.play(cast.skill == Skill.EGGS ? Assets.Sounds.PUFF : Assets.Sounds.GAS, 0.7f, 0.86f);
 					break;

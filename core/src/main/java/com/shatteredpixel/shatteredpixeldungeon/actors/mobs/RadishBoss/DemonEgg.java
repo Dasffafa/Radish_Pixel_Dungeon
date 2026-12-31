@@ -17,7 +17,7 @@ public class DemonEgg extends Mob {
 
 	// 古神幼虫、恶魔撕裂者、魅魔、蝎子、邪恶之眼。每行是一个血量阶段的相对权重。
 	private static final float[][] HATCH_WEIGHTS = {
-			{5, 1, 0, 0, 0}, {4, 1, 1, 0, 0}, {2, 1, 1, 0, 0}, {1, 1, 1, 1, 1}
+			{4, 1, 0, 0, 0}, {3, 1, 1, 0, 0}, {2, 1, 2, 0, 0}, {1, 1, 1, 1, 1}
 	};
 
 	private int turns = 2;

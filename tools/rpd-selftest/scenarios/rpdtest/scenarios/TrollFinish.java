@@ -80,8 +80,8 @@ public class TrollFinish implements Scenario {
 				}
 			}
 			if (trial == 2) {
-				h.world("先失左手再失身躯，魔力回到初始强度", () -> {
-					h.check(TrollArena.prepare(0, Skill.EGGS).targets.length == 5, "残余法术五枚卵");
+				h.world("先失左手再失身躯，污卵维持最高档", () -> {
+					h.check(TrollArena.prepare(0, Skill.EGGS).targets.length == 11, "身躯击破后每次十一枚卵");
 					int[] timers = Reflect.get(TrollArena.clock(), "cooldown");
 					timers[0] = 1;
 					TrollArena.clock().time = Actor.now();

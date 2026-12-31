@@ -114,6 +114,7 @@ public class TrollBrood implements Scenario {
 			TrollGodLevel a = TrollArena.arena();
 			TrollGod body = a.part(0);
 			int old = body.HP;
+			if (a.blobs.get(Sewage.class) != null) a.blobs.get(Sewage.class).fullyClear();
 			int shield = TrollArena.c(10,10);
 			h.require(a.placeShelf(shield), "隔开左右两侧的气体");
 			Cast gas = new Cast();
@@ -140,7 +141,7 @@ public class TrollBrood implements Scenario {
 			h.check(!hand.isAlive() && !a.intact(2), "右手魔防不能抵挡真实伤害");
 			TrollArena.release(gas);
 			h.check(sewage.volume == 3000 && a.map[shield] == Terrain.BOOKSHELF, "失双手后每处一千，不拆书架");
-			h.check(TrollArena.prepare(0, Skill.EGGS).targets.length == 15, "失双手后十五枚卵");
+			h.check(TrollArena.prepare(0, Skill.EGGS).targets.length == 11, "失双手后十一枚卵");
 		});
 		h.frames(6);
 		h.screenshot("sewage");

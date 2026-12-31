@@ -31,6 +31,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -45,6 +46,13 @@ public class TrollRitual extends Actor {
 		public Skill skill;
 		public int slot, center, step, turns;
 		public int[] targets;
+		public int[] pools = new int[0];
+		public int volume;
+
+		public boolean poolAt(int cell) {
+			for (int p : pools) if (p == cell) return true;
+			return false;
+		}
 		public volatile boolean active = true;
 		// 预警在渲染线程更新，只引用同轮排在前面的招式。读档时按原顺序重建。
 		private final ArrayList<Cast> earlier = new ArrayList<>();
@@ -57,6 +65,10 @@ public class TrollRitual extends Actor {
 			b.put("step", step);
 			b.put("turns", turns);
 			b.put("targets", targets);
+			if (pools.length > 0) {
+				b.put("pools", pools);
+				b.put("volume", volume);
+			}
 		}
 
 		@Override
@@ -67,6 +79,11 @@ public class TrollRitual extends Actor {
 			step = b.getInt("step");
 			turns = Math.max(1, b.getInt("turns"));
 			targets = b.getIntArray("targets");
+			// 旧档里已亮起的独立产卵与污水预警照旧结算一次，不临时增加落点。
+			if (b.contains("pools")) {
+				pools = b.getIntArray("pools");
+				volume = b.getInt("volume");
+			}
 		}
 	}
 
@@ -127,17 +144,43 @@ public class TrollRitual extends Actor {
 			Cast extra = new Cast();
 			extra.slot = TrollGodLevel.BODY;
 			extra.skill = Skill.EGGS;
-			extra.targets = eggCells(arena);
+			planBrood(arena, extra);
 			release(arena, extra);
 		}
 	}
 
-	private int[] eggCells(TrollGodLevel arena) {
-		return randomTargets(arena, 5*(phase(arena)+1));
+	private void planBrood(TrollGodLevel arena, Cast cast) {
+		int phase = phase(arena);
+		cast.targets = randomTargets(arena, 5 + 3*phase);
+		cast.volume = 250 * (1 + phase);
+		ArrayList<Integer> pools = new ArrayList<>(3);
+		for (int egg : cast.targets) {
+			int start = Random.Int(8);
+			for (int i = 0; i < 8; i++) {
+				int p = egg + PathFinder.NEIGHBOURS8[(start+i)%8];
+				if (!arena.passable[p] || arena.pit[p] || p == arena.entrance() || p == arena.exit()
+						|| pools.contains(p) || Actor.findChar(p) != null || reserved(cast, p)) continue;
+				pools.add(p);
+				break;
+			}
+			if (pools.size() == 3) break;
+		}
+		cast.pools = new int[pools.size()];
+		for (int i = 0; i < cast.pools.length; i++) cast.pools[i] = pools.get(i);
+	}
+
+	private boolean reserved(Cast next, int p) {
+		for (int cell : next.targets) if (cell == p) return true;
+		for (Cast cast : pending) {
+			if (cast.skill != Skill.EGGS) continue;
+			if (cast.poolAt(p)) return true;
+			for (int cell : cast.targets) if (cell == p) return true;
+		}
+		return false;
 	}
 
 	private int phase(TrollGodLevel arena) {
-		return arena.intact(TrollGodLevel.BODY) ? arena.handsLost() : 0;
+		return arena.intact(TrollGodLevel.BODY) ? arena.handsLost() : 2;
 	}
 
 	@Override
@@ -174,9 +217,9 @@ public class TrollRitual extends Actor {
 			if (--cooldown[slot] > 0) continue;
 			Skill skill;
 			if (slot == TrollGodLevel.BODY) {
-				int next = last[slot] < 0 ? Random.Int(4) : (last[slot]+1+Random.Int(3))%4;
+				int next = last[slot] < 0 ? Random.Int(3) : (last[slot]+1+Random.Int(2))%3;
 				last[slot] = next;
-				skill = Skill.values()[Skill.EGGS.ordinal()+next];
+				skill = next == 0 ? Skill.EGGS : next == 1 ? Skill.BEAM : Skill.WIND;
 				cooldown[slot] = 6 - phase(arena);
 			} else {
 				int next = last[slot] < 0 ? slot-1 : 1-last[slot];
@@ -196,7 +239,10 @@ public class TrollRitual extends Actor {
 			if (c != arena.entrance() && c != arena.exit()) cells.add(c);
 		}
 		for (Cast cast : pending) {
-			if (cast.skill == Skill.EGGS) for (int cell : cast.targets) cells.remove((Integer)cell);
+			if (cast.skill == Skill.EGGS) {
+				for (int cell : cast.targets) cells.remove((Integer)cell);
+				for (int cell : cast.pools) cells.remove((Integer)cell);
+			}
 		}
 		Random.shuffle(cells);
 		int[] picks = new int[Math.min(count, cells.size())];
@@ -242,7 +288,7 @@ public class TrollRitual extends Actor {
 				for (int i = 0; i < 6; i++) cast.targets[i] = starts.get(i);
 				break;
 			case EGGS:
-				cast.targets = eggCells(arena);
+				planBrood(arena, cast);
 				break;
 			case SEWAGE:
 				cast.targets = randomTargets(arena, 3);
@@ -341,6 +387,7 @@ public class TrollRitual extends Actor {
 				break;
 			default:
 				for (int c : cast.targets) result.add(c);
+				for (int c : cast.pools) if (!level.solid[c] && !level.pit[c]) result.add(c);
 		}
 		return result;
 	}
@@ -356,10 +403,15 @@ public class TrollRitual extends Actor {
 					egg.pos = cell;
 					GameScene.add(egg, 1);
 				}
+				for (int cell : cast.pools) {
+					if (!arena.solid[cell] && !arena.pit[cell]) GameScene.add(Blob.seed(cell, cast.volume, Sewage.class));
+				}
 				break;
 			case SEWAGE:
+				// 旧档已预告的独立污水仍按原档位结算，身躯倒下时回到初始量。
+				int oldPhase = arena.intact(TrollGodLevel.BODY) ? arena.handsLost() : 0;
 				for (int cell : cast.targets) {
-					if (!arena.solid[cell]) GameScene.add(Blob.seed(cell, 500+250*phase(arena), Sewage.class));
+					if (!arena.solid[cell]) GameScene.add(Blob.seed(cell, 500+250*oldPhase, Sewage.class));
 				}
 				break;
 			case WIND:
