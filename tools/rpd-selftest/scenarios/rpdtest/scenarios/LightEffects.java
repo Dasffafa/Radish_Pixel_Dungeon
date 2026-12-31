@@ -1,6 +1,8 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.TestArenaLevel;
 import com.shatteredpixel.shatteredpixeldungeon.effects.AtmosphericLight;
@@ -103,6 +105,27 @@ public class LightEffects implements Scenario {
 		change(h, 2);
 		h.check(h.now() == time && h.get(() -> Arrays.equals(fov, Dungeon.level.heroFOV)
 				&& Arrays.equals(map, Dungeon.level.map)), "三档切换不推进回合或改变地图和视野");
+		h.placeHero(CENTER);
+		h.world("水面倒影", Dungeon::observe);
+		h.frames(8);
+		h.check(h.get(() -> Reflect.<Integer>get(light(), "reflectionCount") == 1), "水上收集英雄倒影");
+		h.screenshot("reflection");
+		h.world("隐身", () -> Dungeon.hero.invisible++);
+		h.frames(4);
+		h.check(h.get(() -> Reflect.<Integer>get(light(), "reflectionCount") == 0), "隐身时水面不泄露角色");
+		h.world("解除隐身", () -> Dungeon.hero.invisible--);
+		h.placeHero(c(10, 12));
+		h.world("回到岸上", Dungeon::observe);
+		h.frames(5);
+		h.check(h.get(() -> Reflect.<Integer>get(light(), "reflectionCount") == 0), "离水后清理倒影");
+		Mimic mimic = h.spawn(new Mimic(), CENTER);
+		h.frames(5);
+		h.check(h.get(() -> !mimic.sprite.canReflect() && Reflect.<Integer>get(light(), "reflectionCount") == 0),
+				"伪装宝箱不产生额外倒影");
+		h.world("宝箱怪现形", () -> mimic.alignment = Char.Alignment.ENEMY);
+		h.frames(5);
+		h.check(h.get(() -> Reflect.<Integer>get(light(), "reflectionCount") == 1), "现形后的宝箱怪可投影");
+		h.world("移除宝箱怪", mimic::banish);
 		h.world("预警", () -> GameScene.effect(new TargetedCell(CENTER, 0xDD2222)));
 		h.frames(5);
 		h.screenshot("target");

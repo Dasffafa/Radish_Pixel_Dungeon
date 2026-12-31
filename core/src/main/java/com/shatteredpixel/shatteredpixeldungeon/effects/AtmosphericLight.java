@@ -14,6 +14,8 @@ import com.watabou.noosa.Camera;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.NoosaScript;
 import com.watabou.noosa.Visual;
+import com.watabou.utils.RectF;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 
 import java.nio.Buffer;
 import java.nio.FloatBuffer;
@@ -41,6 +43,8 @@ public final class AtmosphericLight extends Visual {
 	private final int[] glowColor = new int[MAX_GLOWS];
 	private final float[] glowPower = new float[MAX_GLOWS];
 	private int glowCount;
+	private final CharSprite[] reflections = new CharSprite[16];
+	private int reflectionCount;
 	private volatile boolean dirty = true;
 	private float time;
 	private int setting;
@@ -66,6 +70,7 @@ public final class AtmosphericLight extends Visual {
 		time += Game.elapsed;
 		setting = SPDSettings.ambientLight();
 		torchCount = glowCount = 0;
+		while (reflectionCount > 0) reflections[--reflectionCount] = null;
 	}
 
 	// 地面先更新，随后由实际可见的火把报告位置。其他区域的装饰墙不发光。
@@ -193,7 +198,61 @@ public final class AtmosphericLight extends Visual {
 		float intensity = setting == 1 ? 0.64f : 1f;
 		if (poolCount > 0) drawLights(pools, poolCount, true, intensity);
 		if (torchCount > 0) drawLights(torches, torchCount, false, intensity);
+		for (int i = 0; i < reflectionCount; i++) drawReflection(reflections[i], intensity);
 		if (glowCount > 0) drawSpells(intensity);
+	}
+
+	// 只收集地图上的可见角色。低档只画英雄，避免怪物密集时频繁切换纹理。
+	public void reflect(CharSprite sprite) {
+		if (setting == 0 || (setting == 1 && sprite.ch != Dungeon.hero) || reflectionCount == reflections.length
+				|| level != Dungeon.level || !sprite.isVisible()
+				|| !level.insideMap(sprite.ch.pos) || !level.heroFOV[sprite.ch.pos]) return;
+		int below = sprite.ch.pos + level.width();
+		if (level.water[sprite.ch.pos] || (below < level.length() && level.water[below])) {
+			reflections[reflectionCount++] = sprite;
+		}
+	}
+
+	// 逐行翻转当前动画帧，横向波纹裁在水面内，避免倒影越岸或盖住物品和预警。
+	private void drawReflection(CharSprite sprite, float intensity) {
+		if (!sprite.exists || !sprite.visible || sprite.parent == null || sprite.texture == null
+				|| !sprite.canReflect() || sprite.angle != 0 || !level.insideMap(sprite.ch.pos) || !level.heroFOV[sprite.ch.pos]
+				|| sprite.scale.x != 1 || sprite.scale.y != 1 || sprite.flipVertical || sprite.am <= 0
+				|| sprite.width > 32 || sprite.height > 32 || sprite.width <= 0 || sprite.height <= 0) return;
+		RectF frame = sprite.frame();
+		if (frame == null) return;
+		float foot = Math.round(sprite.y + sprite.height);
+		float u = sprite.flipHorizontal ? frame.right : frame.left;
+		float du = (frame.right - frame.left) / sprite.width * (sprite.flipHorizontal ? -1 : 1);
+		float dv = (frame.bottom - frame.top) / sprite.height;
+		int n = 0;
+		for (int row = 0; row < sprite.height; row++) {
+			float top = foot + row;
+			if (top < 0 || top >= height) continue;
+			int y = (int) top / TILE;
+			float x = Math.round(sprite.x) + Math.round(Math.sin(time * 3 + top * 0.8) * (0.4 + row * 0.06));
+			for (int col = Math.max(0, (int)x / TILE); col < level.width() && col*TILE < x + sprite.width; col++) {
+				int cell = col + y * level.width();
+				if (!level.water[cell] || !open(cell)) continue;
+				float left = Math.max(x, col * TILE), right = Math.min(x + sprite.width, (col + 1) * TILE);
+				if (right <= left) continue;
+				if (n == 0) {
+					if (vertices == null) vertices = Quad.createSet(BATCH);
+					((Buffer) vertices).position(0);
+				}
+				Quad.fill(quad, left, right, top, top + 1, u + (left - x) * du, u + (right - x) * du,
+						frame.bottom - row * dv, frame.bottom - (row + 1) * dv);
+				vertices.put(quad);
+				n++;
+			}
+		}
+		if (n == 0) return;
+		NoosaScript script = NoosaScript.get();
+		sprite.texture.bind();
+		script.camera(camera());
+		script.uModel.valueM4(matrix);
+		script.lighting(0.75f, 0.91f, 1f, sprite.am * 0.34f * intensity, 0, 0, 0, 0);
+		script.drawQuadSet(vertices, n);
 	}
 
 	// 以移动的光心取纹理坐标，逐格裁掉视野外、实墙和墙后的部分。光影只画在地形层。

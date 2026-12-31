@@ -74,6 +74,11 @@ public abstract class BossSprite extends MobSprite {
 			}
 		}
 
+		@Override
+		public boolean canReflect() {
+			return coveredRows == 0 && super.canReflect();
+		}
+
 		private void cover(int rows) {
 			coveredRows = rows;
 			updateFrame();

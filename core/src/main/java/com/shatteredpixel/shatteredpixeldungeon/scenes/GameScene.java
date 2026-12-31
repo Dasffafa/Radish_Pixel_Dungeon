@@ -216,6 +216,12 @@ public class GameScene extends PixelScene {
 		if (scene != null && scene.lighting != null) scene.lighting.torch(cell);
 	}
 
+	public static void reflectCharacter(CharSprite sprite) {
+		if (scene != null && sprite.parent == scene.mobs && scene.lighting != null && scene.mobs.visible) {
+			scene.lighting.reflect(sprite);
+		}
+	}
+
 	public static AtmosphericLight spellLight(Gizmo effect) {
 		if (scene == null || scene.lighting == null || !scene.lighting.acceptsSpells()) return null;
 		// 背包预览、未挂到当前场景的特效和隐藏的父容器都不能照亮地牢。

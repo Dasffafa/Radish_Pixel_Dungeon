@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CriticalShock;
 import com.shatteredpixel.shatteredpixeldungeon.effects.DarkBlock;
 import com.shatteredpixel.shatteredpixeldungeon.effects.EmoIcon;
@@ -716,6 +717,8 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 		
 		super.update();
 		
+		if (visible && canReflect()) GameScene.reflectCharacter(this);
+
 		if (flashTime > 0 && (flashTime -= Game.elapsed) <= 0) {
 			resetColor();
 		}
@@ -864,6 +867,11 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 		if (health != null){
 			health.killAndErase();
 		}
+	}
+
+	public boolean canReflect() {
+		return ch != null && ch.sprite == this && ch.invisible == 0 && !ch.flying
+				&& !(ch instanceof Mimic && ch.alignment == Char.Alignment.NEUTRAL);
 	}
 
 	private float[] shadowMatrix = new float[16];
