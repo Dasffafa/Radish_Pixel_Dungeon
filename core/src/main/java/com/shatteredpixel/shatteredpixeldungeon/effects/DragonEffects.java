@@ -49,15 +49,21 @@ public final class DragonEffects {
 	}
 
 	public static TargetedCell coreWarning(int cell, BooleanSupplier valid, int from, int center, int turns) {
-		return warning(cell, valid, Sign.FLAME, from, center, () -> turns, true);
+		return warning(cell, valid, Sign.FLAME, from, center, () -> turns, true, false);
 	}
 
 	public static TargetedCell warning(int cell, BooleanSupplier valid, Sign sign, int from, int aim, IntSupplier turns) {
-		return warning(cell, valid, sign, from, aim, turns, false);
+		if (sign == Sign.CRACK) {
+			// 岩壁后的落石单独画在迷雾上，不把角色、龙核和其他招式一并暴露。
+			TargetedCell hidden = warning(cell, valid, sign, from, aim, turns, false, true);
+			hidden.visible = false;
+			GameScene.effectOverFog(hidden);
+		}
+		return warning(cell, valid, sign, from, aim, turns, false, false);
 	}
 
 	private static TargetedCell warning(int cell, BooleanSupplier valid, Sign sign, int from, int aim,
-			IntSupplier turns, boolean core) {
+			IntSupplier turns, boolean core, boolean overFog) {
 		return new TargetedCell(cell, 0xFFFFFF) {
 			final Reading reading = new Reading();
 			SparseArray<ArrayList<Reading>> board;
@@ -88,8 +94,8 @@ public final class DragonEffects {
 					destroy();
 					return;
 				}
-				visible = Dungeon.level.heroFOV[cell];
-				reading.turns = visible ? turns.getAsInt() : -1;
+				reading.turns = onLayer() ? turns.getAsInt() : -1;
+				visible = reading.turns >= 0;
 				if (!visible) return;
 				step();
 				// 预警可能在行动线程创建，同格登记、比较和移除都在渲染线程完成。
@@ -103,6 +109,11 @@ public final class DragonEffects {
 					sameCell.add(reading);
 				}
 				if (digit == null && PixelScene.pixelFont != null) addDigit();
+			}
+
+			private boolean onLayer() {
+				boolean above = sign == Sign.CRACK && (!Dungeon.level.heroFOV[cell] || Dungeon.level.solid[cell]);
+				return overFog == above && (above || Dungeon.level.heroFOV[cell]);
 			}
 
 			private boolean first() {
@@ -119,7 +130,7 @@ public final class DragonEffects {
 
 			@Override
 			public void draw() {
-				if (first() && valid.getAsBoolean() && Dungeon.level.heroFOV[cell]) super.draw();
+				if (first() && valid.getAsBoolean() && onLayer()) super.draw();
 			}
 
 			// 墙沿会盖住上一格的下半部。特效层在墙沿之上、迷雾之下，更新时同格预警已经全部登记。
@@ -140,7 +151,7 @@ public final class DragonEffects {
 
 					@Override
 					public boolean isVisible() {
-						return super.isVisible() && valid.getAsBoolean() && Dungeon.level.heroFOV[cell]
+						return super.isVisible() && valid.getAsBoolean() && onLayer()
 								&& turns.getAsInt() == shown;
 					}
 				};
@@ -149,7 +160,8 @@ public final class DragonEffects {
 				digit.x = x;
 				digit.y = y + DungeonTilemap.SIZE - 7;
 				digit.visible = false;
-				GameScene.effect(digit);
+				if (overFog) GameScene.effectOverFog(digit);
+				else GameScene.effect(digit);
 			}
 
 			@Override

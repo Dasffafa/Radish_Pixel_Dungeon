@@ -85,7 +85,11 @@ public class DragonFireWater implements Scenario {
 			Level.set(buried, Terrain.WATER);
 			GameScene.add(Blob.seed(buried, 20, DragonBreath.class));
 			h.require(pool(buried) && !level.water[buried], "落石前火焰水已覆盖浅水");
-			level.rockfall(new int[]{buried, cooled, item});
+			int wall = origin + w + 2 * dir;
+			if (pool(wall)) level.blobs.get(FireWater.class).clear(wall);
+			Level.set(wall, Terrain.WALL);
+			level.rockfall(new int[]{buried, cooled, item, wall});
+			h.check(level.map[wall] == Terrain.MINE_BOULDER, "普通岩壁先凿开再生成可击碎的落石");
 			h.check(!pool(cooled) && level.map[cooled] == Terrain.MINE_BOULDER, "岩石也能覆盖单独的火焰水");
 			h.check(!pool(buried) && Blob.volumeAt(buried, DragonBreath.class) == 0
 					&& level.map[buried] == Terrain.MINE_BOULDER && !level.passable[buried] && !level.water[buried],

@@ -377,7 +377,9 @@ public class DragonBossLevel extends Level {
 	public void rockfall(int[] cells) {
 		for (int cell : cells) {
 			if (!insideMap(cell) || nearStairs(cell)) continue;
-			if (breakRock(cell)) continue;
+			// 原有巨石被砸碎，普通岩壁先凿开，再按空地规则检查落点。
+			boolean boulder = map[cell] == Terrain.MINE_BOULDER;
+			if (breakRock(cell) && boulder) continue;
 			if (Actor.findChar(cell) != null || heaps.get(cell) != null || plants.get(cell) != null
 					|| traps.get(cell) != null || !passable[cell]) continue;
 			boolean fireWater = map[cell] == Terrain.CUSTOM_DECO_EMPTY

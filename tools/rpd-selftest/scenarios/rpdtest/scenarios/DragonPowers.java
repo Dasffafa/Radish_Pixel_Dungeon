@@ -23,6 +23,10 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.watabou.utils.Random;
 import rpdtest.H;
+import com.watabou.noosa.Game;
+import com.watabou.noosa.Gizmo;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
+import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
 import static rpdtest.scenarios.RegionBossSupport.*;
@@ -158,11 +162,28 @@ public class DragonPowers implements Scenario {
 		Object rain = h.get(() -> Reflect.get(dragon(), "pending"));
 		h.setTerrain(targets[1], Terrain.WALL);
 		h.setTerrain(targets[2], Terrain.MINE_BOULDER);
+		h.frames(6);
+		h.screenshot("rockfall-wall");
+		h.world("遮蔽岩壁后的落石", () -> {
+			Buff.prolong(Dungeon.hero, Blindness.class, 4f);
+			Dungeon.observe();
+		});
+		h.frames(6);
+		h.check(h.get(() -> {
+			java.util.List<Gizmo> effects = Reflect.get(Reflect.get(Game.scene(), "overFogEffects"), "members");
+			long hidden = Arrays.stream(targets).filter(cell -> !Dungeon.level.heroFOV[cell] || Dungeon.level.solid[cell]).count();
+			return hidden > 0 && hidden == effects.stream().filter(e -> e instanceof TargetedCell && e.alive && e.visible).count();
+		}), "视野外的落石警示不缺格");
+		h.screenshot("rockfall-blind");
+		h.world("解除失明", () -> {
+			Buff.detach(Dungeon.hero, Blindness.class);
+			Dungeon.observe();
+		});
 		advance(h, 1);
 		h.check(h.get(() -> Dungeon.hero.buff(Paralysis.class) != null || h.gameLogContains("麻痹")), "落石施加麻痹");
-		h.check(h.get(() -> Dungeon.level.passable[targets[0]] && Dungeon.level.passable[targets[1]]
+		h.check(h.get(() -> Dungeon.level.passable[targets[0]] && Dungeon.level.map[targets[1]] == Terrain.MINE_BOULDER
 				&& Dungeon.level.passable[targets[2]] && Arrays.stream(targets).anyMatch(p -> Dungeon.level.map[p] == Terrain.MINE_BOULDER)),
-				"落石破坏旧墙与旧岩，不埋住玩家，新岩可作为飞石");
+				"落石替换旧墙、砸碎旧岩，不埋住玩家，新岩可作为飞石");
 		h.check(h.get(() -> !dragon().description().contains("33%")
 				&& dragon().finalMultiply(10, DamageInfo.of(10, DamageType.TRUE, Dungeon.hero, Dungeon.hero)) == 1f),
 				"落石结束即收回额外的 33% 伤害");

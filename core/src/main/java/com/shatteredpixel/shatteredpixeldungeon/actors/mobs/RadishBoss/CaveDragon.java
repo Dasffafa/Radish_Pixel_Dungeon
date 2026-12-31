@@ -647,7 +647,9 @@ public class CaveDragon extends ChargingBoss {
 				sign = Dungeon.level.distance(pos, cell) <= 2 ? DragonEffects.Sign.WAKE : DragonEffects.Sign.CRACK;
 				break;
 			case AWAKEN: sign = DragonEffects.Sign.WAKE; break;
-			case BURROW: sign = DragonEffects.Sign.TUNNEL; break;
+			case BURROW:
+				return DragonEffects.warning(cell, valid, DragonEffects.Sign.TUNNEL, pos, aim,
+						() -> tunnelWarning(cell) ? warningTurns() : -1);
 			case THROW:
 				TargetedCell stone = DragonEffects.warning(cell, valid, DragonEffects.Sign.STONE, pos, aim, this::warningTurns);
 				if (cell != aim) stone.alpha(0.65f);
@@ -778,28 +780,38 @@ public class CaveDragon extends ChargingBoss {
 		if (awake && isActive() && pos != from) excavate(pos, 1);
 	}
 
-	private int firstObstacle(Ballistica path) {
-		for (int i = 1; i < path.dist; i++) {
-			int cell = path.path.get(i);
+	// 路径不含起点，末格是瞄准点。出手前挖通岩壁或有人踏入路径时，预警也跟着缩放。
+	private int firstObstacle(int[] route) {
+		for (int i = 0; i < route.length - 1; i++) {
+			int cell = route[i];
 			if (!Dungeon.level.passable[cell] || Actor.findChar(cell) != null) return i;
 		}
-		return path.dist;
+		return route.length - 1;
+	}
+
+	private boolean tunnelWarning(int cell) {
+		int[] route = area;
+		if (rooted || route.length == 0) return false;
+		int stop = firstObstacle(route);
+		int steps = stop + (stop < route.length - 1 && rock(route[stop]) ? 1 : 0);
+		return Dungeon.level.distance(pos, cell) <= steps;
 	}
 
 	private boolean canBurrow(Ballistica path) {
-		int stop = firstObstacle(path);
-		return stop > 1 || stop == path.dist || rock(path.path.get(stop));
+		int[] route = cells(path.subPath(1, path.dist));
+		return route.length > 0 && (firstObstacle(route) > 0 || rock(route[0]));
 	}
 
 	private void burrow() {
 		if (rooted || pos == aim) return;
 		// 预警后可能凿开岩壁，也可能有单位走进路径。龙撞上岩壁时才挖开它并停在原岩壁上。
 		Ballistica path = new Ballistica(pos, aim, Ballistica.STOP_TARGET);
-		int stop = firstObstacle(path);
-		if (stop < 1) return;
-		boolean crash = stop < path.dist && rock(path.path.get(stop));
-		int from = pos, to = path.path.get(crash ? stop : stop - 1);
-		if (from == to) return;
+		int[] route = cells(path.subPath(1, path.dist));
+		if (route.length == 0) return;
+		int stop = firstObstacle(route);
+		boolean crash = stop < route.length - 1 && rock(route[stop]);
+		if (!crash && stop == 0) return;
+		int from = pos, to = route[crash ? stop : stop - 1];
 		// 潜地冲刺自带一声撞击，沿途破岩不再叠加移动音效。
 		if (Dungeon.level instanceof DragonBossLevel) ((DragonBossLevel) Dungeon.level).excavate(to, crash ? 2 : 1);
 		if (!Dungeon.level.passable[to] || Actor.findChar(to) != null) return;

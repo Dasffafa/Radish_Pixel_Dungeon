@@ -24,6 +24,10 @@ import rpdtest.Scenario;
 import static rpdtest.scenarios.RegionBossSupport.*;
 
 public class DragonRush implements Scenario {
+	private static boolean warns(int cell) {
+		return Reflect.call(dragon(), "tunnelWarning", new Class[]{int.class}, cell);
+	}
+
 	public String describe() { return "巨龙凿岩追击、撞墙自伤、途中拦截和转阶段"; }
 
 	private static CaveDragon dragon() { return find(CaveDragon.class); }
@@ -68,6 +72,7 @@ public class DragonRush implements Scenario {
 		h.setTerrain(c-2-w, Terrain.MINE_BOULDER);
 		h.setTerrain(c-1+3*w, Terrain.WALL);
 		DragonPowers.prime(h,"BURROW",0);
+		h.check(h.get(() -> warns(c-2) && warns(c-1) && !warns(c)), "撞墙路径只预警到将被撞开的岩壁");
 		h.screenshot("charge-rock");
 		h.saveAndReload();
 		int hp = h.get(() -> dragon().HP);
@@ -82,6 +87,7 @@ public class DragonRush implements Scenario {
 		h.setTerrain(c+1, Terrain.MINE_BOULDER);
 		DragonPowers.prime(h, "BURROW", 0);
 		h.setTerrain(c+1, Terrain.EMPTY);
+		h.check(h.get(() -> warns(c+4) && !warns(c+5)), "挖开岩壁后的预警止于目标前一格");
 		advance(h, 1);
 		h.check(h.get(() -> dragon().pos == c+4 && Dungeon.hero.HP == 1000), "预警后挖通时抵达目标身边，不额外攻击");
 		move(h, c-4);
