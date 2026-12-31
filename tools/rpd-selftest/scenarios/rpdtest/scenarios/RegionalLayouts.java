@@ -14,6 +14,8 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SeedPoolRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ArchiveRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.EchoGalleryRoom;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.EchoStone;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.DimAltarRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.RegionalSideRoom;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.DimAltar;
@@ -47,7 +49,7 @@ public class RegionalLayouts implements Scenario {
 				Dungeon.init();
 				Dungeon.layout = layout;
 				Set<Integer> seen = new HashSet<>();
-				int pools = 0, desks = 0, altars = 0;
+				int pools = 0, desks = 0, altars = 0, galleries = 0;
 				for (int d = 1; d <= layout.last; d++) {
 					Dungeon.depth = d;
 					if (layout.boss(d) || d == layout.last) {
@@ -61,6 +63,15 @@ public class RegionalLayouts implements Scenario {
 						h.check(layout.region(d) == 4 && !layout.first(d)
 								&& level.rooms().stream().filter(DimAltarRoom.class::isInstance).count() == 1
 								&& level.mobs.stream().filter(DimAltar.class::isInstance).count() == 1, "地狱唯一噬光供桌 " + d);
+					}
+					if (EchoGalleryRoom.onThisFloor()) {
+						galleries++;
+						h.check(layout.region(d) == 2 && !layout.first(d)
+								&& level.rooms().stream().filter(EchoGalleryRoom.class::isInstance).count() == 1
+								&& level.mobs.stream().filter(EchoStone.class::isInstance).count() == 1
+								&& level.mobs.stream().filter(EchoStone.Vein.class::isInstance).count() == 3
+								&& level.mobs.stream().filter(m -> m instanceof EchoStone.Vein && ((EchoStone.Vein)m).rich).count() == 1,
+								"听石廊三处矿脉，仅一处有水晶 " + d);
 					}
 					if (ArchiveRoom.onThisFloor()) {
 						desks++;
@@ -104,6 +115,7 @@ public class RegionalLayouts implements Scenario {
 					}
 					h.check(count <= 1, "每层最多一间 " + d);
 				}
+				h.check(galleries == 1, "每局一次听石廊 " + layout);
 				h.check(altars == 1, "每局一次噬光供桌 " + layout);
 				h.check(desks == 1, "每局一次阅卷台 " + layout);
 				h.check(pools == 1, "每局一次淘种池 " + layout);
@@ -114,7 +126,9 @@ public class RegionalLayouts implements Scenario {
 				for (int d = 2; d < layout.stride; d++) {
 					Dungeon.depth = d;
 					h.check(!SeedPoolRoom.onThisFloor(), "支线不加淘种池 " + d);
-					Dungeon.depth += 3 * layout.stride;
+					Dungeon.depth += 2 * layout.stride;
+					h.check(!EchoGalleryRoom.onThisFloor(), "支线不加听石廊 " + d);
+					Dungeon.depth += layout.stride;
 					h.check(!ArchiveRoom.onThisFloor(), "支线不加阅卷台 " + d);
 					Dungeon.depth += layout.stride;
 					h.check(!DimAltarRoom.onThisFloor(), "支线不加供桌 " + d);
@@ -134,7 +148,12 @@ public class RegionalLayouts implements Scenario {
 				if ((Terrain.flags[level.map[p]] & Terrain.PASSABLE) != 0) floor.add(p);
 			}
 		}
-		if (room instanceof RegionalSideRoom) floor.remove(level.pointToCell(room.center()));
+		if (room instanceof RegionalSideRoom) {
+			floor.remove(level.pointToCell(room.center()));
+			for (com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob mob : level.mobs) {
+				if (mob instanceof EchoStone.Vein) floor.remove(mob.pos);
+			}
+		}
 		ArrayDeque<Integer> queue = new ArrayDeque<>();
 		for (Room.Door door : room.connected.values()) {
 			if (loaded != null && !loaded.canConnect(door)) return false;
