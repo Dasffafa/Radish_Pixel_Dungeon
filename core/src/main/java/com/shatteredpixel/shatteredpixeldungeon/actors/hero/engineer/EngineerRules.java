@@ -50,6 +50,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Golem;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.DM175;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.StoneSpirit;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Slime;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.stats.DM100H;
@@ -120,7 +121,8 @@ public class EngineerRules {
 		// 召唤守卫也是未着甲的活化石像。原本就能沉沦的目标不降低概率。
 		boolean standard = isMechanical(target)
 				|| (target instanceof Statue && !(target instanceof ArmoredStatue))
-				|| target instanceof Elemental || target instanceof CrystalWisp || target instanceof CrystalGuardian
+				|| target instanceof Elemental || target instanceof StoneSpirit
+				|| target instanceof CrystalWisp || target instanceof CrystalGuardian
 				|| (target instanceof Slime && !(target instanceof CausticSlime));
 		if (!standard && !Char.hasProp(target, Char.Property.UNDEAD)
 				&& !Char.hasProp(target, Char.Property.DEMONIC)) return 0f;

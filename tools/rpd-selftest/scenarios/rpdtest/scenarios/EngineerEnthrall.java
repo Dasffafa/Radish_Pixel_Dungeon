@@ -2,6 +2,7 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
@@ -13,6 +14,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Skeleton;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Succubus;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.FireCrystalFlower;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.StoneSpirit;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfSirensSong;
@@ -57,6 +59,7 @@ public class EngineerEnthrall implements Scenario {
 		Rat rat = h.spawn(new Rat(), h.heroPos() + 3);
 		h.world("骇客转职", () -> {
 			h.check(!EngineerRules.canEnthrall(Dungeon.hero, servant)
+					&& !EngineerRules.canEnthrall(Dungeon.hero, new StoneSpirit())
 					&& !EngineerRules.canEnthrall(Dungeon.hero, new Skeleton()), "未转职没有沉沦");
 			Dungeon.hero.subClass = HeroSubClasses.HACKER;
 			DwarfKing king = new DwarfKing();
@@ -69,6 +72,16 @@ public class EngineerEnthrall implements Scenario {
 				&& EngineerRules.canEnthrall(Dungeon.hero, new Succubus())
 				&& !EngineerRules.canEnthrall(Dungeon.hero, new FireCrystalFlower())
 				&& !EngineerRules.canEnthrall(Dungeon.hero, new DM300())), "常规脉冲只允许指定目标，排除首领");
+		StoneSpirit stone = h.spawn(new StoneSpirit(), h.heroPos() + Arena.W * 2 + 2);
+		StoneSpirit other = h.spawn(new StoneSpirit(), h.heroPos() + Arena.W * 2 + 3);
+		h.world("土石灵沿用元素的沉沦概率，未沉沦时仍是无机生物", () -> {
+			roll(0.10f, 0.11f, () -> EngineerRules.applyPulse(Dungeon.hero, other, 0));
+			h.check(other.alignment == Char.Alignment.ENEMY && !EngineerRules.isMechanical(other)
+					&& other.buff(Vertigo.class) != null, "超过 10% 未沉沦，仍眩晕");
+			roll(0.09f, 0.10f, () -> EngineerRules.applyPulse(Dungeon.hero, stone, 0));
+			h.check(stone.alignment == Char.Alignment.ALLY && stone.buff(Vertigo.class) == null
+					&& stone.buff(ScrollOfSirensSong.Enthralled.class) != null, "低于 10% 转为友方，不吃本次眩晕");
+		});
 		h.world("机械仍有 10% 的基础几率", () -> roll(0.09f, 0.10f, () -> EngineerRules.applyPulse(Dungeon.hero, servant, 0)));
 		h.checkFatal(h.get(() -> servant.alignment == Char.Alignment.ALLY
 				&& !servant.isTargeting(Dungeon.hero) && servant.buff(ScrollOfSirensSong.Enthralled.class) != null),
