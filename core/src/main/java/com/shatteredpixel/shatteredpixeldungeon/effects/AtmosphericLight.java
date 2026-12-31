@@ -39,6 +39,7 @@ public final class AtmosphericLight extends Visual {
 	private final int[] torches;
 	private final int[] pools;
 	private final int[] scores;
+	private final boolean[] observedWater;
 	private int torchCount, poolCount;
 	private final float[] glowX = new float[MAX_GLOWS], glowY = new float[MAX_GLOWS];
 	private final int[] glowColor = new int[MAX_GLOWS];
@@ -60,6 +61,7 @@ public final class AtmosphericLight extends Visual {
 		torches = new int[level.length()];
 		pools = new int[level.length()];
 		scores = new int[level.length()];
+		observedWater = new boolean[level.length()];
 	}
 
 	public void invalidatePools() {
@@ -126,20 +128,37 @@ public final class AtmosphericLight extends Visual {
 	// 在当前可见水面内用固定的位置次序打破平局，不消耗游戏随机数。
 	private void findPools() {
 		dirty = false;
-		poolCount = 0;
 		int w = level.width(), h = level.height();
 		for (int y = 1; y < h - 1; y++) {
 			for (int x = 1; x < w - 1; x++) {
 				int cell = x + w * y;
 				scores[cell] = 0;
-				if (!level.water[cell] || !open(cell)) continue;
+				if (!open(cell) || !level.water[cell]) continue;
 				int area = surface(cell, w);
 				if (area >= 6) scores[cell] = area * 64 + ((x * 19 + y * 37 + x * y * 7) & 63);
 			}
 		}
-		for (int c = w + 1; c < level.length() - w - 1; c++) {
+		// 走进水池时，刚看见的高分格不能把仍有效的斜光挤走。普通分数最高为 9 * 64 + 63。
+		for (int i = 0; i < poolCount; i++) {
+			int cell = pools[i];
+			if (!open(cell) || !level.water[cell]) continue;
+			if (sameSurface(cell, w)) scores[cell] += 10 * 64;
+		}
+		poolCount = 0;
+		for (int c = 0; c < level.length(); c++) {
+			if (level.heroFOV[c]) observedWater[c] = level.water[c];
 			if (scores[c] > 0 && peak(c, w, h)) pools[poolCount++] = c;
 		}
+	}
+
+	// 只对比看得见的水岸。视野缩小时仍可保留旧点，暗处地形变化不会让光源跳动。
+	private boolean sameSurface(int cell, int w) {
+		for (int i = cell - w; i <= cell + w; i += w) {
+			for (int k = i - 1; k <= i + 1; k++) {
+				if (level.heroFOV[k] && (level.pit[k] || level.water[k] != observedWater[k])) return false;
+			}
+		}
+		return true;
 	}
 
 	private int surface(int cell, int w) {

@@ -1,5 +1,6 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -190,5 +191,74 @@ public class LightEffects implements Scenario {
 		h.frames(4);
 		h.check(h.get(() -> Dungeon.level.heroFOV[CENTER] && pools() == 2),
 				"两块可见水面中间隔着地面时分别照亮");
+		doorway(h);
+	}
+
+	public static class SewerPool extends TestArenaLevel {
+		@Override public String tilesTex() { return Assets.Environment.TILES_SEWERS; }
+		@Override public String waterTex() { return Assets.Environment.WATER_SEWERS; }
+	}
+
+	private void doorway(H h) {
+		// 从左上角的门口看见部分水面，再走入池中。池子本身始终没有变化。
+		h.gotoLevel(4, SewerPool.class);
+		h.fillTerrain(7, 1, 7, 19, Terrain.WALL);
+		h.placeHero(c(6, 8));
+		h.world("门外观察", Dungeon::observe);
+		h.frames(4);
+		h.fillTerrain(8, 8, 12, 12, Terrain.WATER);
+		h.frames(4);
+		h.check(h.get(() -> pools() == 0), "门外看不到池子，也看不到斜光");
+		h.setTerrain(c(7, 8), Terrain.OPEN_DOOR);
+		h.walkTo(c(7, 8));
+		h.frames(6);
+		h.require(h.get(() -> pools() == 1), "站在门口看见一束斜光");
+		int source = h.get(() -> Reflect.<int[]>get(light(), "pools")[0]);
+		h.screenshot("pool-door");
+		h.walkTo(c(8, 8));
+		h.frames(6);
+		h.screenshot("pool-step");
+		int inside = h.get(() -> Reflect.<int[]>get(light(), "pools")[0]);
+		h.note("水面光源格，门口 " + source + "，入水 " + inside);
+		h.check(h.get(() -> Dungeon.level.heroFOV[source] && pools() == 1 && inside == source),
+				"走进同一片水面，原光源仍在原格");
+		h.walkTo(c(7, 8));
+		h.frames(6);
+		h.check(h.get(() -> pools() == 1 && Reflect.<int[]>get(light(), "pools")[0] == source),
+				"退回门口，水面斜光不跳动");
+		// 在池内重新生成水面，测试从视野较大的位置向门口移动。
+		h.walkTo(c(8, 8));
+		h.fillTerrain(12, 8, 12, 12, Terrain.EMPTY);
+		h.frames(4);
+		h.check(h.get(() -> Dungeon.level.water[source] && pools() == 1
+				&& Reflect.<int[]>get(light(), "pools")[0] != source),
+				"右岸退水后旧点虽仍有水，也按新地形重选中心");
+		h.fillTerrain(8, 8, 12, 12, Terrain.EMPTY);
+		h.frames(4);
+		h.fillTerrain(8, 8, 12, 12, Terrain.WATER);
+		h.frames(4);
+		h.require(h.get(() -> pools() == 1), "池内恢复水面，斜光重新出现");
+		int other = h.get(() -> Reflect.<int[]>get(light(), "pools")[0]);
+		h.walkTo(c(7, 8));
+		h.frames(6);
+		h.note("从池内到门口 " + other + "，原格可见 " + h.get(() -> Dungeon.level.heroFOV[other])
+				+ "，现为 " + h.get(() -> Reflect.<int[]>get(light(), "pools")[0]));
+		h.check(h.get(() -> Dungeon.level.heroFOV[other] && pools() == 1 && Reflect.<int[]>get(light(), "pools")[0] == other),
+				"由池内走到门口，仍看得见的水面光源不换格");
+		h.require(h.get(() -> !Dungeon.level.heroFOV[c(8, 12)]), "门边看不到池子的左下角");
+		h.setTerrain(c(8, 12), Terrain.EMPTY);
+		h.frames(4);
+		h.check(h.get(() -> pools() == 1 && Reflect.<int[]>get(light(), "pools")[0] == other),
+				"雾中水面变化不影响眼前的光");
+		h.walkTo(c(8, 8));
+		h.setTerrain(other, Terrain.EMPTY);
+		h.frames(4);
+		h.check(h.get(() -> pools() == 1 && Reflect.<int[]>get(light(), "pools")[0] != other),
+				"光源格蒸干后更换位置");
+		h.walkTo(c(6, 8));
+		h.setTerrain(c(7, 8), Terrain.DOOR);
+		h.world("离开水池并关门", Dungeon::observe);
+		h.frames(4);
+		h.check(h.get(() -> !Dungeon.level.heroFOV[source] && pools() == 0), "关门后不残留斜光");
 	}
 }
