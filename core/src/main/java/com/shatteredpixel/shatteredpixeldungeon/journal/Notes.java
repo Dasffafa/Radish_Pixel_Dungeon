@@ -574,7 +574,11 @@ public class Notes {
 	}
 
 	public static boolean add( Landmark landmark ) {
-		LandmarkRecord l = new LandmarkRecord( landmark, Dungeon.depth );
+		return add(landmark, Dungeon.depth);
+	}
+
+	static boolean add(Landmark landmark, int depth) {
+		LandmarkRecord l = new LandmarkRecord(landmark, depth);
 		if (!records.contains(l)) {
 			boolean result = records.add(l);
 			Collections.sort(records, comparator);

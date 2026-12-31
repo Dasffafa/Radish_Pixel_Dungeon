@@ -63,6 +63,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Morello;
 import com.shatteredpixel.shatteredpixeldungeon.journal.BossHint;
+import com.shatteredpixel.shatteredpixeldungeon.journal.BossRoute;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.*;
 import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.EnemyAttributeModifier;
@@ -348,6 +349,7 @@ public class Dungeon {
 		Wandmaker.Quest.reset();
 		Blacksmith.Quest.reset();
 		Imp.Quest.reset();
+		BossRoute.reset();
 
 		hero = new Hero();
 		hero.live();
@@ -424,7 +426,10 @@ public class Dungeon {
 				throw new IllegalStateException("Invalid floor: " + branchId + ":" + depth);
 		}
 		
-		if (Branches.MAIN.equals(branchId) && layout == FloorLayout.EXPANDED && forcedLevelClass == null) {
+		Class<? extends Level> guided = BossRoute.forLevel(level);
+		if (guided != null) {
+			level = Reflection.newInstance(guided);
+		} else if (Branches.MAIN.equals(branchId) && layout == FloorLayout.EXPANDED && forcedLevelClass == null) {
 			// 只在第一次建图时抽选，由关卡类型记住结果。分支探索、房间重试都不会重抽。
 			Random.pushGenerator(seedCurDepth() + 3);
 			try {
@@ -447,7 +452,7 @@ public class Dungeon {
 		}
 
 		// 监狱的 Boss 选择：典狱长与天狗随机替换出现
-		if (branchId.equals(Branches.MAIN) && depth == layout.at(10) && level instanceof PrisonBossLevel) {
+		if (guided == null && branchId.equals(Branches.MAIN) && depth == layout.at(10) && level instanceof PrisonBossLevel) {
 			Random.pushGenerator( Dungeon.seedCurDepth()+2 );
 			boolean warden = Random.Float() < 0.5f;
 			Random.popGenerator();
@@ -457,11 +462,13 @@ public class Dungeon {
 		}
 
 		// 洞穴的 Boss 选择
-		if (branchId.equals(Branches.MAIN) && depth == layout.at(15) && level instanceof CavesBossLevel && forcedLevelClass == null) {
+		if (guided == null && branchId.equals(Branches.MAIN) && depth == layout.at(15) && level instanceof CavesBossLevel && forcedLevelClass == null) {
 			// deterministic per (branch, depth), independent of prior branch exploration
 			Random.pushGenerator( Dungeon.seedCurDepth()+1 );
 			level = GenerateCaveBossLevel();
 			Random.popGenerator();
+			// 失镐改道后，以本次实际生成的首领更新传闻，不能继续提示补镐还能去龙窟。
+			BossHint.updateRoute(15);
 		}
 
 		// 测试工具（升降器）可强制指定本层的关卡类，用于在同一层里选择要打哪个 Boss 变体。
@@ -885,6 +892,7 @@ public class Dungeon {
 				Wandmaker	.Quest.storeInBundle( quests );
 				Blacksmith	.Quest.storeInBundle( quests );
 				Imp			.Quest.storeInBundle( quests );
+				BossRoute.store(quests);
 				bundle.put( QUESTS, quests );
 			
 				SpecialRoom.storeRoomsInBundle( bundle );
@@ -1008,6 +1016,7 @@ public class Dungeon {
 			}
 			
 			Bundle quests = bundle.getBundle( QUESTS );
+			BossRoute.restore(quests);
 			if (!quests.isNull()) {
 				Ghost.Quest.restoreFromBundle( quests );
 				Wandmaker.Quest.restoreFromBundle( quests );

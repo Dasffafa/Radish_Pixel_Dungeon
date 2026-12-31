@@ -71,7 +71,7 @@ public final class BossHint extends Notes.Record {
 		return text.isEmpty() ? hint.desc() : text + "\n\n" + hint.desc();
 	}
 
-	private static boolean upcoming(int floor) {
+	static boolean upcoming(int floor) {
 		return Branches.MAIN.equals(Dungeon.branchId) && Dungeon.hero != null
 				&& Dungeon.hero.buff(AscensionChallenge.class) == null
 				&& Statistics.deepestFloor < floor && !Dungeon.levelHasBeenGenerated(floor, Branches.MAIN);
@@ -91,6 +91,13 @@ public final class BossHint extends Notes.Record {
 		if (hint != null) Notes.remove(hint);
 	}
 
+	public static void updateRoute(int boss) {
+		int floor = Dungeon.layout.at(boss);
+		BossHint hint = known(floor);
+		if (hint != null) hint.clue = forecast(floor);
+		else if (BossRoute.chosen(boss) != null) learn(boss);
+	}
+
 	private static BossHint learn(int boss) {
 		int floor = Dungeon.layout.at(boss);
 		if (!upcoming(floor)) return null;
@@ -106,6 +113,8 @@ public final class BossHint extends Notes.Record {
 	private static String forecast(int floor) {
 		boolean expanded = Dungeon.layout == FloorLayout.EXPANDED;
 		int boss = Dungeon.layout.rules(floor);
+		BossRoute route = BossRoute.chosen(boss);
+		if (route != null) return route.clue;
 		synchronized (Random.class) {
 			long seed = Dungeon.seedForDepth(floor, Branches.MAIN);
 			Random.pushGenerator(seed + (boss == 10 ? 2 : 3));

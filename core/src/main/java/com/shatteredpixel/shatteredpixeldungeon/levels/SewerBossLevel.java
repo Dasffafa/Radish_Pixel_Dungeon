@@ -29,6 +29,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SnDBGM;
 import com.shatteredpixel.shatteredpixeldungeon.Bones;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.journal.BossRoute;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo;
@@ -67,9 +68,13 @@ public class SewerBossLevel extends SewerLevel {
 	
 	public Mob sewerBoss() {
 		// 经典档仍在房间绘制时消耗原来的随机数。
-		if (Dungeon.layout == FloorLayout.CLASSIC && (Statistics.bigsnake_zikk || Random.Float() < 0.32f)) {
-			Statistics.bigsnake_zikk = true;
-			return new BigSnake_Zikk();
+		if (Dungeon.layout == FloorLayout.CLASSIC) {
+			boolean serpent = Statistics.bigsnake_zikk || Random.Float() < 0.32f;
+			if (BossRoute.chosen(5) != null) serpent = BossRoute.chosen(5) == BossRoute.SERPENT;
+			if (serpent) {
+				Statistics.bigsnake_zikk = true;
+				return new BigSnake_Zikk();
+			}
 		}
 		return new Goo();
 	}
