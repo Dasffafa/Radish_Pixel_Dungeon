@@ -30,6 +30,10 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Freezing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlobImmunity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.Feint;
+import com.watabou.utils.Bundle;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.RatSkull;
@@ -75,6 +79,59 @@ public class Piranha extends Mob {
 		}
 	}
 	
+	public boolean lureTo(int cell) {
+		BayBait bait = Buff.affect(this, BayBait.class, 6f);
+		if (buff(BayBait.class) != bait) return false;
+		bait.cell = cell;
+		state = WANDERING;
+		return true;
+	}
+
+	@Override
+	protected boolean actAfterTerrain() {
+		BayBait bait = buff(BayBait.class);
+		if (bait != null) {
+			if (!canTakeBait() || !Dungeon.level.water[bait.cell]) {
+				bait.detach();
+			} else if (paralysed <= 0 && buff(Feint.AfterImage.FeintConfusion.class) == null) {
+				int from = pos;
+				boolean moved = pos != bait.cell && getCloser(bait.cell);
+				if (pos == bait.cell && !bait.feeding) bait.arrive();
+				if (moved) {
+					spend(1f / speed());
+					return moveSprite(from, pos);
+				}
+				// 路被临时堵住也不会无限等待，未游到饵点时最多追六回合。
+				spend(TICK);
+				return true;
+			}
+		}
+		return super.actAfterTerrain();
+	}
+
+	public static class BayBait extends FlavourBuff {
+		private int cell;
+		private boolean feeding;
+
+		private void arrive() {
+			feeding = true;
+			timeToNow();
+			postpone(8f);
+		}
+
+		@Override public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put("cell", cell);
+			bundle.put("feeding", feeding);
+		}
+
+		@Override public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			cell = bundle.getInt("cell");
+			feeding = bundle.getBoolean("feeding");
+		}
+	}
+
 	@Override
 	public int damageRoll() {
 		return Char.combatRoll( Dungeon.floorScalingDepth(), 4 + Dungeon.floorScalingDepth() * 2 );

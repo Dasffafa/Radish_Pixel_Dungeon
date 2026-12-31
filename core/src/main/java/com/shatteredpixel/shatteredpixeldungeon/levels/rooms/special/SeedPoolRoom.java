@@ -9,7 +9,11 @@ import com.watabou.utils.Point;
 public class SeedPoolRoom extends RegionalSideRoom {
 
 	public static boolean onThisFloor() {
-		return selected(0, 0x534C5549L);
+		return atOffset(0);
+	}
+
+	static boolean atOffset(int offset) {
+		return selected(0, 0x534C5549L, offset);
 	}
 
 	@Override

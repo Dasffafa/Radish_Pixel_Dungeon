@@ -1,6 +1,5 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.ArchiveDesk;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -15,11 +14,7 @@ public class ArchiveRoom extends RegionalSideRoom {
 
 	// 以阅卷台为起点轮排，避开区域首层和首领层。
 	static boolean atOffset(int offset) {
-		int archive = selectedDepth(3, 0x46494C45L);
-		int count = Dungeon.layout.stride - 2;
-		if (archive < 0 || offset >= count) return false;
-		int first = 3 * Dungeon.layout.stride + 2;
-		return Dungeon.depth == first + (archive - first + offset) % count;
+		return selected(3, 0x46494C45L, offset);
 	}
 
 	@Override

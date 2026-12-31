@@ -41,6 +41,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.CombatRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.BlessScrollRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SeedPoolRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.BaitBayRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.MossExitRoomInMain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SmallGrassEnterRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap;
@@ -113,6 +114,7 @@ public class SewerLevel extends RegularLevel {
 			initRooms.add(new BlessScrollRoom());
 		}
 		if (SeedPoolRoom.onThisFloor()) initRooms.add(new SeedPoolRoom());
+		else if (BaitBayRoom.onThisFloor()) initRooms.add(new BaitBayRoom());
 		return initRooms;
 	}
 
