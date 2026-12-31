@@ -60,6 +60,8 @@ public class RollCall implements Scenario {
 		h.check(h.get(() -> bell() == null && ((Guard)Actor.findById(id)).pos < post), "上廊应铃");
 		h.walkTo(cell + width);
 		h.walkTo(cell + 2 * width + dir);
+		// 避开上廊尽头能瞥到的墙角，排除狱卒正常发现英雄的随机结果。
+		h.walkTo(cell + 2 * width + 2 * dir);
 		h.saveAndReload();
 		h.world("灵视核对狱卒的位置", () -> {
 			Buff.affect(Dungeon.hero, MindVision.class, 20f);
@@ -68,9 +70,12 @@ public class RollCall implements Scenario {
 		});
 		h.frames(15);
 		h.screenshot("route");
-		h.rest(3);
+		h.rest(2);
 		h.check(h.get(() -> ((Guard)Actor.findById(id)).pos == cell - width * 2), "上方铃点");
-		h.rest(7);
+		for (int turn = 0; turn < 7; turn++) {
+			h.rest(1);
+			h.check(h.get(() -> !((Guard)Actor.findById(id)).fieldOfView[Dungeon.hero.pos]), "返程视野外 " + turn);
+		}
 		h.check(h.get(() -> {
 			Guard guard = (Guard)Actor.findById(id);
 			h.note("guard " + guard.pos + " post " + post + " state " + guard.state);
