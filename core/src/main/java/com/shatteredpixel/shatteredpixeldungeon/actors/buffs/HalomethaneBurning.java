@@ -52,8 +52,6 @@ public class HalomethaneBurning extends Buff implements Hero.Doom {
 
     private float left;
 
-    float turnsLeft() { return left; }
-
     @Override
     public void extendDuration(int turns) {
         left += turns;

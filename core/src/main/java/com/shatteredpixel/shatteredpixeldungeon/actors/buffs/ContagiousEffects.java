@@ -1,10 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Grudge;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Phoenix;
-import com.shatteredpixel.shatteredpixeldungeon.custom.buffs.SpellVulnerable;
-import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfAggression;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Crystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Distortion;
 
@@ -16,11 +12,8 @@ import java.util.Map;
 // 只记录可传播的战斗状态。直接复制 Buff 或它的存档会连同 Actor 编号、行动时间和技能内部计数一起复制。
 final class ContagiousEffects {
 	private static final List<Class<? extends FlavourBuff>> TIMED = Arrays.asList(
-			Amok.class, Blindness.class, BrokenArmor.class, Cripple.class, Daze.class, Degrade.class,
-			HealingBlocked.class, Hex.class, Paralysis.class, Roots.class, Slow.class, SoulMark.class,
-			Vertigo.class, Vulnerable.class, Weakness.class, WheelchairCrashBuff.class, MarkDebuff.class,
-			BoundSoul.class, Grudge.Haunted.class, Phoenix.Scorch.class, Distortion.Distorted.class,
-			StoneOfAggression.Aggression.class, Frost.class, Chill.class);
+			Amok.class, Blindness.class, Cripple.class, Daze.class, Hex.class, Paralysis.class, Roots.class,
+			Slow.class, Vertigo.class, Vulnerable.class, Weakness.class, Distortion.Distorted.class, Chill.class);
 
 	private interface Apply<T extends Buff> {
 		void set(T buff, float duration);
@@ -88,10 +81,6 @@ final class ContagiousEffects {
 			} else if (type == Burning.class) {
 				List<Object> chain = ((Burning) b).getCauseChain();
 				add(Burning.class, remaining(b), (t, d) -> t.reignite(t.target, d, chain));
-			} else if (type == HolyLowBurinng.class) {
-				add(HolyLowBurinng.class, remaining(b), (t, d) -> t.reignite(t.target, d));
-			} else if (type == HalomethaneBurning.class) {
-				add(HalomethaneBurning.class, remaining(b), (t, d) -> t.reignite(t.target, d));
 			} else if (type == Ooze.class) {
 				add(Ooze.class, remaining(b), Ooze::set);
 			} else if (type == Corrosion.class) {
@@ -99,9 +88,6 @@ final class ContagiousEffects {
 				float damage = acid.tickDamage();
 				Class<?> cause = acid.sourceClass();
 				add(Corrosion.class, acid.left, (t, d) -> t.inherit(d, damage, cause));
-			} else if (type == SpellVulnerable.class) {
-				float factor = ((SpellVulnerable) b).factor();
-				add(SpellVulnerable.class, b.cooldown(), (t, d) -> t.setFactor(factor));
 			} else if (type == Crystal.Crystallized.class) {
 				Crystal.Crystallized crystal = (Crystal.Crystallized) b;
 				float bonus = crystal.bonus();
@@ -116,8 +102,6 @@ final class ContagiousEffects {
 		if (b instanceof Poison) return ((Poison) b).left;
 		if (b instanceof Bleeding) return ((Bleeding) b).level();
 		if (b instanceof Burning) return ((Burning) b).turnsLeft();
-		if (b instanceof HolyLowBurinng) return ((HolyLowBurinng) b).turnsLeft();
-		if (b instanceof HalomethaneBurning) return ((HalomethaneBurning) b).turnsLeft();
 		if (b instanceof Ooze) return ((Ooze) b).turnsLeft();
 		if (b instanceof Corrosion) return ((Corrosion) b).left;
 		if (b instanceof Dread) return ((Dread) b).left;
@@ -147,11 +131,8 @@ final class ContagiousEffects {
 		give(ch, Bleeding.class);
 		give(ch, Corrosion.class);
 		give(ch, Ooze.class);
-		give(ch, SpellVulnerable.class);
 		give(ch, Crystal.Crystallized.class);
 		give(ch, Burning.class);
-		give(ch, HolyLowBurinng.class);
-		give(ch, HalomethaneBurning.class);
 	}
 
 	private void give(Char ch, Class<? extends Buff> type) {

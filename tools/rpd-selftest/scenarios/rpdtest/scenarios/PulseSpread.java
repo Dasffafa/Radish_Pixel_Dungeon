@@ -11,8 +11,14 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM100;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Elemental;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Grudge;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Phoenix;
+import com.shatteredpixel.shatteredpixeldungeon.custom.buffs.SpellVulnerable;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfAggression;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.PulseWand;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Crystal;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Distortion;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Overwrite;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
@@ -58,6 +64,36 @@ public class PulseSpread implements Scenario {
 
 	private static boolean marked(Char ch) {
 		return ch.buff(PulseInfection.class) != null;
+	}
+
+	@SafeVarargs
+	private static void checkEffects(H h, Rat source, Rat target, boolean spreads, Class<? extends Buff>... types) {
+		for (Class<? extends Buff> type : types) {
+			Buff original = Buff.affect(source, type);
+			if (original instanceof FlavourBuff) Buff.prolong(source, type.asSubclass(FlavourBuff.class), 5);
+			if (original instanceof Bleeding) ((Bleeding) original).set(5);
+			if (original instanceof Burning) ((Burning) original).reignite(source, 5);
+			if (original instanceof Corrosion) ((Corrosion) original).set(5, 3);
+			if (original instanceof Ooze) ((Ooze) original).set(5);
+			if (original instanceof Poison) ((Poison) original).set(5);
+			if (original instanceof HolyLowBurinng) ((HolyLowBurinng) original).reignite(source, 5);
+			if (original instanceof HalomethaneBurning) ((HalomethaneBurning) original).reignite(source, 5);
+			if (original instanceof Crystal.Crystallized) ((Crystal.Crystallized) original).setBonus(0.4f, true);
+			h.require(source.buff(type) == original && target.buff(type) == null, "独立附加 " + type.getSimpleName());
+			PulseInfection.Burst burst = new PulseInfection.Burst();
+			burst.capture(source);
+			burst.capture(target);
+			burst.resolve(1);
+			Buff copy = target.buff(type);
+			h.check(source.buff(type) == original && (spreads ? copy != null && copy != original : copy == null),
+					(spreads ? "仅复制 " : "不传播 ") + type.getSimpleName());
+			if (copy instanceof Crystal.Crystallized) {
+				Crystal.Crystallized mark = (Crystal.Crystallized) copy;
+				h.check(mark.bonus() == 0.4f && mark.hiddenBonus(), "保留结晶的倍率和隐藏标志");
+			}
+			original.detach();
+			if (copy != null) copy.detach();
+		}
 	}
 
 	private static void tip(H h, Languages lang) {
@@ -108,19 +144,18 @@ public class PulseSpread implements Scenario {
 			h.check(center.buff(Poison.class) == null && center.buff(Paralysis.class) == null
 					&& center.buff(Frost.class) == null && center.buff(Chill.class) != null
 					&& center.buff(Burning.class) == null, "免疫挡下中毒、麻痹和冰冻，传入的冻伤照常灭火");
-			h.check(left.buff(Frost.class) != null && right.buff(Frost.class) != null
-					&& chilled.buff(Frost.class) != null && chilled.buff(Chill.class) == null,
-					"已有冻伤不妨碍后续正常施加冰冻");
+			h.check(left.buff(Frost.class) == null && right.buff(Frost.class) != null
+					&& chilled.buff(Frost.class) == null, "冰冻只留在原目标，冻伤不会变成冰冻");
 			h.check(left.buff(Poison.class) != right.buff(Poison.class)
 					&& "9".equals(right.buff(Poison.class).iconTextDisplay())
 					&& right.buff(Poison.class).getCauseChain().contains(Dungeon.hero)
 					&& left.buff(Bleeding.class).level() == 7 && left.buff(Bleeding.class).getCauseChain().contains(Dungeon.hero),
 					"周期伤害各自计时并保留伤害来源");
-			h.check(left.paralysed == 2, "麻痹与冰冻各计一次");
-			Buff.detach(left, Frost.class);
-			h.check(left.paralysed == 1, "解冻后麻痹仍在");
-			Buff.detach(left, Paralysis.class);
-			h.check(left.paralysed == 0, "两项解除后可行动");
+			h.check(left.paralysed == 1 && right.paralysed == 2, "只有原冰冻目标同时受麻痹和冰冻");
+			Buff.detach(right, Frost.class);
+			h.check(right.paralysed == 1, "解冻后麻痹仍在");
+			Buff.detach(right, Paralysis.class);
+			h.check(right.paralysed == 0, "两项解除后可行动");
 			h.check(!marked(left) && !marked(right) && !marked(center), "一级没有后续传播");
 		});
 
@@ -138,9 +173,11 @@ public class PulseSpread implements Scenario {
 			move(carrier, b-Arena.W);
 			h.check(marked(carrier) && neighbor.buff(Hex.class) == null, "原地和贴着另一名携带者不消耗");
 			Buff.prolong(carrier, Slow.class, 7);
+			Buff.prolong(carrier, BrokenArmor.class, 7);
 			move(carrier, b+1);
 			h.check(!marked(carrier) && !marked(neighbor) && neighbor.buff(Hex.class) != null
 					&& neighbor.buff(Slow.class) != null && carrier.buff(Hex.class) != null, "接触传当下状态且不复制标记");
+			h.check(neighbor.buff(BrokenArmor.class) == null, "接触不传播护甲破损");
 			Buff.detach(neighbor, Slow.class);
 			Dungeon.level.occupyCell(carrier);
 			h.check(neighbor.buff(Slow.class) == null, "重复落地不再传播");
@@ -163,6 +200,7 @@ public class PulseSpread implements Scenario {
 			ally.alignment = Char.Alignment.ALLY;
 			zap(c, 3);
 			Buff.prolong(doomed, Vulnerable.class, 16);
+			Buff.prolong(doomed, SpellVulnerable.class, 16);
 			h.check(marked(doomed) && marked(peer), "两只原本无异常的敌人均获得标记");
 		});
 
@@ -240,11 +278,14 @@ public class PulseSpread implements Scenario {
 			h.require(marked(source) && marked(other), "读档保留传播资格");
 			Dungeon.level.occupyCell(source);
 			h.check(marked(source), "重载原地不传染");
+			h.require(source.buff(SpellVulnerable.class) != null, "读档后仍有法术易伤可供对照");
 			source.HP = 0;
 			source.die(null);
 			boolean first = Dungeon.level.findMob(one).buff(Vulnerable.class) != null;
 			boolean last = Dungeon.level.findMob(two).buff(Vulnerable.class) != null;
 			h.check(first != last, "两格内仅传给一名敌人");
+			h.check(Dungeon.level.findMob(one).buff(SpellVulnerable.class) == null
+					&& Dungeon.level.findMob(two).buff(SpellVulnerable.class) == null, "死亡传播易伤，不传播法术易伤");
 			h.check(other.buff(Vulnerable.class) == null && Dungeon.level.findMob(far).buff(Vulnerable.class) == null
 					&& Dungeon.level.findMob(c+2*Arena.W).buff(Vulnerable.class) == null, "排除带标记者、范围外敌人和友军");
 		});
@@ -262,6 +303,18 @@ public class PulseSpread implements Scenario {
 			Buff.affect(coldRef, Burning.class).reignite(coldRef, 6);
 			zap(pair, 1);
 			h.check(sameHeat(hot, hotRef) && sameHeat(cold, coldRef), "冰火互传与正常附加相同，两边独立抵消");
+		});
+		Rat source = Arena.dummy(h, Arena.c(9, 16));
+		Rat target = Arena.dummy(h, Arena.c(10, 16));
+		h.world("逐个核对连带传染的范围", () -> {
+			checkEffects(h, source, target, true, Amok.class, Bleeding.class, Blindness.class, Burning.class,
+					Charm.class, Chill.class, Corrosion.class, Cripple.class, Daze.class, Dread.class, Hex.class,
+					Ooze.class, Paralysis.class, Poison.class, Roots.class, Slow.class, Terror.class, Vertigo.class,
+					Vulnerable.class, Weakness.class, Distortion.Distorted.class, Crystal.Crystallized.class);
+			checkEffects(h, source, target, false, BrokenArmor.class, Degrade.class, HealingBlocked.class,
+					SoulMark.class, WheelchairCrashBuff.class, MarkDebuff.class, BoundSoul.class, Grudge.Haunted.class,
+					Phoenix.Scorch.class, StoneOfAggression.Aggression.class, Frost.class, SpellVulnerable.class,
+					HolyLowBurinng.class, HalomethaneBurning.class);
 		});
 		Languages original = Messages.lang();
 		tip(h, Languages.CHINESE);
