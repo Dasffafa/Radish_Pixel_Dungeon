@@ -36,14 +36,6 @@ public abstract class RegionalSideRoom extends SpecialRoom {
 		}
 	}
 
-	protected int inward() {
-		return entrance().x < left + width() / 2 ? 1 : -1;
-	}
-
-	protected int bank(Level level) {
-		return (inward() == 1 ? left : right) + (top + height() / 2) * level.width();
-	}
-
 	protected void supply(Level level, int cell, Generator.Category category, long salt) {
 		Random.pushGenerator(Dungeon.seed + salt);
 		try {

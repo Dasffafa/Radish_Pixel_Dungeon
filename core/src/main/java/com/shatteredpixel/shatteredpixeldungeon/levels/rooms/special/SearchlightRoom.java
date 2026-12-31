@@ -5,19 +5,10 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
-import com.watabou.utils.Point;
 
-public class SearchlightRoom extends RegionalSideRoom {
+public class SearchlightRoom extends PassageRoom {
 
 	public static boolean onThisFloor() { return LostPropertyRoom.atOffset(3); }
-
-	@Override public int minWidth() { return 11; }
-	@Override public int maxWidth() { return 11; }
-
-	@Override
-	public boolean canConnect(Point p) {
-		return super.canConnect(p) && (p.x <= left + 1 || p.x >= right - 1);
-	}
 
 	@Override
 	public void paint(Level level) {
