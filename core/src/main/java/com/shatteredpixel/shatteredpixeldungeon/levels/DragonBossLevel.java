@@ -28,7 +28,12 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
+import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
+import com.watabou.noosa.NoosaScript;
+import com.watabou.noosa.TextureFilm;
+import com.watabou.noosa.particles.Emitter;
+import java.util.BitSet;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.Tilemap;
 import com.watabou.noosa.Visual;
@@ -186,7 +191,46 @@ public class DragonBossLevel extends Level {
 
 		@Override
 		public Tilemap create() {
-			Tilemap surface = super.create();
+			if (vis != null && vis.alive) vis.killAndErase();
+			TextureFilm film = new TextureFilm(texture, SIZE, SIZE);
+			// 洞窟水面以 2×2 格重复，沿用普通水面的滚动方向和速度。
+			for (int dy = 1; dy < 2 * SIZE; dy++) for (int i = 0; i < 4; i++) {
+				int x = (i % 2) * SIZE, y = (i / 2) * SIZE - dy;
+				film.add(4 * dy + i, x, y, x + SIZE, y + SIZE);
+			}
+			Tilemap surface = vis = new Tilemap(texture, film) {
+				final DragonBreath.Forecast forecast = new DragonBreath.Forecast();
+				final BitSet moving = new BitSet(), changed = new BitSet();
+				float offset;
+
+				@Override
+				protected NoosaScript script() { return NoosaScript.get(); }
+
+				@Override
+				public void update() {
+					super.update();
+					if (!visible || Emitter.freezeEmitters || Dungeon.level == null) return;
+					int last = (int) offset;
+					offset = (offset + 5 * Game.elapsed) % (2 * SIZE);
+					if (last == (int) offset) return;
+					DragonBreath gas = (DragonBreath) Dungeon.level.blobs.get(DragonBreath.class);
+					if (gas != null && gas.isEvolving()) return;
+					changed.clear();
+					changed.or(moving);
+					forecast.edges(gas, moving);
+					changed.or(moving);
+					for (int cell = changed.nextSetBit(0); cell >= 0; cell = changed.nextSetBit(cell + 1)) {
+						int base = FireWaterTiles.this.frame(cell);
+						int next = base < 0 || !moving.get(cell) ? base : base + 4 * (int) offset;
+						if (tiles[cell] != next) {
+							tiles[cell] = next;
+							updateMapCell(cell);
+						}
+					}
+				}
+			};
+			surface.x = tileX * SIZE;
+			surface.y = tileY * SIZE;
 			tiles = new int[tileW * tileH];
 			for (int i = 0; i < tiles.length; i++) tiles[i] = frame(i);
 			surface.map(tiles, tileW);

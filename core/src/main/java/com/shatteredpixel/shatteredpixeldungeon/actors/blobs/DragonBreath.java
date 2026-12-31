@@ -22,6 +22,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.PathFinder;
 
 import java.util.BitSet;
 
@@ -126,6 +127,32 @@ public class DragonBreath extends Blob implements Hero.Doom {
 		return Messages.get(this, "desc");
 	}
 
+	// 只借用气体扩散算法，不加入行动队列，也不写回真实气云。
+	public static class Forecast extends Blob {
+		public void edges(DragonBreath gas, BitSet moving) {
+			moving.clear();
+			if (gas == null || gas.volume <= 0 || gas.cur == null) return;
+			cur = gas.cur;
+			if (off == null || off.length != cur.length) off = new int[cur.length];
+			area.set(gas.area);
+			if (area.isEmpty()) setupArea();
+			volume = 0;
+			super.evolve();
+			int w = Dungeon.level.width();
+			for (int y = area.top; y < area.bottom; y++) {
+				for (int x = area.left; x < area.right; x++) {
+					int cell = x + w * y;
+					if (off[cell] <= 0 || cur[cell] > 0 || gas.cleared.get(cell)
+							|| volumeAt(cell, StormCloud.class) > 0 || FireWater.groundAt(Dungeon.level, cell) < 0) continue;
+					for (int dir : PathFinder.NEIGHBOURS4) {
+						int edge = cell + dir;
+						if (cur[edge] > 0 && volumeAt(edge, FireWater.class) > 0) moving.set(edge);
+					}
+				}
+			}
+		}
+	}
+
 	// 火云散去后，留在地面的液体仍可由水爆、暴风骤雨和净化药剂清除。
 	public static class FireWater extends Blob implements Hero.Doom {
 		@Override
@@ -133,21 +160,25 @@ public class DragonBreath extends Blob implements Hero.Doom {
 			fireDeath(this);
 		}
 
-		private static void cover(int cell) {
-			Level level = Dungeon.level;
+		private static int groundAt(Level level, int cell) {
 			if (!(level instanceof DragonBossLevel) || !level.insideMap(cell) || level.solid[cell]
-					|| level.getTransition(cell) != null || volumeAt(cell, FireWater.class) > 0) return;
+					|| volumeAt(cell, FireWater.class) > 0 || level.getTransition(cell) != null) return -1;
 			int ground = level.map[cell];
 			switch (ground) {
 				case Terrain.TRAP: case Terrain.SECRET_TRAP: case Terrain.INACTIVE_TRAP:
 					// 像暴风骤雨一样冲掉陷阱。净化时不能复原一个没有陷阱实体的地块。
-					ground = Terrain.EMPTY;
-					break;
+					return Terrain.EMPTY;
 				case Terrain.WATER: case Terrain.EMPTY: case Terrain.EMPTY_DECO: case Terrain.EMPTY_SP:
 				case Terrain.GRASS: case Terrain.EMBERS: case Terrain.HIGH_GRASS: case Terrain.FURROWED_GRASS:
-					break;
-				default: return;
+					return ground;
+				default: return -1;
 			}
+		}
+
+		private static void cover(int cell) {
+			Level level = Dungeon.level;
+			int ground = groundAt(level, cell);
+			if (ground < 0) return;
 			// 只铺一次，格内的正数记录熄灭时应恢复的地形。
 			GameScene.add(Blob.seed(cell, ground, FireWater.class));
 			Level.set(cell, Terrain.CUSTOM_DECO_EMPTY);

@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoCell;
 import com.watabou.noosa.Image;
 import rpdtest.H;
+import rpdtest.Reflect;
 import rpdtest.Scenario;
 
 import static rpdtest.scenarios.RegionBossSupport.*;
@@ -34,6 +35,11 @@ public class DragonFireWater implements Scenario {
 
 	private static boolean pool(int cell) {
 		return Blob.volumeAt(cell, FireWater.class) > 0;
+	}
+
+	private static int tile(int cell) {
+		int[] frames = Reflect.get(Reflect.get(Dungeon.level, "fireWaterTiles"), "tiles");
+		return frames[cell];
 	}
 
 	public void run(H h) {
@@ -57,12 +63,22 @@ public class DragonFireWater implements Scenario {
 			GameScene.add(Blob.seed(origin, 10, DragonBreath.class));
 			h.check(pool(origin) && !pool(water) && !pool(trap), "铺开前只有起点着火");
 		});
+		move(h, origin - dir);
+		h.frames(20);
+		int first = h.get(() -> tile(origin));
+		h.screenshot("edge-a");
+		h.frames(20);
+		h.check(h.get(() -> tile(origin) != first && tile(water) == -1), "仅下一回合将扩散的岩浆边缘流动");
+		h.screenshot("edge-b");
+		move(h, c - dir * 2);
 		advance(h, 2);
 		h.check(h.get(() -> pool(water) && !Dungeon.level.water[water] && pool(trap)
 				&& Dungeon.level.traps.get(trap) == null && !Dungeon.level.secret[trap]
 				&& pool(item) && Dungeon.level.heaps.get(item) != null),
 				"火云扩散到水面和隐藏陷阱，保留地上物品");
 		advance(h, 12);
+		h.frames(20);
+		h.check(h.get(() -> tile(origin) >= 0 && tile(origin) < 4 && tile(water) < 4), "停止扩散后恢复静态水纹");
 		h.check(h.get(() -> Dungeon.level.blobs.get(DragonBreath.class).volume == 0 && pool(origin)),
 				"云雾散尽后液面仍在");
 		h.saveAndReload();
