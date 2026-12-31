@@ -14,6 +14,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.SoulRend;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrollRitual.Cast;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrollRitual.Skill;
@@ -27,7 +28,8 @@ public class TrollBrood implements Scenario {
 	public String describe() { return "身躯损血、额外产卵、孵化和污水"; }
 
 	static void hit(TrollGod part, int n) {
-		part.damage(DamageInfo.of(n, DamageType.TRUE, Dungeon.hero, Dungeon.hero));
+		// 血线和击杀时序需要精确扣血。大额单击使用实际豁免递减的夺灵，普通攻击另见 TrollGuard。
+		part.damage(DamageInfo.of(n, DamageType.TRUE, Dungeon.hero, n > 120 ? new SoulRend() : Dungeon.hero));
 	}
 
 	static int count(boolean eggs) {
@@ -48,7 +50,8 @@ public class TrollBrood implements Scenario {
 			int[] timers = Reflect.get(TrollArena.clock(), "cooldown");
 			Buff.affect(body, Barrier.class).setShield(50);
 			// 真实伤害会穿盾，此处用可被护盾吸收的魔法伤害。
-			body.damage(DamageInfo.of(349, DamageType.MAGICAL, Dungeon.hero, Dungeon.hero));
+			body.damage(DamageInfo.of(199, DamageType.MAGICAL, Dungeon.hero, Dungeon.hero));
+			body.damage(DamageInfo.of(150, DamageType.MAGICAL, Dungeon.hero, Dungeon.hero));
 			h.check(body.HP == 901 && count(true) == 0, "护盾吸收不计作损血");
 			hit(body, 301);
 			h.require(TrollArena.arena().broodStage() == 2 && count(true) == 10

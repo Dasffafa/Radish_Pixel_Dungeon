@@ -4,6 +4,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
+import com.shatteredpixel.shatteredpixeldungeon.damage.IncomingDamageModifier;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageResult;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
@@ -13,7 +15,7 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
 /** 每个部件有自己的生命和防御。技能时钟保存在关卡中，身躯倒下后仍能继续运转。 */
-public class TrollGod extends Mob {
+public class TrollGod extends Mob implements IncomingDamageModifier {
 
 	private boolean destroyed;
 
@@ -81,6 +83,17 @@ public class TrollGod extends Mob {
 	@Override
 	public boolean isInvulnerable(Class effect) {
 		return away() || super.isInvulnerable(effect);
+	}
+
+	@Override
+	protected void collectDamageModifiers(java.util.List<IncomingDamageModifier> modifiers) {
+		super.collectDamageModifiers(modifiers);
+		modifiers.add(this);
+	}
+
+	@Override
+	public int onAllCalculationFinished(int damage, DamageInfo info) {
+		return AttackBundle.limitLikeSlime(this, info, damage, slot() == TrollGodLevel.BODY ? 200 : 120);
 	}
 
 	@Override

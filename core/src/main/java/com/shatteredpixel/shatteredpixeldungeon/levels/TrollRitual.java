@@ -2,6 +2,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels;
 
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
@@ -147,6 +148,12 @@ public class TrollRitual extends Actor {
 		}
 		TrollGodLevel arena = (TrollGodLevel) Dungeon.level;
 		spend(TICK);
+		if (Statistics.spawnersAlive > 0) {
+			for (int slot = 0; slot < 3; slot++) {
+				TrollGod part = arena.part(slot);
+				if (part != null) heal(part, 3 * Statistics.spawnersAlive);
+			}
+		}
 
 		// 同时落下的招式各结算一次。受击、反射等在结算中产生的新预警要等下一回合。
 		for (Cast cast : pending.toArray(new Cast[0])) {
@@ -481,13 +488,15 @@ public class TrollRitual extends Actor {
 			TrollGod part = arena.part(slot);
 			if (part != null && part.HP < part.HT) hurt.add(part);
 		}
-		if (!hurt.isEmpty()) {
-			TrollGod part = Random.element(hurt);
-			int gain = Math.min(part.HT-part.HP, Math.round(victim.HT * 0.5f));
-			part.HP += gain;
-			if (part.sprite != null) part.sprite.showStatus(CharSprite.POSITIVE, "+" + gain);
-			BossHealthBar.bleed(part, part.HP*2 <= part.HT);
-		}
+		if (!hurt.isEmpty()) heal(Random.element(hurt), Math.round(victim.HT * 0.5f));
+	}
+
+	private static void heal(TrollGod part, int amount) {
+		if (!part.isAlive() || part.HP >= part.HT) return;
+		int gain = Math.min(part.HT - part.HP, amount);
+		part.HP += gain;
+		if (part.sprite != null) part.sprite.showStatus(CharSprite.POSITIVE, "+" + gain);
+		BossHealthBar.bleed(part, part.HP*2 <= part.HT);
 	}
 
 	@Override
