@@ -25,8 +25,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
-import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
@@ -245,13 +243,6 @@ public class Pulse extends Buff implements ActionIndicator.Action {
                 target.sprite.parent.add(
                         new PulseEffect(target.sprite.center(), DungeonTilemap.tileCenterToWorld(bolt.collisionPos))
                 );
-
-                if (((Hero)target).hasTalent(Talent.ELECTRIC_CHARGE))
-                    for (int i : PathFinder.NEIGHBOURS8) {
-                        if (!Dungeon.level.solid[bolt.collisionPos + i])
-                            GameScene.add(Blob.seed(bolt.collisionPos + i,
-                                    1 + ((Hero)target).pointsInTalent(Talent.ELECTRIC_CHARGE), Electricity.class));
-                    }
 
                 Sample.INSTANCE.play(Assets.Sounds.RAY, 0.6f);
 				((Hero)target).spendAndNext(1f);

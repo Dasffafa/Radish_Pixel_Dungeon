@@ -27,7 +27,7 @@ public class EngineerEnthrall implements Scenario {
 		return "骇客沉沦与黑魔法的目标限制、致死转化、敌我切换";
 	}
 
-	private static void guaranteedRoll(Runnable action) {
+	static void guaranteedRoll(Runnable action) {
 		roll(0f, 0.1f, action);
 	}
 

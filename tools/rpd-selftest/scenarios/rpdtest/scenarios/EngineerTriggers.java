@@ -152,7 +152,7 @@ public class EngineerTriggers implements Scenario {
 			}
 			h.check(valid && max > 15, "破片包含维修成本且不超过总耗材的五倍");
 		});
-		h.world("脉冲电场即时范围与持续时间", () -> {
+		h.world("连带传染不再产生电场", () -> {
 			Hero hero = Dungeon.hero;
 			hero.subClass = HeroSubClasses.HACKER;
 			PulseWand wand = hero.belongings.getItem(PulseWand.class);
@@ -161,11 +161,11 @@ public class EngineerTriggers implements Scenario {
 				int cell = pos + (rank - 2) * 5 + 4 * Dungeon.level.width();
 				hero.talents.get(2).put(Talent.ELECTRIC_CHARGE, rank);
 				wand.onZap(new Ballistica(pos, cell, Ballistica.STOP_TARGET));
-				boolean valid = Blob.volumeAt(cell, Electricity.class) == rank;
+				boolean valid = Blob.volumeAt(cell, Electricity.class) == 0;
 				for (int offset : PathFinder.NEIGHBOURS8) {
-					valid &= Blob.volumeAt(cell + offset, Electricity.class) == (rank == 1 ? 0 : rank);
+					valid &= Blob.volumeAt(cell + offset, Electricity.class) == 0;
 				}
-				h.check(valid, "电场等级 " + rank + " 的中心与邻格正确");
+				h.check(valid, "连带传染 +" + rank + " 的中心与邻格均无电场");
 			}
 		});
 	}

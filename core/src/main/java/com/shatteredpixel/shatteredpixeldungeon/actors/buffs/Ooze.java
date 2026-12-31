@@ -41,6 +41,8 @@ public class Ooze extends Buff {
 
         private float left;
 
+        float turnsLeft() { return left; }
+
         @Override
         public void extendDuration(int turns) {
             left += turns;

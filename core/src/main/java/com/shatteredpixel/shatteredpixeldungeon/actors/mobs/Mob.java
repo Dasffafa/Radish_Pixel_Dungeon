@@ -52,6 +52,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BoundSoul;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PulseInfection;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption;
@@ -1255,6 +1256,8 @@ public abstract class Mob extends Char {
 	public void die( Object cause ) {
 		if (banished) return;
 		// 尸鬼断链时已从本层移除。临时倒地、度化和变身不经过此入口。
+		PulseInfection infection = buff(PulseInfection.class);
+		if (infection != null) infection.died();
 		boolean inCourt = Dungeon.level instanceof CityBossLevel
 				&& (Dungeon.level.mobs.contains(this) || cause instanceof Ghoul.GhoulLifeLink);
 		BoundSoul soul = buff(BoundSoul.class);

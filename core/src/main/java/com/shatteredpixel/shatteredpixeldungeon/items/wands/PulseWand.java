@@ -29,11 +29,11 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
-import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Web;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PulseInfection;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
@@ -48,7 +48,6 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TrapHack;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Callback;
@@ -146,7 +145,14 @@ public class PulseWand extends Wand {
 		int cell = attack.collisionPos;
 		boolean hacker = hero.hasSubClass(HeroSubClasses.HACKER);
 		int[] cells = pulseCells(hero, cell);
-		int field = hero.pointsInTalent(Talent.ELECTRIC_CHARGE);
+		int rank = hero.pointsInTalent(Talent.ELECTRIC_CHARGE);
+		PulseInfection.Burst burst = null;
+		if (rank > 0 && cells.length > 1) {
+			burst = new PulseInfection.Burst();
+			for (int hit : cells) {
+				if (Dungeon.level.insideMap(hit)) burst.capture(pulseEnemy(hit));
+			}
+		}
 		Trap repair = null;
 		for (int hit : cells) {
 			if (!Dungeon.level.insideMap(hit)) continue;
@@ -160,14 +166,12 @@ public class PulseWand extends Wand {
 				partialCharge += 0.05f * hero.pointsInTalent(Talent.BACKFIRE);
 			}
 			if (Dungeon.level.solid[hit]) continue;
-			if (field >= 2 || (field == 1 && hit == cell)) {
-				GameScene.add(Blob.seed(hit, field, Electricity.class));
-			}
 			Trap trap = Dungeon.level.traps.get(hit);
 			if (trap == null || trap instanceof Trap.Vent) continue;
 			if (trap.active) TrapHack.hack(trap);
 			else if (hit == cell || repair == null) repair = trap;
 		}
+		if (burst != null) burst.resolve(rank);
 		if (repair != null && !isTwinCast()) TrapHack.offerRepair(hero, repair);
 		int shielding = 4 * hero.pointsInTalent(Talent.PULSE_ENERGY);
 		if (shielding > 0) Buff.affect(hero, Barrier.class).setShield(shielding);

@@ -42,6 +42,7 @@ public abstract class AllyBuff extends Buff{
 	public boolean attachTo(Char target) {
 		if (super.attachTo(target)){
 			target.alignment = Char.Alignment.ALLY;
+			Buff.detach(target, PulseInfection.class);
 			FireCrystalFlower.refreshPower(target);
 			if (target.buff(PinCushion.class) != null){
 				target.buff(PinCushion.class).detach();

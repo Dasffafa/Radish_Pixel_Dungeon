@@ -53,6 +53,8 @@ public class Bleeding extends DamageOverTime {
         //used in specific cases where the source of the bleed is important for death logic
         private Class source;
 
+        Class<?> sourceClass() { return source; }
+
         public float level(){
                 return level;
         }

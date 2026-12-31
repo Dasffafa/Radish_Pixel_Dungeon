@@ -33,8 +33,7 @@ public class Crystal extends Weapon.Enchantment {
                 && Random.Float() < PROC_CHANCE * procChanceMultiplier(weapon, attacker)) {
             Crystallized crystal = Buff.prolong(defender, Crystallized.class, 3f);
             float power = damagePower(weapon, attacker, false);
-            crystal.bonus = VULNERABILITY * power;
-            crystal.unknown = power != damagePower(weapon, attacker, true);
+            crystal.setBonus(VULNERABILITY * power, power != damagePower(weapon, attacker, true));
         }
         return damage;
     }
@@ -49,6 +48,14 @@ public class Crystal extends Weapon.Enchantment {
 
         private float bonus = VULNERABILITY;
         private boolean unknown;
+
+        public float bonus() { return bonus; }
+        public boolean hiddenBonus() { return unknown; }
+
+        public void setBonus(float bonus, boolean hidden) {
+            this.bonus = bonus;
+            this.unknown = hidden;
+        }
 
         {
             type = buffType.NEGATIVE;

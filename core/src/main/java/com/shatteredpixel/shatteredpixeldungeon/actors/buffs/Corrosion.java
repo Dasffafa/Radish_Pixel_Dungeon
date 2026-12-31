@@ -46,6 +46,15 @@ public class Corrosion extends Buff implements Hero.Doom {
         //used in specific cases where the source of the corrosion is important for death logic
         private Class source;
 
+        float tickDamage() { return damage; }
+        Class<?> sourceClass() { return source; }
+
+        void inherit(float turns, float tickDamage, Class<?> cause) {
+                left = turns;
+                damage = tickDamage;
+                source = cause;
+        }
+
         private static final String DAMAGE      = "damage";
         private static final String LEFT        = "left";
         private static final String SOURCE      = "source";

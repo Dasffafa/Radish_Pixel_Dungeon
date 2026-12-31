@@ -22,6 +22,8 @@ public class SpellVulnerable extends FlavourBuff implements IncomingDamageModifi
         announced = true;
     }
 
+    public float factor() { return factor; }
+
     public void setFactor(float factor) {
         this.factor = factor;
     }

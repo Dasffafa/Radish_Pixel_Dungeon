@@ -37,6 +37,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.WellWater;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Awareness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PulseInfection;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CrossLevelChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
@@ -1426,6 +1427,10 @@ public abstract class Level implements Bundlable {
 		if (this == Dungeon.level) {
 			TrapHack.onEntered(ch);
 			Noisemaker.checkContact(ch);
+			if (ch instanceof Mob) {
+				PulseInfection infection = ch.buff(PulseInfection.class);
+				if (infection != null) infection.moved();
+			}
 			// 击退和拉拽可能直接改写 pos，落地时和正常移动一起刷新。
 			if (ch instanceof Mob.MovingWarning && mobs.contains(ch)) {
 				((Mob.MovingWarning) ch).refreshWarning();
