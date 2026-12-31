@@ -88,7 +88,6 @@ public abstract class BossSprite extends MobSprite {
 		public static void diveSplash(int cell) {
 			if (GameScene.ripple(cell) == null) return;
 			ImpactBurst.water(cell, true);
-			CellEmitter.get(cell).start(Speck.factory(Speck.BUBBLE), 0.08f, 3);
 		}
 
 		public void dive(int cell) {
