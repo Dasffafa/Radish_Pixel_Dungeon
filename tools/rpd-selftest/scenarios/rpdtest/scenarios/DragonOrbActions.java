@@ -12,10 +12,20 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.Desperat
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Muramasa;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DragonOrb;
 import rpdtest.H;
+import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
+import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndUseItem;
+import com.shatteredpixel.shatteredpixeldungeon.custom.testmode.generator.SpawnMisc;
+import rpdtest.Reflect;
 import rpdtest.Scenario;
 
 public class DragonOrbActions implements Scenario {
 	public String describe() { return "仅在实际消耗宝珠时触发物品联动，转身和禁止使用不会消耗"; }
+
+	private static void press() {
+		QuickSlotButton[] buttons = Reflect.getStatic(QuickSlotButton.class, "instance");
+		Reflect.call(Reflect.get(buttons[2], "slot"), "onClick", new Class<?>[0]);
+	}
 
 	public void run(H h) {
 		Arena.start(h, HeroClasses.MOONLIGHT);
@@ -25,6 +35,16 @@ public class DragonOrbActions implements Scenario {
 		DragonOrb orb = h.give(new DragonOrb());
 		h.give(new DragonOrb());
 		h.give(new DragonOrb());
+		h.world("绑定宝珠", () -> QuickSlotButton.set(2, orb));
+		h.frames(3);
+		h.input("点击快捷栏", DragonOrbActions::press);
+		h.frames(4);
+		h.require(h.findWindow(WndUseItem.class) != null, "快捷栏先选功能");
+		h.screenshot("orb-choice");
+		h.closeWindows();
+		h.check(h.get(() -> orb.quantity() == 3 && Dungeon.hero.HP == 100 && Dungeon.hero.buff(FireImbue.class) == null),
+				"取消选择不消耗也不治疗");
+		h.check(Reflect.<java.util.List<?>>getStatic(SpawnMisc.class, "miscList").contains(DragonOrb.class), "测试杂项有宝珠");
 		h.world("圆球转向与禁用物品", () -> {
 			mob.state = mob.PASSIVE;
 			Dungeon.hero.skin = HeroClasses.MOONLIGHT_SKIN_SPHERE;
@@ -40,7 +60,19 @@ public class DragonOrbActions implements Scenario {
 		h.check(h.get(() -> Dungeon.hero.sphereAngle() == 0f && orb.quantity() == 3
 				&& Dungeon.hero.HP == 100 && Dungeon.hero.buff(FireImbue.class) == null
 				&& mob.buff(Adrenaline.class) == null), "圆球第一次使用只转身");
-		h.useAndWait(orb, DragonOrb.AC_USE);
+		h.input("再次点击快捷栏", DragonOrbActions::press);
+		h.frames(4);
+		WndUseItem menu = h.findWindow(WndUseItem.class);
+		h.input("在弹窗中确认自用", () -> {
+			for (Object child : Reflect.<java.util.List<?>>get(menu, "members")) {
+				if (child instanceof RedButton && orb.actionName(DragonOrb.AC_USE, Dungeon.hero).equals(((RedButton) child).text())) {
+					Reflect.call(child, "onClick", new Class<?>[0]);
+					return;
+				}
+			}
+			h.require(false, "找不到自用按钮");
+		});
+		h.waitReady();
 		h.check(h.get(() -> orb.quantity() == 2 && Dungeon.hero.HP == 150 && mob.buff(Adrenaline.class) != null
 				&& orb.info().contains("四分之一")),
 				"面朝正面时自用一颗并触发消耗联动");

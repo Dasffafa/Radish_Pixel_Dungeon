@@ -7,6 +7,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.items.MetalPart;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.DragonOrb;
 import com.shatteredpixel.shatteredpixeldungeon.items.AlchemyMaterial;
 import com.shatteredpixel.shatteredpixeldungeon.items.talentitem.MagicRoot;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.SteelBlade;
@@ -183,6 +184,7 @@ public class SpawnMisc extends TestItem {
         miscList.add(Pickaxe.class);
         miscList.add(DarkGold.class);
         miscList.add(MetalPart.class);
+        miscList.add(DragonOrb.class);
     }
 
     public SpawnMisc(){

@@ -3,7 +3,8 @@ package com.shatteredpixel.shatteredpixeldungeon.items.quest;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.events.ItemUseEvent;
-import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Muramasa;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndUseItem;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FireImbue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -24,7 +25,7 @@ public class DragonOrb extends Item {
 
 	{
 		image = ItemSpriteSheet.DRAGON_ORB;
-		defaultAction = AC_USE;
+		defaultAction = "CHOOSE";
 		unique = true;
 		stackable = true;
 		bones = false;
@@ -55,11 +56,16 @@ public class DragonOrb extends Item {
 
 	@Override
 	public void execute(Hero hero, String action) {
-		// 默认动作可能只转身，转完以后再检查朝向已经来不及了。
-		boolean blocked = AC_USE.equals(action)
-				&& (hero.buff(Muramasa.MuramasaMania.class) != null || hero.sphereTurnsToCorrect() > 0f);
-		super.execute(hero, action);
-		if (!AC_USE.equals(action) || blocked || !hero.belongings.contains(this) || quantity() <= 0) return;
+		if (defaultAction().equals(action)) {
+			if (hero.belongings.contains(this) && quantity() > 0) GameScene.show(new WndUseItem(null, this));
+			return;
+		}
+		if (!AC_USE.equals(action)) {
+			super.execute(hero, action);
+			return;
+		}
+		// 只有确认自用时才执行默认动作的转身检查，选择和投掷不耗转身回合。
+		if (!hero.belongings.contains(this) || quantity() <= 0 || !executeItemAction(hero, defaultAction())) return;
 		consumeOne(hero);
 		hero.heal(Challenges.limitsHealing(hero) ? 1 : Math.round(hero.HT / 4f));
 		Buff.affect(hero, FireImbue.class).ensureDuration(10f);
