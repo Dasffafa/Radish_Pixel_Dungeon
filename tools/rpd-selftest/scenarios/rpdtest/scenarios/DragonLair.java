@@ -199,11 +199,11 @@ public class DragonLair implements Scenario {
 		});
 		advance(h, 1);
 		finishPhase(h);
-		h.check(h.get(() -> dragon().cores() == 7 && dragon().properties.contains(Char.Property.ICY)),
-				"第三次释放再增四核和冰霜属性");
+		h.check(h.get(() -> dragon().cores() == 6 && dragon().properties.contains(Char.Property.ICY)),
+				"第三次释放再增三核和冰霜属性");
 		h.saveAndReload();
 		h.world("击破剩余龙核", () -> {
-			h.check(dragon().cores() == 7 && pending(dragon()).equals("null") && dragon().properties.contains(Char.Property.ICY),
+			h.check(dragon().cores() == 6 && pending(dragon()).equals("null") && dragon().properties.contains(Char.Property.ICY),
 					"末阶段读档不重复施放转阶段技能");
 			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) if (m instanceof DragonCore) DragonLimits.breakCore((DragonCore)m);
 			h.check(dragon().cores() == 0 && items(DragonOrb.class) == loose + 4, "读档和再次召唤均不刷新掉落上限");

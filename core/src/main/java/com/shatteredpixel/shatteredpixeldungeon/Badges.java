@@ -205,7 +205,8 @@ public class Badges {
 		HIGH_SCORE_5                ( 123 ),
 		CHAMPION_2                  ( 124 ),
 		CHAMPION_3                  ( 125 ),
-		MASTERY_CARDTRICKSTER;
+		MASTERY_CARDTRICKSTER,
+		DRAGON_CORES                ( 126 );
 
 		public boolean meta;
 
@@ -882,6 +883,11 @@ public class Badges {
 			local.add(badge);
 			displayBadge(badge);
 		}
+	}
+
+	public static void validateDragonCores() {
+		local.add(Badge.DRAGON_CORES);
+		displayBadge(Badge.DRAGON_CORES);
 	}
 
 	public static void validateMastery() {

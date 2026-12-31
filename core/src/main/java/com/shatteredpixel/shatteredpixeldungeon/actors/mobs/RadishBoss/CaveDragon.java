@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ConeAOE;
@@ -347,7 +348,7 @@ public class CaveDragon extends ChargingBoss {
 			properties.add(ELEMENTS[p]);
 			DragonEffects.breakScales(sprite, pos, p);
 			GLog.w(Messages.get(this, "gain_" + p));
-			amount += p + 1;
+			amount += p == 1 ? 2 : 3;
 		}
 		rewardedPhase = phase;
 		summonCores(amount, reserved);
@@ -955,6 +956,14 @@ public class CaveDragon extends ChargingBoss {
 	@Override
 	protected int region() {
 		return 2;
+	}
+
+	@Override
+	public void die(Object cause) {
+		// 退场会从楼层移除巨龙并清空龙核，须在结算前统计仍提供增幅的数量。
+		int activeCores = cores();
+		super.die(cause);
+		if (activeCores >= 8) Badges.validateDragonCores();
 	}
 
 	@Override

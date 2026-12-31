@@ -144,8 +144,8 @@ public class BossStrike implements Scenario {
 		advance(h, 1f);
 		h.world("合并震退和落石，只结算一次", () -> {
 			CaveDragon d = dragon();
-			h.check(d.cores() == 17 && d.properties.contains(Char.Property.ICY) && !pending(d).equals("PHASE")
-					&& left() == 0f, "读档后补齐九颗龙核与三种属性，实际 " + d.HP + "/" + d.cores());
+			h.check(d.cores() == 16 && d.properties.contains(Char.Property.ICY) && !pending(d).equals("PHASE")
+					&& left() == 0f, "读档后补齐八颗龙核与三种属性，实际 " + d.HP + "/" + d.cores());
 			h.check(d.disrupt() && left() == 1f, "结束破鳞后投掷宝珠仍可麻痹");
 		});
 		h.gotoLevel(18, DragonBossLevel.class);

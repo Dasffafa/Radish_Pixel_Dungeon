@@ -1,5 +1,6 @@
 package rpdtest.scenarios;
 
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -112,8 +113,11 @@ public class DragonPhase implements Scenario {
 			hit(d, 1);
 			checkArea(h, 50);
 			h.check(Arrays.equals(previous, Arrays.copyOf(rocks(), 40)), "连续破鳞保留已预告的四十处落石");
+			h.require(d.cores() == 10, "超过八核，未结算的破鳞不提前补核");
 			d.HP = 1;
 			hit(d, 1);
+			h.check(Badges.filterReplacedBadges(false).contains(Badges.Badge.DRAGON_CORES)
+					&& !Badges.isUnlocked(Badges.Badge.DRAGON_CORES), "十核满足条件，固定种子只记本局");
 		});
 		h.frames(12);
 		h.check(h.get(() -> marks() == 0 && !Dungeon.level.locked

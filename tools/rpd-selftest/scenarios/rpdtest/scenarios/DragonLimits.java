@@ -105,18 +105,18 @@ public class DragonLimits implements Scenario {
 		advance(h, 1);
 		h.world("跨三阶段只施放一次", () -> {
 			CaveDragon d = find(CaveDragon.class);
-			h.require(pending(d).equals("null") && d.paralysed == 0 && d.cores() == 17,
-					"蓄力结束合计补九核，不再麻痹，实际 " + pending(d) + "/" + d.cores());
+			h.require(pending(d).equals("null") && d.paralysed == 0 && d.cores() == 16,
+					"蓄力结束合计补八核，不再麻痹，实际 " + pending(d) + "/" + d.cores());
 			h.check(d.properties.contains(Char.Property.ACIDIC) && d.properties.contains(Char.Property.ELECTRIC)
 					&& d.properties.contains(Char.Property.ICY) && d.properties.contains(Char.Property.FIERY),
 					"跨阶段保留四种属性");
 			int before = d.HP;
 			hit(d, 8);
-			h.check(before - d.HP == 8 && d.description().contains("75"), "十七颗龙核不改变满额区间");
+			h.check(before - d.HP == 8 && d.description().contains("75"), "十六颗龙核不改变满额区间");
 			for (int i = 0; i < 3; i++) breakCore(find(DragonCore.class));
 			before = d.HP;
 			hit(d, 8);
-			h.check(d.cores() == 14 && before - d.HP == 8 && d.description().contains("75"), "击破龙核也不改变满额区间");
+			h.check(d.cores() == 13 && before - d.HP == 8 && d.description().contains("75"), "击破龙核也不改变满额区间");
 			breakCore(find(DragonCore.class));
 			h.check(items(DragonOrb.class) == 5, "含入口在内共五颗宝珠");
 		});
