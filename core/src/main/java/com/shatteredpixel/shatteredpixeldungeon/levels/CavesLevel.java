@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.EchoGalleryRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.LastCartRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.TwinVentsRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.BurningTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.ConfusionTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.CorrosionTrap;
@@ -95,6 +96,7 @@ public class CavesLevel extends RegularLevel {
 		ArrayList<Room> rooms = Blacksmith.Quest.spawn(super.initRooms());
 		if (EchoGalleryRoom.onThisFloor()) rooms.add(new EchoGalleryRoom());
 		else if (LastCartRoom.onThisFloor()) rooms.add(new LastCartRoom());
+		else if (TwinVentsRoom.onThisFloor()) rooms.add(new TwinVentsRoom());
 		return rooms;
 	}
 	
