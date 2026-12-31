@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_61_Changes(changeInfos);
         add_v09_60_Changes(changeInfos);
         add_v09_59_Changes(changeInfos);
         add_v09_58_Changes(changeInfos);
@@ -81,6 +82,34 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_61_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.61", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        changes = group(changeInfos, "rpd0961_wing");
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_SUNGRASS), "rpd0961_sewer", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.IRON_KEY), "rpd0961_prison", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.PICKAXE), "rpd0961_echo", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SCROLL_ISAZ), "rpd0961_city", 2);
+
+        changes = group(changeInfos, "rpd0961_lair");
+        entry(changes, new ItemSprite(ItemSpriteSheet.DRAGON_BLOOD), "rpd0961_rock", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_FIREBLOOM), "rpd0961_magma", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.DRAGON_ORB), "rpd0961_orb", 2);
+
+        changes = group(changeInfos, "rpd0961_foes");
+        entry(changes, new ItemSprite(ItemSpriteSheet.POTION_TURQUOISE), "rpd0961_croc", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.MECHANICAL_FRAGMENT), "rpd0961_mech", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.CROWN), "rpd0961_king", 1);
+
+        changes = group(changeInfos, "rpd0961_gear");
+        entry(changes, new ItemSprite(ItemSpriteSheet.THROWING_HAMMER), "rpd0961_forge", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.TAIKIG), "rpd0961_weapon", 3);
+        entry(changes, new ItemSprite(ItemSpriteSheet.IMP_STATUE), "rpd0961_imp", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SCROLL_RAIDO), "rpd0961_view", 2);
     }
 
     public static void add_v09_60_Changes(ArrayList<ChangeInfo> changeInfos) {
