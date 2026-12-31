@@ -431,8 +431,8 @@ public class TrollRitual extends Actor {
 	}
 
 	private void release(TrollGodLevel arena, Cast cast) {
-		TrollGodEffects.cast(arena, cast);
 		TrollGod source = arena.part(cast.slot);
+		TrollGodEffects.cast(arena, cast, source);
 		switch (cast.skill) {
 			case EGGS:
 				for (int cell : cast.targets) {

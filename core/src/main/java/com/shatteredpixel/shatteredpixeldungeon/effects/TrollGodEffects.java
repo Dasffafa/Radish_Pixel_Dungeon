@@ -174,7 +174,7 @@ public final class TrollGodEffects {
 		}
 	}
 
-	public static void cast(TrollGodLevel arena, Cast cast) {
+	public static void cast(TrollGodLevel arena, Cast cast, TrollGod sourcePart) {
 		int[] ends = cast.targets.clone();
 		if (cast.skill == Skill.BEAM || cast.skill == Skill.PUNCH || cast.skill == Skill.WIND) {
 			for (int i = 0; i < ends.length; i++) {
@@ -184,7 +184,8 @@ public final class TrollGodEffects {
 		}
 		Game.runOnRenderThread(() -> {
 			if (arena != Dungeon.level || !arena.locked) return;
-			TrollGod part = arena.part(cast.slot);
+			// 妖风和污卵会在结算线程增删怪物。沿用结算时的施法者，渲染回调不遍历怪物集合。
+			TrollGod part = sourcePart != null && sourcePart.isAlive() && arena.intact(cast.slot) ? sourcePart : null;
 			if (part != null && part.sprite instanceof TrollGodSprite) {
 				((TrollGodSprite)part.sprite).invoke();
 			} else if (part == null) {
