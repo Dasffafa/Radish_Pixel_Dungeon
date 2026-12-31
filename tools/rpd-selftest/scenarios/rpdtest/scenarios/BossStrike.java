@@ -176,17 +176,17 @@ public class BossStrike implements Scenario {
 			DwarfMech m = find(DwarfMech.class);
 			AttackBundle split = attack(m, 75);
 			split.addExtra(m, damage(75));
-			h.check(split.applyToTarget() == 117 && split.getPrimaryDealt() == 75, "机甲前100全额，超额50取17");
+			h.check(split.applyToTarget() == 150 && split.getPrimaryDealt() == 75, "机甲在上限内按实结算两段伤害");
 			AttackBundle burst = attack(m, 400);
 			burst.addExtra(m, damage(500));
-			h.check(burst.applyToTarget() == 289 && burst.getPrimaryDealt() == 200 && m.exposed(),
+			h.check(burst.applyToTarget() == 285 && burst.getPrimaryDealt() == 285 && m.exposed(),
 					"同一刀只用一次起手时的机甲上限，实际 " + m.HP);
 		});
 		advance(h, 1f);
 		h.world("开舱期间再次跨阶段", () -> {
 			DwarfMech m = find(DwarfMech.class);
 			hit(m, 100);
-			h.check(m.HP == 494 && m.buff(DwarfMech.Exposed.class).cooldown() == 2f, "跨过一半血量不重置检修时间");
+			h.check(m.HP == 465 && m.buff(DwarfMech.Exposed.class).cooldown() == 2f, "跨过一半血量不重置检修时间");
 		});
 		advance(h, 2.25f);
 		h.check(h.get(() -> find(DwarfMech.class).raging()
@@ -195,7 +195,7 @@ public class BossStrike implements Scenario {
 		h.world("骗盾后在麻痹气体中连续打穿两道血线", () -> {
 			DwarfMech m = find(DwarfMech.class);
 			Buff.affect(m, DwarfMech.ShieldCooldown.class, 15f);
-			hit(m, 550);
+			hit(m, 250);
 			Buff.prolong(m, Paralysis.class, 12f);
 			h.check(m.HP == 750 && m.exposed() && m.paralysed == 2, "开舱和外部控制同时生效");
 		});

@@ -90,7 +90,7 @@ public class MechHealing implements Scenario {
 			mech.damage(DamageInfo.of(10, DamageType.BURNING_STATUS, Dungeon.hero, new Burning()));
 			h.check(mech.time == when + 1 && mech.shielding() == 50 && mech.buff(DwarfMech.HookCooldown.class).time == hook,
 					"开盾只占用一回合，不延长勾爪冷却");
-			hit(mech, 550);
+			hit(mech, 250);
 			h.require(mech.exposed(), "破甲进入检修");
 			new HealingDart().proc(Dungeon.hero, mech, 1);
 			h.check(remaining(mech) == 530, "开舱允许治疗飞镖");

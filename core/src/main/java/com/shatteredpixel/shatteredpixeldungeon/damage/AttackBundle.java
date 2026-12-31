@@ -297,7 +297,7 @@ public final class AttackBundle {
 		return limitDamage(target, info, damage, full, Integer.MAX_VALUE, true);
 	}
 
-	// 机甲超额只计三分之一，且保留原有硬上限。
+	// 全额区间与上限相同时只截断超出上限的伤害，机甲和古神均使用这一规则。
 	public static int limitDamage(Char target, DamageInfo info, int damage, int full, int max) {
 		return limitDamage(target, info, damage, full, max, false);
 	}

@@ -331,7 +331,9 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 	@Override
 	public int onAllCalculationFinished(int damage, DamageInfo info) {
 		int lost = (int) (100L * Math.max(0, HT - HP) / Math.max(1, HT));
-		return AttackBundle.limitDamage(this, info, damage, 100, 300 - lost);
+		int cap = 300 - lost;
+		// 同一击的主伤与附伤共用血量上限，上限以内不再二次衰减。
+		return AttackBundle.limitDamage(this, info, damage, cap, cap);
 	}
 
 	private static boolean disables(Buff effect) {

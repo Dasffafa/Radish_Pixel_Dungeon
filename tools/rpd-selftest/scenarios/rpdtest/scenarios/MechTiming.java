@@ -128,8 +128,8 @@ public class MechTiming implements Scenario {
 			DwarfMech m = mech();
 			cleave(m, 0f, 0.01f);
 			h.check(m.HP == m.HT && Char.hasProp(m, Char.Property.HEADLESS), "机舱闭合时斩首无效");
-			// 550点经机甲递减后实扣250点，恰好开舱。
-			hit(m, 550);
+			// 满血时受到250点伤害，恰好开舱。
+			hit(m, 250);
 			cleave(m, 0.01f, 0.02f);
 			h.check(m.exposed() && m.HP == 750 && !Char.hasProp(m, Char.Property.HEADLESS),
 					"机舱打开后仍适用首领的1%判定");
