@@ -31,6 +31,7 @@ public class RegionalSideRoomTest {
 				verify(1, LostPropertyRoom::onThisFloor, RollCallRoom::onThisFloor, BalanceRoom::onThisFloor, SearchlightRoom::onThisFloor);
 				verify(2, EchoGalleryRoom::onThisFloor, LastCartRoom::onThisFloor, TwinVentsRoom::onThisFloor, MagneticNestRoom::onThisFloor);
 				verify(3, ArchiveRoom::onThisFloor, StonePressRoom::onThisFloor, SlagRoom::onThisFloor, ClockHallRoom::onThisFloor);
+				verify(4, DimAltarRoom::onThisFloor, FrayingBridgeRoom::onThisFloor, ShadowRoom::onThisFloor, BrazierRoom::onThisFloor);
 			}
 		} finally {
 			Dungeon.layout = oldLayout;

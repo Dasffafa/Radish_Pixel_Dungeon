@@ -31,6 +31,10 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SpillwayRoo
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.EchoStone;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.DimAltarRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.FrayingBridgeRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ShadowRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.BrazierRoom;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.ShadowTablet;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.ReturnBrazier;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.RegionalSideRoom;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.DimAltar;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.BridgeSign;
@@ -69,7 +73,7 @@ public class RegionalLayouts implements Scenario {
 				Dungeon.init();
 				Dungeon.layout = layout;
 				Set<Integer> seen = new HashSet<>();
-				int wells = 0, troughs = 0;
+				int wells = 0, troughs = 0, shadows = 0, braziers = 0;
 				int bells = 0, bays = 0, valves = 0, clocks = 0, presses = 0, pools = 0, desks = 0, altars = 0, bridges = 0, galleries = 0, counters = 0;
 				for (int d = 1; d <= layout.last; d++) {
 					Dungeon.depth = d;
@@ -79,6 +83,19 @@ public class RegionalLayouts implements Scenario {
 					}
 					RegularLevel level = (RegularLevel) Dungeon.newLevel();
 					int count = 0;
+					if (ShadowRoom.onThisFloor()) {
+						shadows++;
+						h.check(layout.region(d) == 4 && !layout.first(d)
+								&& level.rooms().stream().filter(ShadowRoom.class::isInstance).count() == 1
+								&& level.mobs.stream().filter(ShadowTablet.class::isInstance).count() == 1, "借影窟与影碑 " + d);
+					}
+					if (BrazierRoom.onThisFloor()) {
+						braziers++;
+						h.check(layout.region(d) == 4 && !layout.first(d)
+								&& level.rooms().stream().filter(BrazierRoom.class::isInstance).count() == 1
+								&& level.mobs.stream().filter(ReturnBrazier.class::isInstance).count() == 1
+								&& level.mobs.stream().filter(ReturnBrazier.Cord.class::isInstance).count() == 1, "火盆与引火绳 " + d);
+					}
 					if (FrayingBridgeRoom.onThisFloor()) {
 						bridges++;
 						h.check(layout.region(d) == 4 && !layout.first(d) && !DimAltarRoom.onThisFloor()
@@ -200,6 +217,7 @@ public class RegionalLayouts implements Scenario {
 				}
 				h.check(galleries == 1, "每局一次听石廊 " + layout);
 				h.check(counters == 1, "每局一次失物窗口 " + layout);
+				h.check(shadows <= 1 && braziers <= 1 && shadows + braziers == layout.stride - 4, "地狱后两种机关按布局分配 " + layout);
 				h.check(bridges == 1, "每局一次剥落栈道 " + layout);
 				h.check(altars == 1, "每局一次噬光供桌 " + layout);
 				h.check(bells == 1, "每局一次夜间点名 " + layout);
@@ -223,7 +241,8 @@ public class RegionalLayouts implements Scenario {
 					Dungeon.depth += layout.stride;
 					h.check(!ClockHallRoom.onThisFloor() && !SlagRoom.onThisFloor() && !StonePressRoom.onThisFloor() && !ArchiveRoom.onThisFloor(), "支线不加城邦机关 " + d);
 					Dungeon.depth += layout.stride;
-					h.check(!FrayingBridgeRoom.onThisFloor() && !DimAltarRoom.onThisFloor(), "支线不加栈道和供桌 " + d);
+					h.check(!FrayingBridgeRoom.onThisFloor() && !DimAltarRoom.onThisFloor()
+							&& !ShadowRoom.onThisFloor() && !BrazierRoom.onThisFloor(), "支线不加地狱机关 " + d);
 				}
 				Dungeon.branchId = Branches.MAIN;
 			}
