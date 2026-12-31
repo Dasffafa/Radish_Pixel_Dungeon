@@ -14,7 +14,7 @@ public class EchoGalleryRoom extends RegionalSideRoom {
 	}
 
 	static boolean atOffset(int offset) {
-		return selected(2, 0x4543484FL, offset);
+		return selected(2, 0x4543484FL, offset, 4);
 	}
 
 	@Override

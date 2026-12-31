@@ -29,6 +29,7 @@ public class RegionalSideRoomTest {
 				Dungeon.layout = layout;
 				verify(0, SeedPoolRoom::onThisFloor, BaitBayRoom::onThisFloor, SpillwayRoom::onThisFloor, FloodWellRoom::onThisFloor);
 				verify(1, LostPropertyRoom::onThisFloor, RollCallRoom::onThisFloor, BalanceRoom::onThisFloor, SearchlightRoom::onThisFloor);
+				verify(2, EchoGalleryRoom::onThisFloor, LastCartRoom::onThisFloor, TwinVentsRoom::onThisFloor, MagneticNestRoom::onThisFloor);
 			}
 		} finally {
 			Dungeon.layout = oldLayout;
