@@ -6,6 +6,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCroc
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
+import com.shatteredpixel.shatteredpixeldungeon.levels.CrocodileAmbush;
+import rpdtest.Reflect;
 import rpdtest.H;
 import rpdtest.Scenario;
 
@@ -14,7 +16,7 @@ import static rpdtest.scenarios.RegionBossSupport.*;
 
 public class CrocodileChannel implements Scenario {
 
-	public String describe() { return "弯曲水域的八向距离，岸上占格时优先下潜点发出的弹道"; }
+	public String describe() { return "弯曲水域的八向距离，同水域先按步数再按直线距离出水"; }
 
 	@Override
 	public void run(H h) {
@@ -36,12 +38,15 @@ public class CrocodileChannel implements Scenario {
 			hit(first, 1);
 			h.check(!hidden(), "相同步数，直线更近或另一片水更近都不算");
 			Level.set(start + step + w, Terrain.WATER);
+			Dungeon.level.heroFOV[start] = false;
 			first.time = Actor.now() + .25f;
 			hit(first, 1);
 			h.check(hidden(), "弹道第一格干，斜向连通水格能靠近一步也下潜");
 		});
 		if (h.get(CrocodileDive::hidden)) {
-			advance(h, 2);
+			advance(h, 1);
+			h.check(h.get(() -> CrocodileOpening.occurrences("unseen") == 0), "岸上不提示水里有动静");
+			advance(h, 1);
 			h.world("空坑", () -> {
 				h.check(first.pos == start + 3*step + w && first.inWater(), "从新水坑冒头，实际 " + first.pos + "，预计 " + (start + 3*step + w));
 				h.check(Dungeon.hero.HP == 1000 && !Dungeon.hero.rooted, "掘坑没有额外咬合");
@@ -50,6 +55,27 @@ public class CrocodileChannel implements Scenario {
 		h.world("换场", () -> hit(first, 500));
 		diagonal(h, resetPool(h), true);
 		diagonal(h, resetPool(h), false);
+		h.world("同片水域内按步数再按直线距离选点", () -> {
+			Level level = Dungeon.level;
+			int center = level.length() / 2 + level.width() / 4;
+			boolean[] water = new boolean[level.length()];
+			int diagonal = center + 3*w + 3;
+			int straight = center + 4;
+			for (int cell : new int[]{diagonal, straight, center+1, center+3*w}) Level.set(cell, Terrain.EMPTY);
+			water[diagonal] = water[straight] = true;
+			h.check(landing(water, center) == diagonal, "三步斜角优于直线四步和相邻陆地");
+			water[center+3*w] = true;
+			h.check(landing(water, center) == center+3*w, "同为三步时取直线较短者");
+		});
+	}
+
+	private static int landing(boolean[] water, int center) {
+		try {
+			return (int) Reflect.method(CrocodileAmbush.class, "landing", Level.class, boolean[].class, int.class, boolean.class)
+					.invoke(null, Dungeon.level, water, center, false);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError(e);
+		}
 	}
 
 	private void diagonal(H h, int step, boolean forwardWet) {
@@ -79,7 +105,7 @@ public class CrocodileChannel implements Scenario {
 		h.world("斜向掘坑", () -> {
 			h.require(!hidden() && Dungeon.level.water[bank] && Actor.findChar(bank) == Dungeon.hero, "英雄没有被挤走");
 			h.check(boss.pos == (forwardWet ? forward : near) && boss.inWater(),
-					forwardWet ? "优先取下潜点发出弹道的前一格" : "前一格干则取同水域邻格");
+					forwardWet ? "同为一步时优先取正邻格" : "前一格干则取同水域邻格");
 			h.check(Dungeon.hero.HP == 1000 && !Dungeon.hero.rooted, "只掘坑不伏击");
 			hit(boss, 500);
 		});

@@ -7,7 +7,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors;
-import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
@@ -39,8 +38,19 @@ public class CrocodileAmbush implements Bundlable {
 		return opening;
 	}
 
-	boolean warningActive() {
-		return opening && turns > 0;
+	// 日志逐帧查询，只在移动、读档或下一次潜伏行动时重新核对连通水域。
+	private int checkedHero = -1;
+	private boolean samePool;
+
+	boolean warningActive(Level level) {
+		if (!opening || turns == 0 || Dungeon.hero.flying) return false;
+		int cell = Dungeon.hero.pos;
+		if (!level.water[cell]) return false;
+		if (cell != checkedHero) {
+			samePool = inWater(level, cell);
+			checkedHero = cell;
+		}
+		return samePool;
 	}
 
 	boolean consumeInput() {
@@ -119,11 +129,17 @@ public class CrocodileAmbush implements Bundlable {
 	boolean advance(SewerBossLevel.Crocodile level, Char prey, boolean force) {
 		boolean[] water = pool(level);
 		boolean bite = !force && inside(water, prey);
+		if (opening) {
+			samePool = water[Dungeon.hero.pos];
+			checkedHero = Dungeon.hero.pos;
+		}
 		if (prey != null && level.insideMap(prey.pos)) remember(level, water, prey.pos);
 		if (unseen) {
 			unseen = false;
-			Dungeon.hero.interrupt();
-			GLog.w(Messages.get(crocodile, "unseen"));
+			if (inside(water, Dungeon.hero)) {
+				Dungeon.hero.interrupt();
+				GLog.w(Messages.get(crocodile, "unseen"));
+			}
 		}
 		if (waitForPrey) {
 			// 远程命中后先在水下行动一次，给岸上的目标留下踏入水域的机会。
@@ -131,7 +147,7 @@ public class CrocodileAmbush implements Bundlable {
 			if (!bite && !force) return false;
 		}
 		if (bite && ++turns < 3) {
-			if (opening && turns == 1) {
+			if (opening && turns == 1 && inside(water, Dungeon.hero)) {
 				// 踩水即退不经过这一轮。警示保留到第一次出水，按一次只解除操作限制。
 				Dungeon.hero.interrupt();
 				GameScene.resetKeyHold();
@@ -146,13 +162,7 @@ public class CrocodileAmbush implements Bundlable {
 		int hole = !force && !bite && prey != null ? bank(level, water, lastSeen) : -1;
 		int spot = -1;
 		if (hole != -1) {
-			// 正反弹道在斜线取整时不等价。先确定原水域仍有出水处。
-			Ballistica chain = new Ballistica(crocodile.pos, hole, Ballistica.STOP_TARGET);
-			if (chain.dist > 0) {
-				int step = chain.path.get(chain.dist - 1);
-				if (water[step] && vacant(level, step)) spot = step;
-			}
-			if (spot == -1) spot = landing(level, water, hole, true);
+			spot = landing(level, water, hole, true);
 			if (spot != -1 && vacant(level, hole)) {
 				if (flood(level, hole, false)) spot = hole;
 				hole = -1;
@@ -162,8 +172,9 @@ public class CrocodileAmbush implements Bundlable {
 			}
 		}
 		// 被迫出水或原水域干涸时，只在下潜点附近找空位，不能借目标穿墙。
-		if (spot == -1 && !bite && hole == -1 && vacant(level, crocodile.pos)) spot = crocodile.pos;
-		if (spot == -1) spot = landing(level, water, bite ? target : crocodile.pos, false);
+		if (spot == -1 && !force && prey != null) spot = landing(level, water, lastSeen, true);
+		if (spot == -1 && vacant(level, crocodile.pos)) spot = crocodile.pos;
+		if (spot == -1) spot = landing(level, water, crocodile.pos, false);
 		if (spot == -1) return false;
 
 		level.endDive(crocodile, true);
@@ -232,16 +243,17 @@ public class CrocodileAmbush implements Bundlable {
 	// 优先从目标旁的水格现身。水面干涸或全被占住时允许改用最近的安全位置。
 	private static int landing(Level level, boolean[] water, int target, boolean waterOnly) {
 		int best = -1;
-		int priority = Integer.MAX_VALUE;
+		int steps = Integer.MAX_VALUE;
 		float distance = Float.MAX_VALUE;
 		for (int cell = 0; cell < water.length; cell++) {
 			if (waterOnly && !water[cell]) continue;
 			if (!level.insideMap(cell) || !level.passable[cell] || level.pit[cell]) continue;
-			int rank = (level.adjacent(cell, target) ? 0 : 2) + (water[cell] ? 0 : 1);
-			if (rank > priority) continue;
+			// 退路只在同片水域没有空位时启用。水格之间先比八向步数，再比直线距离。
+			int n = level.distance(cell, target) + (water[cell] ? 0 : level.length());
+			if (n > steps) continue;
 			float d = level.trueDistance(cell, target);
-			if ((rank < priority || d < distance) && vacant(level, cell)) {
-				priority = rank;
+			if ((n < steps || d < distance) && vacant(level, cell)) {
+				steps = n;
 				distance = d;
 				best = cell;
 			}

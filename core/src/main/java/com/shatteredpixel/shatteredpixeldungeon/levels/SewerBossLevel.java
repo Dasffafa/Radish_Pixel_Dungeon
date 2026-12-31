@@ -127,7 +127,7 @@ public class SewerBossLevel extends SewerLevel {
 
 		public boolean warningActive() {
 			CrocodileAmbush dive = ambush;
-			return dive != null && dive.warningActive();
+			return dive != null && dive.warningActive(this);
 		}
 
 		public boolean aboutToSurface() {
@@ -137,7 +137,7 @@ public class SewerBossLevel extends SewerLevel {
 
 		public boolean consumeWarningInput() {
 			CrocodileAmbush dive = ambush;
-			return dive != null && dive.consumeInput();
+			return dive != null && dive.consumeInput() && dive.warningActive(this);
 		}
 
 		@Override
