@@ -11,6 +11,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCor
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.DesperateAdventurer;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Muramasa;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DragonOrb;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfBenediction;
 import rpdtest.H;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
@@ -88,6 +89,10 @@ public class DragonOrbActions implements Scenario {
 		h.give(new DragonOrb());
 		h.world("开启伤痛难愈，清除已有火焰之力并转回正面", () -> {
 			Dungeon.challenges |= Challenges.DAMAGE_NO;
+			RingOfBenediction ring = new RingOfBenediction();
+			Dungeon.hero.belongings.ring = ring;
+			ring.activate(Dungeon.hero);
+			h.require(RingOfBenediction.periodMultiplier(Dungeon.hero) > 1f, "祝福戒指的增幅生效");
 			Buff.detach(Dungeon.hero, FireImbue.class);
 			Dungeon.hero.sphereAngle(0f);
 		});
@@ -95,6 +100,18 @@ public class DragonOrbActions implements Scenario {
 		h.useAndWait(limited, DragonOrb.AC_USE);
 		h.check(h.get(() -> limited.quantity() == 1 && Dungeon.hero.HP == 101
 				&& Dungeon.hero.buff(FireImbue.class) != null && limited.info().contains("1点")
-				&& !limited.info().contains("四分之一")), "伤痛难愈下消耗一颗宝珠，只回 1 点并获得火焰之力，说明吻合");
+				&& limited.info().contains("四分之一")), "伤痛难愈下首回合恢复一点并获得火焰之力");
+		h.saveAndReload();
+		h.world("核对宝珠缓回总量", () -> {
+			DragonOrb.Recovery recovery = Dungeon.hero.buff(DragonOrb.Recovery.class);
+			h.require(recovery != null && recovery.iconTextDisplay().equals("49") && recovery.desc().contains("49"), "读档保留剩余49点");
+			int before = Dungeon.hero.HP;
+			for (int i = 1; i <= 49; i++) {
+				recovery.act();
+				h.require(Dungeon.hero.HP == before + i, "每回合只恢复一点");
+			}
+			h.check(Dungeon.hero.buff(DragonOrb.Recovery.class) == null && Dungeon.hero.HP == 150,
+					"恢复最大生命四分之一后结束");
+		});
 	}
 }
