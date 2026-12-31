@@ -12,6 +12,8 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SeedPoolRoom;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.SeedSluice;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RegionalLayoutRoom;
 import com.shatteredpixel.shatteredpixeldungeon.utils.DungeonSeed;
 import com.watabou.utils.Bundle;
@@ -40,6 +42,7 @@ public class RegionalLayouts implements Scenario {
 				Dungeon.init();
 				Dungeon.layout = layout;
 				Set<Integer> seen = new HashSet<>();
+				int pools = 0;
 				for (int d = 1; d <= layout.last; d++) {
 					Dungeon.depth = d;
 					if (layout.boss(d) || d == layout.last) {
@@ -48,6 +51,12 @@ public class RegionalLayouts implements Scenario {
 					}
 					RegularLevel level = (RegularLevel) Dungeon.newLevel();
 					int count = 0;
+					if (SeedPoolRoom.onThisFloor()) {
+						pools++;
+						h.check(d > 1 && d < layout.stride
+								&& level.rooms().stream().filter(SeedPoolRoom.class::isInstance).count() == 1
+								&& level.mobs.stream().filter(SeedSluice.class::isInstance).count() == 1, "主线下水道唯一分流闸 " + d);
+					}
 					for (Room room : level.rooms()) {
 						if (!(room instanceof RegionalLayoutRoom)) continue;
 						count++;
@@ -75,10 +84,15 @@ public class RegionalLayouts implements Scenario {
 					}
 					h.check(count <= 1, "每层最多一间 " + d);
 				}
+				h.check(pools == 1, "每局一次淘种池 " + layout);
 				h.check(seen.size() == 10, "每区两种地形均能生成 " + layout);
 				Dungeon.depth = 1;
 				Dungeon.branchId = Branches.VAULT;
 				h.check(RegionalLayoutRoom.forFloor() == null, "不进入支线");
+				for (int d = 2; d < layout.stride; d++) {
+					Dungeon.depth = d;
+					h.check(!SeedPoolRoom.onThisFloor(), "支线不加淘种池 " + d);
+				}
 				Dungeon.branchId = Branches.MAIN;
 			}
 			return null;
