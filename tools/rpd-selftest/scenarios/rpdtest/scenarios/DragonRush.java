@@ -62,8 +62,36 @@ public class DragonRush implements Scenario {
 		h.check(h.get(() -> dragon().pos == c+1 && Dungeon.hero.HP == 1000 && pending(dragon()).equals("null")
 				&& Dungeon.level.passable[c+2] && Dungeon.level.passable[c+w+2] && items(DarkGold.class) == 1),
 				"近距离只走一步，开凿三格宽的通道并留下暗金");
+		int[] falling = h.get(() -> Reflect.get(dragon().buff(CaveDragon.StepRocks.class), "rocks"));
+		h.check(h.get(() -> {
+			boolean[] visible = new boolean[Dungeon.level.length()];
+			Dungeon.level.updateFieldOfView(dragon(), visible);
+			Dungeon.level.occupyCell(dragon());
+			return dragon().buffs(CaveDragon.StepRocks.class).size() == 1 && falling.length == 3
+					&& Arrays.stream(falling).distinct().count() == 3 && Arrays.stream(falling).allMatch(cell -> visible[cell]);
+		}), "一步仅在巨龙视野内预告三块不同的落石");
+		h.saveAndReload();
+		h.frames(6);
+		h.check(h.get(() -> Arrays.equals(falling, (int[])Reflect.get(dragon().buff(CaveDragon.StepRocks.class), "rocks"))
+				&& pending(dragon()).equals("null")), "移动落石读档保留且不占用主动蓄力");
+		h.screenshot("step-rocks");
+		h.world("暂时阻止巨龙继续行动", () -> Buff.prolong(dragon(), CaveDragon.Stunned.class, 3));
+		advance(h, 1);
+		h.check(h.get(() -> dragon().buff(CaveDragon.StepRocks.class) == null
+				&& Arrays.stream(falling).anyMatch(cell -> Dungeon.level.map[cell] == Terrain.MINE_BOULDER)),
+				"下一回合独立落石，巨龙受控也不取消");
 		h.world("布置冲刺路径", () -> {
-			dragon().move(c-3, false);
+			Buff.detach(dragon(), CaveDragon.Stunned.class);
+			float saved = Dungeon.hero.time;
+			try {
+				Dungeon.hero.time = Actor.now() + 4;
+				dragon().move(c-3, false);
+				h.check(dragon().buff(CaveDragon.StepRocks.class).cooldown() >= 4,
+						"英雄长动作中移动，落石至少等到玩家能再次操作");
+			} finally {
+				Dungeon.hero.time = saved;
+				Buff.detach(dragon(), CaveDragon.StepRocks.class);
+			}
 			dragon().sprite.place(c-3);
 			Buff.detach(dragon(), CaveDragon.Recovery.class);
 		});
@@ -79,6 +107,7 @@ public class DragonRush implements Scenario {
 		advance(h, 1);
 		h.world("冲刺撞停", () -> {
 			int lost = hp-dragon().HP;
+			h.check(dragon().buff(CaveDragon.StepRocks.class) != null, "突进落地也会预告三石");
 			h.check(dragon().pos == c-1 && lost >= 10 && lost <= 20, "停在原岩壁位置并自伤 " + lost);
 			h.check(Dungeon.level.passable[c-1+2*w] && Dungeon.level.passable[c-2-w] && !Dungeon.level.passable[c-1+3*w]
 					&& items(DarkGold.class) == 2 && Dungeon.level.openSpace[dragon().pos], "只打穿五格见方，矿石掉在地上");

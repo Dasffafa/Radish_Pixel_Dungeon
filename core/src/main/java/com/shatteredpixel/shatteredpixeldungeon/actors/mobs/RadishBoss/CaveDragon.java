@@ -148,6 +148,7 @@ public class CaveDragon extends ChargingBoss {
 	private void awaken() {
 		if (awake || !isActive()) return;
 		awake = true;
+		lastStep = pos;
 		state = HUNTING;
 		enemy = Dungeon.hero;
 		target = enemy.pos;
@@ -783,10 +784,92 @@ public class CaveDragon extends ChargingBoss {
 
 	@Override
 	public void move(int step, boolean travelling) {
-		int from = pos;
 		if (!travelling) path = null;
 		super.move(step, travelling);
-		if (awake && isActive() && pos != from) excavate(pos, 1);
+	}
+
+	private int lastStep;
+
+	// 追击、突进与直接改变位置的击退都经过占格。重复占格和读档不再触发。
+	public void onStep() {
+		if (!awake || !isActive() || pos == lastStep || !(Dungeon.level instanceof DragonBossLevel)) return;
+		lastStep = pos;
+		excavate(pos, 1);
+		DragonBossLevel level = (DragonBossLevel) Dungeon.level;
+		boolean[] visible = new boolean[level.length()];
+		level.updateFieldOfView(this, visible);
+		ArrayList<Integer> candidates = new ArrayList<>();
+		for (int cell = 0; cell < visible.length; cell++) {
+			if (visible[cell] && cell != pos && !level.nearStairs(cell)
+					&& (level.passable[cell] || level.rock(cell)) && !(level.findMob(cell) instanceof DragonCore)) {
+				candidates.add(cell);
+			}
+		}
+		for (StepRocks previous : buffs(StepRocks.class)) {
+			for (int cell : previous.rocks) candidates.remove((Integer) cell);
+		}
+		Random.shuffle(candidates);
+		if (candidates.size() > 3) candidates.remove((Integer) escapeCell(candidates, Dungeon.hero.pos));
+		if (candidates.isEmpty()) return;
+		StepRocks step = new StepRocks();
+		step.rocks = cells(candidates.subList(0, Math.min(3, candidates.size())));
+		if (step.attachTo(this)) {
+			step.start();
+			for (int cell : step.rocks) if (cell == Dungeon.hero.pos) Dungeon.hero.interrupt();
+		}
+	}
+
+	// 移动落石与主动蓄力各自计时。突进撞墙后立刻转阶段也要保留原来的落点。
+	public static class StepRocks extends Buff {
+		private int[] rocks = new int[0];
+		private volatile int generation;
+
+		private void start() {
+			// 与主动技能相同，长动作尚未结束时至少留出一次操作机会。
+			spend(warningDelay(TICK));
+			postpone(Dungeon.hero.cooldown());
+		}
+
+		@Override
+		public void fx(boolean on) {
+			int id = ++generation;
+			if (!on || target.sprite == null || target.sprite.parent == null) return;
+			Level level = Dungeon.level;
+			BooleanSupplier valid = () -> generation == id && Dungeon.level == level && target.isActive()
+					&& level.mobs.contains(target);
+			for (int cell : rocks) {
+				if (!level.insideMap(cell)) continue;
+				TargetedCell mark = DragonEffects.warning(cell, valid, DragonEffects.Sign.CRACK, target.pos, cell, () -> 1);
+				mark.visible = false;
+				target.sprite.parent.addToBack(mark);
+			}
+		}
+
+		@Override
+		public boolean act() {
+			CaveDragon dragon = (CaveDragon) target;
+			detach();
+			if (!dragon.isActive() || !Dungeon.level.mobs.contains(dragon)) return true;
+			ArrayList<Char> victims = new ArrayList<>();
+			for (int cell : rocks) {
+				Char ch = Actor.findChar(cell);
+				if (ch != null && ch.alignment != dragon.alignment && ch.isActive()) victims.add(ch);
+			}
+			dragon.rainHits(rocks, victims, false, dragon.cores() >= 8, new HashSet<>());
+			return true;
+		}
+
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put("rocks", rocks);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			rocks = bundle.getIntArray("rocks");
+		}
 	}
 
 	// 路径不含起点，末格是瞄准点。出手前挖通岩壁或有人踏入路径时，预警也跟着缩放。
@@ -934,6 +1017,7 @@ public class CaveDragon extends ChargingBoss {
 	public void restoreFromBundle(Bundle bundle) {
 		awake = bundle.getBoolean("dragon_awake");
 		super.restoreFromBundle(bundle);
+		lastStep = pos;
 		wakeQueued = bundle.getBoolean("wake_queued");
 		pursue = bundle.getBoolean("dragon_pursue");
 		// 旧版破鳞时立即获得属性和龙核，读档不能重复发放。

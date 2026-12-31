@@ -198,6 +198,8 @@ public class DragonPowers implements Scenario {
 		h.world("复位飞石场地", () -> {
 			removeCore(3);
 			if (dragon().pos != c) dragon().move(c, false);
+			// 复位不是实战追击，不让额外落石改变待测飞石的弹道。
+			Buff.detach(dragon(), CaveDragon.StepRocks.class);
 			dragon().sprite.place(c);
 		});
 		h.fillTerrain(c % w - 6, c / w - 6, c % w + 6, c / w + 6, Terrain.EMPTY);
@@ -240,7 +242,7 @@ public class DragonPowers implements Scenario {
 		prime(h,"THROW",0);
 		advance(h, 1);
 		h.world("三核只致盲，两核延长攻击距离", () -> {
-			h.check(Dungeon.hero.buff(Blindness.class) != null && Dungeon.hero.buff(Vertigo.class) == null, "三核没有混乱");
+			h.check(Dungeon.hero.buff(Blindness.class) != null && Dungeon.hero.buff(Vertigo.class) == null, "三核只致盲 " + dragon().cores() + "/" + Dungeon.hero.buff(Blindness.class) + "/" + Dungeon.hero.buff(Vertigo.class));
 			removeCore(1);
 			h.check((boolean)Reflect.call(dragon(),"canAttack",new Class[]{Char.class},Dungeon.hero), "两核能攻击两格外");
 			removeCore(1);
