@@ -6,6 +6,10 @@ import com.shatteredpixel.shatteredpixeldungeon.damage.AttackBundle;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ConeAOE;
 import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DragonOrb;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.MetalShard;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.watabou.utils.PathFinder;
+import java.util.ArrayDeque;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Slow;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost;
@@ -878,7 +882,40 @@ public class CaveDragon extends ChargingBoss {
 		if (breath != null) breath.fullyClear();
 		Blob pools = Dungeon.level.blobs.get(DragonBreath.FireWater.class);
 		if (pools != null) pools.fullyClear();
-		scatterParts();
+		dropChest();
+	}
+
+	private void dropChest() {
+		Level level = Dungeon.level;
+		// 龙脚下可能有玩家的背包或先前掉落的宝珠，只在连通空地放箱。
+		ArrayDeque<Integer> queue = new ArrayDeque<>();
+		boolean[] seen = new boolean[level.length()];
+		queue.add(pos);
+		seen[pos] = true;
+		int dest = -1;
+		while (!queue.isEmpty()) {
+			int cell = queue.remove();
+			if (level.passable[cell] && !level.pit[cell] && level.heaps.get(cell) == null
+					&& level.traps.get(cell) == null && level.getTransition(cell) == null
+					&& Actor.findChar(cell) == null) {
+				dest = cell;
+				break;
+			}
+			for (int offset : PathFinder.NEIGHBOURS8) {
+				int next = cell + offset;
+				if (level.insideMap(next) && !seen[next] && level.passable[next] && !level.pit[next]) {
+					seen[next] = true;
+					queue.add(next);
+				}
+			}
+		}
+		// 无空地时沿用普通掉落，不把已有物品封进箱里。
+		int cell = dest < 0 ? pos : dest;
+		Heap chest = level.drop(new MetalShard().quantity(Random.chances(new float[]{6, 3, 1}) + 2), cell);
+		chest.drop(new DragonOrb().quantity(Random.IntRange(1, 3)));
+		if (dest >= 0) chest.type = Heap.Type.CHEST;
+		chest.sprite.link();
+		chest.sprite.drop(pos);
 	}
 
 	@Override

@@ -15,6 +15,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DragonOrb;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.MetalShard;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.AquaBrew;
@@ -211,14 +213,27 @@ public class DragonLair implements Scenario {
 		});
 		advance(h, 1);
 		h.check(h.get(() -> dragon().HP == 99), "没有龙核后停止回复");
+		int death = h.get(() -> dragon().pos);
 		h.world("击败巨龙", () -> {
+			Dungeon.level.drop(new Gold(1), death);
 			hit(dragon(), 1000);
 			h.check(!Dungeon.level.locked && Dungeon.level.map[Dungeon.level.exit()] == Terrain.EXIT
 					&& Dungeon.level.map[Dungeon.level.entrance()] == Terrain.ENTRANCE, "恢复出入口");
-			h.check(items(MetalShard.class) >= 2, "矿区首领掉落");
+			h.check(items(MetalShard.class) >= 2 && items(MetalShard.class) <= 4 && items(DragonOrb.class) >= loose + 5
+					&& items(DragonOrb.class) <= loose + 7, "宝箱另给2至4碎片和1至3颗宝珠");
+			h.check(Dungeon.level.heaps.get(death).type == Heap.Type.HEAP, "已有物品不封入宝箱");
 		});
+		int total = h.get(() -> items(DragonOrb.class));
 		h.saveAndReload();
+		h.world("读档后开箱", () -> {
+			Heap chest = Dungeon.level.heaps.valueList().stream().filter(heap -> heap.type == Heap.Type.CHEST
+					&& heap.items.stream().anyMatch(i -> i instanceof MetalShard)).findFirst().orElse(null);
+			h.require(chest != null && chest.items.size() == 2 && chest.items.stream().anyMatch(i -> i instanceof DragonOrb),
+					"两类奖励同箱保存");
+			chest.open(Dungeon.hero);
+			h.check(chest.type == Heap.Type.HEAP && chest.items.size() >= 2, "开箱后可拾取奖励");
+		});
 		h.check(h.get(() -> !Dungeon.level.locked && Dungeon.level.map[Dungeon.level.exit()] == Terrain.EXIT
-				&& items(DragonOrb.class) == loose + 4 && Dungeon.level.mobs.isEmpty()), "重载不重新生成首领和宝珠");
+				&& items(DragonOrb.class) == total && Dungeon.level.mobs.isEmpty()), "重载不重新生成首领和宝珠");
 	}
 }
