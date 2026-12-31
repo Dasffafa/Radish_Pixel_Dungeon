@@ -117,6 +117,10 @@ public class Burning extends DamageOverTime implements Hero.Doom {
 	}
 
 	private int burnDamage() {
+		return burnDamage(target);
+	}
+
+	public static int burnDamage(Char target) {
 		int damage = Char.combatRoll(1, 3 + Dungeon.scalingDepth()/4);
 		return target != null && target.buff(Phoenix.Scorch.class) != null ? 2 * damage : damage;
 	}

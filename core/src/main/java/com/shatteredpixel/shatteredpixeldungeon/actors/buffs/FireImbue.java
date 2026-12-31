@@ -127,7 +127,9 @@ public class FireImbue extends Buff {
 	}
 
 	{
-		immunities.add(Burning.class); typeImmunities.add(DamageType.BURNING_STATUS);
+		immunities.add(Burning.class);
+		typeImmunities.add(DamageType.BURNING_STATUS);
+		typeImmunities.add(DamageType.FIRE);
 	}
 
 	@Override

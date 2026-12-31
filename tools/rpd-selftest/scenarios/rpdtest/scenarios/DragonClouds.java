@@ -7,6 +7,12 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.DragonBreath;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.StormCloud;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FireImbue;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Brimstone;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.CaveDragon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
@@ -27,6 +33,13 @@ import rpdtest.Scenario;
 import static rpdtest.scenarios.RegionBossSupport.*;
 
 public class DragonClouds implements Scenario {
+	public static class Probe extends Rat {
+		int hits;
+		@Override public void damage(DamageInfo info) {
+			if (++hits == 1 && HP == 1) HP = 0;
+		}
+	}
+
 	public String describe() { return "吐息扇面、六核强化、点燃及水爆、暴风骤雨与净化"; }
 	private static CaveDragon dragon() { return find(CaveDragon.class); }
 	private static int gas(int cell) { return Blob.volumeAt(cell, DragonBreath.class); }
@@ -117,6 +130,36 @@ public class DragonClouds implements Scenario {
 				&& !pool(target-w) && Dungeon.level.map[target-w] == Terrain.WALL),
 				"冲掉陷阱并恢复通行，不覆盖墙壁");
 		h.screenshot("breath-fire");
+		h.world("龙息和岩浆的直接伤害", () -> {
+			DragonBreath cloud = (DragonBreath) Dungeon.level.blobs.get(DragonBreath.class);
+			Probe probe = new Probe();
+			probe.pos = target;
+			probe.HP = 1;
+			cloud.hit(probe);
+			h.check(probe.hits == 1, "第一击致死后不再重复伤害");
+			Armor old = Dungeon.hero.belongings.armor;
+			Dungeon.hero.belongings.armor = new ClothArmor().inscribe(new Brimstone());
+			Buff.detach(Dungeon.hero, Burning.class);
+			int hp = Dungeon.hero.HP;
+			cloud.hit(Dungeon.hero);
+			h.check(Dungeon.hero.HP <= hp - 2 && Dungeon.hero.buff(Burning.class) == null, "狱火挡点燃，不挡两次直伤");
+			hp = Dungeon.hero.HP;
+			Dungeon.level.occupyCell(Dungeon.hero);
+			h.check(Dungeon.hero.HP == hp, "喷吐当刻不再叠加岩浆");
+			Buff.detach(Dungeon.hero, DragonBreath.LavaCooldown.class);
+			Dungeon.level.occupyCell(Dungeon.hero);
+			int after = Dungeon.hero.HP;
+			Dungeon.level.occupyCell(Dungeon.hero);
+			h.check(after < hp && Dungeon.hero.HP == after, "岩浆点燃失败只结算一跳");
+			Dungeon.hero.belongings.armor = old;
+			Buff.detach(Dungeon.hero, DragonBreath.LavaCooldown.class);
+			Buff.affect(Dungeon.hero, FireImbue.class).ensureDuration(10f);
+			Dungeon.hero.damage(DamageInfo.fire(15, cloud));
+			cloud.hit(Dungeon.hero);
+			Dungeon.level.occupyCell(Dungeon.hero);
+			h.check(Dungeon.hero.HP == after && Dungeon.hero.buff(Burning.class) == null, "火焰之力同时免疫火伤、龙息和岩浆");
+			Buff.detach(Dungeon.hero, FireImbue.class);
+		});
 		h.world("踩入龙息与净化", () -> {
 			Buff.detach(Dungeon.hero, Burning.class);
 			Dungeon.level.occupyCell(Dungeon.hero);

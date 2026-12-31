@@ -1,11 +1,19 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.blobs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.BlobImmunity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.CaveDragon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
+import com.shatteredpixel.shatteredpixeldungeon.damage.DamageType;
 import com.shatteredpixel.shatteredpixeldungeon.effects.BlobEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
 import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
@@ -17,7 +25,18 @@ import com.watabou.utils.Bundle;
 
 import java.util.BitSet;
 
-public class DragonBreath extends Blob {
+public class DragonBreath extends Blob implements Hero.Doom {
+
+	private static void fireDeath(Blob source) {
+		Badges.validateDeathFromFire();
+		Dungeon.fail(source);
+		GLog.n(Messages.get(Burning.class, "ondeath"));
+	}
+
+	@Override
+	public void onDeath() {
+		fireDeath(this);
+	}
 
 	// 新一口龙息能覆盖旧水面，当前这一口却不能立刻从旁边漫回刚扑灭的格子。
 	private BitSet cleared = new BitSet();
@@ -72,6 +91,23 @@ public class DragonBreath extends Blob {
 		postpone(TICK);
 	}
 
+	private static boolean exposed(Char ch) {
+		return ch != null && ch.isActive() && !(ch instanceof CaveDragon) && !(ch instanceof DragonCore)
+				&& ch.buff(BlobImmunity.class) == null && !ch.isImmuneTo(DamageType.BURNING_STATUS);
+	}
+
+	// 仅喷吐瞬间结算两次。气云蔓延、近战点燃和普通地面接触不重复喷吐。
+	public void hit(Char ch) {
+		if (!exposed(ch)) return;
+		Buff.prolong(ch, LavaCooldown.class, TICK);
+		for (int i = 0; i < 2 && exposed(ch); i++) {
+			ch.damage(DamageInfo.burningStatus(Burning.burnDamage(ch), this));
+		}
+		ignite(ch, 5);
+	}
+
+	public static class LavaCooldown extends FlavourBuff {}
+
 	public static void ignite(Char ch, int turns) {
 		if (ch == null || !ch.isActive() || Dungeon.level.water[ch.pos]
 				|| ch.buff(BlobImmunity.class) != null || ch.isImmune(Burning.class)) return;
@@ -91,7 +127,12 @@ public class DragonBreath extends Blob {
 	}
 
 	// 火云散去后，留在地面的液体仍可由水爆、暴风骤雨和净化药剂清除。
-	public static class FireWater extends Blob {
+	public static class FireWater extends Blob implements Hero.Doom {
+		@Override
+		public void onDeath() {
+			fireDeath(this);
+		}
+
 		private static void cover(int cell) {
 			Level level = Dungeon.level;
 			if (!(level instanceof DragonBossLevel) || !level.insideMap(cell) || level.solid[cell]
@@ -113,12 +154,21 @@ public class DragonBreath extends Blob {
 			((DragonBossLevel)level).refreshFireWater(cell);
 		}
 
+		public void touch(Char ch) {
+			if (ch.flying || !exposed(ch) || Dungeon.level.water[ch.pos]) return;
+			ignite(ch, 5);
+			LavaCooldown cooldown = ch.buff(LavaCooldown.class);
+			if (ch.buff(Burning.class) != null || (cooldown != null && cooldown.cooldown() > 0)) return;
+			// 踩入和液面行动可能紧挨着，先记时再结算，防止受伤位移再次触发。
+			Buff.prolong(ch, LavaCooldown.class, TICK);
+			ch.damage(DamageInfo.burningStatus(Burning.burnDamage(ch), this));
+		}
+
 		@Override
 		public boolean act() {
 			if (volume > 0) {
 				for (Char ch : Actor.chars()) {
-					if (!ch.flying && Dungeon.level.insideMap(ch.pos) && cur[ch.pos] > 0
-							&& volumeAt(ch.pos, DragonBreath.class) == 0) ignite(ch, 5);
+					if (Dungeon.level.insideMap(ch.pos) && cur[ch.pos] > 0) touch(ch);
 				}
 			}
 			spend(TICK);

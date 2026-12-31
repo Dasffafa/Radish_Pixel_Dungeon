@@ -728,16 +728,21 @@ public class CaveDragon extends ChargingBoss {
 		// 按预告区域分摊总量。水面也会被覆盖，仍在下雨的格子除外。
 		int total = cores() >= 6 ? 750 : 500;
 		DragonBreath cloud = null;
+		LinkedHashSet<Char> targets = new LinkedHashSet<>();
 		for (int i = 0; i < area.length; i++) {
 			int cell = area[i];
 			if (Dungeon.level.solid[cell] || !connected(pos, cell) || Blob.volumeAt(cell, StormCloud.class) > 0) continue;
 			int amount = total / area.length + (i < total % area.length ? 1 : 0);
 			cloud = Blob.seed(cell, amount, DragonBreath.class);
 			GameScene.add(cloud);
-			DragonBreath.ignite(Actor.findChar(cell), 5);
+			Char target = Actor.findChar(cell);
+			if (target != null) targets.add(target);
 		}
 		// 注册到行动队列后再对齐时钟。被雨水完全挡住的吐息不影响已有火云。
-		if (cloud != null) cloud.startSpreadTimer();
+		if (cloud != null) {
+			cloud.startSpreadTimer();
+			for (Char target : targets) cloud.hit(target);
+		}
 	}
 
 	private void strike(Char ch, int damage, Skill skill) {

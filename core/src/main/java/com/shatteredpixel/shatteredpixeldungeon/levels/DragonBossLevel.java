@@ -429,8 +429,9 @@ public class DragonBossLevel extends Level {
 	@Override
 	public void occupyCell(Char ch) {
 		super.occupyCell(ch);
-		if (Blob.volumeAt(ch.pos, DragonBreath.class) > 0
-				|| (!ch.flying && Blob.volumeAt(ch.pos, DragonBreath.FireWater.class) > 0)) {
+		if (!ch.flying && Blob.volumeAt(ch.pos, DragonBreath.FireWater.class) > 0) {
+			((DragonBreath.FireWater) blobs.get(DragonBreath.FireWater.class)).touch(ch);
+		} else if (Blob.volumeAt(ch.pos, DragonBreath.class) > 0) {
 			DragonBreath.ignite(ch, 5);
 		}
 	}
