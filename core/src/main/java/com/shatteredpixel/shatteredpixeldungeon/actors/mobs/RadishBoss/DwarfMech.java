@@ -30,6 +30,8 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Chains;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Effects;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.watabou.utils.PointF;
 import com.shatteredpixel.shatteredpixeldungeon.events.HeroLevelUpEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.HitCheckEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
@@ -729,7 +731,7 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		if (cannon == null && buff(ShellCooldown.class) == null) {
 			int cell = shellCenter(victim.pos);
 			if (cell >= 0) {
-				Buff.prolong(this, ShellCooldown.class, 15f);
+				Buff.prolong(this, ShellCooldown.class, Random.IntRange(14, 16));
 				Sample.INSTANCE.play(Assets.Sounds.MECH_POP);
 				aimShell(cell);
 				return true;
@@ -903,7 +905,21 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 			}
 			int dy = Math.round((float) step / w);
 			int dx = step - dy * w;
-			mark(marker, 4 + dy * 3 + dx, cell, valid);
+			int frame = 4 + dy * 3 + dx;
+			mark(marker, frame, cell, valid);
+			// 视野内保留脚下的预警，迷雾上只补画箭头，不显示格内角色。
+			TargetedCell overlay = new TargetedCell(cell, 0xFF542B) {
+				@Override
+				public void update() {
+					if (!valid.getAsBoolean()) killAndErase();
+					else visible = !Dungeon.level.heroFOV[cell];
+				}
+			};
+			overlay.texture(Assets.Effects.MECH_SIGNS);
+			overlay.frame(Signs.film.get(frame));
+			overlay.alpha(0.7f);
+			overlay.visible = !Dungeon.level.heroFOV[cell];
+			GameScene.effectOverFog(overlay);
 		}
 		return marker;
 	}
@@ -957,7 +973,10 @@ public class DwarfMech extends ChargingBoss implements BuffIndicator.PassiveStat
 		hookLine = traceHook();
 		if (hookLine.impact == pos || sprite == null || sprite.parent == null) return false;
 		Sample.INSTANCE.play(Assets.Sounds.CHAINS);
-		GameScene.effectOverFog(new Chains(pos, hookLine.impact, Effects.Type.CHAIN, done));
+		sprite.turnTo(pos, hookLine.impact);
+		PointF hand = sprite.center();
+		hand.x += (sprite.flipHorizontal ? -6 : 6) * sprite.scale.x;
+		GameScene.effectOverFog(new Chains(hand, DungeonTilemap.tileCenterToWorld(hookLine.impact), Effects.Type.CHAIN, done));
 		return true;
 	}
 

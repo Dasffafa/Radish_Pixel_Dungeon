@@ -114,6 +114,14 @@ public class MechGrapple implements Scenario {
 		h.input("横移一格后结算", () -> Dungeon.hero.spendAndNext(1));
 		h.check(h.waitUntil(MechGrapple::chain, 80) && h.get(() -> Dungeon.hero.pos == old+1
 				&& Dungeon.hero.buff(DwarfMech.Shredded.class) == null), "铁链尚在伸出时不会先命中、减闪或位移");
+		h.check(h.get(() -> {
+			for (Gizmo effect : aboveFog()) if (effect instanceof Chains && effect.alive) {
+				com.watabou.utils.PointF from = Reflect.get(effect, "from");
+				return Math.abs(from.y - mech().sprite.center().y) < 4
+						&& Math.abs(from.x - mech().sprite.center().x) > 3;
+			}
+			return false;
+		}), "勾爪从手部伸出");
 		h.frames(17);
 		h.screenshot("chain");
 		h.waitReady();

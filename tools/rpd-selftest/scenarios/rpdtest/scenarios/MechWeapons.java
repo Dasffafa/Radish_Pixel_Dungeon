@@ -10,6 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.*;
@@ -24,6 +25,8 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import rpdtest.H;
 import rpdtest.HarnessGame;
 import rpdtest.Reflect;
+import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
+import com.watabou.noosa.Game;
 import rpdtest.Scenario;
 import static rpdtest.scenarios.RegionBossSupport.*;
 
@@ -143,6 +146,23 @@ public class MechWeapons implements Scenario {
 		h.frames(5);
 		h.check(h.get(() -> pending(mech()).equals("SHELL") && marks() > 0), "击退弹预警");
 		h.screenshot("shell");
+		h.world("遮住炮弹预警区", () -> {
+			Buff.prolong(Dungeon.hero, Blindness.class, 4f);
+			Dungeon.observe();
+		});
+		h.frames(6);
+		h.check(h.get(() -> {
+			List<Gizmo> effects = Reflect.get(Reflect.get(Game.scene(), "overFogEffects"), "members");
+			long visible = effects.stream().filter(e -> e instanceof TargetedCell && e.alive && e.visible).count();
+			long hidden = Arrays.stream(Reflect.<int[]>get(mech(), "area")).filter(c -> !Dungeon.level.heroFOV[c]).count();
+			h.note("视野外格数 " + hidden + "，雾上预警 " + visible);
+			return hidden > 0 && visible == hidden;
+		}), "视野外整片预警位于迷雾上层");
+		h.screenshot("shell-fog");
+		h.world("恢复视野", () -> {
+			Buff.detach(Dungeon.hero, Blindness.class);
+			Dungeon.observe();
+		});
 		advance(h,1);
 		h.check(h.get(() -> Dungeon.level.mobs.stream().noneMatch(PrimedBomb.class::isInstance)
 				&& pending(mech()).equals("null") && marks() == 0), "引信尚未到时即被击退弹引爆");
