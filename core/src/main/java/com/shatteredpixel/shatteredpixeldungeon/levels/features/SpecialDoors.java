@@ -48,6 +48,11 @@ public final class SpecialDoors {
 		return door;
 	}
 
+	public static void addShadow(Level level, int cell, int plate) {
+		level.specialDoors.put(cell, new ShadowDoor(cell, plate));
+		apply(level, cell);
+	}
+
 	public static void addPressure(Level level, int cell, int outside, int inside) {
 		level.specialDoors.put(cell, new PressureDoor(cell, outside, inside));
 		apply(level, cell);
@@ -97,6 +102,8 @@ public final class SpecialDoors {
 		String key;
 		if (door instanceof PressureDoor) {
 			key = "condition_pressure";
+		} else if (door instanceof ShadowDoor) {
+			key = "condition_shadow";
 		} else if ("explosion".equals(id)) {
 			key = "condition_explosion";
 		} else if ("any_hero_move".equals(id)) {
@@ -376,6 +383,10 @@ public final class SpecialDoors {
 	public static void onEvent(Level level, GameEvent event) {
 		boolean unlockedAny = false;
 		for (SpecialDoor door : new ArrayList<>(level.specialDoors.values())) {
+			if (door instanceof ShadowDoor) {
+				if (event instanceof HeroMoveEvent) unlockedAny |= ((ShadowDoor)door).follow(level, (HeroMoveEvent)event);
+				continue;
+			}
 			if (door instanceof PressureDoor) {
 				if (event instanceof HeroMoveEvent || event instanceof HeroActEvent) ((PressureDoor)door).update(level);
 				continue;

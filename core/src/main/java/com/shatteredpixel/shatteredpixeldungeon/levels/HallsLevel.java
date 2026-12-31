@@ -35,6 +35,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.DemonSpawnerRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.DimAltarRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.FrayingBridgeRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ShadowRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.BlazingTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.CorrosionTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.CursingTrap;
@@ -120,6 +121,7 @@ public class HallsLevel extends RegularLevel {
 		if (Dungeon.layout.floor(Dungeon.depth) <= 4) rooms.add(new DemonSpawnerRoom());
 		if (DimAltarRoom.onThisFloor()) rooms.add(new DimAltarRoom());
 		else if (FrayingBridgeRoom.onThisFloor()) rooms.add(new FrayingBridgeRoom());
+		else if (ShadowRoom.onThisFloor()) rooms.add(new ShadowRoom());
 
 		return rooms;
 	}

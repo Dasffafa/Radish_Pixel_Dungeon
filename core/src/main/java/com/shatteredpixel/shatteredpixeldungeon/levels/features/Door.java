@@ -33,6 +33,8 @@ import com.watabou.noosa.audio.Sample;
 public class Door {
 
 	public static void enter( int pos ) {
+		SpecialDoor door = SpecialDoors.get(Dungeon.level, pos);
+		if (door instanceof ShadowDoor && door.locked()) return;
 		Level.set( pos, Terrain.OPEN_DOOR );
 		GameScene.updateMap( pos );
 
@@ -43,6 +45,8 @@ public class Door {
 	}
 
 	public static void leave( int pos ) {
+		SpecialDoor door = SpecialDoors.get(Dungeon.level, pos);
+		if (door instanceof ShadowDoor && door.unlocked) return;
 
 		int chars = 0;
 		

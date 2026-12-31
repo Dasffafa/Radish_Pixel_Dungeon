@@ -3559,7 +3559,7 @@ public class Hero extends Char {
 
 		// 被门或其它规则拦下时位置没有变化，不能算一次移动
 		if (fromPos != pos) {
-			EventManager.emit(new HeroMoveEvent(this, fromPos, pos));
+			EventManager.emit(new HeroMoveEvent(this, fromPos, pos, travelling));
 		}
 
 		if (!flying && travelling) {
