@@ -896,7 +896,7 @@ public class CaveDragon extends ChargingBoss {
 		while (!queue.isEmpty()) {
 			int cell = queue.remove();
 			if (level.passable[cell] && !level.pit[cell] && level.heaps.get(cell) == null
-					&& level.traps.get(cell) == null && level.getTransition(cell) == null
+					&& level.plants.get(cell) == null && level.traps.get(cell) == null && level.getTransition(cell) == null
 					&& Actor.findChar(cell) == null) {
 				dest = cell;
 				break;
