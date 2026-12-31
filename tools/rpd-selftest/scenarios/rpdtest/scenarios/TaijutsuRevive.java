@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.damage.DamageInfo;
 import com.shatteredpixel.shatteredpixeldungeon.items.Ankh;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WornShortsword;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndResurrect;
 import rpdtest.H;
@@ -31,6 +32,13 @@ public class TaijutsuRevive implements Scenario {
 		h.world("装备大太刀", () -> h.require(new Taijutsu().doEquip(Dungeon.hero), "主手装备成功"));
 		h.waitReady();
 		h.require(h.get(() -> active(Dungeon.hero)), "双状态已生效");
+		h.world("宝库封存与原装备恢复", () -> {
+			EscapeCrystal crystal = new EscapeCrystal();
+			crystal.storeHeroBelongings(Dungeon.hero);
+			h.check(inactive(Dungeon.hero), "宝库内不保留大太刀状态");
+			crystal.restoreHeroBelongings(Dungeon.hero, null);
+			h.check(active(Dungeon.hero), "离开宝库时主手大太刀立即恢复双状态");
+		});
 		h.world("祝福十字架立即复活", () -> {
 			Ankh ankh = new Ankh();
 			ankh.bless();
