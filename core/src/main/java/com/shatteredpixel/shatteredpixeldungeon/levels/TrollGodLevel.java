@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TrollGodEffects;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -16,6 +17,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.TrollGod;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.BookshelfBlock;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -24,8 +26,11 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Group;
+import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
+import com.watabou.utils.Random;
+import java.util.ArrayList;
 
 // 18×15 的内场上方留出悬空部件的绘制与点选范围。旧战斗仍按原图定位。
 public class TrollGodLevel extends HallsBossLevel {
@@ -38,6 +43,7 @@ public class TrollGodLevel extends HallsBossLevel {
 
 	private int broken;
 	private TrollRitual ritual;
+	private final ArrayList<Repair> repairs = new ArrayList<>();
 	private TrollGodEffects.Remains[] remains;
 	private volatile int coverRevision;
 
@@ -259,6 +265,7 @@ public class TrollGodLevel extends HallsBossLevel {
 	public Actor addRespawner() {
 		// 首次封门才开始计时。读档时恢复本轮的剩余时间，不另外生成怪物。
 		if (locked && ritual != null) Actor.add(ritual);
+		for (Repair repair : repairs) Actor.add(repair);
 		return ritual;
 	}
 
@@ -377,11 +384,111 @@ public class TrollGodLevel extends HallsBossLevel {
 		GameScene.updateMap(cell);
 	}
 
+	// 地形恢复独立于首领的技能时钟。打完后不再出招，未到期的缺口仍按原时刻复原。
+	public static class Repair extends Actor {
+		private int[] cells, terrain;
+
+		{
+			actPriority = HERO_PRIO + 1;
+		}
+
+		@Override
+		protected boolean act() {
+			Actor.remove(this);
+			if (!(Dungeon.level instanceof TrollGodLevel)) return true;
+			TrollGodLevel arena = (TrollGodLevel) Dungeon.level;
+			if (!arena.repairs.remove(this)) return true;
+			for (int i = 0; i < cells.length; i++) {
+				int cell = cells[i];
+				// 开门后的楼梯和后来改造的地形不可用旧地板覆盖。
+				if (arena.map[cell] == Terrain.CHASM) arena.setFracture(cell, terrain[i]);
+			}
+			GameScene.updateMap();
+			Dungeon.observe();
+			return true;
+		}
+
+		@Override
+		public void storeInBundle(Bundle b) {
+			super.storeInBundle(b);
+			b.put("cells", cells);
+			b.put("terrain", terrain);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle b) {
+			super.restoreFromBundle(b);
+			cells = b.getIntArray("cells");
+			terrain = b.getIntArray("terrain");
+		}
+	}
+
+	private void setFracture(int cell, int terrain) {
+		if (insideMap(cell)) {
+			Level.set(cell, terrain, this);
+		} else {
+			// 最外圈只能改变外观和缺口判定，仍须符合 Level.buildFlagMaps 的地图边界。
+			map[cell] = terrain;
+			pit[cell] = terrain == Terrain.CHASM;
+		}
+	}
+
+	void shatter(ArrayList<Integer> area, boolean palm) {
+		ArrayList<Integer> cells = new ArrayList<>();
+		for (int c : area) {
+			if (map[c] == Terrain.CHASM || outsideField(this, c)) continue;
+			if (insideMap(c) ? !passable[c] : map[c] != Terrain.WALL) continue;
+			cells.add(c);
+		}
+		if (cells.isEmpty()) return;
+		Repair repair = new Repair();
+		repair.cells = new int[cells.size()];
+		repair.terrain = new int[cells.size()];
+		for (int i = 0; i < cells.size(); i++) {
+			int cell = cells.get(i);
+			repair.cells[i] = cell;
+			repair.terrain[i] = map[cell];
+			setFracture(cell, Terrain.CHASM);
+		}
+		repairs.add(repair);
+		Actor.addDelayed(repair, 30);
+		GameScene.updateMap();
+
+		// 先让整片区域塌完，再为坠落者挑选落点。掌击已结算抛起和落地伤害。
+		for (int cell : cells) {
+			if (!insideMap(cell)) continue;
+			Char ch = Actor.findChar(cell);
+			if (ch == null || ch.flying || !ch.isAlive()) continue;
+			TrollRitual.dropThrough(this, ch, palm);
+		}
+	}
+
+	public void returnFromPit(boolean land) {
+		Hero hero = Dungeon.hero;
+		ArrayList<Integer> cells = new ArrayList<>();
+		for (int c = fieldTop()*WIDTH+1; c < length()-WIDTH; c++) {
+			if (passable[c] && !pit[c] && Actor.findChar(c) == null
+					&& (!Char.hasProp(hero, Char.Property.LARGE) || openSpace[c])) cells.add(c);
+		}
+		if (cells.isEmpty()) return;
+		int to = Random.element(cells);
+		hero.interrupt();
+		hero.pos = to;
+		GLog.w(Messages.get(TrollGodLevel.class, "no_escape"));
+		occupyCell(hero);
+		if (hero.isAlive() && hero.pos == to) {
+			if (hero.sprite != null) Actor.add(Pushing.toss(hero, to - WIDTH * Math.min(4, to / WIDTH - 1), to));
+			if (land) Chasm.heroLand(false);
+		}
+		Dungeon.observe();
+	}
+
 	@Override
 	public void storeInBundle(Bundle b) {
 		super.storeInBundle(b);
 		b.put("troll_broken", broken);
 		if (ritual != null) b.put("troll_ritual", ritual);
+		if (!repairs.isEmpty()) b.put("troll_repairs", repairs);
 	}
 
 	@Override
@@ -391,5 +498,11 @@ public class TrollGodLevel extends HallsBossLevel {
 		ritual = (TrollRitual)b.get("troll_ritual");
 		if (locked && ritual == null) ritual = new TrollRitual();
 		if (ritual != null) ritual.resume(this);
+		repairs.clear();
+		if (b.contains("troll_repairs")) {
+			for (Bundlable item : b.getCollection("troll_repairs")) {
+				if (item instanceof Repair) repairs.add((Repair)item);
+			}
+		}
 	}
 }

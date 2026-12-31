@@ -16,6 +16,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vulnerable;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DemonEgg;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DemonWind;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.TrollGod;
@@ -370,6 +371,11 @@ public class TrollRitual extends Actor {
 	}
 
 	private static ArrayList<Integer> line(TrollGodLevel level, Cast cast, int first, boolean resolve, int[] terrain) {
+		return line(level, cast, first, resolve, terrain, null);
+	}
+
+	private static ArrayList<Integer> line(TrollGodLevel level, Cast cast, int first, boolean resolve,
+	                                       int[] terrain, ArrayList<Integer> walls) {
 		ArrayList<Integer> cells = new ArrayList<>();
 		if (cast.step == 0) return cells;
 		int thickness = 0;
@@ -385,6 +391,8 @@ public class TrollRitual extends Actor {
 				thickness = 0;
 			}
 		}
+		// 连续三层书架即使恰好贴边也会挡住这一路飞拳。
+		if (walls != null && thickness < 3 && !cells.isEmpty()) walls.add(cells.get(cells.size()-1) + cast.step);
 		return cells;
 	}
 
@@ -450,10 +458,30 @@ public class TrollRitual extends Actor {
 			default:
 				// 先固定所有目标，再处理击退，避免同一角色在下一个格子再次吃到伤害。
 				ArrayList<Integer> area = new ArrayList<>();
+				boolean fracture = Statistics.spawnersAlive == 4 && cast.skill != Skill.BEAM;
+				ArrayList<Integer> breaks = new ArrayList<>();
+				ArrayList<Integer> exposed = new ArrayList<>();
 				if (cast.skill == Skill.SLAM) {
 					area = area(arena, cast);
 					for (int c : area) arena.breakShelf(c);
 					area.sort((a, b) -> Integer.compare(arena.distance(b, cast.center), arena.distance(a, cast.center)));
+					if (fracture) breaks.addAll(area);
+				} else if (fracture) {
+					ArrayList<Integer> walls = new ArrayList<>();
+					for (int first : cast.targets) {
+						walls.clear();
+						ArrayList<Integer> row = line(arena, cast, first, true, arena.map, walls);
+						area.addAll(row);
+						if (walls.isEmpty()) continue;
+						int wall = walls.get(0);
+						if (arena.map[wall] == Terrain.WALL) {
+							breaks.add(wall);
+							breaks.add(wall - cast.step);
+						} else if (arena.map[wall] == Terrain.CHASM) {
+							exposed.addAll(row);
+						}
+					}
+					Collections.reverse(area);
 				} else {
 					for (int first : cast.targets) area.addAll(line(arena, cast, first, true));
 					Collections.reverse(area);
@@ -466,13 +494,16 @@ public class TrollRitual extends Actor {
 				}
 				for (Char target : targets) {
 					if (!arena.locked || !Dungeon.hero.isAlive()) break;
-					if (target.isAlive() && target.isActive()) strike(arena, cast, source, target);
+					if (target.isAlive() && target.isActive()) {
+						strike(arena, cast, source, target, breaks, exposed.contains(target.pos));
+					}
 				}
+				if (arena.locked && !breaks.isEmpty()) arena.shatter(breaks, cast.skill == Skill.SLAM);
 				Dungeon.observe();
 		}
 	}
 
-	private void strike(TrollGodLevel arena, Cast cast, TrollGod source, Char target) {
+	private void strike(TrollGodLevel arena, Cast cast, TrollGod source, Char target, ArrayList<Integer> breaks, boolean exposed) {
 		boolean beam = cast.skill == Skill.BEAM;
 		if (target == Dungeon.hero) TrollGodEffects.hit(cast.skill);
 		int damage = Random.NormalIntRange(25, beam ? 40 : 35);
@@ -494,8 +525,8 @@ public class TrollRitual extends Actor {
 
 		int from = target.pos;
 		if (cast.skill == Skill.PUNCH) {
-			int to = push(arena, target, cast.step, arena.width());
-			if (to != from) Actor.add(new Pushing(target, from, to));
+			int to = push(arena, target, cast.step, arena.width(), breaks, exposed);
+			if (to != from && target.pos == to && target.isAlive()) Actor.add(new Pushing(target, from, to));
 			if (target.isAlive()) {
 				Buff.prolong(target, Paralysis.class, 1);
 				Buff.prolong(target, Weakness.class, 15);
@@ -506,18 +537,26 @@ public class TrollRitual extends Actor {
 			int dx = Integer.compare(from%w, cast.center%w);
 			int dy = Integer.compare(from/w, cast.center/w);
 			int step = dx == 0 && dy == 0 ? w : dx+w*dy;
-			int to = push(arena, target, step, 3);
+			int to = push(arena, target, step, 3, null, false);
 			if (target.isAlive()) impact(target, source, from, to);
 		}
 	}
 
-	private static int push(TrollGodLevel arena, Char target, int step, int limit) {
+	private static int push(TrollGodLevel arena, Char target, int step, int limit, ArrayList<Integer> breaks, boolean exposed) {
 		int from = target.pos;
 		if (target.rooted || Char.hasProp(target, Char.Property.IMMOVABLE)) return from;
 		int to = from;
 		for (int n = 0; n < limit; n++) {
 			int cell = to+step;
-			if (!arena.insideMap(cell) || !arena.passable[cell] || Actor.findChar(cell) != null
+			// 掌击造成的破地可能先于边墙恢复。墙洞仍在时即使脚下有地也能被推出。
+			if (exposed && !target.flying && arena.pit[cell] && Actor.findChar(cell) == null) {
+				target.pos = arena.insideMap(cell) ? cell : to;
+				dropThrough(arena, target, false);
+				return from;
+			}
+			if (!arena.insideMap(cell) || Actor.findChar(cell) != null) break;
+			// 首次撞墙时目标停在缺口前，下一拳才会从已打开的边缘将其推出。
+			if (!arena.passable[cell] || breaks != null && breaks.contains(cell)
 					|| Char.hasProp(target, Char.Property.LARGE) && !arena.openSpace[cell]) break;
 			to = cell;
 		}
@@ -527,6 +566,17 @@ public class TrollRitual extends Actor {
 			arena.occupyCell(target);
 		}
 		return to;
+	}
+
+	static void dropThrough(TrollGodLevel arena, Char target, boolean alreadyLanded) {
+		if (target == Dungeon.hero) {
+			if (alreadyLanded) arena.returnFromPit(false);
+			else Chasm.heroFall(target.pos);
+		} else if (target instanceof Mob) {
+			Chasm.mobFall((Mob)target);
+		}
+		// 只计算出招当下造成的击杀，之后自行踏入深渊不归首领。
+		if (!target.isAlive()) recover(arena, target);
 	}
 
 	public static void fall(Char target, Char source) {

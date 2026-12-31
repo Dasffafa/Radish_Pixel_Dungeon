@@ -41,6 +41,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfFe
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.WeakFloorRoom;
@@ -108,6 +109,11 @@ public class Chasm implements Hero.Doom {
 		jumpConfirmed = false;
 
 		Sample.INSTANCE.play( Assets.Sounds.FALLING );
+
+		if (Dungeon.level instanceof TrollGodLevel && Dungeon.hero.isAlive()) {
+			((TrollGodLevel)Dungeon.level).returnFromPit(true);
+			return;
+		}
 
 		Level.beforeTransition();
 
