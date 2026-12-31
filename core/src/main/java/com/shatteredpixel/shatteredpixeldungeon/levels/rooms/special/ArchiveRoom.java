@@ -14,7 +14,7 @@ public class ArchiveRoom extends RegionalSideRoom {
 
 	// 以阅卷台为起点轮排，避开区域首层和首领层。
 	static boolean atOffset(int offset) {
-		return selected(3, 0x46494C45L, offset);
+		return selected(3, 0x46494C45L, offset, 4);
 	}
 
 	@Override

@@ -34,6 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ArchiveRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.StonePressRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SlagRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ClockHallRoom;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ImpSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
@@ -220,6 +221,7 @@ public class CityLevel extends RegularLevel {
 		if (ArchiveRoom.onThisFloor()) rooms.add(new ArchiveRoom());
 		else if (StonePressRoom.onThisFloor()) rooms.add(new StonePressRoom());
 		else if (SlagRoom.onThisFloor()) rooms.add(new SlagRoom());
+		else if (ClockHallRoom.onThisFloor()) rooms.add(new ClockHallRoom());
 		return rooms;
 	}
 	
