@@ -102,7 +102,7 @@ public class LastCart implements Scenario {
 		});
 		stand(h, start + 5*dir - 2*w);
 		SideRooms.operate(h, start + 6*dir - 2*w);
-		h.check(h.get(() -> cart() == null && Dungeon.hero.belongings.getItem(LiquidMetal.class).quantity() == 10
-				&& Dungeon.hero.belongings.getItem(DarkGold.class).quantity() == 1), "交付后卸货改给十滴液金");
+		h.check(h.get(() -> cart() == null && Dungeon.hero.belongings.getItem(LiquidMetal.class) == null
+				&& Dungeon.hero.belongings.getItem(DarkGold.class).quantity() == 2), "铁匠任务结束后仍只交付矿石");
 	}
 }

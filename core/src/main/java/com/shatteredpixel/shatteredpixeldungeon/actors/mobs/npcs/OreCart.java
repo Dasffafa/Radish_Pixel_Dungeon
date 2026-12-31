@@ -4,7 +4,6 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
-import com.shatteredpixel.shatteredpixeldungeon.items.LiquidMetal;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -25,13 +24,9 @@ public class OreCart extends RoomDevice.Mechanism {
 
 	{ spriteClass = CartSprite.class; }
 
-	private boolean smelt() {
-		return Blacksmith.Quest.completed() || Blacksmith.Quest.oldBloodQuest();
-	}
-
 	@Override
 	public String description() {
-		if (step == END) return Messages.get(this, smelt() ? "smelt" : "arrived");
+		if (step == END) return Messages.get(this, "arrived");
 		return Messages.get(this, "desc") + "\n\n" + Messages.get(this, downhill ? "down" : "up");
 	}
 
@@ -46,7 +41,7 @@ public class OreCart extends RoomDevice.Mechanism {
 	protected float operate(Hero hero, int index) {
 		if (moving) return 0;
 		if (step == END) {
-			float cost = take(hero, smelt() ? new LiquidMetal().quantity(10) : new DarkGold());
+			float cost = take(hero, new DarkGold());
 			if (cost > 0) retire();
 			return cost;
 		}
