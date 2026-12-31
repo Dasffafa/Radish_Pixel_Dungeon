@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ConvictEnterRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.LostPropertyRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.RollCallRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.BalanceRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.BurningTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.ChillingTrap;
@@ -95,6 +96,7 @@ public class PrisonLevel extends RegularLevel {
 		}
 		if (LostPropertyRoom.onThisFloor()) rooms.add(new LostPropertyRoom());
 		else if (RollCallRoom.onThisFloor()) rooms.add(new RollCallRoom());
+		else if (BalanceRoom.onThisFloor()) rooms.add(new BalanceRoom());
 		return rooms;
 	}
 

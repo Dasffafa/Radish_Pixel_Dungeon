@@ -16,6 +16,12 @@ final class SideRooms {
 	}
 
 	static int visit(H h, int region, BooleanSupplier selected, Class<? extends RoomDevice> type) {
+		visitFloor(h, region, selected);
+		h.require(h.get(() -> device(type) != null), "自然生成机关 " + type.getSimpleName());
+		return h.get(() -> device(type).pos);
+	}
+
+	static void visitFloor(H h, int region, BooleanSupplier selected) {
 		h.newGame(HeroClasses.WARRIOR, Arena.SEED);
 		h.setHeroHP(400, 400);
 		int floor = h.get(() -> {
@@ -32,8 +38,6 @@ final class SideRooms {
 		});
 		h.require(floor > 0, "找到目标房间楼层");
 		h.gotoLevel(floor, null);
-		h.require(h.get(() -> device(type) != null), "自然生成机关 " + type.getSimpleName());
-		return h.get(() -> device(type).pos);
 	}
 
 	static void open(H h, int cell) {
@@ -52,6 +56,7 @@ final class SideRooms {
 		h.world("观察房间", () -> {
 			Dungeon.observe();
 			Camera.main.zoom(1.25f);
+			Camera.main.snapTo(Dungeon.hero.sprite.center());
 		});
 		h.frames(20);
 		h.screenshot(name);

@@ -7,6 +7,8 @@ import com.shatteredpixel.shatteredpixeldungeon.events.DoorEnteredEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.DoorLeftEvent;
 import com.shatteredpixel.shatteredpixeldungeon.events.EventManager;
 import com.shatteredpixel.shatteredpixeldungeon.events.GameEvent;
+import com.shatteredpixel.shatteredpixeldungeon.events.HeroActEvent;
+import com.shatteredpixel.shatteredpixeldungeon.events.HeroMoveEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -44,6 +46,11 @@ public final class SpecialDoors {
 		door.toggled(triggerId);
 		apply(level, cell);
 		return door;
+	}
+
+	public static void addPressure(Level level, int cell, int outside, int inside) {
+		level.specialDoors.put(cell, new PressureDoor(cell, outside, inside));
+		apply(level, cell);
 	}
 
 	public static SpecialDoor get(Level level, int cell) {
@@ -88,7 +95,9 @@ public final class SpecialDoors {
 	public static String conditionMessage(SpecialDoor door) {
 		String id = door == null || door.triggerId == null ? "" : door.triggerId;
 		String key;
-		if ("explosion".equals(id)) {
+		if (door instanceof PressureDoor) {
+			key = "condition_pressure";
+		} else if ("explosion".equals(id)) {
 			key = "condition_explosion";
 		} else if ("any_hero_move".equals(id)) {
 			key = "condition_any_hero_move";
@@ -113,6 +122,9 @@ public final class SpecialDoors {
 		}
 		if (door.toggle && !door.appeared) {
 			return Messages.get(SpecialDoors.class, "state_toggle_wall");
+		}
+		if (door instanceof PressureDoor && !((PressureDoor)door).latched) {
+			return conditionMessage(door);
 		}
 		//战斗房间门：无论当前开还是关，只要还在伏击状态就说明它的机制
 		if (door.triggerId != null && door.triggerId.startsWith("signal:combat:")) {
@@ -364,6 +376,10 @@ public final class SpecialDoors {
 	public static void onEvent(Level level, GameEvent event) {
 		boolean unlockedAny = false;
 		for (SpecialDoor door : new ArrayList<>(level.specialDoors.values())) {
+			if (door instanceof PressureDoor) {
+				if (event instanceof HeroMoveEvent || event instanceof HeroActEvent) ((PressureDoor)door).update(level);
+				continue;
+			}
 			if (door.toggle) {
 				if (GateTriggers.matches(door.triggerId, event)) {
 					toggle(level, door);

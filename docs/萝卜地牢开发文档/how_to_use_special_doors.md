@@ -26,6 +26,8 @@ SpecialDoors.add(level, bombDoorCell)
 SpecialDoors.addToggle(level, conditionalDoorCell, "signal:lever.pulled");
 ```
 
+跷板牢门在绘制好门格和两块踏板后调用 `SpecialDoors.addPressure(level, doorCell, outside, inside)`。外板有地面角色或物品时开门，内板被踩后永久打开。门格有人或物品时暂缓关门。两块板的位置和锁定状态随 `PressureDoor` 存档，移动与再次行动时复核，不复用只会解锁一次的普通条件锁。
+
 双向普通门不用注册。单向门用 `oneWayFromSide` 从区域种子计算允许侧；不规则场景可用 `oneWayFromCells` 指定允许的相邻格。单向门应位于确实分隔区域的位置，避免掩码为空或覆盖全部方向。
 
 触发器使用稳定的 ID。炸弹门使用 `explosion`；其他条件通过 `GateTriggers.register(...)` 注册 `GateTrigger`，或由机关调用 `GateTriggers.signal("signal-id")`。`signal:` 前缀是信号触发的门 ID 约定。条件出现门通过 `addToggle` 创建，每次匹配信号在墙和门之间翻转，不等价于锁定后永久解锁。
