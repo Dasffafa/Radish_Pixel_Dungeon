@@ -77,7 +77,6 @@ public class CaveDragon extends ChargingBoss {
 		spriteClass = BossSprite.Dragon.class;
 		HP = HT = 400;
 		defenseSkill = 15;
-		baseSpeed = 0.9f;
 		EXP = 30;
 		properties.add(Property.LARGE);
 		viewDistance = 12;

@@ -38,6 +38,7 @@ public class DragonRush implements Scenario {
 		h.setHeroHP(1000, 1000);
 		h.give(new Pickaxe());
 		h.gotoLevel(18, DragonBossLevel.class);
+		h.check(h.get(() -> dragon().speed() == 1f), "巨龙无变速效果时移速为一");
 		h.check(h.get(() -> DungeonMusic.current() == Theme.CAVES), "巨龙沉睡时播放洞穴探索曲");
 		int c = h.get(() -> dragon().pos);
 		int w = h.get(() -> Dungeon.level.width());
