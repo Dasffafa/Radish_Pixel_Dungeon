@@ -332,7 +332,7 @@ public abstract class Recipe {
 			//only thrown weapons and wands allowed among equipment items
 			return item.isIdentified() && !item.cursed && item instanceof MissileWeapon;
 		} else if (item instanceof Wand) {
-			return item.isIdentified() && !item.cursed;
+			return ArcaneResin.Recipe.canDismantle(item);
 		} else {
 			//other items can be unidentified, but not cursed
 			return !item.cursed;

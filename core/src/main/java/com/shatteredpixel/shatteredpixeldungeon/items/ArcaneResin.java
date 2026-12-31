@@ -153,13 +153,13 @@ public class ArcaneResin extends Item {
 
 	public static class Recipe extends com.shatteredpixel.shatteredpixeldungeon.items.Recipe {
 
+		static boolean canDismantle(Item item) {
+			return item instanceof Wand && !(item instanceof PulseWand) && !item.cursed;
+		}
+
 		@Override
 		public boolean testIngredients(ArrayList<Item> ingredients) {
-			return ingredients.size() == 1
-					&& ingredients.get(0) instanceof Wand
-					&& !(ingredients.get(0) instanceof PulseWand)
-					&& ingredients.get(0).isIdentified()
-					&& !ingredients.get(0).cursed;
+			return ingredients.size() == 1 && canDismantle(ingredients.get(0));
 		}
 
 		@Override
