@@ -187,7 +187,19 @@ public class ImpVault implements Scenario {
 		decide(h, 1);
 		h.check(h.get(() -> !Dungeon.hero.powerOfImp && Imp.Quest.pendingStatue), "皇冠技能与恶魔之力互斥");
 		h.world("已专精未使用皇冠", () -> Dungeon.hero.armorAbility = null);
+		float time = h.now();
 		decide(h, 1);
+		h.frames(5);
+		h.require(h.findWindow(WndOptions.class) != null, "首次选择杀死小恶魔需再次确认");
+		h.screenshot("imp-confirm");
+		h.chooseOption(1);
+		h.frames(3);
+		h.check(h.get(() -> !Dungeon.hero.powerOfImp && Imp.Quest.pendingStatue && Imp.Quest.reward != null
+				&& imp() != null) && h.now() == time, "取消后保留雕像和奖励，不消耗回合");
+		decide(h, 1);
+		h.frames(4);
+		h.chooseOption(0);
+		h.waitReady();
 		h.check(h.get(() -> Dungeon.hero.powerOfImp && !Imp.Quest.earnedShop()
 				&& imp() == null && Imp.Quest.reward == null), "恶魔之力与奖励、商店互斥");
 		h.saveAndReload();

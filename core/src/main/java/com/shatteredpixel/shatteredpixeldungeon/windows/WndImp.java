@@ -301,12 +301,26 @@ public class WndImp extends Window{
 						GLog.w(Messages.get(WndImp.class, heroHasSubClass() ? "deny_armor" : "deny"));
 						return;
 					}
-					if (!Imp.Quest.resolveStatue(true)) return;
-					GLog.n(Messages.get(WndImp.class, "statue_used"));
-					imp.destroy();
-					imp.sprite.die();
-					grantPower(hero);
+					confirmSacrifice(imp, hero, Imp.Quest.reward);
 				}
+			}
+		});
+	}
+
+	private static void confirmSacrifice(Imp imp, Hero hero, Item reward) {
+		String message = reward == null ? Messages.get(WndImp.class, "confirm_empty")
+				: Messages.get(WndImp.class, "confirm_loss", reward.title());
+		GameScene.show(new WndOptions(imp.sprite(), Messages.titleCase(imp.name()), message,
+				Messages.get(WndImp.class, "crush"), Messages.get(WndImp.class, "cancel")) {
+			@Override
+			protected void onSelect(int index) {
+				if (index != 0 || Dungeon.hero != hero || !hero.isAlive() || !Dungeon.level.mobs.contains(imp)
+						|| !canGainPotential() || hero.powerOfImp || reward != Imp.Quest.reward
+						|| !Imp.Quest.resolveStatue(true)) return;
+				GLog.n(Messages.get(WndImp.class, "statue_used"));
+				imp.destroy();
+				imp.sprite.die();
+				grantPower(hero);
 			}
 		});
 	}
