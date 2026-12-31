@@ -20,6 +20,7 @@ import java.util.ArrayList;
 public class RA_v0_9_X_Changes {
 
     public static void addAllChanges(ArrayList<ChangeInfo> changeInfos) {
+        add_v09_62_Changes(changeInfos);
         add_v09_61_Changes(changeInfos);
         add_v09_60_Changes(changeInfos);
         add_v09_59_Changes(changeInfos);
@@ -82,6 +83,36 @@ public class RA_v0_9_X_Changes {
         add_v09_2_Changes(changeInfos);
         add_v09_1_Changes(changeInfos);
         add_v09_0_Changes(changeInfos);
+    }
+
+    public static void add_v09_62_Changes(ArrayList<ChangeInfo> changeInfos) {
+        ChangeInfo changes = new ChangeInfo("v0.9.62", true, "");
+        changes.hardlight(Window.TITLE_COLOR);
+        changeInfos.add(changes);
+
+        changes = group(changeInfos, "rpd0962_passages");
+        entry(changes, new ItemSprite(ItemSpriteSheet.POTION_AZURE), "rpd0962_water", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.IRON_KEY), "rpd0962_prison", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.PICKAXE), "rpd0962_mine", 3);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARTIFACT_HOURGLASS), "rpd0962_clock", 1);
+
+        changes = group(changeInfos, "rpd0962_depths");
+        entry(changes, new ItemSprite(ItemSpriteSheet.POTION_JADE), "rpd0962_bridge", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SCROLL_RAIDO), "rpd0962_shadow", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.TORCH), "rpd0962_flame", 1);
+        entry(changes, new ItemSprite(ItemSpriteSheet.TRAP_MECHANISM), "rpd0962_devices", 1);
+
+        changes = group(changeInfos, "rpd0962_battles");
+        entry(changes, new ItemSprite(ItemSpriteSheet.STEAMED_FISH), "rpd0962_croc", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.DRAGON_ORB), "rpd0962_dragon", 3);
+        entry(changes, new ItemSprite(ItemSpriteSheet.MECHANICAL_FRAGMENT), "rpd0962_mech", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_ROTBERRY), "rpd0962_troll", 3);
+
+        changes = group(changeInfos, "rpd0962_other");
+        entry(changes, new ItemSprite(ItemSpriteSheet.IMP_STATUE), "rpd0962_guide", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.PULSE), "rpd0962_pulse", 3);
+        entry(changes, new ItemSprite(ItemSpriteSheet.SEED_STORMVINE), "rpd0962_vertigo", 2);
+        entry(changes, new ItemSprite(ItemSpriteSheet.ARTIFACT_HORN1), "rpd0962_music", 3);
     }
 
     public static void add_v09_61_Changes(ArrayList<ChangeInfo> changeInfos) {
