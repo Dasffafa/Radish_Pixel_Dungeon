@@ -27,7 +27,9 @@ public class MagneticNestRoom extends PassageRoom {
 		for (int side : new int[]{-1, 1}) {
 			Painter.set(level, start + 3*dir + side*w, Terrain.STATUE);
 			Painter.set(level, start + 7*dir + side*2*w, Terrain.STATUE);
-			level.drop(new ThrowingKnife().quantity(1), magnet.pos + side*(2*dir + w));
 		}
+		// 线索落在两格吸附范围以外，进层时不会直接聚在矿边。
+		level.drop(new ThrowingKnife().quantity(1), magnet.pos - 3*dir - 2*w);
+		level.drop(new ThrowingKnife().quantity(1), magnet.pos + 3*dir + w);
 	}
 }

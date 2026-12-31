@@ -40,8 +40,8 @@ public class MagneticNest implements Scenario {
 		h.placeHero(from-dir);
 		h.rest(1);
 		SideRooms.overview(h, "nest");
-		h.check(h.get(() -> count(stone+dir+w, ThrowingKnife.class) == 1 && count(stone-dir-w, ThrowingKnife.class) == 1),
-				"两把初始飞刀吸至矿旁");
+		h.check(h.get(() -> count(stone+3*dir+w, ThrowingKnife.class) == 1 && count(stone-3*dir-2*w, ThrowingKnife.class) == 1),
+				"两把线索飞刀散落在吸附范围外");
 		h.throwAt(h.give(new ThrowingStone()), from);
 		h.rest(1);
 		h.check(h.get(() -> count(from, ThrowingStone.class) == 0 && count(to, ThrowingStone.class) == 1),
