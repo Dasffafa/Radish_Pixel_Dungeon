@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.effects.AtmosphericLight;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.items.EnergyCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
@@ -61,7 +62,10 @@ public class SlagValve extends RoomDevice {
 			TargetedCell marker = new TargetedCell(cell, 0xFF6622) {
 				@Override public void update() {
 					if (!armed || id != warningId || Dungeon.level != level || !SlagValve.this.isActive()) killAndErase();
-					else visible = level.heroFOV[cell] && onLine(level, cell);
+					else {
+						visible = level.heroFOV[cell] && onLine(level, cell);
+						if (visible) AtmosphericLight.onTile(this, cell, 0xFF6729, 0.32f);
+					}
 				}
 			};
 			marker.visible = false;

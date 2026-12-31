@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets.Environment;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
@@ -80,6 +81,14 @@ public final class AtmosphericLight extends Visual {
 
 	public boolean acceptsSpells() {
 		return setting > 0 && level == Dungeon.level && level.length() == pools.length && glowCount < MAX_GLOWS;
+	}
+
+	// 机关预警本身不受光影开关影响，只有周围的反光使用场景的照明预算和遮挡。
+	public static void onTile(Visual source, int cell, int color, float strength) {
+		AtmosphericLight light = GameScene.spellLight(source);
+		if (light == null) return;
+		int w = light.level.width();
+		light.spell((cell % w + 0.5f) * TILE, (cell / w + 0.5f) * TILE, color, strength);
 	}
 
 	// 只记录这一帧的落光，粒子复用、法术中断或场景切换都无需额外回调。

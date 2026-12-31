@@ -1,6 +1,7 @@
 package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Searchlight;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SearchlightRoom;
@@ -27,6 +28,16 @@ public class SearchBeam implements Scenario {
 		int mid = light + 2*w;
 		h.placeHero(light + w);
 		SideRooms.overview(h, "beam");
+		float before = h.now();
+		int setting = h.get(SPDSettings::ambientLight);
+		h.world("关闭环境反光", () -> SPDSettings.ambientLight(0));
+		h.frames(6);
+		h.screenshot("plain");
+		h.world("高档反光", () -> SPDSettings.ambientLight(2));
+		h.frames(6);
+		h.screenshot("bright");
+		h.check(before == h.now() && h.get(() -> lit(mid) && !lit(mid+1)), "切换环境光不推进扫灯或扩大范围");
+		h.world("还原光影设置", () -> SPDSettings.ambientLight(setting));
 		SideRooms.open(h, light);
 		h.screenshot("lamp");
 		h.chooseOption(0);

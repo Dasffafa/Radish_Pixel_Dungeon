@@ -2,22 +2,22 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.effects.SearchlightBeam;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.watabou.noosa.ColorBlock;
 import com.watabou.utils.Bundle;
 
 public class Searchlight extends RoomDevice.Mechanism {
 
 	private static final int LIMIT = 4;
-	private int offset;
+	private volatile int offset;
 	private int dir = 1;
 	private int left = 2;
 	private boolean sounded;
-	private int markerId;
+	private volatile int markerId;
 
 	{
 		spriteClass = LampSprite.class;
@@ -36,7 +36,7 @@ public class Searchlight extends RoomDevice.Mechanism {
 		Level level = Dungeon.level;
 		int start = pos + offset;
 		int w = level.width();
-		if (cell < start || cell > start + 4 * w || (cell - start) % w != 0) return false;
+		if (cell < start || cell >= start + SearchlightBeam.ROWS * w || (cell - start) % w != 0) return false;
 		for (int p = start; p <= cell; p += w) if (level.solid[p]) return false;
 		return true;
 	}
@@ -68,9 +68,9 @@ public class Searchlight extends RoomDevice.Mechanism {
 		if (sprite == null || sprite.parent == null) return;
 		Level level = Dungeon.level;
 		int id = ++markerId;
-		for (int i = 0; i < 5; i++) {
+		for (int i = 0; i < SearchlightBeam.ROWS; i++) {
 			int row = pos + i * level.width();
-			ColorBlock beam = new ColorBlock(16, 16, 0x70FFE178) {
+			SearchlightBeam beam = new SearchlightBeam(i) {
 				private int last = -1;
 				@Override public void update() {
 					if (id != markerId || Dungeon.level != level || !Searchlight.this.isActive()) {
@@ -83,9 +83,9 @@ public class Searchlight extends RoomDevice.Mechanism {
 						last = cell;
 					}
 					visible = level.heroFOV[cell] && lit(cell);
+					if (visible) illuminate(cell);
 				}
 			};
-			beam.visible = false;
 			sprite.parent.addToBack(beam);
 		}
 	}
