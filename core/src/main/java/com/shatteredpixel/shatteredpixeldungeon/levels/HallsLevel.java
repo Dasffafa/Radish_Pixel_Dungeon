@@ -22,6 +22,9 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.BridgeSign;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SnDBGM;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -31,6 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.DemonSpawnerRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.DimAltarRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.FrayingBridgeRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.BlazingTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.CorrosionTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.CursingTrap;
@@ -63,6 +67,27 @@ import java.util.ArrayList;
 
 public class HallsLevel extends RegularLevel {
 
+	private BridgeSign bridge;
+	private boolean checkedBridge;
+
+	@Override
+	public void occupyCell(Char ch) {
+		if (this == Dungeon.level) {
+			// 首次落地时查找本层机关。旧层和没有栈道的楼层无需逐步遍历房间。
+			if (!checkedBridge) {
+				checkedBridge = true;
+				for (Mob mob : mobs) {
+					if (mob instanceof BridgeSign) {
+						bridge = (BridgeSign) mob;
+						break;
+					}
+				}
+			}
+			if (bridge != null) bridge.stepped(ch);
+		}
+		super.occupyCell(ch);
+	}
+
 	{
 		
 		viewDistance = Math.min( 26 - Dungeon.ruleDepth(), viewDistance );
@@ -94,6 +119,7 @@ public class HallsLevel extends RegularLevel {
 		// 古神的召唤队列与挑战徽章都按四个血巢结算。
 		if (Dungeon.layout.floor(Dungeon.depth) <= 4) rooms.add(new DemonSpawnerRoom());
 		if (DimAltarRoom.onThisFloor()) rooms.add(new DimAltarRoom());
+		else if (FrayingBridgeRoom.onThisFloor()) rooms.add(new FrayingBridgeRoom());
 
 		return rooms;
 	}

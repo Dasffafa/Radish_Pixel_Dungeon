@@ -9,7 +9,11 @@ import com.watabou.utils.Point;
 public class DimAltarRoom extends RegionalSideRoom {
 
 	public static boolean onThisFloor() {
-		return selected(4, 0x44494D4CL);
+		return atOffset(0);
+	}
+
+	static boolean atOffset(int offset) {
+		return selected(4, 0x44494D4CL, offset, 4);
 	}
 
 	@Override
