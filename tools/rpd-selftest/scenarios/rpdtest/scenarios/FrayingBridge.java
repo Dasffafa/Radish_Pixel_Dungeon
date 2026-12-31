@@ -30,7 +30,7 @@ public class FrayingBridge implements Scenario {
 		int entry = sign + w - dir;
 		h.world("点亮整座栈道", () -> Buff.affect(Dungeon.hero, Light.class, 200f));
 		h.placeHero(entry);
-		SideRooms.overview(h, "span");
+		SideRooms.overview(h, "span", first+3-w);
 		h.tap(entry+dir);
 		h.require(h.get(() -> Dungeon.hero.pos == entry + dir && held(entry+dir) > 0), "实际踏上桥板");
 		h.rest(2);
@@ -43,7 +43,7 @@ public class FrayingBridge implements Scenario {
 			Dungeon.hero.sprite.place(Dungeon.hero.pos);
 		});
 		h.check(h.get(() -> held(entry+dir) == -1 && !Dungeon.level.pit[entry+dir]), "离开后仍有整整一回合");
-		SideRooms.overview(h, "crack");
+		SideRooms.overview(h, "crack", first+3-w);
 		h.saveAndReload();
 		Rat pursuer = h.spawn(new Rat(), entry+dir);
 		h.world("追兵跟上", () -> {
@@ -64,10 +64,10 @@ public class FrayingBridge implements Scenario {
 			Heap chest = Dungeon.level.heaps.get(entry+8*dir-w);
 			return chest != null && chest.type == Heap.Type.CHEST;
 		}), "整座薄桥坍塌，终点宝箱完好");
-		SideRooms.overview(h, "crossed");
+		SideRooms.overview(h, "crossed", first+3-w);
 		h.walkTo(entry+8*dir-3*w);
 		h.walkTo(entry+4*dir-3*w);
-		SideRooms.overview(h, "stone");
+		SideRooms.overview(h, "stone", first+3-w);
 		h.walkTo(entry-3*w);
 		h.walkTo(entry);
 		h.check(h.heroPos() == entry, "能绕过整座断桥沿上方石路回到原岸");

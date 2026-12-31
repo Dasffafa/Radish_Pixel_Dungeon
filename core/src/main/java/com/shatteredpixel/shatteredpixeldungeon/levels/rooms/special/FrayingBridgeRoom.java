@@ -25,7 +25,7 @@ public class FrayingBridgeRoom extends PassageRoom {
 		BridgeSign sign = new BridgeSign();
 		sign.pos = start + 2*dir;
 		sign.first = (left+2) + (top+4)*w;
-		Painter.set(level, sign.pos, Terrain.PEDESTAL);
+		Painter.set(level, sign.pos, Terrain.EMPTY);
 		level.mobs.add(sign);
 		supply(level, start + 9*dir, Generator.Category.STONE, 0x5350414EL);
 	}

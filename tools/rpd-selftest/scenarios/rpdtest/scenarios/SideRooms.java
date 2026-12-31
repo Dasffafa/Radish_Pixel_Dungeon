@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RoomDevice;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.Camera;
 import rpdtest.H;
@@ -61,10 +62,14 @@ final class SideRooms {
 	}
 
 	static void overview(H h, String name) {
+		overview(h, name, -1);
+	}
+
+	static void overview(H h, String name, int center) {
 		h.world("观察房间", () -> {
 			Dungeon.observe();
 			Camera.main.zoom(1.25f);
-			Camera.main.snapTo(Dungeon.hero.sprite.center());
+			Camera.main.snapTo(center < 0 ? Dungeon.hero.sprite.center() : DungeonTilemap.tileCenterToWorld(center));
 		});
 		h.frames(20);
 		h.screenshot(name);
