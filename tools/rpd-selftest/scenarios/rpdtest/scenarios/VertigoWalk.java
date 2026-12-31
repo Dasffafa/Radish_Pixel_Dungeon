@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroAction;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.watabou.noosa.Gizmo;
 import com.watabou.utils.PointF;
@@ -26,6 +27,9 @@ public class VertigoWalk implements Scenario {
 		h.setTerrain(c(9, 10), Terrain.WALL);
 		step(h, c(11, 10), c(10, 10), true);
 		h.setTerrain(c(9, 10), Terrain.EMPTY);
+		Rat rat = h.spawn(new Rat(), c(9, 10));
+		step(h, c(11, 10), c(10, 10), true);
+		h.world("移走占位生物", rat::banish);
 		h.placeHero(c(10, 10));
 		h.world("结束眩晕", () -> Buff.detach(Dungeon.hero, Vertigo.class));
 		h.tap(c(14, 10));
@@ -35,7 +39,8 @@ public class VertigoWalk implements Scenario {
 	private static void step(H h, int dst, int expected, boolean stop) {
 		h.placeHero(c(10, 10));
 		boolean blocked = expected == c(10, 10);
-		if (blocked) h.frames(20);
+		boolean wall = blocked && h.get(() -> Dungeon.level.solid[c(9, 10)]);
+		if (wall) h.frames(20);
 		float[] excursion = {0, 0};
 		h.world("眩晕第一步向西", () -> {
 			Hero hero = Dungeon.hero;
@@ -69,12 +74,13 @@ public class VertigoWalk implements Scenario {
 				hero.interrupt();
 			}
 		});
-		if (blocked) {
+		if (wall) {
 			h.frames(1);
 			h.screenshot("toward-wall");
 		}
 		h.frames(18);
-		if (blocked) {
+		if (blocked && !wall) h.check(excursion[0] == 0f, "被角色挡住不播放撞墙动画");
+		if (wall) {
 			h.screenshot("back");
 			h.check(excursion[0] > 2 && excursion[0] < 8 && excursion[1] < 0.5f,
 					"只朝实际撞到的西墙短暂位移，未穿墙，幅度 " + excursion[0]);
