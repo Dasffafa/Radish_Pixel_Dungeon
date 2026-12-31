@@ -130,9 +130,7 @@ public class Ballistica {
 					&& !Dungeon.level.passable[cell]
 					&& !Dungeon.level.avoid[cell]
 					&& Actor.findChar(cell) == null) {
-				int previous = path.size() - 1;
-				while (previous > 0 && Dungeon.level.map[path.get(previous)] == Terrain.IRON_BARS) previous--;
-				collide(path.get(previous));
+				collide(cellBeforeBars(path.size() - 1));
 			}
 
 			if (collisionPos == null && part != -1 && part != from && (stopChars || (stopTarget && cell == to))) {
@@ -171,6 +169,12 @@ public class Ballistica {
 		if (collisionPos == null) {
 			collisionPos = cell;
 		}
+	}
+
+	// 射程截断或让开目标后，落点可能正好在可穿过、不能拾取物品的铁栅上。
+	public int cellBeforeBars(int index) {
+		while (index > 0 && Dungeon.level.map[path.get(index)] == Terrain.IRON_BARS) index--;
+		return path.get(index);
 	}
 
 	/** 跳跃的终点不能落在其他角色或大型部件的外缘。保留原路线上最后一个空位。 */

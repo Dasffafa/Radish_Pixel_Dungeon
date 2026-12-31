@@ -3,6 +3,8 @@ package rpdtest.scenarios;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.SmallRation;
+import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfBlink;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.BreakBall;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.PressureDoor;
@@ -81,5 +83,22 @@ public class BalanceDoor implements Scenario {
 		h.saveAndReload();
 		h.check(h.get(() -> open() && gate().latched && Dungeon.level.heaps.get(out) == null), "空板和空门读档后仍可通行");
 		SideRooms.overview(h, "latched");
+
+		h.placeHero(bars+2*dir);
+		h.world("从栏前两格投掷", Dungeon::observe);
+		BreakBall ball = h.give(new BreakBall());
+		h.world("破坏球按力量截短射程", () -> {
+			ball.baseStrReq = Dungeon.hero.STR() - 3;
+			h.check(ball.throwPos(Dungeon.hero, out) == out, "够远时破坏球能越过铁栅");
+			ball.baseStrReq = Dungeon.hero.STR() - 2;
+			h.check(ball.throwPos(Dungeon.hero, out) == bars+dir, "射程刚到铁栅时回落在近侧");
+		});
+		h.throwAt(ball, out);
+		h.check(h.get(() -> Dungeon.level.heaps.get(bars) == null && Dungeon.level.heaps.get(bars+dir) != null
+				&& Dungeon.level.heaps.get(bars+dir).peek() instanceof BreakBall), "破坏球落在可捡回的地面");
+		Arena.dummy(h, out);
+		h.throwAt(h.give(new StoneOfBlink()), out);
+		h.check(h.get(() -> Dungeon.hero.pos == bars+dir && Dungeon.level.heaps.get(bars) == null),
+				"闪现瞄准紧贴铁栅另一侧的敌人时，落在栏前空格");
 	}
 }

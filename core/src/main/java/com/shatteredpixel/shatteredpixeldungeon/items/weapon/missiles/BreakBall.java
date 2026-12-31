@@ -108,7 +108,7 @@ public class BreakBall extends MissileWeapon {
 		int maxDist = Math.max( 1, user.STR() - STRReq() );
 		Ballistica trajectory = new Ballistica( user.pos, dst, Ballistica.PROJECTILE );
 		int dist = Math.min( trajectory.dist, maxDist );
-		return trajectory.path.get( dist );
+		return trajectory.cellBeforeBars( dist );
 	}
 
 	// 点击放下时在英雄身边生成 BreakBallEntity
