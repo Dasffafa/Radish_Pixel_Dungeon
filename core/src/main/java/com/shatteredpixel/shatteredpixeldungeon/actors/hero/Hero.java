@@ -198,6 +198,7 @@ import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
@@ -1390,8 +1391,16 @@ public class Hero extends Char {
 	// 粘液倒计时用的时钟（上次扣到的绝对游戏时间）；不存档，读档 / 换层后重新对齐
 	private float slimeClock = -1f;
 
+	private boolean returningFromPit;
+
 	@Override
 	public boolean act() {
+		// 本层坠回只等位移动画结束，不重复触发按行动计数的附魔和天赋。
+		if (returningFromPit) {
+			returningFromPit = false;
+			if (isAlive()) ready();
+			return false;
+		}
 
 		EventManager.emit(new HeroActEvent(this));
 		if (pendingTalentRequirements) TalentRequirement.sync(this);
@@ -2943,6 +2952,7 @@ public class Hero extends Char {
 
 			if (Dungeon.level.pit[step] && !Dungeon.level.solid[step]
 					&& (!flying || buff(Levitation.class) != null && buff(Levitation.class).detachesWithinDelay(delay))){
+				canSelfTrample = false;
 				if (!Chasm.jumpConfirmed){
 					Chasm.heroJump(this);
 					interrupt();
@@ -2951,9 +2961,10 @@ public class Hero extends Char {
 					remove(buff(Levitation.class));
 					if (!SpaceFragment.tryAbyssTeleport(this)) {
 						Chasm.heroFall(target);
+						returningFromPit = Dungeon.level instanceof TrollGodLevel && isAlive() && Pushing.pushingExistsForChar(this);
+						return returningFromPit;
 					}
 				}
-				canSelfTrample = false;
 				return false;
 			}
 

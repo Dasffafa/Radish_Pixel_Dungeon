@@ -10,7 +10,13 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfFe
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
+import com.watabou.utils.PointF;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Jealousy;
 import rpdtest.H;
+import rpdtest.Reflect;
 import rpdtest.Scenario;
 
 import static rpdtest.scenarios.TrollGround.*;
@@ -45,6 +51,34 @@ public class TrollChasm implements Scenario {
 		h.frames(8);
 		h.screenshot("return");
 		h.saveAndReload();
+		h.placeHero(c(17,6));
+		h.world("羽落隔离额外一次摔伤", () -> Buff.affect(Dungeon.hero, FeatherBuff.class, 20));
+		h.tryTap(c(18,6));
+		h.frames(60);
+		h.require(h.findWindow(WndOptions.class) != null, "主动入坑弹出跳跃确认");
+		Jealousy counter = new Jealousy();
+		Weapon weapon = h.get(() -> (Weapon) Dungeon.hero.belongings.weapon());
+		Weapon.Enchantment original = weapon.enchantment;
+		h.world("用嫉妒计时器观察英雄行动次数", () -> {
+			weapon.enchantment = counter;
+			Reflect.set(counter, "checkTimer", 100);
+		});
+		h.chooseOption(0);
+		h.waitReady();
+		h.frames(60);
+		h.world("确认后不再输入，坠落动画应已完成", () -> {
+			weapon.enchantment = original;
+			int left = Reflect.get(counter, "checkTimer");
+			h.check(left == 99, "确认仅触发一次英雄行动，嫉妒剩余 " + left);
+			PointF p = Dungeon.hero.sprite.worldToCamera(Dungeon.hero.pos);
+			onFloor(h, TrollArena.arena(), "确认后坠回本层");
+			h.check(!Pushing.pushingExistsForChar(Dungeon.hero)
+					&& Math.abs(Dungeon.hero.sprite.x - p.x) < 0.1f && Math.abs(Dungeon.hero.sprite.y - p.y) < 0.1f,
+					"无需下一次输入，英雄精灵已落在新位置");
+			h.check(Dungeon.hero.buff(FeatherBuff.class) == null && Dungeon.hero.buff(Bleeding.class) == null,
+					"确认跳跃只结算一次羽落");
+		});
+		h.screenshot("jump-landed");
 		h.world("普通入坑保持本场和原有坠落结算", () -> {
 			TrollGodLevel a = TrollArena.arena();
 			int before = Dungeon.hero.HP;
