@@ -307,6 +307,8 @@ public class TrollGodLevel extends HallsBossLevel {
 		BossHealthBar.removeBoss(part);
 		buildFlagMaps();
 		if (broken != 7) {
+			// 处决可能先把生命清零，跳过普通伤害回调。血线按已触发的阶段去重。
+			if (part.slot() == BODY) ritual.wounded(this, part);
 			ritual.onLoss(broken, part.slot());
 			coverRevision++;
 			GLog.w(Messages.get(TrollGod.class, part.slot() == BODY ? "empty" : "faster"));

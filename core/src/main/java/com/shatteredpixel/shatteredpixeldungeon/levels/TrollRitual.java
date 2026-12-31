@@ -152,7 +152,8 @@ public class TrollRitual extends Actor {
 
 	void resume(TrollGodLevel arena) {
 		// 老存档只记录距下次触发的伤害量。按当前生命接续，不在读档时补放。
-		if (broodStage < 0) broodStage = stageFor(arena.part(TrollGodLevel.BODY));
+		if (!arena.intact(TrollGodLevel.BODY)) broodStage = 3;
+		else if (broodStage < 0) broodStage = stageFor(arena.part(TrollGodLevel.BODY));
 	}
 
 	void wounded(TrollGodLevel arena, TrollGod body) {

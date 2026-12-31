@@ -2,6 +2,9 @@ package rpdtest.scenarios;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.dicemage.spells.InfinitySpell;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Sewage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DemonEgg;
@@ -102,5 +105,19 @@ public class TrollTainted implements Scenario {
 			h.check(gas.volume == 1500, "身躯死亡时旧独立污水保持每处五百");
 			plan(h, 11, 750);
 		});
+		h.gotoLevel(30, TrollGodLevel.class);
+		h.world("无限直接处决满血身躯", () -> {
+			TrollGodLevel a = TrollArena.arena();
+			a.seal();
+			TrollArena.hold();
+			Reflect.call(new InfinitySpell(), "executeKill", new Class<?>[]{Char.class, Hero.class}, a.part(0), Dungeon.hero);
+			h.require(!a.intact(0) && a.intact(1) && a.intact(2), "处决只击破身躯");
+			h.check(a.broodStage() == 3, "处决后使用死亡阶段孵化池");
+			h.check(TrollBrood.count(true) == 33, "处决与等量致命伤一样，三条血线各结算一次");
+			Reflect.set(TrollArena.clock(), "broodStage", 0);
+		});
+		h.saveAndReload();
+		h.check(h.get(() -> TrollArena.arena().broodStage() == 3 && TrollBrood.count(true) == 33),
+				"旧处决存档按死亡阶段孵化，读档不补放污卵");
 	}
 }
