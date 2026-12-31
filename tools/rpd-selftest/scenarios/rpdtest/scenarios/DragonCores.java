@@ -77,6 +77,8 @@ public class DragonCores implements Scenario {
 		for (int i=0; i<3 && h.get(() -> marks() == 0); i++) advance(h, 1);
 		h.require(h.get(() -> marks() == 7 && (int)Reflect.get(core(), "aim") == aim && !Dungeon.level.locked),
 				"只警告七格干地，瞄准时未唤醒巨龙 " + h.get(RegionBossSupport::marks));
+		int delay = h.get(() -> (int) Reflect.get(core(), "delay"));
+		h.check(delay >= 3 && delay <= 5, "再次攻击的间隔为三至五回合");
 		h.screenshot("core-warning");
 		h.saveAndReload();
 		h.check(h.get(() -> marks() == 7 && Blob.volumeAt(aim,Fire.class) == 0), "重进后仍有一回合预警");
@@ -99,8 +101,9 @@ public class DragonCores implements Scenario {
 			h.check(Blob.volumeAt(Dungeon.hero.pos, Fire.class) == 0, "火焰不跟随移动后的英雄");
 		});
 		h.screenshot("core-fire");
-		advance(h, 1);
-		h.check(h.get(() -> marks() == 9 && (int)Reflect.get(core(), "aim") == Dungeon.hero.pos), "三回合后重新选取目标");
+		h.check(h.get(() -> (int) Reflect.get(core(), "delay") == delay - 2), "存读档不重抽龙核冷却");
+		advance(h, delay - 2);
+		h.check(h.get(() -> marks() == 9 && (int)Reflect.get(core(), "aim") == Dungeon.hero.pos), "冷却结束重新选取目标");
 		h.world("给龙核挂上死亡标记", () -> h.require(
 				Buff.prolong(core(), DeathMark.DeathMarkTracker.class, 8f) != null && core().deathMarked,
 				"龙核带有死亡标记"));

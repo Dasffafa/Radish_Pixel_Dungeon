@@ -20,6 +20,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RadishEnemySprite.BossSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Random;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -96,7 +97,7 @@ public class DragonCore extends Mob implements IncomingDamageModifier {
 				ArrayList<Integer> cells = ChargingBoss.square(aim, 1);
 				cells.removeIf(c -> !canIgnite(Dungeon.level, c));
 				targets = ChargingBoss.cells(cells);
-				delay = 3;
+				delay = Random.IntRange(3, 5);
 				showWarning();
 				if (cells.contains(Dungeon.hero.pos)) {
 					GLog.w(Messages.get(DragonCore.this, "warn"));
