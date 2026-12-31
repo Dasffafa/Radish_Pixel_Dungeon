@@ -212,8 +212,6 @@ public abstract class SecondaryArmor extends EquipableItem {
 		SecondaryArmor shown = levelKnown ? this : Reflection.newInstance(getClass());
 		sb.append(Messages.get(this, levelKnown ? "base_desc" : "typical_desc",
 				tier, shown.DRMin(), shown.DRMax(), shown.STRReq()));
-		String growth = tier < 4 ? "growth_max" : tier == 4 ? "growth_both" : "growth_split";
-		sb.append(" ").append(Messages.get(this, growth));
 		// 力量不足那段只在真的不满足力量需求时显示
 		if (Dungeon.hero != null && Dungeon.hero.STR() < shown.STRReq()) {
 			sb.append("\n\n").append(Messages.get(this, levelKnown ? "strength_penalty" : "strength_unknown"));
@@ -222,9 +220,6 @@ public abstract class SecondaryArmor extends EquipableItem {
 		sb.append(Messages.get(this, "flavor"));
 		sb.append("\n\n");
 		sb.append(Messages.get(this, "effect_desc", shown.effectArgs()));
-		if (levelKnown && level > 0) {
-			sb.append("\n\n").append(Messages.get(this, "level_desc", level));
-		}
 		if (cursedKnown && cursed) {
 			boolean worn = Dungeon.hero != null && isEquipped(Dungeon.hero);
 			sb.append("\n\n").append(Messages.get(Armor.class, worn ? "cursed_worn" : "cursed"));
