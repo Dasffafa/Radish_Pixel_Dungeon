@@ -31,6 +31,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Wheelchair;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ArchiveRoom;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ImpSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
@@ -207,7 +208,9 @@ public class CityLevel extends RegularLevel {
 
 	@Override
 	protected ArrayList<Room> initRooms() {
-		return Imp.Quest.spawn(super.initRooms());
+		ArrayList<Room> rooms = Imp.Quest.spawn(super.initRooms());
+		if (ArchiveRoom.onThisFloor()) rooms.add(new ArchiveRoom());
+		return rooms;
 	}
 	
 	@Override

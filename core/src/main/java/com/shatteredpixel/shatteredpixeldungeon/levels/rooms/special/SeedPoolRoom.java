@@ -1,33 +1,16 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.SeedSluice;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
-import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.watabou.utils.Point;
-import com.watabou.utils.Random;
 
-public class SeedPoolRoom extends SpecialRoom {
+public class SeedPoolRoom extends RegionalSideRoom {
 
 	public static boolean onThisFloor() {
-		if (!Branches.MAIN.equals(Dungeon.branchId) || Dungeon.depth < 2 || Dungeon.depth >= Dungeon.layout.stride) return false;
-		Random.pushGenerator(Dungeon.seed + 0x534C5549L);
-		try {
-			return Dungeon.depth == 2 + Random.Int(Dungeon.layout.stride - 2);
-		} finally {
-			Random.popGenerator();
-		}
+		return selected(0, 0x534C5549L);
 	}
-
-	@Override public int minWidth() { return 9; }
-	@Override public int maxWidth() { return 9; }
-	@Override public int minHeight() { return 7; }
-	@Override public int maxHeight() { return 7; }
-	@Override public boolean canPlaceTrap(Point p) { return false; }
-	@Override public boolean canPlaceWater(Point p) { return false; }
-	@Override public boolean canPlaceGrass(Point p) { return false; }
 
 	@Override
 	public void paint(Level level) {

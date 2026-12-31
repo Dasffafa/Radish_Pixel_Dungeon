@@ -13,6 +13,8 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SeedPoolRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ArchiveRoom;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.ArchiveDesk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.SeedSluice;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RegionalLayoutRoom;
 import com.shatteredpixel.shatteredpixeldungeon.utils.DungeonSeed;
@@ -42,7 +44,7 @@ public class RegionalLayouts implements Scenario {
 				Dungeon.init();
 				Dungeon.layout = layout;
 				Set<Integer> seen = new HashSet<>();
-				int pools = 0;
+				int pools = 0, desks = 0;
 				for (int d = 1; d <= layout.last; d++) {
 					Dungeon.depth = d;
 					if (layout.boss(d) || d == layout.last) {
@@ -51,6 +53,12 @@ public class RegionalLayouts implements Scenario {
 					}
 					RegularLevel level = (RegularLevel) Dungeon.newLevel();
 					int count = 0;
+					if (ArchiveRoom.onThisFloor()) {
+						desks++;
+						h.check(layout.region(d) == 3 && !layout.first(d)
+								&& level.rooms().stream().filter(ArchiveRoom.class::isInstance).count() == 1
+								&& level.mobs.stream().filter(ArchiveDesk.class::isInstance).count() == 1, "城邦唯一阅卷台 " + d);
+					}
 					if (SeedPoolRoom.onThisFloor()) {
 						pools++;
 						h.check(d > 1 && d < layout.stride
@@ -84,6 +92,7 @@ public class RegionalLayouts implements Scenario {
 					}
 					h.check(count <= 1, "每层最多一间 " + d);
 				}
+				h.check(desks == 1, "每局一次阅卷台 " + layout);
 				h.check(pools == 1, "每局一次淘种池 " + layout);
 				h.check(seen.size() == 10, "每区两种地形均能生成 " + layout);
 				Dungeon.depth = 1;
@@ -92,6 +101,8 @@ public class RegionalLayouts implements Scenario {
 				for (int d = 2; d < layout.stride; d++) {
 					Dungeon.depth = d;
 					h.check(!SeedPoolRoom.onThisFloor(), "支线不加淘种池 " + d);
+					Dungeon.depth += 3 * layout.stride;
+					h.check(!ArchiveRoom.onThisFloor(), "支线不加阅卷台 " + d);
 				}
 				Dungeon.branchId = Branches.MAIN;
 			}
