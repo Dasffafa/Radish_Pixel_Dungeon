@@ -46,6 +46,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.SnDBGM;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.CityPainter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.BlazingTrap;
@@ -168,13 +169,18 @@ public class CityLevel extends RegularLevel {
 				public void call() {
 					String reply = hero.heroClass == HeroClasses.MOONLIGHT && Wheelchair.equippedOn(hero) != null
 							? "\n" + Messages.get(Imp.class, "enter_wheelchair") : "";
+					Imp guide = guideAtEntrance();
+					String[] options = guide == null
+							? new String[]{Messages.get(Imp.class, "enter_yes"), Messages.get(Imp.class, "enter_no")}
+							: new String[]{Messages.get(Imp.class, "enter_yes"), Messages.get(Imp.class, "enter_no"),
+								Messages.get(Imp.class, "ask_guide")};
 					GameScene.show( new WndOptions.Wide( new ImpSprite(),
 							Messages.titleCase(Messages.get(Imp.class, "name")),
 							Messages.get(Imp.class, "enter_text", reply),
-							Messages.get(Imp.class, "enter_yes"),
-							Messages.get(Imp.class, "enter_no")){
+							options){
 						@Override
 						protected void onSelect(int index) {
+							if (index == 2 && guide != null) guide.offerGuide();
 							if (index == 0){
 
 								EscapeCrystal.refreshHero(hero);
@@ -217,6 +223,13 @@ public class CityLevel extends RegularLevel {
 		return rooms;
 	}
 	
+	private Imp guideAtEntrance() {
+		for (Mob mob : mobs) {
+			if (mob instanceof Imp && mob.isActive() && ((Imp) mob).canGuide()) return (Imp) mob;
+		}
+		return null;
+	}
+
 	@Override
 	public String tileName( int tile ) {
 		switch (tile) {

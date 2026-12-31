@@ -34,10 +34,12 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.UnstableSpellbook;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DwarfToken;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.journal.BossRoute;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
@@ -47,12 +49,14 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.quest.AmbitiousImpR
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ImpSprite;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndBossGuide;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndImp;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndQuest;
 import com.watabou.noosa.Game;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
 import com.watabou.utils.Random;
+import com.watabou.utils.Reflection;
 import java.util.ArrayList;
 import java.util.Collection;
 
@@ -173,7 +177,8 @@ public class Imp extends NPC {
 					}
 				});
 			} else if (!Quest.isCompleted()) {
-				tell(Messages.get(Imp.this, "quest_in_progress"));
+				if (canGuide()) Game.runOnRenderThread(this::offerGuide);
+				else tell(Messages.get(Imp.this, "quest_in_progress"));
 			} else {
 				if (Quest.score < 1000){
 					tell(Messages.get(Imp.this, "quest_completed_bad"));
@@ -186,6 +191,14 @@ public class Imp extends NPC {
 		}
 
 		return true;
+	}
+
+	public boolean canGuide() {
+		return Quest.canReduceReward() && !BossRoute.options(20).isEmpty();
+	}
+
+	public void offerGuide() {
+		WndBossGuide.offer(this, 20, null, Quest::reduceReward, () -> tell(Messages.get(this, "quest_in_progress")));
 	}
 
 	private void tell( String text ) {
@@ -395,6 +408,38 @@ public class Imp extends NPC {
 			}
 
 			return rooms;
+		}
+
+		private static boolean canReduceReward() {
+			if (!spawned || oldQuest || !given || completed || entranceDepth != Dungeon.depth
+					|| !Branches.MAIN.equals(Dungeon.branchId) || Dungeon.levelHasBeenGenerated(1, Branches.VAULT)
+					|| rewardOptions.size() != 6) return false;
+			for (Item item : rewardOptions) if (item == null || item.level() <= 0) return false;
+			return true;
+		}
+
+		private static boolean reduceReward() {
+			if (!canReduceReward()) return false;
+			// 神器不是普通的等级数值。用同种神器从零重放升级，恢复相应的沙袋、容量和外观，不再抽取奖励。
+			Item first = rewardOptions.get(0);
+			if (first instanceof Artifact) {
+				Random.pushGenerator(Dungeon.seedForDepth(1, Branches.VAULT));
+				try {
+					Item reduced = Reflection.newInstance(first.getClass());
+					if (reduced == null) return false;
+					reduced.identify(false).upgrade(first.level() - 1);
+					if (reduced instanceof UnstableSpellbook) {
+						((UnstableSpellbook) reduced).keepIndex((UnstableSpellbook) first);
+					}
+					rewardOptions.set(0, reduced);
+				} finally {
+					Random.popGenerator();
+				}
+			}
+			for (Item item : rewardOptions) {
+				if (!(item instanceof Artifact)) item.level(item.level() - 1);
+			}
+			return true;
 		}
 
 		private static void addReward(Item item, int level) {

@@ -140,7 +140,7 @@ public class Ghost extends NPC {
 					Game.runOnRenderThread(new Callback() {
 						@Override
 						public void call() {
-							GameScene.show(new WndSadGhost(Ghost.this, Quest.type));
+							WndSadGhost.offer(Ghost.this, Quest.type);
 						}
 					});
 				} else {

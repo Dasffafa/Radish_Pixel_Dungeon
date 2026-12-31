@@ -36,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.utils.Random;
 
 public class WndWandmaker extends Window {
 
@@ -46,6 +47,20 @@ public class WndWandmaker extends Window {
 
 	Wandmaker wandmaker;
 	Item questItem;
+
+	public static void offer(Wandmaker maker, Item item) {
+		Item first = Wandmaker.Quest.wand1;
+		Item second = Wandmaker.Quest.wand2;
+		WndBossGuide.offer(maker, 10, () -> GameScene.show(new WndWandmaker(maker, item)),
+				() -> first != null && second != null && first == Wandmaker.Quest.wand1 && second == Wandmaker.Quest.wand2
+						&& handIn(item),
+				() -> give(maker, Random.Int(2) == 0 ? first : second));
+	}
+
+	private static boolean handIn(Item item) {
+		return item != null && Dungeon.hero.belongings.contains(item)
+				&& item.detach(Dungeon.hero.belongings.backpack) != null;
+	}
 
 	public WndWandmaker( final Wandmaker wandmaker, final Item item ) {
 		
@@ -107,14 +122,14 @@ public class WndWandmaker extends Window {
 	
 	private void selectReward( Item reward ) {
 
-		if (reward == null){
-			return;
-		}
-
 		hide();
+		if (!WndBossGuide.present(Dungeon.hero, wandmaker) || reward == null
+				|| reward != Wandmaker.Quest.wand1 && reward != Wandmaker.Quest.wand2
+				|| !handIn(questItem)) return;
+		give(wandmaker, reward);
+	}
 
-		questItem.detach( Dungeon.hero.belongings.backpack );
-
+	private static void give(Wandmaker wandmaker, Item reward) {
 		reward.identify(false);
 		if (reward.doPickUp( Dungeon.hero )) {
 			GLog.i( Messages.capitalize(Messages.get(Dungeon.hero, "you_now_have", reward.name())) );
@@ -122,7 +137,7 @@ public class WndWandmaker extends Window {
 			Dungeon.level.drop( reward, wandmaker.pos ).sprite.drop();
 		}
 		
-		wandmaker.yell( Messages.get(this, "farewell", Messages.titleCase(Dungeon.hero.name())) );
+		wandmaker.yell( Messages.get(WndWandmaker.class, "farewell", Messages.titleCase(Dungeon.hero.name())) );
 		wandmaker.destroy();
 		
 		wandmaker.sprite.die();

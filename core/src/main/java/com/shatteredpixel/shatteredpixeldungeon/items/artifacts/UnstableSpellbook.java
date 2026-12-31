@@ -72,6 +72,14 @@ public class UnstableSpellbook extends Artifact {
 		defaultAction = AC_READ;
 	}
 
+	// 已生成的宝库奖励降低一级时，原有卷页的次序不变，只在末尾补一页。
+	public void keepIndex(UnstableSpellbook previous) {
+		int size = scrolls.size();
+		scrolls.removeAll(previous.scrolls);
+		scrolls.addAll(0, previous.scrolls);
+		while (scrolls.size() > size) scrolls.remove(scrolls.size()-1);
+	}
+
 	public static final String AC_READ = "READ";
 	public static final String AC_ADD = "ADD";
 

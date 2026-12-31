@@ -40,6 +40,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.watabou.utils.Reflection;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.journal.BossRoute;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -110,6 +111,25 @@ public class WndBlacksmith extends Window {
 		};
 		pickaxe.enable(Blacksmith.Quest.pickaxe != null && Blacksmith.Quest.favor >= pickaxeCost);
 		buttons.add(pickaxe);
+
+		if (Blacksmith.Quest.completed() && Blacksmith.Quest.Type() != Blacksmith.Quest.OLD
+				&& !BossRoute.options(15).isEmpty()) {
+			RedButton guide = new RedButton(Messages.get(this, "guide", BossRoute.FAVOR), 6) {
+				@Override protected void onClick() {
+					WndBossGuide.offer(troll, 15, null, () -> {
+						if (!Blacksmith.Quest.completed() || Blacksmith.Quest.Type() == Blacksmith.Quest.OLD
+								|| Blacksmith.Quest.favor < BossRoute.FAVOR) return false;
+						Blacksmith.Quest.favor -= BossRoute.FAVOR;
+						return true;
+					}, () -> {
+						WndBlacksmith.this.hide();
+						if (!Blacksmith.Quest.rewardsAvailable()) Notes.remove(Notes.Landmark.TROLL);
+					});
+				}
+			};
+			guide.enable(Blacksmith.Quest.favor >= BossRoute.FAVOR);
+			buttons.add(guide);
+		}
 
 		int reforgecost = 500 + 1000*Blacksmith.Quest.reforges;
 		RedButton reforge = new RedButton(Messages.get(this, "reforge", reforgecost), 6){
@@ -190,7 +210,8 @@ public class WndBlacksmith extends Window {
 		cashOut.enable(Blacksmith.Quest.favor > 0);
 		buttons.add(cashOut);
 
-		float pos = message.bottom() + 3*GAP;
+		int gap = buttons.size() > 6 ? 1 : GAP;
+		float pos = message.bottom() + 3*gap;
 		for (RedButton b : buttons){
 			b.leftJustify = true;
 			b.multiline = true;
@@ -198,7 +219,7 @@ public class WndBlacksmith extends Window {
 			b.setRect(0, pos, width, b.reqHeight());
 			b.enable(b.active); //so that it's visually reflected
 			add(b);
-			pos = b.bottom() + GAP;
+			pos = b.bottom() + gap;
 		}
 
 		resize(width, (int)pos);

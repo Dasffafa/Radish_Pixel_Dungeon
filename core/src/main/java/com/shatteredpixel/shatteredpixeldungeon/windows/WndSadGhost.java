@@ -38,6 +38,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.utils.Random;
 
 public class WndSadGhost extends Window {
 
@@ -48,6 +49,15 @@ public class WndSadGhost extends Window {
 
 	Ghost ghost;
 	
+	public static void offer(Ghost ghost, int type) {
+		Item weapon = Ghost.Quest.weapon;
+		Item armor = Ghost.Quest.armor;
+		WndBossGuide.offer(ghost, 5, () -> GameScene.show(new WndSadGhost(ghost, type)),
+				() -> Ghost.Quest.processed() && weapon != null && armor != null
+						&& weapon == Ghost.Quest.weapon && armor == Ghost.Quest.armor,
+				() -> give(ghost, Random.Int(2) == 0 ? weapon : armor));
+	}
+
 	public WndSadGhost( final Ghost ghost, final int type ) {
 		
 		super();
@@ -109,8 +119,12 @@ public class WndSadGhost extends Window {
 		
 		hide();
 		
-		if (reward == null) return;
+		if (!WndBossGuide.present(Dungeon.hero, ghost) || reward == null
+				|| reward != Ghost.Quest.weapon && reward != Ghost.Quest.armor) return;
+		give(ghost, reward);
+	}
 
+	private static void give(Ghost ghost, Item reward) {
 		if (reward instanceof Weapon && Ghost.Quest.enchant != null){
 			((Weapon) reward).enchant(Ghost.Quest.enchant);
 		} else if (reward instanceof Armor && Ghost.Quest.glyph != null){
@@ -124,7 +138,7 @@ public class WndSadGhost extends Window {
 			Dungeon.level.drop( reward, ghost.pos ).sprite.drop();
 		}
 		
-		ghost.yell( BossHint.farewell(Messages.get(this, "farewell")) );
+		ghost.yell( BossHint.farewell(Messages.get(WndSadGhost.class, "farewell")) );
 		ghost.die( null );
 		
 		Ghost.Quest.complete();
