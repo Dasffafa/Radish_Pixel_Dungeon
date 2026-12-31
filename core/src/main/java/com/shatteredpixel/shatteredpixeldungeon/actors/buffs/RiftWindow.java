@@ -32,13 +32,7 @@ import com.watabou.noosa.Visual;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
 
-/**
- * 空间裂隙窗口：次元撕裂者自己造成传送后，3 回合内可瞬移到被攻击的敌人身旁并追击一次。
- *
- * 按文档规格：按回合记账（act 里 spend(TICK)）、按钮带剩余回合数、
- * 落点用 appear（无视距离）、必中追击、出入场都有裂隙粒子、武器离手/换层/目标死亡即关窗。
- * 锁定的目标只记 actor id（同原版 SnipersMark 的做法），随 buff 一起存档。
- */
+// 追击优先。仅在持刀英雄本人被传走且目标已离场时，裂隙才通往原位。
 public class RiftWindow extends Buff implements ActionIndicator.Action {
 
 	{
@@ -52,6 +46,8 @@ public class RiftWindow extends Buff implements ActionIndicator.Action {
 	// findById 查不到，窗口自然失效，不会对着一个已经不在场上的角色传送和出手。
 	// 字段也不能叫 target，那会遮住 Buff.target（持有本 buff 的英雄）。
 	private int object = 0;
+	private int origin = -1;
+	private String floor;
 	private int turnsLeft = WINDOW_TURNS;
 	// 开窗后的第一次结算只用来对齐回合，不计入 WINDOW_TURNS，原因见 act()
 	private boolean fresh = false;
@@ -70,8 +66,14 @@ public class RiftWindow extends Buff implements ActionIndicator.Action {
 	}
 
 	/** 打开（或刷新）窗口，锁定这次被攻击的敌人。 */
-	public void open( Char enemy ){
+	public void open(Char enemy) {
+		open(enemy, -1);
+	}
+
+	public void open(Char enemy, int from) {
 		object = enemy.id();
+		origin = from;
+		floor = Dungeon.levelKey(Dungeon.branchId, Dungeon.depth);
 		turnsLeft = WINDOW_TURNS;
 		fresh = true;
 		// 刷新已有窗口时把下一次结算拉回当前时刻，和新开的窗口一样从这一拍重新数
@@ -84,16 +86,25 @@ public class RiftWindow extends Buff implements ActionIndicator.Action {
 	/** 锁定的敌人：必须还在本层的 Actor 表里并且活着，否则返回 null。 */
 	private Char lockedEnemy(){
 		Actor actor = Actor.findById( object );
-		if (actor instanceof Char && ((Char) actor).isAlive()){
-			return (Char) actor;
-		}
-		return null;
+		if (!(actor instanceof Char)) return null;
+		Char enemy = (Char) actor;
+		return enemy.isActive() && Actor.findChar(enemy.pos) == enemy ? enemy : null;
 	}
 
-	private boolean stillValid(){
-		return lockedEnemy() != null
-				&& target instanceof Hero
-				&& DimensionalRipper.equipped( (Hero) target ) != null;
+	private boolean stillValid(Char victim) {
+		return target instanceof Hero && target.isActive() && turnsLeft > 0
+				&& (floor == null || floor.equals(Dungeon.levelKey(Dungeon.branchId, Dungeon.depth)))
+				&& (victim != null || (origin != target.pos && Dungeon.level.insideMap(origin)))
+				&& DimensionalRipper.equipped((Hero) target) != null;
+	}
+
+	private boolean returning() {
+		return origin >= 0 && lockedEnemy() == null;
+	}
+
+	@Override
+	public String desc() {
+		return returning() ? Messages.get(this, "return_desc") : super.desc();
 	}
 
 	@Override
@@ -114,7 +125,7 @@ public class RiftWindow extends Buff implements ActionIndicator.Action {
 
 	@Override
 	public String actionName() {
-		return Messages.get( DimensionalRipper.class, "space_tear" );
+		return Messages.get(DimensionalRipper.class, returning() ? "return" : "space_tear");
 	}
 
 	/** 借用现成的传送信标帧，不必为按钮单独画图。 */
@@ -141,14 +152,14 @@ public class RiftWindow extends Buff implements ActionIndicator.Action {
 	@Override
 	public void doAction() {
 		final Char victim = lockedEnemy();
-		if (victim == null || !stillValid()){
+		if (!stillValid(victim)){
 			detach();
 			return;
 		}
 		final Hero hero = (Hero) target;
-		int cell = freeCellNear( victim.pos );
-		if (cell < 0){
-			GLog.w( Messages.get( DimensionalRipper.class, "no_space" ) );
+		int cell = victim == null ? origin : freeCellNear(victim.pos);
+		if (cell < 0 || (victim == null && !safeReturn(cell))) {
+			GLog.w(Messages.get(DimensionalRipper.class, victim == null ? "blocked" : "no_space"));
 			return;
 		}
 
@@ -162,6 +173,11 @@ public class RiftWindow extends Buff implements ActionIndicator.Action {
 		Dungeon.observe();
 		GameScene.updateFog();
 		hero.checkVisibleMobs();
+		if (victim == null) {
+			detach();
+			hero.spendAndNext(TICK);
+			return;
+		}
 		AttackIndicator.target( victim );
 
 		// appear 仍会触发落点的地块效果，英雄或目标的位置可能已经改变。
@@ -181,6 +197,12 @@ public class RiftWindow extends Buff implements ActionIndicator.Action {
 			hero.spendAndNext( hero.attackDelay() );
 		}
 		detach();
+	}
+
+	private boolean safeReturn(int cell) {
+		return Dungeon.level.passable[cell] && !Dungeon.level.pit[cell] && !Dungeon.level.solid[cell]
+				&& !Dungeon.level.secret[cell] && Actor.findChar(cell) == null
+				&& (Dungeon.level.traps.get(cell) == null || !Dungeon.level.traps.get(cell).active);
 	}
 
 	private int freeCellNear( int pos ){
@@ -206,7 +228,7 @@ public class RiftWindow extends Buff implements ActionIndicator.Action {
 		} else {
 			turnsLeft--;
 		}
-		if (!stillValid() || turnsLeft <= 0){
+		if (!stillValid(lockedEnemy())){
 			detach();
 			return true;
 		}
@@ -237,6 +259,8 @@ public class RiftWindow extends Buff implements ActionIndicator.Action {
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
 		bundle.put( OBJECT, object );
+		if (floor != null) bundle.put("rift_floor", floor);
+		if (origin >= 0) bundle.put("rift_origin", origin);
 		bundle.put( TURNS, turnsLeft );
 		bundle.put( FRESH, fresh );
 	}
@@ -246,6 +270,8 @@ public class RiftWindow extends Buff implements ActionIndicator.Action {
 		super.restoreFromBundle( bundle );
 		// 这几个键是后加的：此前存下的窗口没有它们，按「没有锁定目标」处理，读档后首次结算自行关闭
 		object = bundle.contains( OBJECT ) ? bundle.getInt( OBJECT ) : 0;
+		floor = bundle.contains("rift_floor") ? bundle.getString("rift_floor") : null;
+		origin = floor != null && bundle.contains("rift_origin") ? bundle.getInt("rift_origin") : -1;
 		turnsLeft = bundle.contains( TURNS ) ? bundle.getInt( TURNS ) : 0;
 		fresh = bundle.contains( FRESH ) && bundle.getBoolean( FRESH );
 	}

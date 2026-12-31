@@ -58,6 +58,7 @@ public class DimensionalRipper extends Scimitar {
 		if (attacker.buff( MagicImmune.class ) == null
 				&& defender.isAlive() && damage > 0
 				&& Random.Float() < procChance( buffedLvl() ) * Weapon.Enchantment.genericProcChanceMultiplier( attacker )){
+			int from = attacker.pos;
 			Char warped;
 			if (Random.Int( 2 ) == 0){
 				warped = warp( defender ) ? defender : null;
@@ -67,9 +68,10 @@ public class DimensionalRipper extends Scimitar {
 			if (warped != null){
 				// 原说明只把本武器登记为 CORROSION 换跳字色；统一到本项目已有的腐蚀类型。
 				defender.damage( new DamageInfo( 1, WeaponDamageTypes.CORROSION, attacker, this, this ) );
-				// 这 1 点腐蚀可能刚好把目标打死，那就没有可追击的对象了，不开窗也不提示
-				if (attacker == Dungeon.hero && defender.isAlive()){
-					Buff.affect( Dungeon.hero, RiftWindow.class ).open( defender );
+				// 腐蚀先于主伤害结算，两者都可能击杀目标。只有英雄实际离开原位时才保留返程。
+				boolean moved = warped == attacker && attacker.pos != from;
+				if (attacker == Dungeon.hero && attacker.isActive() && (moved || defender.isActive())) {
+					Buff.affect(Dungeon.hero, RiftWindow.class).open(defender, moved ? from : -1);
 				}
 			}
 		}

@@ -16,6 +16,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.AlarmTrap;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.watabou.utils.PathFinder;
+import com.watabou.utils.Random;
 import rpdtest.H;
 import rpdtest.Scenario;
 
@@ -80,7 +81,45 @@ public class RiftLanding implements Scenario {
 			Buff.detach(Dungeon.hero, MagicImmune.class);
 		});
 
+		Rat defeated = Arena.dummy(h, start - 1);
+		h.world("传送开窗后，主攻击击杀目标", () -> {
+			RiftWindow rift = Buff.affect(Dungeon.hero, RiftWindow.class);
+			rift.open(defeated, start + 2);
+			defeated.die(Dungeon.hero);
+			rift.act();
+			rift.act();
+			rift.act();
+			h.check(Dungeon.hero.buff(RiftWindow.class) == rift, "击杀后保留原来三回合的最后一次机会");
+			rift.act();
+			h.check(Dungeon.hero.buff(RiftWindow.class) == null, "返程不额外延长裂隙");
+		});
+		Rat gone = Arena.dummy(h, start + 1);
+		h.world("原位被占和目标离场", () -> {
+			RiftWindow rift = Buff.affect(Dungeon.hero, RiftWindow.class);
+			rift.open(gone, center);
+			gone.banish();
+		});
+		float blocked = h.now();
+		h.input("原位有敌人", () -> Dungeon.hero.buff(RiftWindow.class).doAction());
+		h.check(h.now() == blocked && h.heroPos() == start && h.get(() -> Dungeon.hero.buff(RiftWindow.class) != null),
+				"原位被占不传送也不消耗窗口");
+		h.world("原位藏有陷阱", () -> {
+			RiftWindow rift = Dungeon.hero.buff(RiftWindow.class);
+			rift.open(gone, trap);
+			rift.doAction();
+			h.check(Dungeon.hero.pos == start && Dungeon.level.traps.get(trap).active
+					&& Dungeon.hero.buff(RiftWindow.class) == rift, "暗陷阱阻止返程");
+			rift.open(gone);
+			rift.doAction();
+			h.check(Dungeon.hero.buff(RiftWindow.class) == null, "仅敌人传走的窗口不沿用上次原位");
+			Buff.affect(Dungeon.hero, RiftWindow.class).open(gone, start + 2);
+		});
 		h.gotoLevel(3, Floor.class);
+		h.world("跨层关闭裂隙", () -> {
+			RiftWindow rift = Dungeon.hero.buff(RiftWindow.class);
+			if (rift != null) rift.doAction();
+			h.check(Dungeon.hero.buff(RiftWindow.class) == null, "跨层后旧位置不能返程");
+		});
 		h.world("普通层随机传送最后一次抽到隐藏格", () -> {
 			Floor floor = (Floor) Dungeon.level;
 			int origin = Dungeon.hero.pos;
@@ -105,6 +144,43 @@ public class RiftLanding implements Scenario {
 			floor.failures = 20;
 			h.check(ScrollOfTeleportation.teleportChar(Dungeon.hero) && Dungeon.hero.pos == origin
 					&& floor.attempts == 21 && floor.secret[floor.unsafe], "最后一次抽到安全格仍可传送");
+			floor.failures = 0;
+			for (int cell = 0; cell < floor.length(); cell++) {
+				if (cell != origin && floor.insideMap(cell) && floor.map[cell] == Terrain.EMPTY
+						&& Actor.findChar(cell) == null && floor.traps.get(cell) == null) {
+					floor.safe = cell;
+					break;
+				}
+			}
 		});
+		int from = h.heroPos();
+		int victim = h.get(() -> {
+			Floor f = (Floor) Dungeon.level;
+			for (int cell = 0; cell < f.length(); cell++)
+				if (cell != from && cell != f.safe && f.map[cell] == Terrain.EMPTY && Actor.findChar(cell) == null) return cell;
+			return -1;
+		});
+		Rat weak = Arena.dummy(h, victim);
+		h.world("次元撕裂者将英雄传走，附加腐蚀直接击杀敌人", () -> {
+			weak.HP = 1;
+			weak.properties.add(Char.Property.IMMOVABLE);
+			DimensionalRipper blade = new DimensionalRipper();
+			Dungeon.hero.belongings.weapon = blade;
+			Random.pushGenerator(247);
+			try {
+				for (int i = 0; i < 200 && weak.isActive() && Dungeon.hero.pos == from; i++) blade.proc(Dungeon.hero, weak, 8);
+			} finally {
+				Random.popGenerator();
+			}
+			h.require(Dungeon.hero.pos != from && !weak.isAlive(), "确实传送自己并击杀");
+			h.check(Dungeon.hero.buff(RiftWindow.class) != null, "腐蚀击杀也保留返回动作");
+		});
+		h.saveAndReload();
+		h.require(h.get(() -> Dungeon.hero.buff(RiftWindow.class) != null), "读档后保留原位");
+		float before = h.now();
+		h.input("使用返程", () -> Dungeon.hero.buff(RiftWindow.class).doAction());
+		h.waitReady();
+		h.check(h.heroPos() == from && h.get(() -> Dungeon.hero.buff(RiftWindow.class) == null)
+				&& h.now() == before + 1, "耗时一回合返回原位并关窗");
 	}
 }
