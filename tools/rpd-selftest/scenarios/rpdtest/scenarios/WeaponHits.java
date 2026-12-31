@@ -35,6 +35,19 @@ public class WeaponHits implements Scenario {
 		return forms;
 	}
 
+	private void captureSlash(H h, String name) {
+		h.require(h.waitUntil(() -> {
+			Group layer = Reflect.get(Game.scene(), "effects");
+			for (Gizmo g : Reflect.<ArrayList<Gizmo>>get(layer, "members")) {
+				if (!(g instanceof WeaponHitEffect) || !g.alive || Reflect.get(g, "family") != WeaponFamily.SWORD) continue;
+				SwordSlashEffect slash = Reflect.get(g, "slash");
+				return Reflect.<Integer>get(slash, "curFrame") == 4 && slash.scale.x < slash.scale.y;
+			}
+			return false;
+		}, 150), "剑光横扫到中段，弧深小于横扫长度");
+		h.screenshot(name);
+	}
+
 	public static class Dodger extends Rat {
 		@Override public int defenseSkill(Char enemy) { return Char.INFINITE_EVASION; }
 	}
@@ -60,7 +73,8 @@ public class WeaponHits implements Scenario {
 		h.check(h.get(() -> active().equals(Arrays.asList(Form.SLASH, Form.PIERCE, Form.STRIKE))),
 				"每次命中只出现一次相应的武器特效");
 		h.screenshot("three");
-		h.frames(28);
+		captureSlash(h, "sweep");
+		h.frames(12);
 		h.screenshot("follow");
 		h.timeScale(1f);
 		h.frames(60);
@@ -78,6 +92,7 @@ public class WeaponHits implements Scenario {
 		h.check(h.get(() -> active().size() == 2 && active().contains(Form.PIERCE) && active().contains(Form.SLASH)),
 				"对象回收再用，飞镖不沿用主手打击");
 		h.screenshot("shield");
+		captureSlash(h, "sword");
 		h.timeScale(1f);
 		h.frames(60);
 		h.world("专属演出、关闭剑光、隐藏目标和闪避不触发额外特效", () -> {

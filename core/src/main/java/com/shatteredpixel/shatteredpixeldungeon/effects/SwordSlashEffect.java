@@ -60,7 +60,8 @@ public class SwordSlashEffect extends MovieClip {
 	void reset(PointF center, float size, float degrees) {
 		revive();
 		play(anim, true);
-		scale.set(size);
+		// 沿攻击方向收窄弧深，保留横扫长度。
+		scale.set(size * 0.30f, size);
 		x = center.x - width / 2f;
 		y = center.y - height / 2f;
 		angle = degrees;
