@@ -30,6 +30,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.painters.HallsPainter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.DemonSpawnerRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.DimAltarRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.BlazingTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.CorrosionTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.CursingTrap;
@@ -92,6 +93,7 @@ public class HallsLevel extends RegularLevel {
 
 		// 古神的召唤队列与挑战徽章都按四个血巢结算。
 		if (Dungeon.layout.floor(Dungeon.depth) <= 4) rooms.add(new DemonSpawnerRoom());
+		if (DimAltarRoom.onThisFloor()) rooms.add(new DimAltarRoom());
 
 		return rooms;
 	}
