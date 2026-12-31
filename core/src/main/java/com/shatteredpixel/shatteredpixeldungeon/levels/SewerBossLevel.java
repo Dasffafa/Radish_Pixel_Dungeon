@@ -66,11 +66,20 @@ public class SewerBossLevel extends SewerLevel {
 		color2 = 0x59994a;
 	}
 	
+	// 只在本次建图使用。测试升降器可以临时指定粘咕，不改写任务指路。
+	private BossRoute classicBoss;
+
+	public static SewerBossLevel classic(BossRoute boss) {
+		SewerBossLevel level = new SewerBossLevel();
+		level.classicBoss = boss;
+		return level;
+	}
+
 	public Mob sewerBoss() {
 		// 经典档仍在房间绘制时消耗原来的随机数。
 		if (Dungeon.layout == FloorLayout.CLASSIC) {
 			boolean serpent = Statistics.bigsnake_zikk || Random.Float() < 0.32f;
-			if (BossRoute.chosen(5) != null) serpent = BossRoute.chosen(5) == BossRoute.SERPENT;
+			if (classicBoss != null) serpent = classicBoss == BossRoute.SERPENT;
 			if (serpent) {
 				Statistics.bigsnake_zikk = true;
 				return new BigSnake_Zikk();

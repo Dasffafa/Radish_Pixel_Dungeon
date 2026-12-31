@@ -91,7 +91,7 @@ public class GuidedBoss implements Scenario {
 			Random.pushGenerator(48);
 			boolean goo = true;
 			try {
-				for (int i = 0; i < 40; i++) goo &= new SewerBossLevel().sewerBoss() instanceof Goo;
+				for (int i = 0; i < 40; i++) goo &= SewerBossLevel.classic(BossRoute.chosen(5)).sewerBoss() instanceof Goo;
 				h.check(goo && Random.Long() == next, "经典粘咕保留抽取次数，只覆盖首领");
 			} finally {
 				Random.popGenerator();
@@ -100,7 +100,7 @@ public class GuidedBoss implements Scenario {
 			h.require(BossRoute.SERPENT.choose(() -> true), "经典大蛇指路");
 			Dungeon.depth = 5;
 			h.check(BossRoute.forLevel(new SewerBossLevel()) == SewerBossLevel.class
-					&& new SewerBossLevel().sewerBoss() instanceof BigSnake_Zikk, "经典档使用同一房间生成指定大蛇");
+					&& SewerBossLevel.classic(BossRoute.chosen(5)).sewerBoss() instanceof BigSnake_Zikk, "经典档使用同一房间生成指定大蛇");
 			Dungeon.layout = FloorLayout.EXPANDED;
 			prepare(15);
 		});
@@ -158,5 +158,17 @@ public class GuidedBoss implements Scenario {
 		});
 		h.gotoLevel(24, CityBossLevel.class);
 		h.check(h.get(() -> Dungeon.level.getClass() == CityBossLevel.class), "测试工具仍可强制指定");
+		h.world("经典档已向幽灵问大蛇的路", () -> {
+			Dungeon.layout = FloorLayout.CLASSIC;
+			prepare(5);
+			h.require(BossRoute.SERPENT.choose(() -> true), "经典档确认大蛇指路");
+		});
+		h.gotoLevel(5, SewerBossLevel.class);
+		h.check(h.get(() -> Dungeon.level.mobs.stream().anyMatch(m -> m instanceof Goo)
+				&& BossRoute.chosen(5) == BossRoute.SERPENT && Dungeon.forcedLevelClass == null),
+				"升降器本次指定粘咕，不覆盖大蛇指路");
+		h.gotoLevel(5, null);
+		h.check(h.get(() -> Dungeon.level.mobs.stream().anyMatch(m -> m instanceof BigSnake_Zikk)),
+				"正常生成仍兑现大蛇指路");
 	}
 }

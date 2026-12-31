@@ -428,7 +428,9 @@ public class Dungeon {
 		}
 		
 		Class<? extends Level> guided = BossRoute.forLevel(level);
-		if (guided != null) {
+		if (guided == SewerBossLevel.class && layout == FloorLayout.CLASSIC) {
+			level = SewerBossLevel.classic(BossRoute.chosen(5));
+		} else if (guided != null) {
 			level = Reflection.newInstance(guided);
 		} else if (Branches.MAIN.equals(branchId) && layout == FloorLayout.EXPANDED && forcedLevelClass == null) {
 			// 只在第一次建图时抽选，由关卡类型记住结果。分支探索、房间重试都不会重抽。
@@ -475,7 +477,8 @@ public class Dungeon {
 		// 测试工具（升降器）可强制指定本层的关卡类，用于在同一层里选择要打哪个 Boss 变体。
 		// 只影响「这一次生成」，用完立刻清空，不影响正常流程。
 		if (forcedLevelClass != null) {
-			level = Reflection.newInstance(forcedLevelClass);
+			level = forcedLevelClass == SewerBossLevel.class && layout == FloorLayout.CLASSIC
+					? SewerBossLevel.classic(BossRoute.GOO) : Reflection.newInstance(forcedLevelClass);
 			forcedLevelClass = null;
 		}
 
