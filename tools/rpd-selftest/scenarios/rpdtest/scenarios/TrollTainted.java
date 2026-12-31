@@ -52,6 +52,22 @@ public class TrollTainted implements Scenario {
 			float[][] actual = Reflect.getStatic(DemonEgg.class, "HATCH_WEIGHTS");
 			h.check(Arrays.deepEquals(expected, actual), "四档各五份，按原案逐个核对");
 			TrollArena.hold();
+			TrollGodLevel a = TrollArena.arena();
+			boolean[] open = a.passable.clone();
+			try {
+				Cast near = new Cast();
+				near.skill = Skill.EGGS;
+				near.targets = new int[]{TrollArena.c(2,3), TrollArena.c(5,3), TrollArena.c(8,3),
+						TrollArena.c(11,3), TrollArena.c(7,8)};
+				Arrays.fill(a.passable, false);
+				for (int egg : near.targets) a.passable[egg] = true;
+				for (int i = 1; i < 4; i++) a.passable[TrollArena.c(7 + i%2,8 + i/2)] = true;
+				Reflect.call(TrollArena.clock(), "planPools", new Class<?>[]{TrollGodLevel.class,Cast.class}, a, near);
+				h.check(near.pools.length == 3 && Arrays.stream(near.pools).distinct().count() == 3,
+						"只有一枚卵旁有空位时也布满三处污水");
+			} finally {
+				System.arraycopy(open, 0, a.passable, 0, open.length);
+			}
 			plan(h, 5, 250);
 		});
 		h.frames(12);

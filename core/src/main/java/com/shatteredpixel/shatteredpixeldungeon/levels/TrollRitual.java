@@ -170,17 +170,34 @@ public class TrollRitual extends Actor {
 		int phase = phase(arena);
 		cast.targets = randomTargets(arena, 5 + 3*phase);
 		cast.volume = 250 * (1 + phase);
+		planPools(arena, cast);
+	}
+
+	private void planPools(TrollGodLevel arena, Cast cast) {
 		ArrayList<Integer> pools = new ArrayList<>(3);
+		ArrayList<Integer> spare = new ArrayList<>(3);
 		for (int egg : cast.targets) {
 			int start = Random.Int(8);
+			boolean chosen = false;
 			for (int i = 0; i < 8; i++) {
 				int p = egg + PathFinder.NEIGHBOURS8[(start+i)%8];
 				if (!arena.passable[p] || arena.pit[p] || p == arena.entrance() || p == arena.exit()
 						|| pools.contains(p) || Actor.findChar(p) != null || reserved(cast, p)) continue;
-				pools.add(p);
-				break;
+				if (!chosen) {
+					pools.add(p);
+					chosen = true;
+					spare.remove((Integer)p);
+				} else if (!spare.contains(p)) {
+					spare.add(p);
+				}
+				if (pools.size() == 3) break;
 			}
 			if (pools.size() == 3) break;
+		}
+		// 先分散到不同的卵附近。空地只集中在少数卵旁时，从其余相邻空格补足。
+		for (int p : spare) {
+			if (pools.size() == 3) break;
+			pools.add(p);
 		}
 		cast.pools = new int[pools.size()];
 		for (int i = 0; i < cast.pools.length; i++) cast.pools[i] = pools.get(i);
