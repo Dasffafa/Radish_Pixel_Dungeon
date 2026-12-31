@@ -23,6 +23,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.LostProperty;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RollBell;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.EchoGalleryRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.BalanceRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SearchlightRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.FloodWellRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SpillwayRoom;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.EchoStone;
@@ -87,6 +89,12 @@ public class RegionalLayouts implements Scenario {
 								&& level.mobs.stream().filter(EchoStone.Vein.class::isInstance).count() == 3
 								&& level.mobs.stream().filter(m -> m instanceof EchoStone.Vein && ((EchoStone.Vein)m).rich).count() == 1,
 								"听石廊三处矿脉，仅一处有水晶 " + d);
+					}
+					if (BalanceRoom.onThisFloor()) {
+						h.check(level.rooms().stream().filter(BalanceRoom.class::isInstance).count() == 1, "跷板牢门 " + d);
+					}
+					if (SearchlightRoom.onThisFloor()) {
+						h.check(level.rooms().stream().filter(SearchlightRoom.class::isInstance).count() == 1, "追光囚室 " + d);
 					}
 					if (RollCallRoom.onThisFloor()) {
 						bells++;

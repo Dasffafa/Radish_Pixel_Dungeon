@@ -13,7 +13,7 @@ public class LostPropertyRoom extends RegionalSideRoom {
 	}
 
 	static boolean atOffset(int offset) {
-		return selected(1, 0x4C4F5354L, offset);
+		return selected(1, 0x4C4F5354L, offset, 4);
 	}
 
 	@Override
