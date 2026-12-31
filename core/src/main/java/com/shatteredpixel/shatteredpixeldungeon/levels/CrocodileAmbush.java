@@ -2,14 +2,17 @@ package com.shatteredpixel.shatteredpixeldungeon.levels;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.watabou.noosa.audio.Sample;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.SewerCrocodile;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
@@ -23,6 +26,8 @@ public class CrocodileAmbush implements Bundlable {
 	private boolean opening;
 	private boolean waitForPrey;
 	private int lastSeen = -1;
+	private int pendingStep = -1;
+	private double stepTime;
 	private volatile boolean blockInput;
 
 	static CrocodileAmbush opening(int cell) {
@@ -110,20 +115,40 @@ public class CrocodileAmbush implements Bundlable {
 	}
 
 	void observeStep(Level level, Char ch) {
-		if (crocodile.isTargeting(ch) && level.insideMap(ch.pos)) remember(level, pool(level), ch.pos);
+		if (!crocodile.isTargeting(ch) || !level.insideMap(ch.pos)) return;
+		if (ch == Dungeon.hero) settleHeroStep();
+		if (!onWaterOrBank(level, pool(level), ch.pos)) return;
+		if (ch == Dungeon.hero) {
+			// 普通走路先落脚、后扣时间。等本次行动结算，时停和瞬移不能留下新位置。
+			pendingStep = ch.pos;
+			stepTime = heroTime();
+		} else {
+			lastSeen = ch.pos;
+		}
 	}
 
-	// 只在这片水面及紧贴它的岸边更新位置。目标远离后，不再隔墙追踪。
-	private void remember(Level level, boolean[] water, int cell) {
-		if (water[cell] || lastSeen < 0) lastSeen = cell;
-		else if (!level.water[cell]) {
-			for (int step : PathFinder.NEIGHBOURS8) {
-				if (water[cell + step]) {
-					lastSeen = cell;
-					break;
-				}
-			}
+	private static double heroTime() {
+		// 存档时 Actor.fixTime 会把整回合从角色时钟转入已用时间。
+		return (double)Statistics.duration + Dungeon.hero.time;
+	}
+
+	private int confirmedStep() {
+		return pendingStep >= 0 && heroTime() > stepTime ? pendingStep : lastSeen;
+	}
+
+	void settleHeroStep() {
+		if (pendingStep < 0) return;
+		lastSeen = confirmedStep();
+		pendingStep = -1;
+	}
+
+	private static boolean onWaterOrBank(Level level, boolean[] water, int cell) {
+		if (water[cell]) return true;
+		if (level.water[cell]) return false;
+		for (int step : PathFinder.NEIGHBOURS8) {
+			if (water[cell + step]) return true;
 		}
+		return false;
 	}
 
 	boolean advance(SewerBossLevel.Crocodile level, Char prey, boolean force) {
@@ -133,7 +158,9 @@ public class CrocodileAmbush implements Bundlable {
 			samePool = water[Dungeon.hero.pos];
 			checkedHero = Dungeon.hero.pos;
 		}
-		if (prey != null && level.insideMap(prey.pos)) remember(level, water, prey.pos);
+		settleHeroStep();
+		if (prey != null && level.insideMap(prey.pos) && (!level.insideMap(lastSeen)
+				|| prey != Dungeon.hero && onWaterOrBank(level, water, prey.pos))) lastSeen = prey.pos;
 		if (unseen) {
 			unseen = false;
 			if (inside(water, Dungeon.hero)) {
@@ -152,6 +179,7 @@ public class CrocodileAmbush implements Bundlable {
 				Dungeon.hero.interrupt();
 				GameScene.resetKeyHold();
 				blockInput = true;
+				Dungeon.hero.sprite.showStatus(CharSprite.WARNING, Messages.get(Goo.class, "!!!"));
 				Sample.INSTANCE.play(Assets.Sounds.READ);
 			}
 			if (turns == 2) GLog.n(Messages.get(crocodile, "last_turn"));
@@ -159,26 +187,27 @@ public class CrocodileAmbush implements Bundlable {
 		}
 
 		int target = prey == null ? crocodile.pos : prey.pos;
-		int hole = !force && !bite && prey != null ? bank(level, water, lastSeen) : -1;
+		boolean missed = !force && !bite && prey != null && level.insideMap(lastSeen) && level.water[lastSeen];
+		int hole = !force && !bite && !missed && prey != null ? bank(level, water, lastSeen) : -1;
 		int spot = -1;
 		if (hole != -1) {
-			spot = landing(level, water, hole, true);
-			if (spot != -1 && vacant(level, hole)) {
+			if (Actor.findChar(hole) == null) {
 				if (flood(level, hole, false)) spot = hole;
 				hole = -1;
-			} else if (spot == -1 || !level.adjacent(spot, hole)) {
-				// 坑里有角色时只能在相邻水格挥击，不能隔空挖坑。
-				spot = hole = -1;
+			} else {
+				// 坑位被占时只从坑旁同水域挥击，候选间比较从下潜点出发的距离。
+				spot = landing(level, water, crocodile.pos, true, hole);
+				if (spot == -1) hole = -1;
 			}
 		}
-		// 被迫出水或原水域干涸时，只在下潜点附近找空位，不能借目标穿墙。
-		if (spot == -1 && !force && prey != null) spot = landing(level, water, lastSeen, true);
+		// 坑旁没有空水格时只在远处出水，不挖坑。伏击仍以猎物实际所在的水格为准。
+		if (spot == -1 && !force && prey != null) spot = landing(level, water, bite ? target : lastSeen, true);
 		if (spot == -1 && vacant(level, crocodile.pos)) spot = crocodile.pos;
 		if (spot == -1) spot = landing(level, water, crocodile.pos, false);
 		if (spot == -1) return false;
 
 		level.endDive(crocodile, true);
-		crocodile.surface(spot, prey, bite && level.adjacent(spot, target), hole, opening);
+		crocodile.surface(spot, prey, bite && level.adjacent(spot, target), hole, opening, missed);
 		return true;
 	}
 
@@ -242,12 +271,19 @@ public class CrocodileAmbush implements Bundlable {
 
 	// 优先从目标旁的水格现身。水面干涸或全被占住时允许改用最近的安全位置。
 	private static int landing(Level level, boolean[] water, int target, boolean waterOnly) {
+		return landing(level, water, target, waterOnly, -1);
+	}
+
+	private static int landing(Level level, boolean[] water, int target, boolean waterOnly, int hole) {
 		int best = -1;
 		int steps = Integer.MAX_VALUE;
 		float distance = Float.MAX_VALUE;
 		for (int cell = 0; cell < water.length; cell++) {
-			if (waterOnly && !water[cell]) continue;
 			if (!level.insideMap(cell) || !level.passable[cell] || level.pit[cell]) continue;
+			if (hole >= 0 && !level.adjacent(hole, cell)) continue;
+			if (!water[cell] && waterOnly) continue;
+			// 水面被占满只能上相邻岸边。整个水潭干涸时仍保留原有的安全退路。
+			if (!waterOnly && water[target] && !onWaterOrBank(level, water, cell)) continue;
 			// 退路只在同片水域没有空位时启用。水格之间先比八向步数，再比直线距离。
 			int n = level.distance(cell, target) + (water[cell] ? 0 : level.length());
 			if (n > steps) continue;
@@ -266,7 +302,8 @@ public class CrocodileAmbush implements Bundlable {
 		bundle.put("crocodile", crocodile);
 		bundle.put("turns", turns);
 		bundle.put("unseen", unseen);
-		if (lastSeen >= 0) bundle.put("last_shore", lastSeen);
+		int last = confirmedStep();
+		if (last >= 0) bundle.put("last_shore", last);
 		if (opening) bundle.put("opening", true);
 		if (waitForPrey) bundle.put("wait_for_prey", true);
 		if (blockInput) bundle.put("block_input", true);

@@ -35,6 +35,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.BigSnake_Zikk;
+import com.shatteredpixel.shatteredpixeldungeon.events.HeroActEvent;
+import com.shatteredpixel.shatteredpixeldungeon.events.SubscribeEvent;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.levels.builders.Builder;
@@ -93,6 +95,14 @@ public class SewerBossLevel extends SewerLevel {
 		public Mob sewerBoss() {
 			Statistics.bigsnake_zikk = true;
 			return new BigSnake_Zikk();
+		}
+	}
+
+	@SubscribeEvent(event = HeroActEvent.class)
+	public static void settleCrocodileStep(HeroActEvent event) {
+		if (Dungeon.level instanceof Crocodile && event.getHero() == Dungeon.hero) {
+			CrocodileAmbush dive = ((Crocodile)Dungeon.level).ambush;
+			if (dive != null) dive.settleHeroStep();
 		}
 	}
 

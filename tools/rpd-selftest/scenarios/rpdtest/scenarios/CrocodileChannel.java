@@ -104,8 +104,8 @@ public class CrocodileChannel implements Scenario {
 		advance(h, 2);
 		h.world("斜向掘坑", () -> {
 			h.require(!hidden() && Dungeon.level.water[bank] && Actor.findChar(bank) == Dungeon.hero, "英雄没有被挤走");
-			h.check(boss.pos == (forwardWet ? forward : near) && boss.inWater(),
-					forwardWet ? "同为一步时优先取正邻格" : "前一格干则取同水域邻格");
+			h.check(boss.pos == near && boss.inWater(),
+					forwardWet ? "从下潜点同为一步时优先取直线较短的水格" : "前一格干则取同水域邻格");
 			h.check(Dungeon.hero.HP == 1000 && !Dungeon.hero.rooted, "只掘坑不伏击");
 			hit(boss, 500);
 		});

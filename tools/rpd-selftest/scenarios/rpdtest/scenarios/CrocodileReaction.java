@@ -86,7 +86,11 @@ public class CrocodileReaction implements Scenario {
 		});
 		advance(h, 1);
 		move(h, remembered);
-		h.world("轮到鳄鱼前短暂停在岸边", () -> Dungeon.level.occupyCell(Dungeon.hero));
+		h.world("轮到鳄鱼前短暂停在岸边", () -> {
+			tracking.time = Actor.now() + 0.5f;
+			Dungeon.level.occupyCell(Dungeon.hero);
+		});
+		advance(h, 0.25f);
 		move(h, tracking.pos + 5*toward);
 		h.saveAndReload();
 		advance(h, 1);

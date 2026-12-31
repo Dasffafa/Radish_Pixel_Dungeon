@@ -45,6 +45,7 @@ public class SewerCrocodile extends RegionBoss {
 	private Char striking;
 	private boolean greeting;
 	private boolean surfacing;
+	private boolean lostPrey;
 	private boolean stayedInWater;
 	private int diveCooldown;
 	private int legacyFear;
@@ -129,7 +130,14 @@ public class SewerCrocodile extends RegionBoss {
 		if (onLand) stayedInWater = false;
 		super.move(step, travelling);
 		if (!inWater()) stayedInWater = false;
-		else if (onLand && state == HUNTING) tryDive(enemy, false);
+		else if (onLand && state == HUNTING) {
+			// 刚从岸上入水，先前的视野仍以岸上的格子为中心。
+			if (fieldOfView == null || fieldOfView.length != Dungeon.level.length()) {
+				fieldOfView = new boolean[Dungeon.level.length()];
+			}
+			Dungeon.level.updateFieldOfView(this, fieldOfView);
+			tryDive(enemy, false);
+		}
 	}
 
 	@Override
@@ -161,7 +169,7 @@ public class SewerCrocodile extends RegionBoss {
 	private boolean tryDive(Char prey, boolean reactive) {
 		if (!isActive() || !inWater() || !valid(prey) || isCharmedBy(prey) || paralysed > 0
 				|| crying || tears || frightened() || !(Dungeon.level instanceof SewerBossLevel.Crocodile)) return false;
-		if (!reactive && (diveCooldown > 0 || stayedInWater && Dungeon.level.adjacent(pos, prey.pos))) {
+		if (!reactive && (!canSeeEnemy(prey) || diveCooldown > 0 || stayedInWater && Dungeon.level.adjacent(pos, prey.pos))) {
 			return false;
 		}
 		if (!((SewerBossLevel.Crocodile) Dungeon.level).beginDive(this, prey, reactive)) return false;
@@ -227,14 +235,20 @@ public class SewerCrocodile extends RegionBoss {
 		BossHealthBar.bleed(this, HP * 2 <= HT);
 	}
 
-	public void surface(int cell, Char prey, boolean bite, int dig, boolean opening) {
+	public void surface(int cell, Char prey, boolean bite, int dig, boolean opening, boolean missed) {
 		pos = cell;
 		path = null;
 		submerged = false;
 		if (opening) reveal();
 		setMapPresence(this, true);
-		enemy = prey;
-		if (prey != null) target = prey.pos;
+		lostPrey = missed;
+		if (missed) {
+			clearEnemy();
+			target = -1;
+		} else {
+			enemy = prey;
+			if (prey != null) target = prey.pos;
+		}
 		ambushing = bite;
 		hole = dig;
 		diveCooldown = 3;
@@ -304,6 +318,10 @@ public class SewerCrocodile extends RegionBoss {
 		if (greeting) {
 			greeting = false;
 			announce();
+		}
+		if (lostPrey) {
+			lostPrey = false;
+			sprite.showLost();
 		}
 		if (hole >= 0) return attackWater(false);
 		if (tears || crying) return attackWater(true);
@@ -480,6 +498,7 @@ public class SewerCrocodile extends RegionBoss {
 			bundle.put("fled", fled);
 		}
 		if (surfacing) bundle.put("surfacing", true);
+		if (lostPrey) bundle.put("lost_prey", true);
 		if (greeting) bundle.put("greeting", true);
 		if (hole >= 0) bundle.put("hole", hole);
 		if (crying) bundle.put("crying", true);
@@ -499,6 +518,7 @@ public class SewerCrocodile extends RegionBoss {
 		fled = bundle.getBoolean("fled");
 		warned = bundle.getBoolean("warned_fear") || frightened() || tears || bundle.getBoolean("can_weep");
 		surfacing = bundle.getBoolean("surfacing");
+		lostPrey = bundle.getBoolean("lost_prey");
 		greeting = bundle.getBoolean("greeting");
 		hole = bundle.contains("hole") ? bundle.getInt("hole") : -1;
 		crying = bundle.getBoolean("crying");

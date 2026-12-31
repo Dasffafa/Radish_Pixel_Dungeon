@@ -62,8 +62,8 @@ public class CrocodileBank implements Scenario {
 			h.require(!hidden() && Actor.findChar(other.pos) == other, "仍能安全出水");
 			h.check(other.pos != origin && other.pos != origin + dir && other.pos != Dungeon.hero.pos,
 					"不与水里的角色重叠");
-			h.check(!Dungeon.level.water[origin + 2*dir] && Dungeon.hero.HP == 1000,
-					"无空水格时不从岸上挖坑或额外攻击");
+			h.check(other.pos == origin + 2*dir && Dungeon.level.water[other.pos] && Dungeon.hero.HP == 1000,
+					"坑位本身空闲时直接出现在坑里，不要求原水面还有空位");
 		});
 	}
 }
