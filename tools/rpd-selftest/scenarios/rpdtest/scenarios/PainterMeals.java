@@ -85,6 +85,7 @@ public class PainterMeals implements Scenario {
 				Dungeon.hero.talents.get(1).put(Talent.MEAL_UTILIZATION, 1);
 			});
 			Pasty fish = h.give(new Pasty());
+			h.check(h.get(() -> fish.info().contains("年年有余") && new HalfFood(fish).info().equals(fish.info())), "半份年鱼沿用节日说明");
 			PainterDrawing.draw(h, PainterDrawing.paper(h, 8), fish);
 			eat(h, h.get(PainterDrawing::painting), 200);
 			eat(h, h.get(PainterDrawing::painting), 200);
