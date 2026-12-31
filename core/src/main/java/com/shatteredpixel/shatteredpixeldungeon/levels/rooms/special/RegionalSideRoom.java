@@ -17,13 +17,20 @@ public abstract class RegionalSideRoom extends SpecialRoom {
 
 	// 同区机关以相同的种子抽起点，再按顺序错层，不额外改动原有机关位置。
 	protected static boolean selected(int region, long salt, int offset) {
+		return selected(region, salt, offset, 3);
+	}
+
+	protected static boolean selected(int region, long salt, int offset, int plans) {
 		int first = region * Dungeon.layout.stride + 2;
 		int boss = (region + 1) * Dungeon.layout.stride;
-		if (!Branches.MAIN.equals(Dungeon.branchId) || Dungeon.depth < first || Dungeon.depth >= boss || offset >= boss - first) return false;
+		if (!Branches.MAIN.equals(Dungeon.branchId) || Dungeon.depth < first || Dungeon.depth >= boss || offset >= plans) return false;
 		Random.pushGenerator(Dungeon.seed + salt);
 		try {
 			int count = boss - first;
-			return Dungeon.depth == first + (Random.Int(count) + offset) % count;
+			int slot = (Dungeon.depth - first + count - Random.Int(count)) % count;
+			// 经典主线只有三个候选层。前两间照旧，末层按种子在其余房间中选一间。
+			if (plans > count && slot == count - 1) slot += Random.Int(plans - count + 1);
+			return slot == offset;
 		} finally {
 			Random.popGenerator();
 		}

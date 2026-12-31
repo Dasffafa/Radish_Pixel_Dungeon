@@ -23,6 +23,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.LostProperty;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RollBell;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.EchoGalleryRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.FloodWellRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SpillwayRoom;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.EchoStone;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.DimAltarRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.RegionalSideRoom;
@@ -61,6 +63,7 @@ public class RegionalLayouts implements Scenario {
 				Dungeon.init();
 				Dungeon.layout = layout;
 				Set<Integer> seen = new HashSet<>();
+				int wells = 0, troughs = 0;
 				int bells = 0, bays = 0, valves = 0, presses = 0, pools = 0, desks = 0, altars = 0, galleries = 0, counters = 0;
 				for (int d = 1; d <= layout.last; d++) {
 					Dungeon.depth = d;
@@ -116,6 +119,16 @@ public class RegionalLayouts implements Scenario {
 								&& level.rooms().stream().filter(ArchiveRoom.class::isInstance).count() == 1
 								&& level.mobs.stream().filter(ArchiveDesk.class::isInstance).count() == 1, "城邦唯一阅卷台 " + d);
 					}
+					if (SpillwayRoom.onThisFloor()) {
+						troughs++;
+						h.check(layout.region(d) == 0 && !layout.first(d)
+								&& level.rooms().stream().filter(SpillwayRoom.class::isInstance).count() == 1, "漏水石槽 " + d);
+					}
+					if (FloodWellRoom.onThisFloor()) {
+						wells++;
+						h.check(layout.region(d) == 0 && !layout.first(d)
+								&& level.rooms().stream().filter(FloodWellRoom.class::isInstance).count() == 1, "泄洪井 " + d);
+					}
 					if (BaitBayRoom.onThisFloor()) {
 						bays++;
 						h.check(layout.region(d) == 0 && !layout.first(d) && !SeedPoolRoom.onThisFloor()
@@ -157,11 +170,14 @@ public class RegionalLayouts implements Scenario {
 						h.check(connected(level, room, loaded), "所有入口与落脚点四向可达 " + layout + " " + d);
 					}
 					h.check(count <= 1, "每层最多一间 " + d);
+					h.check(level.rooms().stream().filter(RegionalSideRoom.class::isInstance).count() <= 1,
+							"机关错层 " + d);
 				}
 				h.check(galleries == 1, "每局一次听石廊 " + layout);
 				h.check(counters == 1, "每局一次失物窗口 " + layout);
 				h.check(altars == 1, "每局一次噬光供桌 " + layout);
 				h.check(bells == 1, "每局一次夜间点名 " + layout);
+				h.check(wells <= 1 && troughs <= 1 && wells + troughs == layout.stride - 4, "下水道后两种机关按布局分配 " + layout);
 				h.check(bays == 1, "每局一次诱饵湾 " + layout);
 				h.check(valves == 1, "每局一次分拣台 " + layout);
 				h.check(presses == 1, "每局一次铸印工坊 " + layout);
@@ -173,7 +189,7 @@ public class RegionalLayouts implements Scenario {
 				h.check(RegionalLayoutRoom.forFloor() == null, "不进入支线");
 				for (int d = 2; d < layout.stride; d++) {
 					Dungeon.depth = d;
-					h.check(!BaitBayRoom.onThisFloor() && !SeedPoolRoom.onThisFloor(), "支线不加淘种池 " + d);
+					h.check(!BaitBayRoom.onThisFloor() && !SeedPoolRoom.onThisFloor() && !FloodWellRoom.onThisFloor() && !SpillwayRoom.onThisFloor(), "支线不加淘种池 " + d);
 					Dungeon.depth += layout.stride;
 					h.check(!RollCallRoom.onThisFloor() && !LostPropertyRoom.onThisFloor(), "支线不加失物窗口 " + d);
 					Dungeon.depth += layout.stride;

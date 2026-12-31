@@ -13,7 +13,7 @@ public class SeedPoolRoom extends RegionalSideRoom {
 	}
 
 	static boolean atOffset(int offset) {
-		return selected(0, 0x534C5549L, offset);
+		return selected(0, 0x534C5549L, offset, 4);
 	}
 
 	@Override

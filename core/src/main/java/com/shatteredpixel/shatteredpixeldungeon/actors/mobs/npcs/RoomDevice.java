@@ -1,9 +1,11 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs;
 
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -14,6 +16,7 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.gltextures.AtlasFrame;
 import com.watabou.gltextures.RuntimeAtlasRegistry;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.audio.Sample;
 
 // 支路机关。默认在选项成功结算后移除，关闭窗口或背包已满不消耗回合。
 public abstract class RoomDevice extends NPC {
@@ -73,6 +76,13 @@ public abstract class RoomDevice extends NPC {
 		@Override public boolean isInvulnerable(Class effect) { return true; }
 
 		protected abstract float operate(Hero hero, int index);
+
+		protected final void alarm(int cell) {
+			for (Mob mob : Dungeon.level.mobs) {
+				if (mob.alignment == Alignment.ENEMY && Dungeon.level.distance(cell, mob.pos) <= 8) mob.beckon(cell);
+			}
+			if (Dungeon.level.heroFOV[cell]) Sample.INSTANCE.play(Assets.Sounds.ALERT);
+		}
 
 		@Override
 		protected final float select(Hero hero, int index) {
