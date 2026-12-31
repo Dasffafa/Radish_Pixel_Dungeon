@@ -172,8 +172,10 @@ public class PulseSpread implements Scenario {
 				Random.popGenerator();
 			}
 			h.require(robot.alignment == Char.Alignment.ENEMY && robot.buff(Amok.class) != null, "机械目标未转友");
-			h.check(normal.buff(Paralysis.class) != null && normal.buff(Amok.class) == null
-					&& robot.buff(Paralysis.class) == null, "同一发新增的麻痹和狂乱不交叉");
+			h.check(normal.buff(Paralysis.class) != null && normal.buff(Amok.class) != null
+					&& robot.buff(Paralysis.class) != null && !marked(robot) && !marked(normal), "一级在脉冲后互传本次麻痹和狂乱，不附加传染");
+			Buff.detach(robot, Amok.class);
+			Buff.detach(robot, Paralysis.class);
 			Buff.prolong(robot, Daze.class, 10);
 			Buff.prolong(normal, Blindness.class, 10);
 			PulseInfection.Burst burst = new PulseInfection.Burst();
@@ -182,11 +184,13 @@ public class PulseSpread implements Scenario {
 			burst.capture(robot);
 			burst.capture(normal);
 			EngineerEnthrall.guaranteedRoll(() -> EngineerRules.applyPulse(Dungeon.hero, robot, 0));
+			h.check(robot.buff(Amok.class) == null, "先判沉沦，成功时不施加本次狂乱");
+			Buff.detach(robot, Daze.class); // 结算前移除，核对传出的是转友前的状态。
 			EngineerRules.applyPulse(Dungeon.hero, normal, 0);
 			burst.resolve(3);
 			h.require(robot.alignment == Char.Alignment.ALLY, "同一发实际沉沦");
-			h.check(normal.buff(Daze.class) == null && robot.buff(Blindness.class) == null
-					&& !marked(robot) && !marked(normal), "施法中转友，双向剔除");
+			h.check(normal.buff(Daze.class) != null && robot.buff(Blindness.class) == null
+					&& robot.buff(Paralysis.class) == null && !marked(robot) && marked(normal), "双目标中一名沉沦，只传出原有异常，只有敌人获得标记");
 		});
 		for (boolean fireFirst : new boolean[]{true, false}) {
 			int cell = Arena.c(fireFirst ? 4 : 16, 10);

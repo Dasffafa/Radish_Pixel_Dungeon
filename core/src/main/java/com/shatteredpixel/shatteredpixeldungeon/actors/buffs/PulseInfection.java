@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.custom.utils.RangeMap;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfSirensSong;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.noosa.Image;
@@ -58,7 +59,7 @@ public class PulseInfection extends Buff {
 				&& Dungeon.level != null && Dungeon.level.mobs.contains(ch) && ch.occupiesCell();
 	}
 
-	// 同一发先取齐旧状态。普通脉冲按生物类别施加的控制，以及这次转友的目标，都不参与互传。
+	// 先记录命中前的状态，供这次沉沦转友的目标单向传出。
 	public static class Burst {
 		private final Map<Char, ContagiousEffects> hits = new LinkedHashMap<>();
 
@@ -67,10 +68,19 @@ public class PulseInfection extends Buff {
 		}
 
 		public void resolve(int rank) {
-			// 火元素收到冻伤可能当场死亡。资格在普通脉冲结束时统一确定，不能受互传顺序影响。
-			hits.keySet().removeIf(ch -> !enemy(ch));
+			// 脉冲生效后统一取齐各自的异常。先确定接收者，避免冻伤杀死火元素后漏掉其传出的异常。
+			hits.keySet().removeIf(ch -> !enemy(ch) && (ch.alignment != Char.Alignment.ALLY
+					|| ch.buffs(ScrollOfSirensSong.Enthralled.class).isEmpty()));
 			if (hits.size() < 2) return;
-			for (Char ch : hits.keySet()) {
+			ArrayList<Char> recipients = new ArrayList<>();
+			for (Map.Entry<Char, ContagiousEffects> hit : hits.entrySet()) {
+				Char ch = hit.getKey();
+				if (enemy(ch)) {
+					recipients.add(ch);
+					hit.setValue(new ContagiousEffects(ch));
+				}
+			}
+			for (Char ch : recipients) {
 				ContagiousEffects incoming = new ContagiousEffects();
 				for (Map.Entry<Char, ContagiousEffects> hit : hits.entrySet()) {
 					if (hit.getKey() != ch) incoming.merge(hit.getValue());
@@ -78,7 +88,7 @@ public class PulseInfection extends Buff {
 				incoming.apply(ch);
 			}
 			if (rank < 2) return;
-			for (Char ch : hits.keySet()) {
+			for (Char ch : recipients) {
 				if (!enemy(ch)) continue;
 				PulseInfection mark = Buff.affect(ch, PulseInfection.class);
 				if (ch.buff(PulseInfection.class) == mark) {
