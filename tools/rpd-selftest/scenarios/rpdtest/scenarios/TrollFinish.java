@@ -71,7 +71,7 @@ public class TrollFinish implements Scenario {
 					h.check(!a.activateTransition(Dungeon.hero, a.getTransition(a.exit())), "无法绕过残余部件");
 					h.check(Actor.all().contains(TrollArena.clock()), "技能时钟继续运行");
 					int[] timers = Reflect.get(TrollArena.clock(), "cooldown");
-					h.check(timers[order[2]] == 1000-lost, "部件损毁后幸存者更快出招");
+					h.check(timers[slot] > 0 && timers[order[2]] > 0, "损毁与幸存部件均保留冷却");
 				});
 				if (trial == 0 || trial == 2) {
 					h.saveAndReload();

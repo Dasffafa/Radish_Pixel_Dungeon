@@ -77,7 +77,9 @@ public class TrollBook implements Scenario {
 		h.rest(1);
 		h.check(h.get(() -> Actor.now() == next+1 && TrollArena.clock().time == Actor.now()
 				&& TrollArena.pending().isEmpty()), "直接封门未消耗行动，时钟与英雄同刻时英雄先动");
+		h.rest(4);
+		h.check(h.get(() -> TrollArena.pending().isEmpty()), "前四回合尚未蓄力");
 		h.rest(1);
-		h.check(h.get(() -> !TrollArena.pending().isEmpty()), "结束后可正常推进战斗");
+		h.check(h.get(() -> !TrollArena.pending().isEmpty()), "第五回合首次蓄力");
 	}
 }

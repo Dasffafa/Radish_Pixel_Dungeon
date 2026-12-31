@@ -139,13 +139,20 @@ public class TrollArena implements Scenario {
 			Level.set(edge, Terrain.WATER);
 			h.check(!arena().passable[edge] && !arena().openSpace[edge], "造水仍保留左手占位");
 		});
+		h.world("单独观察左手蓄力", () -> {
+			hold();
+			int[] timers = Reflect.get(clock(), "cooldown");
+			timers[1] = 1;
+		});
 		h.rest(1);
 		h.frames(12);
-		h.world("飞拳读条", () -> {
-			h.require(pending().size() == 1 && pending().get(0).skill == TrollRitual.Skill.PUNCH && pending().get(0).turns == 2,
-					"第一回合开始飞拳预警");
+		h.world("左手读条", () -> {
+			h.require(pending().size() == 1 && pending().get(0).slot == TrollGodLevel.LEFT, "冷却结束时左手预警");
+			TrollRitual.Cast cast = pending().get(0);
+			h.check(cast.skill == TrollRitual.Skill.PUNCH && cast.turns == 2
+					|| cast.skill == TrollRitual.Skill.SLAM && cast.turns == 3, "飞拳两回合或掌击三回合");
 			h.check(arena().part(0).buff(Vulnerable.class) != null
-					&& arena().part(0).buff(Vulnerable.class).visualcooldown() == 2
+					&& arena().part(0).buff(Vulnerable.class).visualcooldown() == cast.turns
 					&& arena().part(2).buff(Vulnerable.class) != null && arena().part(1).buff(Vulnerable.class) == null,
 					"左手蓄力时另两个部件易伤");
 			h.check(arena().part(1).away() && arena().part(1).isInvulnerable(Char.class), "左手腾空");

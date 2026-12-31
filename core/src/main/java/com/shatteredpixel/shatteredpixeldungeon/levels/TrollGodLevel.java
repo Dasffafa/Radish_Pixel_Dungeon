@@ -138,6 +138,10 @@ public class TrollGodLevel extends HallsBossLevel {
 		return (broken & (1 << slot)) == 0;
 	}
 
+	int brokenParts() {
+		return broken;
+	}
+
 	public int handsLost() {
 		return Integer.bitCount(broken & 6);
 	}
@@ -296,7 +300,7 @@ public class TrollGodLevel extends HallsBossLevel {
 		BossHealthBar.removeBoss(part);
 		buildFlagMaps();
 		if (broken != 7) {
-			ritual.onLoss(this, part.slot());
+			ritual.onLoss(broken, part.slot());
 			coverRevision++;
 			GLog.w(Messages.get(TrollGod.class, part.slot() == BODY ? "empty" : "faster"));
 			Dungeon.observe();

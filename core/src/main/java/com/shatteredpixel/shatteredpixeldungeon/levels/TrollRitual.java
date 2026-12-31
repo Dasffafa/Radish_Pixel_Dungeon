@@ -88,8 +88,10 @@ public class TrollRitual extends Actor {
 	}
 
 	private final ArrayList<Cast> pending = new ArrayList<>();
-	private int[] cooldown = {2, 1, 4};
-	private int[] last = {-1, -1, -1};
+	// 前三个计时器分别对应身躯的污卵和左右手。除污卵和唤风外，起手与循环相同。
+	private static final int EGGS = 0, WIND = 3, BEAM = 4;
+	private static final int[] CYCLE = {24, 10, 15, 18, 20};
+	private final int[] cooldown = {5, 10, 15, 8, 20};
 	private int broodStage;
 	private volatile int awayMask;
 	private volatile Cast chargingBeam;
@@ -111,14 +113,29 @@ public class TrollRitual extends Actor {
 		for (Cast cast : pending) TrollGodEffects.warn(arena, cast, true);
 	}
 
-	void onLoss(TrollGodLevel arena, int slot) {
-		if (slot != TrollGodLevel.BODY) {
-			for (Cast cast : pending) if (cast.slot == slot) cast.active = false;
-			pending.removeIf(cast -> !cast.active);
-			awayMask &= ~(1 << slot);
+	private static int slotOf(int clock) {
+		return clock == TrollGodLevel.LEFT || clock == TrollGodLevel.RIGHT ? clock : TrollGodLevel.BODY;
+	}
+
+	private static int period(int clock, int broken) {
+		int slot = slotOf(clock);
+		int losses = Integer.bitCount(broken);
+		int scale;
+		if ((broken & (1 << slot)) != 0) {
+			scale = 167;
+		} else if (slot != TrollGodLevel.BODY && losses == 2) {
+			scale = 100;
+		} else {
+			scale = 100 - 20 * losses;
 		}
-		for (int k = 0; k < cooldown.length; k++) {
-			if (k != slot && cooldown[k] > 1) cooldown[k]--;
+		return Math.round(CYCLE[clock] * scale / 100f);
+	}
+
+	void onLoss(int broken, int slot) {
+		// 已亮起的预警照常结算。其余计时只换算尚未走完的部分，不重新开始蓄力。
+		int prior = broken & ~(1 << slot);
+		for (int i = 0; i < cooldown.length; i++) {
+			cooldown[i] = Math.max(1, Math.round((float)cooldown[i] * period(i, broken) / period(i, prior)));
 		}
 	}
 
@@ -210,23 +227,19 @@ public class TrollRitual extends Actor {
 		}
 		if (!arena.locked || !Dungeon.hero.isAlive()) return true;
 
-		for (int slot = 0; slot < 3; slot++) {
+		for (int clock = 0; clock < cooldown.length; clock++) {
+			int slot = slotOf(clock);
 			TrollGod part = arena.part(slot);
 			if (part != null && part.paralysed > 0) continue;
-			if (slot != TrollGodLevel.BODY && part == null) continue;
-			if (--cooldown[slot] > 0) continue;
+			if (--cooldown[clock] > 0) continue;
 			Skill skill;
-			if (slot == TrollGodLevel.BODY) {
-				int next = last[slot] < 0 ? Random.Int(3) : (last[slot]+1+Random.Int(2))%3;
-				last[slot] = next;
-				skill = next == 0 ? Skill.EGGS : next == 1 ? Skill.BEAM : Skill.WIND;
-				cooldown[slot] = 6 - phase(arena);
-			} else {
-				int next = last[slot] < 0 ? slot-1 : 1-last[slot];
-				last[slot] = next;
-				skill = next == 0 ? Skill.PUNCH : Skill.SLAM;
-				cooldown[slot] = 8 - 2*(arena.handsLost() + (arena.intact(0) ? 0 : 1));
+			switch (clock) {
+				case EGGS: skill = Skill.EGGS; break;
+				case WIND: skill = Skill.WIND; break;
+				case BEAM: skill = Skill.BEAM; break;
+				default: skill = Random.Int(2) == 0 ? Skill.PUNCH : Skill.SLAM; break;
 			}
+			cooldown[clock] = period(clock, arena.brokenParts());
 			prepare(arena, slot, skill);
 		}
 		return true;
@@ -554,8 +567,7 @@ public class TrollRitual extends Actor {
 	@Override
 	public void storeInBundle(Bundle b) {
 		super.storeInBundle(b);
-		b.put("cooldown", cooldown);
-		b.put("last", last);
+		b.put("skill_clocks", cooldown);
 		b.put("brood_stage", broodStage);
 		b.put("pending", pending);
 	}
@@ -563,8 +575,18 @@ public class TrollRitual extends Actor {
 	@Override
 	public void restoreFromBundle(Bundle b) {
 		super.restoreFromBundle(b);
-		if (b.contains("cooldown")) cooldown = b.getIntArray("cooldown");
-		if (b.contains("last")) last = b.getIntArray("last");
+		if (b.contains("skill_clocks")) {
+			int[] saved = b.getIntArray("skill_clocks");
+			System.arraycopy(saved, 0, cooldown, 0, Math.min(saved.length, cooldown.length));
+		} else if (b.contains("cooldown")) {
+			// 老档只有一个身躯时钟。保留原定下一次出招时刻，不补放已过去的招式。
+			int[] old = b.getIntArray("cooldown");
+			if (old.length == 3) {
+				cooldown[EGGS] = old[0];
+				cooldown[TrollGodLevel.LEFT] = old[TrollGodLevel.LEFT];
+				cooldown[TrollGodLevel.RIGHT] = old[TrollGodLevel.RIGHT];
+			}
+		}
 		broodStage = b.contains("brood_stage") ? b.getInt("brood_stage") : -1;
 		pending.clear();
 		chargingBeam = null;
