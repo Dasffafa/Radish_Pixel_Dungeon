@@ -17,4 +17,12 @@
 
 关卡的 `playLevelMusic()` 只负责原配乐。封门等直接切曲的事件在渲染线程调用 `DungeonMusic.refresh()`。原有的阶段、胜利和任务淡出通过 `fadeOriginal()` 调度，切场景或试听后过期回调不能覆盖当前曲目。
 
+## Android 循环播放
+
+AndroidLauncher 通过 RadishAudio 接入区域曲和首领曲。仅在应用内 music/radish/ 目录下的 Ogg 循环播放时，LoopStream 才会连续解码到同一条 AudioTrack。曲末回卷解码器，保留约一秒的输出缓冲。原声、骰子法师专曲、单次播放和音效沿用原后端。桌面端与曲目选择规则不变。
+
+解码失败时交回原播放器。切曲后旧回调不得恢复旧曲，切到后台时暂停，回到前台只续播原先正在播放的曲目。改动此路径时，用 Android 实机检查两次接缝、暂停和恢复、快速试听、关闭及解码失败回退。音轨时钟和欠载计数可定位播放停顿，不能代替听感判断。
+
+## 验证
+
 用 `SoundtrackMenu`、`SoundtrackFlow` 核对双语按钮、切换和曲目映射。`BossOpening`、`ConvictArena`、`MechBattle`、`DragonRush`、`MossRain`、`SoundtrackEncounters` 覆盖关卡内的衔接和原配乐兼容。自动化场景使用模拟音频后端，只能证明曲目选择与播放请求。更换音频文件还要核对成品包的资源、解码结果与循环接点，并在手机上确认播放。
