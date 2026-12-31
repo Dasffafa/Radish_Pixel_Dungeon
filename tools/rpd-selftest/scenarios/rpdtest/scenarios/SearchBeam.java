@@ -50,7 +50,9 @@ public class SearchBeam implements Scenario {
 		h.saveAndReload();
 		SideRooms.overview(h, "restored");
 		h.check(h.get(() -> lit(mid)), "读档仍在第一列");
+		Listener newcomer = h.spawn(new Listener(), mid+3);
 		h.rest(1);
+		h.check(h.get(() -> newcomer.alarms == 1 && Dungeon.hero.HP == hp), "同列第二回合也会引来刚靠近的怪物");
 		h.check(h.get(() -> lit(mid+1) && !lit(mid)), "读档后一回合右移");
 		h.placeHero(mid+1+2*w);
 		Listener shaded = h.spawn(new Listener(), mid-3);

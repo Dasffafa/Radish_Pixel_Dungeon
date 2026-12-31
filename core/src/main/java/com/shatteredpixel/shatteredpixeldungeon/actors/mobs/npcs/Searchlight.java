@@ -16,7 +16,6 @@ public class Searchlight extends RoomDevice.Mechanism {
 	private volatile int offset;
 	private int dir = 1;
 	private int left = 2;
-	private boolean sounded;
 	private volatile int markerId;
 
 	{
@@ -46,17 +45,15 @@ public class Searchlight extends RoomDevice.Mechanism {
 		// 先按刚走完的光带结算，再移到下一列。站在柱后不会触发警报。
 		Hero hero = Dungeon.hero;
 		boolean caught = hero.isAlive() && lit(hero.pos);
-		if (caught && !sounded) {
+		if (caught) {
 			alarm(hero.pos);
 			hero.interrupt();
 			GLog.w(Messages.get(this, "alarm"));
 		}
-		sounded = caught;
 		if (--left == 0) {
 			offset += dir;
 			if (Math.abs(offset) == LIMIT) dir = -dir;
 			left = 2;
-			sounded = false;
 		}
 		spend(TICK);
 		return true;
@@ -96,7 +93,6 @@ public class Searchlight extends RoomDevice.Mechanism {
 		bundle.put("offset", offset);
 		bundle.put("dir", dir);
 		bundle.put("left", left);
-		bundle.put("sounded", sounded);
 	}
 
 	@Override
@@ -105,7 +101,6 @@ public class Searchlight extends RoomDevice.Mechanism {
 		offset = bundle.getInt("offset");
 		dir = bundle.getInt("dir");
 		left = bundle.getInt("left");
-		sounded = bundle.getBoolean("sounded");
 	}
 
 	public static class LampSprite extends DeviceSprite {
