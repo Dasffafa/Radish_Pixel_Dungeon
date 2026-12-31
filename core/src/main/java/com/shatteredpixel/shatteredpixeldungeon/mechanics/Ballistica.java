@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.mechanics;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TrollGodLevel;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -118,12 +119,14 @@ public class Ballistica {
 
 			// 部件外缘不可行走，但不应被当成墙。投射物只登记同一部件的一次碰撞。
 			int part = arena == null ? -1 : arena.partAnchor(cell);
+			// 铁栅只允许弹道穿过。直接瞄准栅栏时，物品仍落在近侧可取回的位置。
+			boolean throughBars = Dungeon.level.map[cell] == Terrain.IRON_BARS && cell != to;
 			//if we're in solid terrain, and there's no char there, collide with the previous cell.
 			// we don't use solid here because we don't want to stop short of closed doors.
 			if (collisionPos == null
 					&& stopTerrain
 					&& cell != sourcePos
-					&& part == -1
+					&& part == -1 && !throughBars
 					&& !Dungeon.level.passable[cell]
 					&& !Dungeon.level.avoid[cell]
 					&& Actor.findChar(cell) == null) {
@@ -137,7 +140,7 @@ public class Ballistica {
 				path.add(cell);
 			}
 
-			if (collisionPos == null && stopTerrain && cell != sourcePos && Dungeon.level.solid[cell]) {
+			if (collisionPos == null && stopTerrain && cell != sourcePos && !throughBars && Dungeon.level.solid[cell]) {
 				if (ignoreSoftSolid && (Dungeon.level.passable[cell] || Dungeon.level.avoid[cell])) {
 					//do nothing
 				} else {

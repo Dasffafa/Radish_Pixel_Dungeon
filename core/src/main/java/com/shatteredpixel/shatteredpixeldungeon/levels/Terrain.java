@@ -68,6 +68,8 @@ public class Terrain {
 	public static final int MINE_CRYSTAL    = 35;
 	public static final int MINE_BOULDER    = 36;
 
+	public static final int IRON_BARS       = 40;
+
 	public static final int WATER		    = 29;
 	
 	public static final int PASSABLE		= 0x01;
@@ -116,6 +118,7 @@ public class Terrain {
 
 		flags[CUSTOM_DECO_EMPTY] = flags[EMPTY];
 		flags[CUSTOM_DECO] = SOLID;
+		flags[IRON_BARS] = SOLID;
 		flags[STATUE] = SOLID;
 		flags[STATUE_SP] = flags[STATUE];
 

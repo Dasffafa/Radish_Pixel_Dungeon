@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.SmallRation;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.PressureDoor;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.BalanceRoom;
@@ -30,6 +31,10 @@ public class BalanceDoor implements Scenario {
 		int out = h.get(() -> gate().outside);
 		int in = h.get(() -> gate().inside);
 		int dir = in-cell;
+		int bars = out+dir;
+		h.check(h.get(() -> !Dungeon.level.passable[bars] && !Dungeon.level.avoid[bars]
+				&& !Dungeon.level.pit[bars] && Dungeon.level.solid[bars] && !Dungeon.level.losBlocking[bars]),
+				"铁栅挡路但透视，不能坠落");
 		h.placeHero(cell-dir);
 		SideRooms.overview(h, "closed");
 		float before = h.now();
@@ -55,8 +60,15 @@ public class BalanceDoor implements Scenario {
 		h.check(h.get(() -> gate().locked() && Dungeon.level.heaps.get(out) == null), "拿走物品关门");
 		h.placeHero(cell-2*dir);
 		h.world("瞄准隔栏踏板", Dungeon::observe);
+		h.check(h.get(() -> !Dungeon.level.pit[bars] && Dungeon.level.heroFOV[out]), "重载后铁栅外踏板可见");
+		h.world("铁栅只允许弹道通过", () -> {
+			int from = Dungeon.hero.pos, w = Dungeon.level.width();
+			h.check(new Ballistica(from,bars,Ballistica.PROJECTILE).collisionPos == from, "直接瞄准栅栏时不会落在栏杆上");
+			h.check(new Ballistica(from,out,Ballistica.PROJECTILE).collisionPos == out, "栏杆对面的踏板可投掷");
+			h.check(new Ballistica(from+w,out+w,Ballistica.PROJECTILE).collisionPos == from+w, "旁边石像仍拦截投掷");
+		});
 		h.throwAt(h.get(() -> Dungeon.hero.belongings.getItem(SmallRation.class)), out);
-		h.check(h.get(() -> open() && Dungeon.level.heaps.get(out) != null), "隔缺口投物开门");
+		h.check(h.get(() -> open() && Dungeon.level.heaps.get(out) != null), "隔铁栅投物开门");
 		SideRooms.overview(h, "weighted");
 		h.walkTo(cell);
 		h.world("移走外部配重", () -> Dungeon.level.heaps.get(out).pickUp());

@@ -19,7 +19,7 @@ public class BalanceRoom extends PassageRoom {
 		int bars = start + dir * 3, gate = start + dir * 6;
 		Painter.set(level, bars - w * 2, Terrain.WALL);
 		Painter.set(level, bars - w, Terrain.STATUE);
-		Painter.set(level, bars, Terrain.CHASM);
+		Painter.set(level, bars, Terrain.IRON_BARS);
 		Painter.set(level, bars + w, Terrain.STATUE);
 		for (int y : new int[]{-2, -1, 1, 2}) Painter.set(level, gate + y * w, Terrain.WALL);
 		int outside = start + 2 * dir, inside = gate + dir;

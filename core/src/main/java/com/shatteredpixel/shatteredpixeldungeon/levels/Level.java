@@ -1908,6 +1908,8 @@ public abstract class Level implements Bundlable {
 				return Messages.get(Level.class, "barricade_name");
 			case Terrain.HIGH_GRASS:
 				return Messages.get(Level.class, "high_grass_name");
+			case Terrain.IRON_BARS:
+				return Messages.get(Level.class, "iron_bars_name");
 			case Terrain.LOCKED_EXIT:
 				return Messages.get(Level.class, "locked_exit_name");
 			case Terrain.UNLOCKED_EXIT:
@@ -1956,6 +1958,8 @@ public abstract class Level implements Bundlable {
 				return Messages.get(Level.class, "locked_door_desc");
 			case Terrain.CRYSTAL_DOOR:
 				return Messages.get(Level.class, "crystal_door_desc");
+			case Terrain.IRON_BARS:
+				return Messages.get(Level.class, "iron_bars_desc");
 			case Terrain.LOCKED_EXIT:
 				return Messages.get(Level.class, "locked_exit_desc");
 			case Terrain.BARRICADE:
