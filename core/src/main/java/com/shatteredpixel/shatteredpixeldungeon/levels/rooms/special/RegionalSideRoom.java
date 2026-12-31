@@ -9,12 +9,16 @@ public abstract class RegionalSideRoom extends SpecialRoom {
 
 	// 只选主线普通层。各区独立抽取，不消耗特殊房牌堆或改变其他区域的抽签。
 	protected static boolean selected(int region, long salt) {
+		return Dungeon.depth > 0 && Dungeon.depth == selectedDepth(region, salt);
+	}
+
+	protected static int selectedDepth(int region, long salt) {
 		int first = region * Dungeon.layout.stride + 2;
 		int boss = (region + 1) * Dungeon.layout.stride;
-		if (!Branches.MAIN.equals(Dungeon.branchId) || Dungeon.depth < first || Dungeon.depth >= boss) return false;
+		if (!Branches.MAIN.equals(Dungeon.branchId) || Dungeon.depth < first || Dungeon.depth >= boss) return -1;
 		Random.pushGenerator(Dungeon.seed + salt);
 		try {
-			return Dungeon.depth == first + Random.Int(boss - first);
+			return first + Random.Int(boss - first);
 		} finally {
 			Random.popGenerator();
 		}

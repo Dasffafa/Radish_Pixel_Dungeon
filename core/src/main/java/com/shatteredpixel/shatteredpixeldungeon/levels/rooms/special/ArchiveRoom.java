@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.ArchiveDesk;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -9,7 +10,11 @@ import com.watabou.utils.Point;
 public class ArchiveRoom extends RegionalSideRoom {
 
 	public static boolean onThisFloor() {
-		return selected(3, 0x46494C45L);
+		return Dungeon.depth > 0 && Dungeon.depth == floor();
+	}
+
+	static int floor() {
+		return selectedDepth(3, 0x46494C45L);
 	}
 
 	@Override
