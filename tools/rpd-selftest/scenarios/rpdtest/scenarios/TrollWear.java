@@ -42,7 +42,7 @@ public class TrollWear implements Scenario {
 	}
 
 	private static void remains(H h, int expected) {
-		h.frames(35);
+		h.frames(50);
 		h.world("核对残骸和存活部件", () -> {
 			TrollGodLevel a = TrollArena.arena();
 			int count = 0;
@@ -51,6 +51,14 @@ public class TrollWear implements Scenario {
 						|| !((Image) member).visible) continue;
 				count++;
 				int slot = Reflect.get(member, "slot");
+				TextureFilm sheet = Reflect.get(member, "sheet");
+				RectF actual = ((Image)member).frame();
+				boolean worn = false;
+				for (int i = 24; i < 28; i++) {
+					RectF wanted = sheet.get(i);
+					if (wanted.left == actual.left && wanted.top == actual.top) worn = true;
+				}
+				h.check(worn, "击破动画结束后维持四分之一血量的外观 " + slot);
 				h.check(!a.intact(slot) && Actor.findChar(a.anchor(slot)) == null
 						&& a.partAnchor(a.anchor(slot)) == -1, "残骸不占活动目标 " + slot);
 			}

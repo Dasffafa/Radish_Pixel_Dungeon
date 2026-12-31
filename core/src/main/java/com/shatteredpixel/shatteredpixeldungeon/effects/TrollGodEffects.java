@@ -29,24 +29,29 @@ public final class TrollGodEffects {
 	private static final TextureFilm hands = new TextureFilm(Assets.Sprites.TROLL_HAND, 48, 80);
 
 	// 残骸只读关卡已有的击破记录，不创建生物，不参与寻路和瞄准。
-	public static void addRemains(TrollGodLevel arena, Group layer) {
-		for (int slot = 0; slot < 3; slot++) layer.add(new Remains(arena, slot));
+	public static Remains[] addRemains(TrollGodLevel arena, Group layer) {
+		Remains[] parts = new Remains[3];
+		for (int slot = 0; slot < parts.length; slot++) {
+			parts[slot] = new Remains(arena, slot);
+			layer.add(parts[slot]);
+		}
+		return parts;
 	}
 
-	private static final class Remains extends Image {
+	public static final class Remains extends Image {
 		private final TrollGodLevel arena;
 		private final int slot;
 		private final TextureFilm sheet;
-		private float elapsed;
+		private float elapsed, flight, invoke;
 
 		Remains(TrollGodLevel arena, int slot) {
 			super(slot == TrollGodLevel.BODY ? Assets.Sprites.TROLL_GOD : Assets.Sprites.TROLL_HAND);
 			this.arena = arena;
 			this.slot = slot;
 			sheet = slot == TrollGodLevel.BODY ? new TextureFilm(texture, 48, 80) : hands;
-			// 已经击破的部件从存档恢复时，直接显示冷却后的残骸。
+			// 零血帧只在击破瞬间播放。重进战场的残影直接按四分之一血量显示。
 			elapsed = arena.intact(slot) ? 0 : -1;
-			frame(sheet.get(TrollGodSprite.REMAINS_FRAME));
+			frame(sheet.get(TrollGodSprite.DAMAGED_FRAME));
 			flipHorizontal = slot == TrollGodLevel.RIGHT;
 			scale.set(arena.suspended() ? 2f : 1f);
 			PointF center = DungeonTilemap.tileCenterToWorld(arena.anchor(slot));
@@ -56,13 +61,35 @@ public final class TrollGodEffects {
 			visible = false;
 		}
 
+		public void invoke() {
+			if (slot != TrollGodLevel.BODY) flight = HAND_DURATION;
+			invoke = 4f / 13;
+		}
+
 		@Override
 		public void update() {
 			visible = arena.locked && !arena.intact(slot);
-			if (visible && elapsed >= 0) {
-				int next = Math.min(3, (int)(elapsed * 9));
-				frame(sheet.get(TrollGodSprite.REMAINS_FRAME - 3 + next));
-				elapsed = next == 3 ? -1 : elapsed + Game.elapsed;
+			if (!visible) return;
+			if (elapsed >= 0) {
+				frame(sheet.get(TrollGodSprite.REMAINS_FRAME - 3 + (int)(elapsed * 9)));
+				elapsed += Game.elapsed;
+				if (elapsed >= 4f / 9) elapsed = -1;
+				return;
+			}
+			if (flight > 0 || arena.away(slot)) {
+				flight -= Game.elapsed;
+				visible = false;
+				return;
+			}
+			int base = TrollGodSprite.DAMAGED_FRAME;
+			if (invoke > 0) {
+				frame(sheet.get(base + 4 + Math.min(3, (int)((4f / 13 - invoke) * 13))));
+				invoke -= Game.elapsed;
+			} else {
+				if (slot == TrollGodLevel.BODY && arena.beamCharging()) {
+					base = TrollGodSprite.REMAINS_FRAME + 1 + (base / 8) * 4;
+				}
+				frame(sheet.get(base + ((int)(Game.timeTotal*5) & 3)));
 			}
 		}
 	}
@@ -160,6 +187,8 @@ public final class TrollGodEffects {
 			TrollGod part = arena.part(cast.slot);
 			if (part != null && part.sprite instanceof TrollGodSprite) {
 				((TrollGodSprite)part.sprite).invoke();
+			} else if (part == null) {
+				arena.invokeRemains(cast.slot);
 			}
 			int source = arena.anchor(cast.slot);
 			switch (cast.skill) {

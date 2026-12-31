@@ -38,6 +38,7 @@ public class TrollGodLevel extends HallsBossLevel {
 
 	private int broken;
 	private TrollRitual ritual;
+	private TrollGodEffects.Remains[] remains;
 	private volatile int coverRevision;
 
 	public int coverRevision() {
@@ -260,9 +261,13 @@ public class TrollGodLevel extends HallsBossLevel {
 	@Override
 	public Group addVisuals() {
 		Group layer = super.addVisuals();
-		if (broken != 7) TrollGodEffects.addRemains(this, layer);
+		remains = broken == 7 ? null : TrollGodEffects.addRemains(this, layer);
 		if (locked && ritual != null) ritual.restoreWarnings(this);
 		return layer;
+	}
+
+	public void invokeRemains(int slot) {
+		if (remains != null) remains[slot].invoke();
 	}
 
 	public Group warningLayer() {

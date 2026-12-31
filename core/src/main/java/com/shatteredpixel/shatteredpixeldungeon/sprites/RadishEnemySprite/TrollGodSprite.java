@@ -15,6 +15,7 @@ import com.watabou.noosa.TextureFilm;
 /** 三个部件朝向战场，底边对齐各自占据的最后一排地格。 */
 public class TrollGodSprite extends MobSprite {
 
+	public static final int DAMAGED_FRAME = 24;
 	public static final int REMAINS_FRAME = 35;
 
 	private final Animation invoke;
@@ -76,8 +77,7 @@ public class TrollGodSprite extends MobSprite {
 
 	// 每档四帧待机和四帧施法。回复生命后外观也要回到对应档位。
 	public static int firstFrame(TrollGod part) {
-		if (part == null) return 0;
-		if (part.HP * 4 <= part.HT) return 24;
+		if (part == null || part.HP * 4 <= part.HT) return DAMAGED_FRAME;
 		if (part.HP * 2 <= part.HT) return 16;
 		if (part.HP * 4 <= part.HT * 3) return 8;
 		return 0;
