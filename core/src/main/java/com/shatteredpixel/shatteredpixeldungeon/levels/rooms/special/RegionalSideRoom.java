@@ -1,6 +1,9 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.branches.Branches;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
@@ -21,6 +24,23 @@ public abstract class RegionalSideRoom extends SpecialRoom {
 		try {
 			int count = boss - first;
 			return Dungeon.depth == first + (Random.Int(count) + offset) % count;
+		} finally {
+			Random.popGenerator();
+		}
+	}
+
+	protected int inward() {
+		return entrance().x < left + width() / 2 ? 1 : -1;
+	}
+
+	protected int bank(Level level) {
+		return (inward() == 1 ? left : right) + (top + height() / 2) * level.width();
+	}
+
+	protected void supply(Level level, int cell, Generator.Category category, long salt) {
+		Random.pushGenerator(Dungeon.seed + salt);
+		try {
+			level.drop(Generator.randomUsingDefaults(category), cell).type = Heap.Type.CHEST;
 		} finally {
 			Random.popGenerator();
 		}

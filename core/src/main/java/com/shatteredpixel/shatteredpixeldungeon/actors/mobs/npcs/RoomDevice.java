@@ -15,7 +15,7 @@ import com.watabou.gltextures.AtlasFrame;
 import com.watabou.gltextures.RuntimeAtlasRegistry;
 import com.watabou.noosa.Game;
 
-// 支路中的一次性机关。只有选项成功结算后才移除，关闭窗口或背包已满不消耗回合。
+// 支路机关。默认在选项成功结算后移除，关闭窗口或背包已满不消耗回合。
 public abstract class RoomDevice extends NPC {
 
 	{
@@ -65,6 +65,22 @@ public abstract class RoomDevice extends NPC {
 	@Override public boolean add(Buff buff) { return false; }
 	@Override public boolean reset() { return true; }
 	@Override public int defenseSkill(Char enemy) { return INFINITE_EVASION; }
+
+	// 持续生效的机关自行保留状态，耗时不受英雄攻速影响。
+	public abstract static class Mechanism extends RoomDevice {
+		{ actPriority = HERO_PRIO + 1; }
+
+		@Override public boolean isInvulnerable(Class effect) { return true; }
+
+		protected abstract float operate(Hero hero, int index);
+
+		@Override
+		protected final float select(Hero hero, int index) {
+			float cost = operate(hero, index);
+			if (cost > 0) hero.spendAndNextConstant(cost);
+			return 0;
+		}
+	}
 
 	public abstract static class DeviceSprite extends MobSprite {
 		protected DeviceSprite(String image) {
