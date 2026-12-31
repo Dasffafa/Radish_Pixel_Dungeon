@@ -10,7 +10,11 @@ import com.watabou.utils.Random;
 public class EchoGalleryRoom extends RegionalSideRoom {
 
 	public static boolean onThisFloor() {
-		return selected(2, 0x4543484FL);
+		return atOffset(0);
+	}
+
+	static boolean atOffset(int offset) {
+		return selected(2, 0x4543484FL, offset);
 	}
 
 	@Override

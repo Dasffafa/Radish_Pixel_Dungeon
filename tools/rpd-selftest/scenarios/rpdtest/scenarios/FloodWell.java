@@ -28,10 +28,7 @@ public class FloodWell implements Scenario {
 		if (pos == 0) {
 			pos = SideRooms.visit(h, 0, FloodWellRoom::onThisFloor, FloodGate.class);
 		} else {
-			int floor = h.get(() -> Dungeon.depth);
-			h.gotoLevel(1, null);
-			h.gotoLevel(floor, null);
-			pos = h.get(() -> SideRooms.device(FloodGate.class).pos);
+			pos = SideRooms.regenerate(h, FloodGate.class);
 		}
 		dir = h.get(() -> SideRooms.device(FloodGate.class).dir);
 		int width = h.get(() -> Dungeon.level.width());

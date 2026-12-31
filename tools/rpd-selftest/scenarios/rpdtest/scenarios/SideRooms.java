@@ -40,6 +40,14 @@ final class SideRooms {
 		h.gotoLevel(floor, null);
 	}
 
+	static int regenerate(H h, Class<? extends RoomDevice> type) {
+		int floor = h.get(() -> Dungeon.depth);
+		h.gotoLevel(1, null);
+		h.gotoLevel(floor, null);
+		h.require(h.get(() -> device(type) != null), "重新生成同一楼层的目标机关");
+		return h.get(() -> device(type).pos);
+	}
+
 	static void open(H h, int cell) {
 		h.input("点击机关", () -> GameScene.handleCell(cell));
 		h.frames(10);
