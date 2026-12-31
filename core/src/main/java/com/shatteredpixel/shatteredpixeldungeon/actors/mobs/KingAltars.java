@@ -143,7 +143,7 @@ public class KingAltars extends Blob {
 		if (!fire.targets(STRIP).isEmpty()) fire.warning = STRIP;
 		else {
 			ArrayList<Mob> skeletons = fire.targets(FLESH);
-			if (skeletons.size() <= FLESH_LIMIT) return false;
+			if (skeletons.isEmpty()) return false;
 			fire.selectSkeletons(skeletons);
 			fire.warning = FLESH;
 		}
@@ -155,8 +155,8 @@ public class KingAltars extends Blob {
 	}
 
 	private void selectSkeletons(ArrayList<Mob> skeletons) {
-		fleshTargets = new int[FLESH_LIMIT];
-		for (int i = 0; i < FLESH_LIMIT; i++) fleshTargets[i] = skeletons.remove(Random.Int(skeletons.size())).id();
+		fleshTargets = new int[Math.min(FLESH_LIMIT, skeletons.size())];
+		for (int i = 0; i < fleshTargets.length; i++) fleshTargets[i] = skeletons.remove(Random.Int(skeletons.size())).id();
 	}
 
 	private boolean chosen(Mob mob) {
@@ -326,8 +326,7 @@ public class KingAltars extends Blob {
 	private boolean resolve(int spell) {
 		ArrayList<Mob> targets = targets(spell);
 		if (spell == FLESH) {
-			if (targets.size() <= FLESH_LIMIT) return false;
-			// 旧档可能在全场受肉的预警中。新预警锁定三个目标，落空时不临时换人。
+			// 旧档可能未记录目标。新预警锁定至多三具，落空时不临时换人。
 			if (fleshTargets.length == 0) selectSkeletons(new ArrayList<>(targets));
 			targets.removeIf(mob -> !chosen(mob));
 			fleshTargets = new int[0];

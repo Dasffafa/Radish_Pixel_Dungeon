@@ -156,20 +156,30 @@ public class KingRituals implements Scenario {
 		});
 		h.saveAndReload();
 		advance(h, 1);
-		h.world("保留聚合骷髅和两具普通骷髅，打断受肉", () -> {
+		h.world("清除全部预警目标，只留一具未被选中的骷髅", () -> {
 			h.check(value("warning") == 2 && count(ClusteredSkeleton.class) == 1 && value("sacrifices") == 1,
 					"读档后的聚合名额只兑现一次");
 			hold(find(ClusteredSkeleton.class));
-			int keep = 2;
+			int[] locked = Reflect.get(fire(), "fleshTargets");
+			boolean kept = false;
 			for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) {
-				if (mob instanceof Skeleton && keep-- <= 0) mob.banish();
+				if (!(mob instanceof Skeleton || mob instanceof ClusteredSkeleton)) continue;
+				if (kept || java.util.Arrays.stream(locked).anyMatch(id -> id == mob.id())) mob.banish();
+				else kept = true;
 			}
 		});
 		advance(h, 1);
-		h.world("三具骷髅不足以施法，再从祭坛外补足第四具", () -> {
-			h.check(count(Skeleton.class) == 2 && count(ClusteredSkeleton.class) == 1 && value("warning") == 0,
-					"出手时重新检查严格大于三的门槛");
-			put(new Skeleton(), free(false));
+		h.check(h.get(() -> count(Skeleton.class) + count(ClusteredSkeleton.class) == 1
+				&& count(KingAltars.Vessel.class) == 0 && value("warning") == 0), "锁定目标全部消失时不改选");
+		advance(h, 1);
+		h.require(h.get(() -> value("warning") == 2 && ((int[]) Reflect.get(fire(), "fleshTargets")).length == 1),
+				"仅一具骷髅也会受肉");
+		advance(h, 1);
+		h.world("单目标受肉后重新布置四具骷髅", () -> {
+			h.check(count(KingAltars.Vessel.class) == 1, "一具骷髅只转化一名士兵");
+			for (Mob mob : Dungeon.level.mobs.toArray(new Mob[0])) if (mob instanceof KingAltars.Vessel) mob.banish();
+			Reflect.set(fire(), "cooldown", 0);
+			for (int i = 0; i < 4; i++) put(new Skeleton(), free(false));
 		});
 		advance(h, 1);
 		h.check(h.get(() -> value("warning") == 2), "恰好四具骷髅时开始受肉");
