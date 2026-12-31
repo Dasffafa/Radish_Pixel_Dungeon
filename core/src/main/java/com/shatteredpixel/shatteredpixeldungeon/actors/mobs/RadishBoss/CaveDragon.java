@@ -552,6 +552,10 @@ public class CaveDragon extends ChargingBoss {
 				prime(Skill.THROW, 1, cell, rocks, stonePaths(rocks, cell));
 				return true;
 			}
+			if (!lastRain) {
+				rain(cell);
+				return true;
+			}
 		}
 		if (lastRain || Random.Int(2) == 0) {
 			prime(Skill.BREATH, 2, cell, new int[0], breathArea(cell));

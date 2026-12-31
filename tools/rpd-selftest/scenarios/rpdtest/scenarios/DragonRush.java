@@ -16,6 +16,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe;
 import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.watabou.utils.Random;
 import rpdtest.H;
 import rpdtest.Reflect;
 import rpdtest.Scenario;
@@ -131,6 +132,25 @@ public class DragonRush implements Scenario {
 			Reflect.set(d, "pursue", false);
 			Reflect.call(d, "prepare", new Class[]{Char.class}, Dungeon.hero);
 			h.check(pending(d).equals("THROW") || pending(d).equals("BREATH"), "不会连续蓄力两次易伤石雨");
+			Reflect.call(d, "interruptSkill", new Class[0]);
+			d.fieldOfView = new boolean[Dungeon.level.length()];
+			d.fieldOfView[Dungeon.hero.pos] = true;
+			// 此种子首先抽中投石，旧逻辑无石可投时会再抽到龙息。
+			Random.pushGenerator(3);
+			try {
+				Reflect.call(d, "prepare", new Class[]{Char.class}, Dungeon.hero);
+				h.check(pending(d).equals("ROCKS"), "无石可投改为预警落石");
+				Reflect.call(d, "interruptSkill", new Class[0]);
+			} finally {
+				Random.popGenerator();
+			}
+			Random.pushGenerator(3);
+			try {
+				Reflect.call(d, "prepare", new Class[]{Char.class}, Dungeon.hero);
+				h.check(pending(d).equals("BREATH"), "上次已是落石时不连续落石");
+			} finally {
+				Random.popGenerator();
+			}
 		});
 	}
 }
