@@ -1,6 +1,9 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hex;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
@@ -59,7 +62,10 @@ public class RatArmor extends Armor{
                         Buff.affect(target, Hex.class, 2f);
                         break;
                     case 1:
-                        Buff.affect(target, Vertigo.class, 2f);
+                        Vertigo vertigo = Buff.affect(target, Vertigo.class, 2f);
+                        if (target == Dungeon.hero && target.buff(Vertigo.class) == vertigo) {
+                            GLog.w(Messages.get(RatArmor.class, "vertigo"));
+                        }
                         break;
                     case 2:
                         Buff.affect(target, Weakness.class, 2f);
