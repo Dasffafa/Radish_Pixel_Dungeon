@@ -9,7 +9,11 @@ import com.watabou.utils.Point;
 public class LostPropertyRoom extends RegionalSideRoom {
 
 	public static boolean onThisFloor() {
-		return selected(1, 0x4C4F5354L);
+		return atOffset(0);
+	}
+
+	static boolean atOffset(int offset) {
+		return selected(1, 0x4C4F5354L, offset);
 	}
 
 	@Override
