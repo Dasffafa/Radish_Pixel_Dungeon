@@ -6,6 +6,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroAction;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.watabou.noosa.Gizmo;
+import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
 import rpdtest.H;
 import rpdtest.Reflect;
@@ -32,15 +34,31 @@ public class VertigoWalk implements Scenario {
 
 	private static void step(H h, int dst, int expected, boolean stop) {
 		h.placeHero(c(10, 10));
+		boolean blocked = expected == c(10, 10);
+		if (blocked) h.frames(20);
+		float[] excursion = {0, 0};
 		h.world("眩晕第一步向西", () -> {
 			Hero hero = Dungeon.hero;
 			Buff.prolong(hero, Vertigo.class, 8f);
 			h.require(hero.handle(dst) && hero.curAction instanceof HeroAction.Move, "点地移动");
 			HeroAction move = hero.curAction;
+			PointF original = hero.sprite.center();
+			if (blocked) {
+				float x = hero.sprite.x;
+				hero.sprite.parent.add(new Gizmo() {
+					@Override public void update() {
+						excursion[0] = Math.max(excursion[0], x - hero.sprite.x);
+						excursion[1] = Math.max(excursion[1], hero.sprite.x - x);
+						if (!hero.sprite.isMoving) killAndErase();
+					}
+				});
+			}
 			Random.pushGenerator(22L);
 			try {
 				float before = hero.time;
 				boolean acted = Reflect.call(hero, "actMove", new Class<?>[]{HeroAction.Move.class}, move);
+				if (blocked) h.check(PointF.distance(original, hero.sprite.destinationCenter()) < 0.5f,
+						"折返时飞弹仍瞄准英雄原格");
 				h.check(acted && Math.abs(hero.time - before - 1f) < 0.001f, "只结算一步的时间");
 				h.check(hero.pos == expected && hero.buff(Vertigo.class) != null,
 						"保留眩晕判定，预期 " + expected + " 实际 " + hero.pos);
@@ -51,7 +69,17 @@ public class VertigoWalk implements Scenario {
 				hero.interrupt();
 			}
 		});
+		if (blocked) {
+			h.frames(1);
+			h.screenshot("toward-wall");
+		}
 		h.frames(18);
+		if (blocked) {
+			h.screenshot("back");
+			h.check(excursion[0] > 2 && excursion[0] < 8 && excursion[1] < 0.5f,
+					"只朝实际撞到的西墙短暂位移，未穿墙，幅度 " + excursion[0]);
+			h.check(h.get(() -> !Dungeon.hero.sprite.isMoving), "退回后解除移动等待");
+		}
 		h.check(h.get(() -> H.spriteOnCell(Dungeon.hero.sprite, Dungeon.hero.pos)), "动画和实际位置一致");
 	}
 }

@@ -1573,12 +1573,12 @@ public abstract class Char extends Actor {
             }
             if (!(Dungeon.level.passable[newPos] || Dungeon.level.avoid[newPos])
                     || (properties().contains(Property.LARGE) && !Dungeon.level.openSpace[newPos])
-                    || Actor.findChar(newPos) != null)
+                    || Actor.findChar(newPos) != null) {
+                if (this == hero) sprite.stumble(pos, newPos);
                 return;
-            else {
-                sprite.move(pos, newPos);
-                step = newPos;
             }
+            sprite.move(pos, newPos);
+            step = newPos;
         }
 
         if (Dungeon.level.map[pos] == Terrain.OPEN_DOOR) {

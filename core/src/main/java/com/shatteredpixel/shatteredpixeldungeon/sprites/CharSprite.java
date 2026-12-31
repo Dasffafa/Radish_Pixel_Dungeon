@@ -299,6 +299,25 @@ public class CharSprite extends MovieClip implements Tweener.Listener, MovieClip
 
 	}
 	
+	// 眩晕撞到障碍时替换原本的迈步动画。角色仍在原格，只走一次移动结束回调。
+	public void stumble(int from, int blocked) {
+		turnTo(from, blocked);
+		PointF home = worldToCamera(from);
+		PointF obstacle = worldToCamera(blocked);
+		point(home);
+		// 命中特效和飞弹按 motion.end 定位，终点始终是原格。
+		motion = new PosTweener(this, home, moveInterval * 1.4f) {
+			@Override protected void updateValues(float progress) {
+				if (this != motion || ch.pos != from) return;
+				float amount = progress < 0.4f ? progress / 0.4f : (1f - progress) / 0.6f;
+				visual.point(PointF.inter(start, obstacle, 0.32f * amount * (2f - amount)));
+			}
+		};
+		motion.listener = this;
+		isMoving = true;
+		parent.add(motion);
+	}
+
 	private AlphaTweener patrolFade;
 
 	public void showPatrolStep(int from, int to) {
