@@ -1,6 +1,5 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.StonePress;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -10,11 +9,7 @@ import com.watabou.utils.Point;
 public class StonePressRoom extends RegionalSideRoom {
 
 	public static boolean onThisFloor() {
-		int archive = ArchiveRoom.floor();
-		if (archive < 0) return false;
-		int first = 3 * Dungeon.layout.stride + 2;
-		int count = Dungeon.layout.stride - 2;
-		return Dungeon.depth == first + (archive - first + 1) % count;
+		return ArchiveRoom.atOffset(1);
 	}
 
 	@Override

@@ -15,6 +15,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SeedPoolRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ArchiveRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.StonePressRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SlagRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.LostPropertyRoom;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.LostProperty;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -25,6 +26,8 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.RegionalSid
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.DimAltar;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.ArchiveDesk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.StonePress;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.SlagValve;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RoomDevice;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.SeedSluice;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.RegionalLayoutRoom;
 import com.shatteredpixel.shatteredpixeldungeon.utils.DungeonSeed;
@@ -54,7 +57,7 @@ public class RegionalLayouts implements Scenario {
 				Dungeon.init();
 				Dungeon.layout = layout;
 				Set<Integer> seen = new HashSet<>();
-				int presses = 0, pools = 0, desks = 0, altars = 0, galleries = 0, counters = 0;
+				int valves = 0, presses = 0, pools = 0, desks = 0, altars = 0, galleries = 0, counters = 0;
 				for (int d = 1; d <= layout.last; d++) {
 					Dungeon.depth = d;
 					if (layout.boss(d) || d == layout.last) {
@@ -83,6 +86,13 @@ public class RegionalLayouts implements Scenario {
 						h.check(layout.region(d) == 1 && !layout.first(d)
 								&& level.rooms().stream().filter(LostPropertyRoom.class::isInstance).count() == 1
 								&& level.mobs.stream().filter(LostProperty.class::isInstance).count() == 1, "监狱唯一失物窗口 " + d);
+					}
+					if (SlagRoom.onThisFloor()) {
+						valves++;
+						h.check(layout.region(d) == 3 && !layout.first(d) && !ArchiveRoom.onThisFloor()
+								&& !StonePressRoom.onThisFloor()
+								&& level.rooms().stream().filter(SlagRoom.class::isInstance).count() == 1
+								&& level.mobs.stream().filter(SlagValve.class::isInstance).count() == 1, "分拣台独立楼层 " + d);
 					}
 					if (StonePressRoom.onThisFloor()) {
 						presses++;
@@ -135,6 +145,7 @@ public class RegionalLayouts implements Scenario {
 				h.check(galleries == 1, "每局一次听石廊 " + layout);
 				h.check(counters == 1, "每局一次失物窗口 " + layout);
 				h.check(altars == 1, "每局一次噬光供桌 " + layout);
+				h.check(valves == 1, "每局一次分拣台 " + layout);
 				h.check(presses == 1, "每局一次铸印工坊 " + layout);
 				h.check(desks == 1, "每局一次阅卷台 " + layout);
 				h.check(pools == 1, "每局一次淘种池 " + layout);
@@ -150,7 +161,7 @@ public class RegionalLayouts implements Scenario {
 					Dungeon.depth += layout.stride;
 					h.check(!EchoGalleryRoom.onThisFloor(), "支线不加听石廊 " + d);
 					Dungeon.depth += layout.stride;
-					h.check(!StonePressRoom.onThisFloor() && !ArchiveRoom.onThisFloor(), "支线不加阅卷台 " + d);
+					h.check(!SlagRoom.onThisFloor() && !StonePressRoom.onThisFloor() && !ArchiveRoom.onThisFloor(), "支线不加城邦机关 " + d);
 					Dungeon.depth += layout.stride;
 					h.check(!DimAltarRoom.onThisFloor(), "支线不加供桌 " + d);
 				}
@@ -170,9 +181,8 @@ public class RegionalLayouts implements Scenario {
 			}
 		}
 		if (room instanceof RegionalSideRoom) {
-			floor.remove(level.pointToCell(room.center()));
 			for (Mob mob : level.mobs) {
-				if (mob instanceof EchoStone.Vein) floor.remove(mob.pos);
+				if (mob instanceof RoomDevice) floor.remove(mob.pos);
 			}
 		}
 		ArrayDeque<Integer> queue = new ArrayDeque<>();
