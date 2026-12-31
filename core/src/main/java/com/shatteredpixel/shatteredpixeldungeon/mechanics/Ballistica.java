@@ -130,7 +130,9 @@ public class Ballistica {
 					&& !Dungeon.level.passable[cell]
 					&& !Dungeon.level.avoid[cell]
 					&& Actor.findChar(cell) == null) {
-				collide(path.get(path.size() - 1));
+				int previous = path.size() - 1;
+				while (previous > 0 && Dungeon.level.map[path.get(previous)] == Terrain.IRON_BARS) previous--;
+				collide(path.get(previous));
 			}
 
 			if (collisionPos == null && part != -1 && part != from && (stopChars || (stopTarget && cell == to))) {

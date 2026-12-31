@@ -65,6 +65,7 @@ public class BalanceDoor implements Scenario {
 			int from = Dungeon.hero.pos, w = Dungeon.level.width();
 			h.check(new Ballistica(from,bars,Ballistica.PROJECTILE).collisionPos == from, "直接瞄准栅栏时不会落在栏杆上");
 			h.check(new Ballistica(from,out,Ballistica.PROJECTILE).collisionPos == out, "栏杆对面的踏板可投掷");
+			h.check(new Ballistica(out-w,bars+w,Ballistica.PROJECTILE).collisionPos == out-w, "斜穿铁栅后撞上石像，物品退回栏前");
 			h.check(new Ballistica(from+w,out+w,Ballistica.PROJECTILE).collisionPos == from+w, "旁边石像仍拦截投掷");
 		});
 		h.throwAt(h.get(() -> Dungeon.hero.belongings.getItem(SmallRation.class)), out);
