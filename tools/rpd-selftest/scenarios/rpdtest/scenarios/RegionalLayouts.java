@@ -14,6 +14,9 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.branches.FloorLayout;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SeedPoolRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.ArchiveRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.LostPropertyRoom;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.LostProperty;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.EchoGalleryRoom;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.EchoStone;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.DimAltarRoom;
@@ -49,7 +52,7 @@ public class RegionalLayouts implements Scenario {
 				Dungeon.init();
 				Dungeon.layout = layout;
 				Set<Integer> seen = new HashSet<>();
-				int pools = 0, desks = 0, altars = 0, galleries = 0;
+				int pools = 0, desks = 0, altars = 0, galleries = 0, counters = 0;
 				for (int d = 1; d <= layout.last; d++) {
 					Dungeon.depth = d;
 					if (layout.boss(d) || d == layout.last) {
@@ -72,6 +75,12 @@ public class RegionalLayouts implements Scenario {
 								&& level.mobs.stream().filter(EchoStone.Vein.class::isInstance).count() == 3
 								&& level.mobs.stream().filter(m -> m instanceof EchoStone.Vein && ((EchoStone.Vein)m).rich).count() == 1,
 								"听石廊三处矿脉，仅一处有水晶 " + d);
+					}
+					if (LostPropertyRoom.onThisFloor()) {
+						counters++;
+						h.check(layout.region(d) == 1 && !layout.first(d)
+								&& level.rooms().stream().filter(LostPropertyRoom.class::isInstance).count() == 1
+								&& level.mobs.stream().filter(LostProperty.class::isInstance).count() == 1, "监狱唯一失物窗口 " + d);
 					}
 					if (ArchiveRoom.onThisFloor()) {
 						desks++;
@@ -116,6 +125,7 @@ public class RegionalLayouts implements Scenario {
 					h.check(count <= 1, "每层最多一间 " + d);
 				}
 				h.check(galleries == 1, "每局一次听石廊 " + layout);
+				h.check(counters == 1, "每局一次失物窗口 " + layout);
 				h.check(altars == 1, "每局一次噬光供桌 " + layout);
 				h.check(desks == 1, "每局一次阅卷台 " + layout);
 				h.check(pools == 1, "每局一次淘种池 " + layout);
@@ -126,7 +136,9 @@ public class RegionalLayouts implements Scenario {
 				for (int d = 2; d < layout.stride; d++) {
 					Dungeon.depth = d;
 					h.check(!SeedPoolRoom.onThisFloor(), "支线不加淘种池 " + d);
-					Dungeon.depth += 2 * layout.stride;
+					Dungeon.depth += layout.stride;
+					h.check(!LostPropertyRoom.onThisFloor(), "支线不加失物窗口 " + d);
+					Dungeon.depth += layout.stride;
 					h.check(!EchoGalleryRoom.onThisFloor(), "支线不加听石廊 " + d);
 					Dungeon.depth += layout.stride;
 					h.check(!ArchiveRoom.onThisFloor(), "支线不加阅卷台 " + d);
@@ -150,7 +162,7 @@ public class RegionalLayouts implements Scenario {
 		}
 		if (room instanceof RegionalSideRoom) {
 			floor.remove(level.pointToCell(room.center()));
-			for (com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob mob : level.mobs) {
+			for (Mob mob : level.mobs) {
 				if (mob instanceof EchoStone.Vein) floor.remove(mob.pos);
 			}
 		}

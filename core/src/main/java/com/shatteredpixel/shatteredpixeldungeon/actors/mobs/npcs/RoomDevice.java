@@ -32,7 +32,7 @@ public abstract class RoomDevice extends NPC {
 		return 0;
 	}
 
-	private boolean available(Hero hero) {
+	protected final boolean available(Hero hero) {
 		return hero == Dungeon.hero && hero.isAlive() && Dungeon.level.mobs.contains(this) && canInteract(hero);
 	}
 
@@ -48,15 +48,18 @@ public abstract class RoomDevice extends NPC {
 					protected void onSelect(int index) {
 						if (index < 0 || index >= labels.length - 1 || !available(hero)) return;
 						float cost = RoomDevice.this.select(hero, index);
-						if (cost <= 0) return;
-						RoomDevice.this.destroy();
-						sprite.killAndErase();
-						hero.spendAndNext(cost);
+						if (cost > 0) finish(hero, cost);
 					}
 				});
 			});
 		}
 		return false;
+	}
+
+	protected final void finish(Hero hero, float cost) {
+		destroy();
+		sprite.killAndErase();
+		hero.spendAndNext(cost);
 	}
 
 	@Override public boolean add(Buff buff) { return false; }
