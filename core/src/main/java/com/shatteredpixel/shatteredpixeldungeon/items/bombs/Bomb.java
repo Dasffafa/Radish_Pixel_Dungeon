@@ -325,7 +325,12 @@ public class Bomb extends Item {
 		}
 	}
 
-	public void explodeMobs(int cell,int damage) {
+	public void explodeMobs(int cell, int damage) {
+		explodeMobs(cell, damage, null);
+	}
+
+	// 重炮沿用不伤英雄的规则。轮刃的溅射只波及持有者的敌人。
+	public void explodeMobs(int cell, int damage, Char wielder) {
 		//We're blowing up, so no need for a fuse anymore.
 		this.fuse = null;
 
@@ -356,7 +361,8 @@ public class Bomb extends Item {
 			for (Char ch : affected) {
 
 				//if they have already been killed by another bomb
-				if (!ch.isAlive()) {
+				if (!ch.isAlive() || (wielder != null && (ch == wielder || ch.alignment == wielder.alignment
+						|| ch.alignment == Char.Alignment.NEUTRAL))) {
 					continue;
 				}
 
@@ -370,10 +376,12 @@ public class Bomb extends Item {
 				dmg -= ch.drRoll();
 
 				if (dmg > 0) {
-					if (ch != hero) {
-						ch.damage(new DamageInfo(dmg, DamageType.PHYSICAL_NO_ARMOR, null, null, this));
+					if (wielder == null) {
+						if (ch != hero) ch.damage(new DamageInfo(dmg, DamageType.PHYSICAL_NO_ARMOR, null, null, this));
+					} else {
+						ch.damage(DamageInfo.of(dmg, DamageType.PHYSICAL_NO_ARMOR, wielder, this));
+						if (ch == hero && !ch.isAlive()) Dungeon.fail(wielder.getClass());
 					}
-
 				}
 
 

@@ -28,7 +28,7 @@ public class CircleSword extends MeleeWeapon {
 			shield.detach();
 		}
 		damage += shieldDamage;
-        new Bomb().explodeMobs(defender.pos, (int) (damage/4f+damage*(0.05f*level())));
+        new Bomb().explodeMobs(defender.pos, (int) (damage/4f+damage*(0.05f*level())), attacker);
         return super.proc(attacker, defender, damage);
     }
 
