@@ -80,6 +80,12 @@ public class PainterMeals implements Scenario {
 		eat(h, h.get(PainterDrawing::painting), 400);
 		Holiday previous = h.get(Holiday::getCurrentHoliday);
 		try {
+			h.world("元旦气泡药剂分餐", () -> {
+				Reflect.setStatic(Holiday.class, "cached", Holiday.NEW_YEARS);
+				HalfFood half = new HalfFood(new Pasty());
+				h.check(half.name().contains("气泡药剂") && half.info().contains("元旦快乐")
+						&& !half.info().contains("肉馅饼"), "半份气泡药剂显示元旦说明");
+			});
 			h.world("春节与分餐", () -> {
 				Reflect.setStatic(Holiday.class, "cached", Holiday.LUNAR_NEW_YEAR);
 				Dungeon.hero.talents.get(1).put(Talent.MEAL_UTILIZATION, 1);
