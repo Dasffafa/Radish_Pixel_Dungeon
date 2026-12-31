@@ -5,7 +5,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ReturnFlame;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
 
@@ -96,10 +95,10 @@ public class ReturnBrazier extends RoomDevice.Mechanism {
 	}
 
 	public static class BowlSprite extends DeviceSprite {
-		public BowlSprite() { super(ItemSpriteSheet.EMBER); }
+		public BowlSprite() { super(Icon.BRAZIER); }
 	}
 
 	public static class CordSprite extends DeviceSprite {
-		public CordSprite() { super(ItemSpriteSheet.SOUL_THREAD); }
+		public CordSprite() { super(Icon.CORD); }
 	}
 }

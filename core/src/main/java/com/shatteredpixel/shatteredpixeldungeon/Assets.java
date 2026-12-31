@@ -383,6 +383,7 @@ public class Assets {
 		public static final String THE_CATIST = "sprites/the_catist.png";
 		public static final String AVATARS  = "sprites/avatars.png";
 		public static final String FROG      = "sprites/frog.png";
+		public static final String ROOM_DEVICES = "sprites/room_devices.png";
 		public static final String AMULET   = "sprites/amulet.png";
 
 		public static final String RAT           = "sprites/rat.png";

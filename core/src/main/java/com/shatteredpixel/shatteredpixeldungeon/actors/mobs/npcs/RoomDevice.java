@@ -14,13 +14,11 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MobSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
-import com.watabou.gltextures.AtlasFrame;
-import com.watabou.gltextures.RuntimeAtlasRegistry;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.TextureFilm;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.PathFinder;
 
@@ -125,11 +123,17 @@ public abstract class RoomDevice extends NPC {
 	}
 
 	public abstract static class DeviceSprite extends MobSprite {
-		protected DeviceSprite(String image) {
-			AtlasFrame gate = RuntimeAtlasRegistry.get(ItemSpriteSheet.ATLAS).frame(image);
-			texture = gate.texture;
+		// 顺序对应 room_devices.png，从左到右，每行八个 16×16 的机关。
+		protected enum Icon {
+			SLUICE, FEEDER, WATER_VALVE, FLOOD_GATE, ROLL_BELL, LOST_PROPERTY, SEARCHLIGHT, ECHO_STONE,
+			VEIN, ORE_CART, TURNOUT, VENT_WHEEL, LODESTONE, DISCONNECT, ARCHIVE, PRESS,
+			SLAG, CLOCK, ALTAR, SIGN, TABLET, BRAZIER, CORD
+		}
+
+		protected DeviceSprite(Icon icon) {
+			texture(Assets.Sprites.ROOM_DEVICES);
 			idle = new Animation(1, false);
-			idle.frames(gate.uv);
+			idle.frames(new TextureFilm(texture, 16, 16), icon.ordinal());
 			run = idle.clone();
 			attack = idle.clone();
 			die = idle.clone();

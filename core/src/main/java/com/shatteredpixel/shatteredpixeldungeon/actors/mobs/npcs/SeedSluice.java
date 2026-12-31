@@ -5,7 +5,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
@@ -54,6 +53,6 @@ public class SeedSluice extends RoomDevice {
 	}
 
 	public static class SluiceSprite extends DeviceSprite {
-		public SluiceSprite() { super(ItemSpriteSheet.PETRIFIED_SEED); }
+		public SluiceSprite() { super(Icon.SLUICE); }
 	}
 }

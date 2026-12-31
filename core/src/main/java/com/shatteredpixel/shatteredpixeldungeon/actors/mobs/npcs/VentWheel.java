@@ -8,7 +8,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
 
@@ -96,6 +95,6 @@ public class VentWheel extends RoomDevice.Mechanism {
 	}
 
 	public static class WheelSprite extends DeviceSprite {
-		public WheelSprite() { super(ItemSpriteSheet.WATERWHEEL); }
+		public WheelSprite() { super(Icon.VENT_WHEEL); }
 	}
 }

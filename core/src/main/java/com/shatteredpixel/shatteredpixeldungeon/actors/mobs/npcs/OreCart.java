@@ -9,9 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.watabou.noosa.ColorBlock;
 import com.watabou.utils.Bundle;
 
 public class OreCart extends RoomDevice.Mechanism {
@@ -170,42 +168,10 @@ public class OreCart extends RoomDevice.Mechanism {
 	}
 
 	public static class CartSprite extends DeviceSprite {
-		private final ColorBlock rail = new ColorBlock(14, 1, 0xFFBBC1BE);
-		private final ColorBlock bin = new ColorBlock(12, 4, 0xFF626773);
-		private final ColorBlock axle = new ColorBlock(12, 1, 0xFF252531);
-		private final ColorBlock wheel = new ColorBlock(3, 2, 0xFF252531);
-
-		public CartSprite() { super(ItemSpriteSheet.ORE); }
-
-		@Override public void draw() {
-			super.draw();
-			float mid = x + width / 2f;
-			float base = y + height - 2;
-			drawPart(wheel, mid - 5, base);
-			drawPart(wheel, mid + 2, base);
-			drawPart(bin, mid - 6, base - 4);
-			drawPart(axle, mid - 6, base - 1);
-			drawPart(rail, mid - 7, base - 5);
-		}
-
-		private void drawPart(ColorBlock part, float px, float py) {
-			part.camera = camera();
-			part.x = px;
-			part.y = py;
-			part.alpha(am);
-			part.draw();
-		}
-
-		@Override public void destroy() {
-			rail.destroy();
-			bin.destroy();
-			axle.destroy();
-			wheel.destroy();
-			super.destroy();
-		}
+		public CartSprite() { super(Icon.ORE_CART); }
 	}
 
 	public static class LeverSprite extends DeviceSprite {
-		public LeverSprite() { super(ItemSpriteSheet.METAL_PART); }
+		public LeverSprite() { super(Icon.TURNOUT); }
 	}
 }

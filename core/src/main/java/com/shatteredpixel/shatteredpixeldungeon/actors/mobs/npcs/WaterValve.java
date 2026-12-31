@@ -5,7 +5,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.Bundle;
 
 public class WaterValve extends RoomDevice.Mechanism {
@@ -82,6 +81,6 @@ public class WaterValve extends RoomDevice.Mechanism {
 	}
 
 	public static class ValveSprite extends DeviceSprite {
-		public ValveSprite() { super(ItemSpriteSheet.AQUA_BLAST); }
+		public ValveSprite() { super(Icon.WATER_VALVE); }
 	}
 }

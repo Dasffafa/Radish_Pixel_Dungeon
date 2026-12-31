@@ -5,7 +5,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SearchlightBeam;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
@@ -104,6 +103,6 @@ public class Searchlight extends RoomDevice.Mechanism {
 	}
 
 	public static class LampSprite extends DeviceSprite {
-		public LampSprite() { super(ItemSpriteSheet.FLASH_CRYSTAL); }
+		public LampSprite() { super(Icon.SEARCHLIGHT); }
 	}
 }

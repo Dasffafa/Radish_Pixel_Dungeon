@@ -7,7 +7,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
@@ -74,6 +73,6 @@ public class ArchiveDesk extends RoomDevice {
 	}
 
 	public static class DeskSprite extends DeviceSprite {
-		public DeskSprite() { super(ItemSpriteSheet.ARTIFACT_SPELLBOOK); }
+		public DeskSprite() { super(Icon.ARCHIVE); }
 	}
 }

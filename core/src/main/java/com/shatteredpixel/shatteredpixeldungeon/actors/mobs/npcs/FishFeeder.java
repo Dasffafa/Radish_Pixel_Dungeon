@@ -7,7 +7,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
 
@@ -53,6 +52,6 @@ public class FishFeeder extends RoomDevice {
 	}
 
 	public static class FeederSprite extends DeviceSprite {
-		public FeederSprite() { super(ItemSpriteSheet.FISH_LEFTOVER); }
+		public FeederSprite() { super(Icon.FEEDER); }
 	}
 }

@@ -10,7 +10,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.EnergyCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.Bundle;
 
 public class SlagValve extends RoomDevice {
@@ -111,6 +110,6 @@ public class SlagValve extends RoomDevice {
 	}
 
 	public static class ValveSprite extends DeviceSprite {
-		public ValveSprite() { super(ItemSpriteSheet.FIRE_BOMB); }
+		public ValveSprite() { super(Icon.SLAG); }
 	}
 }

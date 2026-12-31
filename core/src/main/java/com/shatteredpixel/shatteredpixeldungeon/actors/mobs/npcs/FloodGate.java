@@ -10,7 +10,6 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
 
@@ -147,6 +146,6 @@ public class FloodGate extends RoomDevice.Mechanism {
 	}
 
 	public static class GrateSprite extends DeviceSprite {
-		public GrateSprite() { super(ItemSpriteSheet.WATERWHEEL); }
+		public GrateSprite() { super(Icon.FLOOD_GATE); }
 	}
 }

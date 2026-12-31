@@ -11,7 +11,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ai.AIModifier;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
@@ -112,6 +111,6 @@ public class RollBell extends RoomDevice {
 	}
 
 	public static class BellSprite extends DeviceSprite {
-		public BellSprite() { super(ItemSpriteSheet.BEACON); }
+		public BellSprite() { super(Icon.ROLL_BELL); }
 	}
 }

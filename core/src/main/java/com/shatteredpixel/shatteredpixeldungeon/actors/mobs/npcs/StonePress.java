@@ -5,7 +5,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
@@ -57,6 +56,6 @@ public class StonePress extends TradeDevice {
 	}
 
 	public static class HammerSprite extends DeviceSprite {
-		public HammerSprite() { super(ItemSpriteSheet.WAR_HAMMER); }
+		public HammerSprite() { super(Icon.PRESS); }
 	}
 }

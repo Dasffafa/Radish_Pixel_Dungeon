@@ -7,7 +7,6 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.features.ShadowDoor;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoor;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.SpecialDoors;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Image;
 import com.watabou.utils.Bundle;
@@ -83,6 +82,6 @@ public class ShadowTablet extends RoomDevice.Mechanism {
 	}
 
 	public static class TabletSprite extends DeviceSprite {
-		public TabletSprite() { super(ItemSpriteSheet.TOMB); }
+		public TabletSprite() { super(Icon.TABLET); }
 	}
 }

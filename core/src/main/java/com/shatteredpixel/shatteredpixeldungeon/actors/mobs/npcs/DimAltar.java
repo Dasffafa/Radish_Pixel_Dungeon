@@ -6,7 +6,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.DimSight;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.SmallRation;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
 public class DimAltar extends RoomDevice {
 	{
@@ -29,6 +28,6 @@ public class DimAltar extends RoomDevice {
 	}
 
 	public static class AltarSprite extends DeviceSprite {
-		public AltarSprite() { super(ItemSpriteSheet.EBONY_CHEST); }
+		public AltarSprite() { super(Icon.ALTAR); }
 	}
 }

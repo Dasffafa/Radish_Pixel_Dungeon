@@ -9,7 +9,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
 
@@ -80,7 +79,7 @@ public class Lodestone extends RoomDevice.Mechanism {
 
 	public static class CrystalSprite extends DeviceSprite {
 		public CrystalSprite() {
-			super(ItemSpriteSheet.EXOTIC_CRYSTALS);
+			super(Icon.LODESTONE);
 			tint(0xBE60FF, 0.65f);
 		}
 
@@ -91,6 +90,6 @@ public class Lodestone extends RoomDevice.Mechanism {
 	}
 
 	public static class HandleSprite extends DeviceSprite {
-		public HandleSprite() { super(ItemSpriteSheet.METAL_PART); }
+		public HandleSprite() { super(Icon.DISCONNECT); }
 	}
 }

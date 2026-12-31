@@ -15,7 +15,6 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
 
@@ -144,6 +143,6 @@ public class BridgeSign extends RoomDevice.Mechanism {
 	}
 
 	public static class SignSprite extends DeviceSprite {
-		public SignSprite() { super(ItemSpriteSheet.PARCHMENT_SCRAP); }
+		public SignSprite() { super(Icon.SIGN); }
 	}
 }
