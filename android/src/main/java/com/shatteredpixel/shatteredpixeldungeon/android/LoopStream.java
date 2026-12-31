@@ -8,6 +8,10 @@ import android.media.AudioTrack;
 import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
+import android.os.Build;
+
+import com.badlogic.gdx.files.FileHandle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.MechMix;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -24,9 +28,10 @@ final class LoopStream implements Runnable {
 	private static final int CHANNELS = AudioFormat.CHANNEL_OUT_STEREO;
 	private static final int PCM = AudioFormat.ENCODING_PCM_16BIT;
 	private static final int FRAME_BYTES = 4;
+	private static final int MIX_BLOCK_FRAMES = 512;
 
 	private final AssetManager assets;
-	private final String path;
+	private final FileHandle file;
 	private final Failure failure;
 	private AudioTrack track;
 	private float left, right;
@@ -36,9 +41,9 @@ final class LoopStream implements Runnable {
 	private boolean paused;
 	private float lastPosition;
 
-	LoopStream(AssetManager assets, String path, Failure failure) {
+	LoopStream(AssetManager assets, FileHandle file, Failure failure) {
 		this.assets = assets;
-		this.path = path;
+		this.file = file;
 		this.failure = failure;
 	}
 
@@ -114,7 +119,7 @@ final class LoopStream implements Runnable {
 		MediaCodec decoder = null;
 		AudioTrack output = null;
 		try {
-			try (AssetFileDescriptor fd = assets.openFd(path)) {
+			try (AssetFileDescriptor fd = assets.openFd(file.path())) {
 				source.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
 			}
 			MediaFormat format = source.getTrackFormat(0);
@@ -128,19 +133,26 @@ final class LoopStream implements Runnable {
 			decoder.configure(format, null, null, 0);
 			decoder.start();
 			if (closed) return;
-			// 留一秒缓冲跨过解码器回卷，不把整首歌展开到内存。
+			// 通常预留一秒跨过解码器回卷。机甲曲缩短预缓冲以便及时响应狂暴。
+			MechMix mix = MechMix.load(file);
+			int bufferFrames = mix == null ? rate : MechMix.BUFFER_FRAMES;
 			int min = AudioTrack.getMinBufferSize(rate, CHANNELS, PCM);
 			if (min <= 0) throw new IOException("Unsupported PCM output");
 			output = new AudioTrack(AudioManager.STREAM_MUSIC, rate, CHANNELS, PCM,
-					Math.max(min, rate * FRAME_BYTES), AudioTrack.MODE_STREAM);
+					Math.max(min, bufferFrames * FRAME_BYTES), AudioTrack.MODE_STREAM);
 			if (output.getState() != AudioTrack.STATE_INITIALIZED) throw new IOException("AudioTrack not initialized");
+			if (mix != null) {
+				int queued = Build.VERSION.SDK_INT >= 23 ? output.getBufferSizeInFrames()
+						: Math.max(bufferFrames, min / FRAME_BYTES);
+				mix.setBufferedFrames(queued + MIX_BLOCK_FRAMES);
+			}
 			synchronized (this) {
 				if (closed) return;
 				track = output;
 				track.setStereoVolume(left, right);
 				if (!paused) track.play();
 			}
-			decode(source, decoder, output);
+			decode(source, decoder, output, mix);
 		} finally {
 			try {
 				synchronized (this) {
@@ -158,12 +170,12 @@ final class LoopStream implements Runnable {
 		}
 	}
 
-	private void decode(MediaExtractor source, MediaCodec decoder, AudioTrack output) throws Exception {
+	private void decode(MediaExtractor source, MediaCodec decoder, AudioTrack output, MechMix mix) throws Exception {
 		// API 19 仍需使用缓冲区数组；刷新输出时重新获取。
 		ByteBuffer[] inputs = decoder.getInputBuffers();
 		ByteBuffer[] outputs = decoder.getOutputBuffers();
 		MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-		byte[] pcm = new byte[16384];
+		byte[] pcm = new byte[mix == null ? 16384 : MIX_BLOCK_FRAMES * FRAME_BYTES];
 		boolean end = false;
 		long frames = 0;
 		int idle = 0;
@@ -204,6 +216,7 @@ final class LoopStream implements Runnable {
 					while (decoded.hasRemaining() && awaitPlayback()) {
 						int size = Math.min(pcm.length, decoded.remaining());
 						decoded.get(pcm, 0, size);
+						if (mix != null) mix.mix(pcm, size);
 						int off = 0, stalled = 0;
 						while (off < size && awaitPlayback()) {
 							int written = output.write(pcm, off, size - off);
@@ -224,6 +237,7 @@ final class LoopStream implements Runnable {
 				if (!closed && (info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
 					if (frames == 0 || (period != 0 && period != frames)) throw new IOException("Invalid loop length");
 					period = frames;
+					if (mix != null) mix.rewind();
 					frames = 0;
 					source.seekTo(0, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
 					decoder.flush();

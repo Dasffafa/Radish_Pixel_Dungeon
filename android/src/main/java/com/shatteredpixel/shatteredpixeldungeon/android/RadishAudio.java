@@ -74,7 +74,7 @@ final class RadishAudio extends AsynchronousAndroidAudio {
 			if (!looping || original != null) {
 				original().play();
 			} else if (stream == null) {
-				stream = new LoopStream(assets, file.path(), (failed, error) ->
+				stream = new LoopStream(assets, file, (failed, error) ->
 						main.post(() -> fallback(failed, error)));
 				applyVolume();
 				stream.start();

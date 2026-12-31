@@ -947,6 +947,7 @@ public class GameScene extends PixelScene {
 
 		// 等玩家输入时 Actor.current 仍是英雄。致命一击后无需再走一步就能恢复探索曲。
 		if (Dungeon.hero.isAlive() && (Dungeon.hero.ready || !Actor.processing())) DungeonMusic.update();
+		DungeonMusic.updateMech();
 
 		if (!Actor.processing() && Dungeon.hero.isAlive()) {
 			if (actorThread == null || !actorThread.isAlive()) {

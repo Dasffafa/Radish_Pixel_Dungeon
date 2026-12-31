@@ -116,6 +116,7 @@ public final class DungeonMusic {
 	private static boolean diceMage;
 	private static int revision;
 	private static String preview;
+	private static DwarfMech mech;
 
 	public static Theme current() {
 		return current;
@@ -135,6 +136,7 @@ public final class DungeonMusic {
 	}
 
 	public static void reset() {
+		setMechTrack(false);
 		current = null;
 		core = null;
 		preview = null;
@@ -205,11 +207,34 @@ public final class DungeonMusic {
 		if (preview == null && Dungeon.level != null && Game.scene() instanceof GameScene) play(resolve());
 	}
 
+	private static void setMechTrack(boolean enabled) {
+		mech = null;
+		if (enabled && Dungeon.level != null) {
+			for (int i = 0; i < BossHealthBar.MAX_BOSSES; i++) {
+				Mob mob = BossHealthBar.getBoss(i);
+				if (mob instanceof DwarfMech && mob.isAlive() && Dungeon.level.mobs.contains(mob)) {
+					mech = (DwarfMech) mob;
+					break;
+				}
+			}
+		}
+		if (mech == null) MechMix.state = MechMix.State.OFF;
+		else updateMech();
+	}
+
+	// 长动画中也响应狂暴，但不在解码线程访问角色或楼层。
+	public static void updateMech() {
+		if (mech != null) {
+			MechMix.state = mech.raging() ? MechMix.State.RAGING : MechMix.State.NORMAL;
+		}
+	}
+
 	private static void play(Theme next) {
 		revision++;
 		current = next;
 		diceMage = SnDBGM.active();
 		int choice = track(next);
+		setMechTrack(next == Theme.MECH && choice != CLASSIC);
 		// 骰子法师的专曲也由这里管理，避免没有区域曲的关卡静音或被首领的阶段曲覆盖。
 		custom = choice != CLASSIC || diceMage;
 		if (choice != CLASSIC) {
@@ -230,6 +255,7 @@ public final class DungeonMusic {
 	}
 
 	public static void victory() {
+		setMechTrack(false);
 		finale = true;
 		current = null;
 		int id = revision;
@@ -256,6 +282,7 @@ public final class DungeonMusic {
 			endPreview();
 		} else if (SPDSettings.music() && SPDSettings.musicVol() > 0 && !DeviceCompat.isiOS()) {
 			revision++;
+			setMechTrack(false);
 			preview = theme.file(choice);
 			playNew(preview);
 		}

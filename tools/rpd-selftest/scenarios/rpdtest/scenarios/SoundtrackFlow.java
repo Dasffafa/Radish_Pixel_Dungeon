@@ -10,7 +10,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultBossElemental;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic;
+import com.shatteredpixel.shatteredpixeldungeon.effects.MechMix;
 import com.shatteredpixel.shatteredpixeldungeon.effects.DungeonMusic.Theme;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.DragonBossLevel;
@@ -68,6 +70,40 @@ public class SoundtrackFlow implements Scenario {
 		Dungeon.branchId = Branches.MAIN;
 	}
 
+	private static String mix() {
+		return Reflect.getStatic(MechMix.class, "state").toString();
+	}
+
+	private void overdrive(H h, DwarfMech mech) {
+		for (int choice : new int[]{FIRST, SECOND}) {
+			Theme.MECH.choose(choice);
+			DungeonMusic.refresh();
+			String song = Theme.MECH.file(choice);
+			h.check(song.equals(track()) && mix().equals("NORMAL"), "机甲选曲后以普通版开场");
+			h.check(MechMix.load(Gdx.files.internal(song)) != null, "机关鼓层存在 " + song);
+			Buff.prolong(mech, DwarfMech.Overdrive.class, 5);
+			DungeonMusic.updateMech();
+			h.check(mix().equals("RAGING") && song.equals(track()), "狂暴同曲接续");
+			DungeonMusic.enter();
+			h.check(mix().equals("RAGING"), "带狂暴进入时恢复变奏");
+			DungeonMusic.preview(Theme.MECH, choice);
+			DungeonMusic.updateMech();
+			h.check(mix().equals("OFF") && song.equals(track()), "同曲试听不能带出实战变奏");
+			DungeonMusic.endPreview();
+			h.check(mix().equals("RAGING") && song.equals(track()), "结束试听恢复战斗版本");
+			Buff.detach(mech, DwarfMech.Overdrive.class);
+			DungeonMusic.updateMech();
+			h.check(mix().equals("NORMAL") && song.equals(track()), "狂暴解除同曲切回");
+		}
+		Theme.MECH.choose(CLASSIC);
+		Buff.prolong(mech, DwarfMech.Overdrive.class, 5);
+		DungeonMusic.refresh();
+		DungeonMusic.updateMech();
+		h.check(mix().equals("OFF") && MechMix.load(Gdx.files.internal(Theme.DM300.file(FIRST))) == null,
+				"原版与 DM-300 不混入机甲变奏");
+		Buff.detach(mech, DwarfMech.Overdrive.class);
+	}
+
 	private void bosses(H h) {
 		Mob[] slots = Reflect.getStatic(BossHealthBar.class, "bosses");
 		Mob[] before = slots.clone();
@@ -90,6 +126,7 @@ public class SoundtrackFlow implements Scenario {
 				t.choose(SECOND);
 				DungeonMusic.update();
 				h.check(current() == t && t.file(SECOND).equals(track()), t + " 选曲 " + track());
+				if (mob instanceof DwarfMech) overdrive(h, (DwarfMech) mob);
 				t.choose(ROTATE);
 				Dungeon.level.mobs.remove(mob);
 			}
