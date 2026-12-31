@@ -10,6 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClasses;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishBoss.DragonCore;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RadishEnemy.DesperateAdventurer;
 import com.shatteredpixel.shatteredpixeldungeon.items.legacyItem.Muramasa;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DragonOrb;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfBenediction;
 import rpdtest.H;
@@ -36,7 +37,15 @@ public class DragonOrbActions implements Scenario {
 		DragonOrb orb = h.give(new DragonOrb());
 		h.give(new DragonOrb());
 		h.give(new DragonOrb());
-		h.world("绑定宝珠", () -> QuickSlotButton.set(2, orb));
+		h.world("宝珠入袋后仍能绑定", () -> {
+			VelvetPouch bag = Dungeon.hero.belongings.getItem(VelvetPouch.class);
+			if (bag == null) {
+				bag = new VelvetPouch();
+				h.require(bag.collect(), "获得绒布袋");
+			}
+			h.check(bag.contains(orb) && orb.quantity() == 3, "巨龙宝珠在绒布袋内堆叠");
+			QuickSlotButton.set(2, orb);
+		});
 		h.frames(3);
 		h.input("点击快捷栏", DragonOrbActions::press);
 		h.frames(4);
@@ -112,6 +121,13 @@ public class DragonOrbActions implements Scenario {
 			}
 			h.check(Dungeon.hero.buff(DragonOrb.Recovery.class) == null && Dungeon.hero.HP == 150,
 					"恢复最大生命四分之一后结束");
+		});
+		h.saveAndReload();
+		h.world("保留袋内剩余的宝珠", () -> {
+			DragonOrb saved = Dungeon.hero.belongings.getItem(DragonOrb.class);
+			VelvetPouch bag = Dungeon.hero.belongings.getItem(VelvetPouch.class);
+			h.check(saved != null && saved.quantity() == 1 && bag != null && bag.contains(saved),
+					"重载后剩余一枚，仍在绒布袋");
 		});
 	}
 }
